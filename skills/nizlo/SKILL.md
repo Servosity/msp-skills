@@ -26,7 +26,8 @@ routes.
 1. Sign in to Nizlo and open **Admin > API access**.
 2. Create a short-lived personal access token with only the permissions needed
    for the intended query. Fleet, customer, site, and dashboard queries require
-   `devices.view`; alert queries additionally require `alerts.view`.
+   `devices.view`. The alert list requires `alerts.view`. Include both
+   permissions only if you plan to query both sets of data.
 3. Store the one-time token in the `NIZLO_API_TOKEN` environment variable. Do
    not paste the token into a prompt, repository, shell history, or config file.
 4. Leave `NIZLO_BASE_URL` unset for Nizlo Cloud. Set it only when an authorized

@@ -30,6 +30,11 @@ change policies, acknowledge alerts, edit customers, or modify any other tenant
 state. This keeps the first contribution useful for triage while making its
 authority easy to review.
 
+The [public OpenAPI contract](https://nizlo.com/openapi.json) documents the
+customer, site, endpoint, and alert lists. The `dashboard` command uses the
+separate console summary route. If an authorized deployment does not expose
+that route, use the endpoint and alert lists for fleet triage.
+
 ## Quick start
 
 1. In Nizlo, open **Admin > API access** and create a short-lived personal token
