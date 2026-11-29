@@ -492,6 +492,13 @@
       "digest": "sha256:e7f092d3f14dc852b5722d76437fe177f8b8686c5669ab6ed47bb0681d70179a"
     },
     {
+      "name": "nizlo",
+      "type": "skill-md",
+      "description": "Query a Nizlo RMM workspace through its permission-limited personal access token API. Use for Nizlo fleet summaries, endpoint inventory, stale or offline-device checks, customer or site lookup, and active alert triage. This skill is intentionally read-only: it never creates jobs, changes policies, acknowledges alerts, or mutates a tenant.",
+      "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nizlo/SKILL.md",
+      "digest": "sha256:4d9989d4d2e92249a9c23e2bd7df6ad45306718673158f7a17723fb92920a58d"
+    },
+    {
       "name": "pagerduty",
       "type": "skill-md",
       "description": "Every PagerDuty incident, on-call and service operation from the terminal, plus a local SQLite mirror that answers cross-entity questions - MTTA/MTTR, on-call coverage gaps, responder load - that neither the API nor the web UI can. Trigger phrases: `who is on call for this service`, `show me the open pagerduty incidents`, `what's the mttr for this service`, `acknowledge the pagerduty incident`, `which services have no on-call coverage`, `use pagerduty`, `run pagerduty-cli`.",
