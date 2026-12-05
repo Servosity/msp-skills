@@ -14,9 +14,11 @@ name: security-gate
 #   selftest   on gate-logic PRs only: the gate's own both-directions proof.
 #   scanners   builds the PINNED scanners once per run, cold, digest-checked.
 #   gate       one row per touched connector, at most 16 at a time.
+#   zizmor     static analysis of every workflow and the Dependabot config (every PR).
+#   gitleaks   secret scan of the whole tree (every PR).
 #   security-gate  the summary. It always runs and fails unless every expected
-#              connector row ran and passed; a skipped, cancelled, timed-out, failed
-#              or missing row fails it. Its logic is check_security_gate.py
+#              connector row ran and passed and zizmor and gitleaks both passed; a
+#              skipped, cancelled, timed-out, failed or missing job fails it. Its logic is check_security_gate.py
 #              --summarize, proved by that script's --self-test.
 
 on:
@@ -57,6 +59,17 @@ env:
   GOSEC_SHA256: "b2fbd6a9c31afa2e3545a5e3dfc7012f121a4503082ddc740707081f72205ea4"
   GOVULNCHECK_SHA256: "bd71082bf920ffa395370acd0a57f2216f70b271dbfb17bca433b984f37c07ba"
   OSV_SCANNER_SHA256: "3a3488b3f6b615eda9497c074676f54a95a52a74ce3f38d595def87cbbfef160"
+  # Workflow and secret scanners. Each is a release tarball pinned by sha256; a
+  # mismatch is FATAL. Their configs (.github/zizmor.yml, .gitleaks.toml) are gate
+  # logic, so a PR cannot loosen the scan it is judged by.
+  #   zizmor 1.33.1   the release asset digest GitHub records, and its build
+  #                   attestation verifies (gh attestation verify --repo zizmorcore/zizmor).
+  #   gitleaks 8.18.4 the version ci.yml ran, unchanged; sha256 from the release's
+  #                   gitleaks_8.18.4_checksums.txt, recomputed locally to match.
+  ZIZMOR_VERSION: "1.33.1"
+  ZIZMOR_SHA256: "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
+  GITLEAKS_VERSION: "8.18.4"
+  GITLEAKS_SHA256: "ba6dbb656933921c775ee5a2d1c13a91046e7952e9d919f9bac4cec61d628e7d"
 
 jobs:
   scope:
@@ -105,7 +118,8 @@ jobs:
           # gates them.
           logic = re.compile(r"^(tools/maintainer/check_security_gate\.py"
                              r"|\.semgrep\.yml|\.github/workflows/security-gate\.yml"
-                             r"|\.github/workflows/release\.yml|\.github/CODEOWNERS)$", re.S)
+                             r"|\.github/workflows/release\.yml|\.github/CODEOWNERS"
+                             r"|\.github/zizmor\.yml|\.gitleaks\.toml)$", re.S)
           gate_logic = any(logic.match(f) for f in changed)
           # Valid slug charset only, so a hostile path cannot smuggle anything downstream.
           slugs = sorted({m.group(1) for f in changed
@@ -353,12 +367,65 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install the pinned zizmor (sha256-checked) and audit the workflows
+        env:
+          # Online audits (impostor commits, known-vulnerable actions) read the
+          # public API with the job's read-only token.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/zizmor"
+          mkdir -p "$d"
+          curl -fsSL --retry 3 -o "$d/zizmor.tar.gz" \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$ZIZMOR_SHA256  $d/zizmor.tar.gz" | sha256sum -c - \
+            || { echo "::error::zizmor $ZIZMOR_VERSION does not match its reviewed sha256 (fail-closed)"; exit 1; }
+          tar -xzf "$d/zizmor.tar.gz" -C "$d" zizmor
+          # An accepted finding lives in .github/zizmor.yml (gate logic, one reason
+          # each). An inline ignore comment would let any workflow edit silence its
+          # own finding, so one anywhere fails this job.
+          if git grep -nE 'zizmor:[[:space:]]*ignore' -- '*.yml' '*.yaml'; then
+            echo "::error::inline zizmor ignore comment found; accept a finding in .github/zizmor.yml instead"
+            exit 1
+          fi
+          "$d/zizmor" --version
+          "$d/zizmor" --no-progress --config .github/zizmor.yml --format github .
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Secret scan (pinned gitleaks, sha256-checked)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$d/no-ignore-file"
+          curl -fsSL --retry 3 -o "$d/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - \
+            || { echo "::error::gitleaks $GITLEAKS_VERSION does not match its reviewed sha256 (fail-closed)"; exit 1; }
+          tar -xzf "$d/gitleaks.tar.gz" -C "$d" gitleaks
+          # --gitleaks-ignore-path points at an empty directory, so a .gitleaksignore
+          # a PR adds cannot suppress a finding; the allowlist is .gitleaks.toml only.
+          "$d/gitleaks" detect --no-git --source . --config .gitleaks.toml \
+            --gitleaks-ignore-path "$d/no-ignore-file" --redact --no-banner
+
   summary:
     # The REQUIRED check. Only a pull_request run may report it under that name, so a
     # manually dispatched run (which a write collaborator can point at any base) can
     # never satisfy branch protection.
     name: ${{ github.event_name == 'pull_request' && 'security-gate' || 'security-gate-manual' }}
-    needs: [scope, guard, selftest, scanners, gate]
+    needs: [scope, guard, selftest, scanners, gate, zizmor, gitleaks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -2167,12 +2167,18 @@ def mcp_report(results: list[dict], baseline: dict[str, set[str]]) -> None:
 
 # --- the security-gate workflow's summary job, and the gate's self-test ------------
 
+# Jobs of security-gate.yml that run on every PR and must each succeed: skipped,
+# cancelled, failed or missing from `needs` all fail the summary.
+ALWAYS_JOBS = (("zizmor", "workflow audit (zizmor)"), ("gitleaks", "secret scan (gitleaks)"))
+
+
 def summarize_gate(needs: dict, verdict_dir: Path, sha: str, run_id: str) -> list[str]:
     """The fail-closed verdict of the security-gate workflow's summary job.
 
     `needs` is the workflow's toJSON(needs). Returns the list of problems; the
     summary passes only when it is empty. A connector row that was skipped,
-    cancelled, timed out, failed, or never reported counts as a failure."""
+    cancelled, timed out, failed, or never reported counts as a failure, and so
+    does any result but success from a job in ALWAYS_JOBS (they run on every PR)."""
     problems: list[str] = []
 
     def result(job: str) -> str:
@@ -2185,6 +2191,9 @@ def summarize_gate(needs: dict, verdict_dir: Path, sha: str, run_id: str) -> lis
         return [f"scope job did not succeed ({result('scope')})"]
     if result("guard") != "success":
         problems.append(f"gate-logic guard did not pass ({result('guard')})")
+    for job, what in ALWAYS_JOBS:
+        if result(job) != "success":
+            problems.append(f"{what} did not pass ({result(job)})")
     gate_logic = outputs.get("gate_logic") == "true"
     st = result("selftest")
     if gate_logic and st != "success":
@@ -2255,7 +2264,8 @@ def _self_test_summary() -> int:
                         "relevant": "true", "gate_logic": "false",
                         "slugs_json": json.dumps(["alpha", "beta"])}},
                     "guard": {"result": "success"}, "selftest": {"result": "skipped"},
-                    "scanners": {"result": "success"}, "gate": {"result": "success"}}
+                    "scanners": {"result": "success"}, "gate": {"result": "success"},
+                    "zizmor": {"result": "success"}, "gitleaks": {"result": "success"}}
             for k, v in over.items():
                 if k == "outputs":
                     base["scope"]["outputs"].update(v)
@@ -2301,6 +2311,15 @@ def _self_test_summary() -> int:
             ("connectors changed but slug list empty", needs(outputs={"slugs_json": "[]"}), {}, False),
             ("hostile slug list", needs(outputs={"slugs_json": json.dumps(["a;rm -rf /"])}), {}, False),
         ]
+        no_conn = dict(outputs={"relevant": "false", "slugs_json": "[]"},
+                       scanners={"result": "skipped"}, gate={"result": "skipped"})
+        for job, _ in ALWAYS_JOBS:
+            for res in ("failure", "skipped", "cancelled"):
+                cases.append((f"{job} {res}", needs(**{job: {"result": res}}), both, False))
+                cases.append((f"{job} {res}, no connector changed", needs(**no_conn, **{job: {"result": res}}),
+                              {}, False))
+            cases.append((f"{job} missing from needs",
+                          {k: v for k, v in needs().items() if k != job}, both, False))
         for i, (name, n, rows, want) in enumerate(cases):
             probs = summarize_gate(n, verdicts(f"c{i}", rows), sha, run_id)
             got = not probs
@@ -2391,6 +2410,14 @@ def workflow_problems(gate_yml: str, release_yml: str) -> list[str]:
     for k in ("GOSEC_SHA256", "GOVULNCHECK_SHA256", "OSV_SCANNER_SHA256"):
         if not re.search(rf'(?m)^\s*{k}:\s*"[0-9a-f]{{64}}"\s*$', gate_yml):
             problems.append(f"security-gate.yml does not pin {k}")
+    for tool, k in (("zizmor", "ZIZMOR_SHA256"), ("gitleaks", "GITLEAKS_SHA256")):
+        if not re.search(rf'(?m)^\s*{k}:\s*"[0-9a-f]{{64}}"\s*$', gate_yml):
+            problems.append(f"security-gate.yml does not pin {k}")
+        if not re.search(rf'echo "\${k}  \$d/{tool}\.tar\.gz" \| sha256sum -c - \\\n\s*\|\| {{[^}}\n]*exit 1; }}', gate_yml):
+            problems.append(f"security-gate.yml must fail closed when {tool}'s tarball does not match {k}")
+    m = re.search(r"(?m)^    needs: \[([^\]]*)\]\n    if: always\(\)", summary)
+    if not m or {j for j, _ in ALWAYS_JOBS} - {x.strip() for x in m.group(1).split(",")}:
+        problems.append("the summary must need every always-run job: " + ", ".join(j for j, _ in ALWAYS_JOBS))
     if re.search(r"(?m)^\s+name:\s*['\"]?security-gate['\"]?\s*$", gate_yml):
         problems.append("a job other than the summary is named security-gate")
     return problems
@@ -2448,6 +2475,18 @@ def _self_test_workflows() -> int:
          False),
         ("release builds scanners without the reproducible contract", gate_yml, rel_yml.replace(
             'export GOTOOLCHAIN="go$SCANNER_GO" CGO_ENABLED=0 GOFLAGS=-trimpath', "true"), False),
+        ("zizmor tarball hash pin removed", re.sub(r'(?m)^\s*ZIZMOR_SHA256:.*\n', "", gate_yml), rel_yml, False),
+        ("gitleaks tarball hash pin is not a sha256", re.sub(r'GITLEAKS_SHA256: "[0-9a-f]+"',
+                                                             'GITLEAKS_SHA256: "latest"', gate_yml), rel_yml, False),
+        ("a gitleaks hash mismatch is tolerated", gate_yml.replace(
+            'echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - \\',
+            'echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - || true \\'), rel_yml, False),
+        ("the summary stops needing zizmor", gate_yml.replace(
+            "needs: [scope, guard, selftest, scanners, gate, zizmor, gitleaks]",
+            "needs: [scope, guard, selftest, scanners, gate, gitleaks]"), rel_yml, False),
+        ("the summary stops needing gitleaks", gate_yml.replace(
+            "needs: [scope, guard, selftest, scanners, gate, zizmor, gitleaks]",
+            "needs: [scope, guard, selftest, scanners, gate, zizmor]"), rel_yml, False),
         ("release runs the gate without -I", gate_yml, rel_yml.replace(
             "python3 -I tools/maintainer/check_security_gate.py", "python3 tools/maintainer/check_security_gate.py"), False),
     ]
