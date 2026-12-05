@@ -83,7 +83,7 @@ jobs:
       # head_sha is the exact commit the Release workflow ran from, so it is
       # right even if the tag was later moved or deleted.
       - name: Checkout the tag's own commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           path: tagged
@@ -95,7 +95,7 @@ jobs:
       # existed carries neither, and hard-failing every such re-publish would be
       # a false-RED. When this copy is used it is announced, never silent.
       - name: Checkout the default branch (fallback tools only)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: default-branch
           persist-credentials: false
@@ -199,7 +199,7 @@ jobs:
       id-token: write  # GitHub OIDC for mcp-publisher auth
     steps:
       - name: Checkout the tag's own commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # head_sha, not the tag name: it is the exact commit the Release
           # workflow ran from, so it resolves even if the tag was later moved,
@@ -227,7 +227,7 @@ jobs:
       # skills/<slug>/server.json comes from the tag, which is correct: the
       # published metadata must match the released version.
       - name: Checkout the default branch's maintainer tools
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: maintainer-tools
           persist-credentials: false

@@ -2383,7 +2383,8 @@ def workflow_problems(gate_yml: str, release_yml: str) -> list[str]:
         problems.append("the scope diff must list both ends of a rename (-z --no-renames)")
     if not re.search(r"python3 -I tools/maintainer/check_security_gate\.py", release_yml):
         problems.append("release.yml runs the gate without python3 -I")
-    upload = re.search(r"uses: actions/upload-artifact@\S+\n\s+with:\n\s+name: scanners\n\s+path: ([^\n]+)", gate_yml)
+    # The ref may carry a trailing "# vX.Y.Z" comment (SHA-pinned actions, Dependabot-kept).
+    upload = re.search(r"uses: actions/upload-artifact@\S+(?:[ \t]+#[^\n]*)?\n\s+with:\n\s+name: scanners\n\s+path: ([^\n]+)", gate_yml)
     if not upload or upload.group(1).strip() != "${{ runner.temp }}/handoff":
         problems.append("the scanner artifact must be built from a fresh handoff directory of verified "
                         "binaries only, never the restored cache directory")
@@ -2432,6 +2433,9 @@ def _self_test_workflows() -> int:
         ("scanner artifact uploads the restored cache directory", gate_yml.replace(
             "name: scanners\n          path: ${{ runner.temp }}/handoff", "name: scanners\n          path: ${{ runner.temp }}/scanner-cache"),
          rel_yml, False),
+        ("the scanner upload is pinned by tag, not SHA (still parsed)", re.sub(
+            r"(uses: actions/upload-artifact@)\S+[^\n]*(\n\s+with:\n\s+name: scanners)", r"\1v4\2", gate_yml),
+         rel_yml, True),
         ("scope diff follows renames", gate_yml.replace('"-z", "--no-renames", "--name-only"', '"-z", "--name-only"'),
          rel_yml, False),
         ("release pins a different scanner digest", gate_yml, re.sub(
