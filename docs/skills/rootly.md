@@ -23,7 +23,7 @@ faqs:
     a: "Rarely. Read questions run against the local SQLite mirror, not the API - you sync once, then analytics, search, and the on-call views are offline. Only sync and live writes call Rootly."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rootly/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rootly/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Rootly credentials once, then run rootly-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rootly/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rootly/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.ps1 | iex
 ```
 
 After install, authenticate once with your Rootly credentials, then verify with `rootly-cli --version`.

@@ -25,7 +25,7 @@ faqs:
     a: "You need a Level account and an API key (Settings > API keys). A read-only key is enough for every report and rollup here, and you can scope it tighter than your portal login. The skill itself is free and open source."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/levelio/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/levelio/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Level credentials once, then run levelio-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/levelio/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/levelio/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.ps1 | iex
 ```
 
 After install, authenticate once with your Level credentials, then verify with `levelio-cli --version`.

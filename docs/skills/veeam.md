@@ -27,7 +27,7 @@ faqs:
     a: "The full VSPC v3 surface is exposed, including create/delete jobs and agent deployment, but those are gated human-in-the-loop in governance.md. Day-to-day this is read-first monitoring; destructive and infrastructure commands need explicit approval."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/veeam/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/veeam/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/veeam-v0.1.13/skills/veeam/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/veeam-v0.1.13/skills/veeam/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Veeam credentials once, then run veeam-cli doctor to check the install."
   - name: "Ask your first question"
@@ -118,13 +118,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/veeam/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/veeam-v0.1.13/skills/veeam/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/veeam/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/veeam-v0.1.13/skills/veeam/install.ps1 | iex
 ```
 
 After install, authenticate once with your Veeam credentials, then verify with `veeam-cli --version`.

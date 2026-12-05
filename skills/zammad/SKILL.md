@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [zammad-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zammad/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zammad/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.ps1
 ---
 
 # Zammad - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `zammad-cli` binary. **You must verify the CLI is installe
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zammad/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zammad/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.ps1 | iex
    ```
 3. Verify: `zammad-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

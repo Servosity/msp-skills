@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/n-central/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/n-central/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.ps1 | iex
 ```
 
 After install, authenticate once with your N-able N-central credentials, then verify with `n-central-cli --version`.

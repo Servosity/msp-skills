@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [sentinelone-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sentinelone/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sentinelone/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/sentinelone-v0.2.10/skills/sentinelone/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/sentinelone-v0.2.10/skills/sentinelone/install.ps1
 ---
 
 # SentinelOne - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `sentinelone-cli` binary. **You must verify the CLI is ins
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sentinelone/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/sentinelone-v0.2.10/skills/sentinelone/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sentinelone/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/sentinelone-v0.2.10/skills/sentinelone/install.ps1 | iex
    ```
 3. Verify: `sentinelone-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

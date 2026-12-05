@@ -31,7 +31,7 @@ faqs:
     a: "After an unfiltered acronis-cli sync --full succeeds. Failed, denied, malformed, or truncated resources cause a nonzero exit, and rollups refuse incomplete mirrors. Task tenant filters scan all pages and match exact UUIDs locally. Unmatched legacy agent tenant IDs are reported as a gap, not zero agents; the partner's live re-test remains necessary."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/acronis/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/acronis/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Acronis Cyber Protect Cloud credentials once, then run acronis-cli doctor to check the install."
   - name: "Ask your first question"
@@ -125,13 +125,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/acronis/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/acronis/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.ps1 | iex
 ```
 
 After install, authenticate once with your Acronis Cyber Protect Cloud credentials, then verify with `acronis-cli --version`.

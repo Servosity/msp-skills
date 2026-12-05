@@ -559,12 +559,17 @@ jobs:
         # inventing one.
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          # Read-only release lookups for --network-changed-refs: an installer
+          # ref (docs/_data/install_refs.json) this change-set CHANGED must be a
+          # published release with its complete asset set, so a hand-edit cannot
+          # point a curl | bash at a stranded draft. Unchanged refs cost no call.
+          GH_TOKEN: ${{ github.token }}
         # Hard gate. The backlog this shipped in warn mode for - 62 pins across
         # 31 connectors whose releases were never cut - was cleared by the
         # 65-tag push on 2026-08-26. All 192 pinned release URLs across 128
         # files now resolve, verified by HTTP HEAD against every one of them, so
         # any new finding here is a new defect and should block.
-        run: python3 tools/maintainer/check_pinned_artifacts.py --base "$BASE" --no-network
+        run: python3 tools/maintainer/check_pinned_artifacts.py --base "$BASE" --no-network --network-changed-refs
 
   # Skill build matrix is computed from the repo, so a new skill is built+vetted
   # with no edit here (mirrors the release workflow). The matrix is SCOPED to

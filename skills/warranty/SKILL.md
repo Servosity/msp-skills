@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [warranty-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/warranty/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/warranty/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.5/skills/warranty/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.5/skills/warranty/install.ps1
 ---
 
 # Device Warranty - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `warranty-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/warranty/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.5/skills/warranty/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/warranty/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.5/skills/warranty/install.ps1 | iex
    ```
 3. Verify: `warranty-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

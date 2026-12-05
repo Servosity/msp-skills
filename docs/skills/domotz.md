@@ -23,7 +23,7 @@ faqs:
     a: "No add-on is required - you generate an API Key from the Domotz Portal under Settings > Services > API Keys on your existing account. A handful of endpoints (company areas, team moves, some RBAC) are Enterprise-plan only; everything else works on standard accounts, and the CLI returns a clear error when a plan gates an endpoint."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/domotz/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/domotz/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/domotz-v0.1.13/skills/domotz/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/domotz-v0.1.13/skills/domotz/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Domotz credentials once, then run domotz-cli doctor to check the install."
   - name: "Ask your first question"
@@ -114,13 +114,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domotz/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domotz-v0.1.13/skills/domotz/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domotz/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/domotz-v0.1.13/skills/domotz/install.ps1 | iex
 ```
 
 After install, authenticate once with your Domotz credentials, then verify with `domotz-cli --version`.

@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/bitdefender/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/bitdefender-v0.1.10/skills/bitdefender/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/bitdefender/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/bitdefender-v0.1.10/skills/bitdefender/install.ps1 | iex
 ```
 
 After install, authenticate once with your Bitdefender GravityZone credentials, then verify with `bitdefender-cli --version`.

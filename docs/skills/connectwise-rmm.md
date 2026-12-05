@@ -23,7 +23,7 @@ faqs:
     a: "No. The portal stays where you configure policies, monitoring and remote access. This skill answers cross-client reporting and triage questions from your AI agent or terminal."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-rmm/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-rmm/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-rmm-v0.1.9/skills/connectwise-rmm/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-rmm-v0.1.9/skills/connectwise-rmm/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your ConnectWise RMM credentials once, then run connectwise-rmm-cli doctor to check the install."
   - name: "Ask your first question"
@@ -110,13 +110,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-rmm/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.9/skills/connectwise-rmm/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-rmm/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.9/skills/connectwise-rmm/install.ps1 | iex
 ```
 
 After install, authenticate once with your ConnectWise RMM credentials, then verify with `connectwise-rmm-cli --version`.

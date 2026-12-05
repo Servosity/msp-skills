@@ -25,7 +25,7 @@ faqs:
     a: "3CX V20 or later with the Configuration API, which 3CX documents as needing an 8SC or higher licence. On each PBX, create an API client under Admin Console > Integrations > API with Configuration API access; its client ID is the DN number shown there and the API key is shown once. A PBX on a lower edition reports an error in its own row instead of stopping the whole fleet run."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/threecx/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/threecx/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your 3CX credentials once, then run threecx-cli doctor to check the install."
   - name: "Ask your first question"
@@ -110,13 +110,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threecx/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threecx/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.ps1 | iex
 ```
 
 After install, authenticate once with your 3CX credentials, then verify with `threecx-cli --version`.

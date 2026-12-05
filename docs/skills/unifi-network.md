@@ -27,7 +27,7 @@ faqs:
     a: "Treat it as a local simulation, not a live trace. It walks the last synced firewall policies in the same ascending-index, first-match-wins order the gateway uses, and matches on source and destination IP only - `--port` is echoed for reference and is not used for matching. Pass host IPs rather than CIDRs: a CIDR's mask is ignored and only the address you typed is tested, so `--src 10.0.3.0/24` predicts for the single address `10.0.3.0` and tells you nothing about `10.0.3.50`. It does not evaluate the range. Zone-wide policies and traffic-matching-list references it cannot resolve are flagged as uncertain rather than silently assumed. Sync first, and confirm the real change in the console."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/unifi-network/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/unifi-network/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your UniFi Network credentials once, then run unifi-network-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/unifi-network/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/unifi-network/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.ps1 | iex
 ```
 
 After install, authenticate once with your UniFi Network credentials, then verify with `unifi-network-cli --version`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [betterstack-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/betterstack/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/betterstack/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.ps1
 ---
 
 # Better Stack - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `betterstack-cli` binary. **You must verify the CLI is ins
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/betterstack/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/betterstack/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.ps1 | iex
    ```
 3. Verify: `betterstack-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

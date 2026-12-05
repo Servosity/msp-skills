@@ -82,13 +82,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sonicwall/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sonicwall/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.ps1 | iex
 ```
 
 Create a MySonicWall API key (ideally for an account whose NSM role is read-only), set SONICWALL_MSW_API_KEY (and SONICWALL_REGION=eucentral for EU portals), then run `sonicwall-cli nsm-login` to mint and save the NSM token and `sonicwall-cli doctor`: it makes one authenticated NSM read to confirm the token works.

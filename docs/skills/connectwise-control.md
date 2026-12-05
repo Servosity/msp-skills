@@ -27,7 +27,7 @@ faqs:
     a: "Yes, via sessions run-command, but that is gated human-in-the-loop in governance.md - it runs a real command on a guest endpoint. Day-to-day use is read-first: listing, searching, and inspecting sessions."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-control/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-control/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your ConnectWise Control credentials once, then run connectwise-control-cli doctor to check the install."
   - name: "Ask your first question"
@@ -114,13 +114,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.ps1 | iex
 ```
 
 After install, authenticate once with your ConnectWise Control credentials, then verify with `connectwise-control-cli --version`.

@@ -82,13 +82,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/crowdstrike/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/crowdstrike/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.ps1 | iex
 ```
 
 After install, authenticate once with your CrowdStrike Falcon credentials, then verify with `crowdstrike-cli --version`.

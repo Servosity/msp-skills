@@ -13,7 +13,7 @@ faqs:
     a: "Yes, by design - and the exceptions are ones you switch on yourself. The CLI, the MCP server, and any local data mirror run on your own machine, and nothing is sent to MSP Skills or any third party unless you ask for it. Three paths can move data off the machine, all opt-in: `--deliver webhook:<url>` posts a command's output to a URL you name; `DATAGATE_FEEDBACK_AUTO_SEND=true` posts feedback you typed to the URL in `DATAGATE_FEEDBACK_ENDPOINT` (with no endpoint set, `feedback` only writes a local file); `--transport http` opens a local MCP listener you then choose whether to expose. Credentials stay in your environment, and every command is safety-tiered (read, write, destructive) so your agent only gets the permissions you grant. Full policy in the safety model on this page."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datagate/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datagate/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your DataGate credentials once, then run datagate-cli doctor to check the install."
   - name: "Ask your first question"
@@ -97,13 +97,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datagate/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datagate/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.ps1 | iex
 ```
 
 After install, authenticate once with your DataGate credentials, then verify with `datagate-cli --version`.

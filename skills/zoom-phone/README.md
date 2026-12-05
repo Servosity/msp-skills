@@ -59,7 +59,7 @@ Prefer the Claude Code plugin? Add the marketplace once, then install - works im
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the Zoom Phone Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex`. Then authenticate per the README and run `zoom-phone-cli --help` to explore.
+> Install the Zoom Phone Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex`. Then authenticate per the README and run `zoom-phone-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -68,13 +68,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
 ```
 
 The installer drops both `zoom-phone-cli` (the CLI) and `zoom-phone-mcp` (the MCP server) into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.
@@ -92,13 +92,13 @@ The installer always fetches the current release - re-run it to upgrade:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex
 ```
 
 Claude Desktop `.mcpb` users: download the latest `.mcpb` (top of this section) and re-select it in **Settings > Extensions**. Claude Code plugin users: `/plugin update zoom-phone@msp-skills`.

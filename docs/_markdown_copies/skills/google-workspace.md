@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/google-workspace/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/google-workspace/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.ps1 | iex
 ```
 
 After install, register each client once with `google-workspace-cli tenants add` (a service account with domain-wide delegation, see the README's Authenticate section), then confirm with `google-workspace-cli tenants test --all-tenants`.

@@ -27,7 +27,7 @@ faqs:
     a: "No, it complements it. The portal is still where you configure monitors and watch live. This skill answers the cross-account questions the portal makes you click through - coverage gaps, MTTA/MTTR, on-call gaps, status-page drift - from your AI."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/betterstack/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/betterstack/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Better Stack credentials once, then run betterstack-cli doctor to check the install."
   - name: "Ask your first question"
@@ -117,13 +117,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/betterstack/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/betterstack/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.ps1 | iex
 ```
 
 After install, authenticate once with your Better Stack credentials, then verify with `betterstack-cli --version`.

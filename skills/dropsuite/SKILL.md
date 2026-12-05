@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [dropsuite-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dropsuite/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dropsuite/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.ps1
 ---
 
 # Dropsuite Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `dropsuite-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dropsuite/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dropsuite/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.ps1 | iex
    ```
 3. Verify: `dropsuite-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

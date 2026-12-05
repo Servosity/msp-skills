@@ -23,7 +23,7 @@ faqs:
     a: "Mostly. Audits and search run over whatever you've synced, so they work with any key. The one limit: Hudu's global asset-list endpoint requires a global (not company-scoped) key - with a scoped key, use 'assets list-by-company <company_id>' instead. The 'onboard --apply' write path also needs a global key."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hudu/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hudu/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/hudu-v0.1.21/skills/hudu/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/hudu-v0.1.21/skills/hudu/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Hudu credentials once, then run hudu-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hudu/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hudu-v0.1.21/skills/hudu/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hudu/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/hudu-v0.1.21/skills/hudu/install.ps1 | iex
 ```
 
 After install, authenticate once with your Hudu credentials, then verify with `hudu-cli --version`.

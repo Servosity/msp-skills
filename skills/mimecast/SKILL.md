@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [mimecast-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/mimecast/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/mimecast/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.ps1
 ---
 
 # Mimecast Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `mimecast-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/mimecast/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/mimecast/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.ps1 | iex
    ```
 3. Verify: `mimecast-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.ps1 | iex
 ```
 
 After install, authenticate once with your AWS credentials, then verify with `aws-billing-cli --version`.

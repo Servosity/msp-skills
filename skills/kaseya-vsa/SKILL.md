@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [kaseya-vsa-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-vsa/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-vsa/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.ps1
 ---
 
 # Kaseya VSA 10 Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `kaseya-vsa-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-vsa/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-vsa/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.ps1 | iex
    ```
 3. Verify: `kaseya-vsa-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

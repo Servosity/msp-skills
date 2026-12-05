@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/td-synnex/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/td-synnex/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.ps1 | iex
 ```
 
 After install, authenticate once with your TD SYNNEX StreamOne ION credentials, then verify with `td-synnex-cli --version`.

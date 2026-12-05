@@ -29,7 +29,7 @@ faqs:
     a: "Add one entry per client with `proxmox-cli clusters add`: its PVE host, optional PBS host and namespace, certificate fingerprints, and the names of the environment variables that hold its tokens (never the tokens themselves). The fleet commands then run across every configured cluster; `--cluster` or `--client` narrows to one. For an MCP client, add those token variables to the MCP server's env block too. On a shared Backup Server, give each client cluster its own PBS namespace and declare it as that entry's pbs_namespace (a separate datastore per client is not enough on its own: only a declared namespace scopes a cluster that cannot be read): VMIDs repeat across clusters, so where two clusters write the same namespace the CLI cannot tell whose vm/100 a snapshot is, reports the overlap, and does not count those restore points. A cluster that cannot be read is assumed to write anywhere in its declared pbs_namespace, or, when it declares none, anywhere on its PBS (on any PBS, if its entry names none), so declaring one keeps a client outage from hiding the others' backups."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proxmox/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proxmox/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Proxmox credentials once, then run proxmox-cli doctor to check the install."
   - name: "Ask your first question"
@@ -121,13 +121,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/proxmox/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/proxmox/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.ps1 | iex
 ```
 
 After install, authenticate once with your Proxmox credentials, then verify with `proxmox-cli --version`.
