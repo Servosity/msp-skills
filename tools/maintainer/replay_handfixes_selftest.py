@@ -525,6 +525,7 @@ def run(m) -> int:  # m: the replay_handfixes module
         finally:
             m.resolved_version, m.raise_floor = real
 
+    skill_md_cases(m, expect)
     sync_writer_cases(m, expect)
     loose_profile_cases(m, expect)
     sync_honesty_cases(m, expect)
@@ -1360,6 +1361,98 @@ def read_only_switch_cases(m, expect) -> None:
 # --------------------------------------------------------------------------- #
 # Fixture connector.
 # --------------------------------------------------------------------------- #
+
+# --------------------------------------------------------------------------- #
+# skill-md-untrusted-data: adoption, placement, idempotence, a reprint.
+# --------------------------------------------------------------------------- #
+
+SKILL_PRESS = ("---\nname: acme\ndescription: \"x\"\n---\n\n# Acme - Claude Code Skill\n\n"
+               "## Prerequisites\n\nInstall it.\n")
+
+
+def skill_md_cases(m, expect) -> None:
+    hid = "skill-md-untrusted-data"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    want = ("---\nname: acme\ndescription: \"x\"\n---\n\n# Acme - Claude Code Skill\n\n" + m.UNTRUSTED_LINE
+            + "\n\n## Prerequisites\n\nInstall it.\n")
+    with tempfile.TemporaryDirectory(prefix="replay-skill-md-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+        skill = root / "skills" / "acme"
+
+        def apply(check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, "acme", check=check, out=sink.append,
+                              prove=lambda r, slug, full, p, pkgs: m.run_proofs(r, slug, False, p, pkgs), registry=reg)
+
+        w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.24\n")
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply(check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and (skill / "SKILL.md").read_text() == SKILL_PRESS,
+               "skill md: --check names the adoption and writes nothing")
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want,
+               "skill md: the line is added under the H1, not in the frontmatter")
+        led = json.loads((skill / "handfixes.json").read_text())
+        expect(any(e["id"] == hid and e["asserts"] == real["adopt"]["entry"]["asserts"] for e in led["handfixes"]),
+               "skill md: the ledger gains the registry's entry")
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want, "skill md: a second run changes nothing")
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want,
+               "skill md: after a reprint the recorded entry puts the line back")
+        w(skill / "SKILL.md", SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Acme\n"))
+        expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink),
+               "skill md: a SKILL.md with no H1 is named, not edited")
+        # Shape-checked: the ledger's substring holds in the frontmatter, the body still gets the line.
+        fm_only = SKILL_PRESS.replace('description: "x"', 'description: "' + m.UNTRUSTED_LINE + '"')
+        w(skill / "SKILL.md", fm_only)
+        expect(apply() == 0 and m.csc.untrusted_line_placed((skill / "SKILL.md").read_text()),
+               "skill md: a line only in the frontmatter does not count; the body gets it")
+        # A '# ' line inside a fenced example is not the H1.
+        fenced = SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "```sh\n# Install the CLI\necho install\n```\n")
+        w(skill / "SKILL.md", fenced)
+        expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink)
+               and (skill / "SKILL.md").read_text() == fenced,
+               "skill md: a fenced example's '# ' line is not taken for the H1")
+        nested = SKILL_PRESS.replace("# Acme - Claude Code Skill\n",
+                                     "````markdown\n```sh\n# Install the CLI\necho install\n```\n````\n")
+        w(skill / "SKILL.md", nested)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == nested,
+               "skill md: a shorter fence inside a longer one does not close it, so its '# ' line is not the H1")
+        indented = SKILL_PRESS.replace("# Acme - Claude Code Skill\n",
+                                       "```markdown\n    ```\n# Install the CLI\necho install\n```\n")
+        w(skill / "SKILL.md", indented)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == indented,
+               "skill md: a '# ' line after any code block is not the H1 (the H1 must open the body)")
+        late = SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Intro.\n\n# Acme - Claude Code Skill\n")
+        w(skill / "SKILL.md", late)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == late,
+               "skill md: an H1 after other text is named, not edited")
+        w(skill / "SKILL.md", SKILL_PRESS.rstrip("\n").split("\n\n## ")[0])
+        expect(apply() == 0 and (skill / "SKILL.md").read_text().endswith("# Acme - Claude Code Skill\n\n"
+                                                                          + m.UNTRUSTED_LINE + "\n"),
+               "skill md: an H1 at the end of the file without a newline gets the line")
+        # The gate's placement rule (check_skill_contract.py): only prose right under the H1 counts.
+        placed = m.csc.untrusted_line_placed
+        expect(placed(want) and not placed(SKILL_PRESS) and not placed(fm_only)
+               and not placed(want.replace(m.UNTRUSTED_LINE, "```\n" + m.UNTRUSTED_LINE + "\n```"))
+               and not placed(want.replace(m.UNTRUSTED_LINE, "    " + m.UNTRUSTED_LINE))
+               and not placed(want.replace(m.UNTRUSTED_LINE, "<!--\n" + m.UNTRUSTED_LINE + "\n-->"))
+               and not placed(want.replace("\n\n## Prerequisites\n\nInstall it.\n", "").replace(
+                   m.UNTRUSTED_LINE, "") + "\n## Later\n\n" + m.UNTRUSTED_LINE + "\n")
+               and not placed(fenced) and not placed(nested.replace("echo install", "echo install\n\n"
+                                                                            + m.UNTRUSTED_LINE)),
+               "skill md: the gate counts the line only as the first prose line under a real H1")
+        (skill / "cli/go.mod").unlink()
+        (skill / "handfixes.json").unlink()
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == SKILL_PRESS,
+               "skill md: a skill with no CLI (no cli/go.mod) is not adopted")
+
 
 def w(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

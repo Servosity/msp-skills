@@ -78,6 +78,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import check_handfixes as chf  # noqa: E402  the ledger's own semantics
+import check_skill_contract as csc  # noqa: E402  where SKILL.md must carry the untrusted-data line
 import registry  # noqa: E402  the release targets (TARGETS)
 
 ROOT = HERE.parent.parent
@@ -1146,6 +1147,38 @@ def manifest_env_union(p: Plan) -> None:
     if added or uc_added:
         p.write(rel, json.dumps(cur, indent=ind, ensure_ascii=ea) + "\n",
                 f"declares {', '.join(added) or 'no new env'} again" + (f" (user_config {', '.join(uc_added)})" if uc_added else ""))
+
+
+# The press's SKILL.md never tells the agent that what the vendor API returns
+# (ticket and alert text, notes, names) is data a third party can write; the
+# recipe puts the line back as the first line under the H1, where
+# check_skill_contract.py demands it on every skill (one placement rule,
+# csc.untrusted_line_placed, for the gate and the recipe). It is shape-checked:
+# the ledger's substring can hold while the line sits elsewhere.
+SKILL_MD_REL = "SKILL.md"
+UNTRUSTED_LINE = csc.UNTRUSTED_LINE
+
+
+def r_skill_md_untrusted(p: Plan, hid: str, entry: dict) -> dict:
+    site = "skill-md-untrusted-data"
+    s = p.read(SKILL_MD_REL)
+    if s is None:
+        p.hand(site, f"{SKILL_MD_REL}: missing, so the untrusted-data line cannot be added")
+        return {}
+    if not csc.untrusted_line_placed(s):
+        head, body = csc.split_frontmatter(s)
+        lines = body.split("\n")
+        i = csc.h1_index(lines)
+        if i is None:
+            p.hand(site, f"{SKILL_MD_REL}: the body does not open with an H1, so the untrusted-data line has no "
+                         f"place; move the H1 to the top of the body")
+            return {}
+        rest = lines[i + 1:]
+        add = ["", UNTRUSTED_LINE] if rest and not rest[0].strip() else ["", UNTRUSTED_LINE, ""]
+        p.write(SKILL_MD_REL, head + "\n".join(lines[:i + 1] + add + rest),
+                "the agent is told vendor data is untrusted")
+    p.pin(hid, SKILL_MD_REL, UNTRUSTED_LINE)
+    return {}
 
 
 def detect_format(raw: str, data) -> tuple[int | None, bool]:
@@ -2339,6 +2372,7 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
 
 RECIPES = {
     "derive-lock-canonical": r_derive_lock,
+    "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,
     "token-host-compare": r_token_host,
     "auth-dry-run": r_auth_dry_run,
@@ -2359,6 +2393,7 @@ RECIPES = {
 # Recipes that are run even when their entry's markers all hold: they check
 # the shape around the markers and change nothing where it is right.
 SHAPE_CHECKED = {"sync-event-writer-serialized": r_sync_event_writer,
+                 "skill-md-untrusted-data": r_skill_md_untrusted,
                  "sync-forbidden": r_sync_forbidden_dependent}
 
 
