@@ -89,12 +89,16 @@ Seven requirements, all read from the workflow at the target commit:
                        MSPs run these connectors on Windows; before this
                        nothing executed a Windows binary before the seal.
   R7 ATTEST-BEFORE-SEAL
-                       a job in the sealing job's `needs:` closure runs
+                       a job in the sealing job's `needs:` closure (or the
+                       sealing job itself, before the seal line) runs
                        actions/attest-build-provenance (or actions/attest) with
-                       job-level `id-token: write` and `attestations: write`,
-                       and no `continue-on-error`; and every uploader is that
-                       job or one it transitively needs, so the attestation
-                       covers the final bytes of every asset. A release sealed
+                       job-level `id-token: write` and `attestations: write`;
+                       the step has no `if:` and nothing tolerates its failure;
+                       it attests `<dir>/*` where the job downloaded the draft
+                       unfiltered into <dir> and removed only .sha256 sidecars;
+                       and every uploader is that job or one it transitively
+                       needs, so the attestation covers the final bytes of
+                       every asset. A release sealed
                        without it fails `gh attestation verify` for every user,
                        forever, because the release can no longer change.
 
@@ -326,11 +330,19 @@ def smoke_job_runs_on_windows(lines: list[str]) -> bool:
 
 
 def job_grants_write(lines: list[str], scope: str) -> bool:
-    """The job's own `permissions:` block sets `scope: write`."""
+    """The job's own `permissions:` sets `scope: write`, in block form, inline
+    `{a: write, b: write}` form, or as `write-all`."""
     in_block = False
     for ln in lines:
-        if re.match(r"^\s{4}permissions:\s*$", ln):
-            in_block = True
+        m = re.match(r"^\s{4}permissions:\s*(.*?)\s*$", ln)
+        if m:
+            value = m.group(1).strip("'\"")
+            if value == "write-all":
+                return True
+            if value.startswith("{"):
+                pairs = dict(re.findall(r"([A-Za-z-]+)\s*:\s*['\"]?(\w+)", value))
+                return pairs.get(scope) == "write"
+            in_block = not value
             continue
         if in_block:
             if not re.match(r"^\s{6}", ln):
@@ -340,6 +352,76 @@ def job_grants_write(lines: list[str], scope: str) -> bool:
             if m and m.group(1) == scope and m.group(2) == "write":
                 return True
     return False
+
+
+def job_steps(lines: list[str]) -> list[tuple[int, list[str]]]:
+    """[(index of the step's first line in `lines`, the step's lines)] for the
+    job's `steps:` list. A step starts at a `      - ` item."""
+    steps: list[tuple[int, list[str]]] = []
+    in_steps = False
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s{4}steps:\s*$", ln):
+            in_steps = True
+            continue
+        if in_steps and re.match(r"^\s{4}\S", ln):
+            in_steps = False
+        if not in_steps:
+            continue
+        if re.match(r"^\s{6}-\s", ln):
+            steps.append((i, [ln]))
+        elif steps:
+            steps[-1][1].append(ln)
+    return steps
+
+
+def _step_key(step: list[str], key: str) -> str | None:
+    """The value of a step-level key (`- key:` or the step's own indent)."""
+    for ln in step:
+        m = re.match(r"^\s{6}(?:-\s+|\s\s)" + re.escape(key) + r":\s*(.*?)\s*$", ln)
+        if m:
+            return m.group(1)
+    return None
+
+
+def attest_problem(lines: list[str], step: list[str]) -> str | None:
+    """Why this attest step does not attest the whole release, or None.
+
+    The one shape accepted: the job downloads the draft UNFILTERED into a
+    directory (`gh release download ... --dir D`, no --pattern), removes nothing
+    but .sha256 sidecars, and attests `D/*`; the step has no `if:` and neither it
+    nor the job tolerates failure. Each clause closes a way the attestation can
+    silently cover less than the release ships, or not run at all.
+    """
+    if _step_key(step, "if") is not None:
+        return "the attest step carries an `if:`, so it can be skipped while the job succeeds"
+    coe = _step_key(step, "continue-on-error")
+    if coe is not None and _swallows(f"continue-on-error: {coe}"):
+        return "the attest step carries `continue-on-error`, so a failed attestation still seals"
+    if any(re.match(r"^\s{4}continue-on-error:", ln) and _swallows(ln) for ln in lines):
+        return "the attesting job carries `continue-on-error`, so a failed attestation still seals"
+    subject = None
+    for ln in step:
+        m = re.match(r"^\s{10}subject-path:\s*['\"]?([^'\"\s]*)['\"]?\s*$", ln)
+        if m:
+            subject = m.group(1)
+    m = re.match(r"^([A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*)/\*$", subject or "")
+    if not m:
+        return (f"the attest step's subject-path is {subject!r}, not `<dir>/*`, so it cannot "
+                "be shown to cover every asset")
+    subject_dir = m.group(1)
+    downloads = [ln for ln in lines if "gh release download" in ln]
+    full = [ln for ln in downloads
+            if re.search(r"(?:--dir|-D)[ =]['\"]?" + re.escape(subject_dir) + r"['\"]?(?:\s|$)", ln)
+            and not re.search(r"(?:--pattern|\s-p)\b", ln)]
+    if not full:
+        return (f"no unfiltered `gh release download ... --dir {subject_dir}` in the job, so "
+                "the attested directory is not shown to hold the whole release")
+    for ln in lines:
+        for cmd in re.findall(r"(?:^|[;&|]|\s)rm\s+([^;&|]*)", ln):
+            args = [a for a in cmd.split() if not a.startswith("-")]
+            if any(not a.strip("'\"").endswith(".sha256") for a in args):
+                return f"the attesting job removes more than .sha256 sidecars: {ln.strip()!r}"
+    return None
 
 
 def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
@@ -478,19 +560,22 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
     # R7 - build provenance for the final bytes of every asset, before the seal.
     attesters: set[str] = set()
     attest_misses: list[str] = []
-    for name in sorted(closure - {seal_job}):
+    for name in sorted(closure):
         lines = code[name]
-        if not any(_ATTEST_STEP.match(ln) for ln in lines):
-            continue
-        missing = [p for p in ATTEST_PERMISSIONS if not job_grants_write(lines, p)]
-        if missing:
-            attest_misses.append(f"{name!r} attests without job-level "
-                                 f"{', '.join(p + ': write' for p in missing)}, so it cannot sign")
-        elif any(_swallows(ln) for ln in lines):
-            attest_misses.append(f"{name!r} carries `continue-on-error`, so a failed attestation "
-                                 "would still let the seal run")
-        else:
-            attesters.add(name)
+        for at, step in job_steps(lines):
+            if not any(_ATTEST_STEP.match(ln) for ln in step):
+                continue
+            missing = [p for p in ATTEST_PERMISSIONS if not job_grants_write(lines, p)]
+            problem = attest_problem(lines, step)
+            if missing:
+                attest_misses.append(f"{name!r} attests without job-level "
+                                     f"{', '.join(p + ': write' for p in missing)}, so it cannot sign")
+            elif problem:
+                attest_misses.append(f"{name!r}: {problem}")
+            elif name == seal_job and (seal_at is None or at > seal_at):
+                attest_misses.append(f"{name!r} attests AFTER it seals")
+            else:
+                attesters.add(name)
     covered = set(attesters)
     for name in attesters:
         covered |= transitive_needs(name, jobs)
@@ -794,6 +879,19 @@ jobs:
       - run: powershell -NoProfile -File tools\\maintainer\\windows_smoke.ps1 -BinDir bin
 """
 
+_ATTEST_JOB = '''  attest:
+    needs: [prepare, create-release, build, mcpb]
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - run: gh release download "$TAG" --dir attest-subjects
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: attest-subjects/*
+'''
+
 _GATE_LINE = ('          gh release view "$TAG" --json assets | python3 '
               'tools/maintainer/check_release_assets.py --tag "$TAG" --with-mcpb\n')
 _SEAL_LINE = '          gh release edit "$TAG" --draft=false\n'
@@ -1015,23 +1113,71 @@ jobs:
                  "      # - uses: actions/attest-build-provenance@v4\n"
                  "      - run: echo actions/attest-build-provenance@v4\n"),
          {"ATTEST-BEFORE-SEAL"})
-    # SILENT on the shape where each uploader attests its own files.
-    self_attest = _mutate(no_attest, "      - run: gh release upload \"$TAG\" \"$cli\" --clobber\n",
-                          "      - run: gh release upload \"$TAG\" \"$cli\" --clobber\n"
-                          "      - uses: actions/attest@v4\n")
-    self_attest = _mutate(self_attest,
-                          "  build:\n    needs: [prepare, create-release]\n",
-                          "  build:\n    needs: [prepare, create-release]\n"
-                          "    permissions:\n      id-token: write\n      attestations: write\n")
-    self_attest = _mutate(self_attest,
-                          '      - run: gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber\n',
-                          '      - run: gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber\n'
-                          "      - uses: actions/attest@v4\n")
-    self_attest = _mutate(self_attest,
-                          "  mcpb:\n    needs: [prepare, create-release, build]\n",
-                          "  mcpb:\n    needs: [prepare, create-release, build]\n"
-                          "    permissions:\n      id-token: write\n      attestations: write\n")
-    case("uploaders that attest their own files pass", self_attest, set())
+    # FIRES when the attest step can be skipped while its job succeeds.
+    case("an attest step with an if: is refused",
+         _mutate(_GOOD_SKELETON, attest_uses, attest_uses + "        if: ${{ false }}\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    case("an attest step whose if: comes first is refused",
+         _mutate(_GOOD_SKELETON, attest_uses,
+                 "      - if: ${{ false }}\n        uses: actions/attest-build-provenance@v4\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    # FIRES when the attestation covers less than the release ships: a
+    # narrower glob, a filtered download, or a deleted binary.
+    case("an attest subject narrower than the whole directory is refused",
+         _mutate(_GOOD_SKELETON, "subject-path: attest-subjects/*", "subject-path: attest-subjects/*.mcpb"),
+         {"ATTEST-BEFORE-SEAL"})
+    case("an attest subject the download never filled is refused",
+         _mutate(_GOOD_SKELETON, "subject-path: attest-subjects/*", "subject-path: elsewhere/*"),
+         {"ATTEST-BEFORE-SEAL"})
+    case("a filtered draft download is refused",
+         _mutate(_GOOD_SKELETON, '--dir attest-subjects\n',
+                 '--dir attest-subjects --pattern "*.mcpb"\n'),
+         {"ATTEST-BEFORE-SEAL"})
+    case("deleting a binary before attesting is refused",
+         _mutate(_GOOD_SKELETON, '--dir attest-subjects\n',
+                 '--dir attest-subjects\n      - run: rm -f attest-subjects/*-cli-*\n'),
+         {"ATTEST-BEFORE-SEAL"})
+    case("a job-level continue-on-error on the attest job is refused",
+         _mutate(_GOOD_SKELETON, "  attest:\n    needs: [prepare, create-release, build, mcpb]\n",
+                 "  attest:\n    needs: [prepare, create-release, build, mcpb]\n"
+                 "    continue-on-error: true\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    # SILENT on correct variants: removing only the .sha256 sidecars, an
+    # unrelated tolerated step, inline or write-all permissions, and attesting
+    # inside the sealing job before the seal line.
+    case("removing only .sha256 sidecars passes",
+         _mutate(_GOOD_SKELETON, '--dir attest-subjects\n',
+                 '--dir attest-subjects\n      - run: cd attest-subjects && rm -f -- *.sha256\n'),
+         set())
+    case("an unrelated step with continue-on-error passes",
+         _mutate(_GOOD_SKELETON, attest_uses,
+                 "      - run: echo diagnostic\n        continue-on-error: true\n" + attest_uses),
+         set())
+    case("inline job-level permissions pass",
+         _mutate(_GOOD_SKELETON,
+                 "    permissions:\n      contents: write\n      id-token: write\n      attestations: write\n",
+                 "    permissions: {contents: write, id-token: write, attestations: write}\n"),
+         set())
+    case("write-all permissions pass",
+         _mutate(_GOOD_SKELETON,
+                 "    permissions:\n      contents: write\n      id-token: write\n      attestations: write\n",
+                 "    permissions: write-all\n"),
+         set())
+    in_seal = _mutate(_GOOD_SKELETON,
+                      _ATTEST_JOB, "").replace("mcpb, attest, windows_smoke]", "mcpb, windows_smoke]")
+    in_seal = _mutate(in_seal, "    needs: [prepare, create-release, build, mcpb, windows_smoke]\n    steps:\n",
+                      "    needs: [prepare, create-release, build, mcpb, windows_smoke]\n"
+                      "    permissions:\n      id-token: write\n      attestations: write\n"
+                      "    steps:\n"
+                      '      - run: gh release download "$TAG" --dir attest-subjects\n'
+                      + attest_uses + "        with:\n          subject-path: attest-subjects/*\n")
+    case("attesting inside the sealing job before the seal passes", in_seal, set())
+    seal_run = "      - run: |\n" + _GATE_LINE + _SEAL_LINE
+    after_seal = _mutate(in_seal, seal_run, "")
+    after_seal = _mutate(after_seal, '    steps:\n      - run: gh release download',
+                         '    steps:\n' + seal_run + '      - run: gh release download')
+    case("attesting inside the sealing job after the seal is refused",
+         after_seal, {"ATTEST-BEFORE-SEAL"})
 
     # FIRES when a comment merely QUOTES the commands. Comments in release.yml
     # quote every one of these strings; a probe that counted them would pass a
