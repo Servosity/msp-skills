@@ -61,6 +61,8 @@ Add (or merge with your existing `mcpServers` block):
 `FORTINET_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to run the tools this switch hides.
 
+To let the agent change things in Fortinet, set `FORTINET_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -172,7 +174,7 @@ to start until `FORTINET_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export FORTINET_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-FORTINET_BASE_URL=<value> FORTINET_API_TOKEN=<value> FORTINET_DEVICES=<value> FORTINET_FMG_URL=<value> FORTINET_FMG_API_KEY=<value> FORTINET_CLOUD_API_USER=<value> FORTINET_CLOUD_API_PASSWORD=<value> FORTINET_CLOUD_REGION=<value> FORTINET_CLOUD_ACCOUNT_ID=<value> FORTINET_MCP_READ_ONLY=<value> FORTINET_NO_LOCAL_DATA=<value> FORTINET_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> fortinet-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+FORTINET_BASE_URL=<value> FORTINET_API_TOKEN=<value> FORTINET_DEVICES=<value> FORTINET_FMG_URL=<value> FORTINET_FMG_API_KEY=<value> FORTINET_CLOUD_API_USER=<value> FORTINET_CLOUD_API_PASSWORD=<value> FORTINET_CLOUD_REGION=<value> FORTINET_CLOUD_ACCOUNT_ID=<value> FORTINET_MCP_READ_ONLY=1 FORTINET_NO_LOCAL_DATA=<value> FORTINET_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> fortinet-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

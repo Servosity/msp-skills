@@ -667,8 +667,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add quotewerks-mcp --env QUOTEWERKS_API_KEY=<your-key> -- quotewerks-mcp
+   claude mcp add quotewerks-mcp -e QUOTEWERKS_MCP_READ_ONLY=1 --env QUOTEWERKS_API_KEY=<your-key> -- quotewerks-mcp
    ```
+   This registers the server read-only (`QUOTEWERKS_MCP_READ_ONLY=1`). To let the agent change things in QuoteWerks, register it with `-e QUOTEWERKS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

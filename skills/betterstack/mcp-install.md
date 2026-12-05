@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "BETTERSTACK_API_TOKEN": "<your-betterstack_api_token>",
         "BETTERSTACK_BASE_URL": "https://uptime.betterstack.com/api/v2",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "BETTERSTACK_MCP_READ_ONLY": "<your-betterstack_mcp_read_only>",
+        "BETTERSTACK_MCP_READ_ONLY": "1",
         "BETTERSTACK_NO_LOCAL_DATA": "<your-betterstack_no_local_data>",
         "BETTERSTACK_MCP_HTTP_TOKEN": "<your-betterstack_mcp_http_token>",
         "BETTERSTACK_USER_AGENT": "<your-betterstack_user_agent>"
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`BETTERSTACK_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Better Stack, set `BETTERSTACK_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "BETTERSTACK_API_TOKEN": "<your-betterstack_api_token>",
         "BETTERSTACK_BASE_URL": "https://uptime.betterstack.com/api/v2",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "BETTERSTACK_MCP_READ_ONLY": "<your-betterstack_mcp_read_only>",
+        "BETTERSTACK_MCP_READ_ONLY": "1",
         "BETTERSTACK_NO_LOCAL_DATA": "<your-betterstack_no_local_data>",
         "BETTERSTACK_MCP_HTTP_TOKEN": "<your-betterstack_mcp_http_token>",
         "BETTERSTACK_USER_AGENT": "<your-betterstack_user_agent>"
@@ -113,7 +115,7 @@ Claude Desktop:
         "BETTERSTACK_API_TOKEN": "<your-betterstack_api_token>",
         "BETTERSTACK_BASE_URL": "https://uptime.betterstack.com/api/v2",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "BETTERSTACK_MCP_READ_ONLY": "<your-betterstack_mcp_read_only>",
+        "BETTERSTACK_MCP_READ_ONLY": "1",
         "BETTERSTACK_NO_LOCAL_DATA": "<your-betterstack_no_local_data>",
         "BETTERSTACK_MCP_HTTP_TOKEN": "<your-betterstack_mcp_http_token>",
         "BETTERSTACK_USER_AGENT": "<your-betterstack_user_agent>"
@@ -148,7 +150,7 @@ to start until `BETTERSTACK_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export BETTERSTACK_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-BETTERSTACK_API_TOKEN=<value> BETTERSTACK_BASE_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> BETTERSTACK_MCP_READ_ONLY=<value> BETTERSTACK_NO_LOCAL_DATA=<value> BETTERSTACK_USER_AGENT=<value> betterstack-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+BETTERSTACK_API_TOKEN=<value> BETTERSTACK_BASE_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> BETTERSTACK_MCP_READ_ONLY=1 BETTERSTACK_NO_LOCAL_DATA=<value> BETTERSTACK_USER_AGENT=<value> betterstack-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

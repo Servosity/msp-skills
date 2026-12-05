@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "COVE_PARTNER": "<your-cove_partner>",
         "COVE_USERNAME": "<your-cove_username>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "COVE_MCP_READ_ONLY": "<your-cove_mcp_read_only>",
+        "COVE_MCP_READ_ONLY": "1",
         "COVE_NO_LOCAL_DATA": "<your-cove_no_local_data>",
         "COVE_MCP_HTTP_TOKEN": "<your-cove_mcp_http_token>",
         "COVE_USER_AGENT": "<your-cove_user_agent>"
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`COVE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Cove Data Protection, set `COVE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -90,7 +92,7 @@ Configuration**) and add:
         "COVE_PARTNER": "<your-cove_partner>",
         "COVE_USERNAME": "<your-cove_username>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "COVE_MCP_READ_ONLY": "<your-cove_mcp_read_only>",
+        "COVE_MCP_READ_ONLY": "1",
         "COVE_NO_LOCAL_DATA": "<your-cove_no_local_data>",
         "COVE_MCP_HTTP_TOKEN": "<your-cove_mcp_http_token>",
         "COVE_USER_AGENT": "<your-cove_user_agent>"
@@ -119,7 +121,7 @@ Claude Desktop:
         "COVE_PARTNER": "<your-cove_partner>",
         "COVE_USERNAME": "<your-cove_username>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "COVE_MCP_READ_ONLY": "<your-cove_mcp_read_only>",
+        "COVE_MCP_READ_ONLY": "1",
         "COVE_NO_LOCAL_DATA": "<your-cove_no_local_data>",
         "COVE_MCP_HTTP_TOKEN": "<your-cove_mcp_http_token>",
         "COVE_USER_AGENT": "<your-cove_user_agent>"
@@ -154,7 +156,7 @@ to start until `COVE_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export COVE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-COVE_PASSWORD=<value> COVE_BASE_URL=<value> COVE_PARTNER=<value> COVE_USERNAME=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> COVE_MCP_READ_ONLY=<value> COVE_NO_LOCAL_DATA=<value> COVE_USER_AGENT=<value> cove-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+COVE_PASSWORD=<value> COVE_BASE_URL=<value> COVE_PARTNER=<value> COVE_USERNAME=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> COVE_MCP_READ_ONLY=1 COVE_NO_LOCAL_DATA=<value> COVE_USER_AGENT=<value> cove-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

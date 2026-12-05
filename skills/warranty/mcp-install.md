@@ -47,7 +47,7 @@ Add (or merge with your existing `mcpServers` block):
         "WARRANTY_TOKEN_URL": "",
         "WARRANTY_OAUTH_SCOPE": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "WARRANTY_MCP_READ_ONLY": "",
+        "WARRANTY_MCP_READ_ONLY": "1",
         "WARRANTY_NO_LOCAL_DATA": "",
         "WARRANTY_USER_AGENT": "",
         "WARRANTY_MCP_HTTP_TOKEN": ""
@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`WARRANTY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Dell, Lenovo and Apple, set `WARRANTY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -85,7 +87,7 @@ Configuration**) and add:
         "WARRANTY_TOKEN_URL": "",
         "WARRANTY_OAUTH_SCOPE": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "WARRANTY_MCP_READ_ONLY": "",
+        "WARRANTY_MCP_READ_ONLY": "1",
         "WARRANTY_NO_LOCAL_DATA": "",
         "WARRANTY_USER_AGENT": "",
         "WARRANTY_MCP_HTTP_TOKEN": ""
@@ -119,7 +121,7 @@ Claude Desktop:
         "WARRANTY_TOKEN_URL": "",
         "WARRANTY_OAUTH_SCOPE": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "WARRANTY_MCP_READ_ONLY": "",
+        "WARRANTY_MCP_READ_ONLY": "1",
         "WARRANTY_NO_LOCAL_DATA": "",
         "WARRANTY_USER_AGENT": "",
         "WARRANTY_MCP_HTTP_TOKEN": ""

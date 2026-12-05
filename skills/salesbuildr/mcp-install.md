@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "SALESBUILDR_API_KEY": "<your-salesbuildr_api_key>",
         "SALESBUILDR_BASE_URL": "",
         "SALESBUILDR_TENANT": "<your-salesbuildr_tenant>",
-        "SALESBUILDR_MCP_READ_ONLY": "",
+        "SALESBUILDR_MCP_READ_ONLY": "1",
         "SALESBUILDR_NO_LOCAL_DATA": "",
         "SALESBUILDR_USER_AGENT": "",
         "SALESBUILDR_MCP_HTTP_TOKEN": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`SALESBUILDR_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Salesbuildr, set `SALESBUILDR_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "SALESBUILDR_API_KEY": "<your-salesbuildr_api_key>",
         "SALESBUILDR_BASE_URL": "",
         "SALESBUILDR_TENANT": "<your-salesbuildr_tenant>",
-        "SALESBUILDR_MCP_READ_ONLY": "",
+        "SALESBUILDR_MCP_READ_ONLY": "1",
         "SALESBUILDR_NO_LOCAL_DATA": "",
         "SALESBUILDR_USER_AGENT": "",
         "SALESBUILDR_MCP_HTTP_TOKEN": "",
@@ -114,7 +116,7 @@ Claude Desktop:
         "SALESBUILDR_API_KEY": "<your-salesbuildr_api_key>",
         "SALESBUILDR_BASE_URL": "",
         "SALESBUILDR_TENANT": "<your-salesbuildr_tenant>",
-        "SALESBUILDR_MCP_READ_ONLY": "",
+        "SALESBUILDR_MCP_READ_ONLY": "1",
         "SALESBUILDR_NO_LOCAL_DATA": "",
         "SALESBUILDR_USER_AGENT": "",
         "SALESBUILDR_MCP_HTTP_TOKEN": "",

@@ -47,16 +47,14 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "LEVELIO_BASE_URL": "https://api.level.io",
         "LEVEL_API_TOKEN": "<your-level_api_token>",
-        "LEVELIO_MCP_READ_ONLY": ""
+        "LEVELIO_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`LEVELIO_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`LEVELIO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Level, set `LEVELIO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -92,7 +90,7 @@ Configuration**) and add:
       "env": {
         "LEVELIO_BASE_URL": "https://api.level.io",
         "LEVEL_API_TOKEN": "<your-level_api_token>",
-        "LEVELIO_MCP_READ_ONLY": ""
+        "LEVELIO_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -115,7 +113,7 @@ Claude Desktop:
       "env": {
         "LEVELIO_BASE_URL": "https://api.level.io",
         "LEVEL_API_TOKEN": "<your-level_api_token>",
-        "LEVELIO_MCP_READ_ONLY": ""
+        "LEVELIO_MCP_READ_ONLY": "1"
       }
     }
   }

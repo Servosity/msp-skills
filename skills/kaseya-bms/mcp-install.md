@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "KASEYA_BMS_TENANT": "<your-kaseya_bms_tenant>",
         "KASEYA_BMS_TOKEN": "<your-kaseya_bms_token>",
         "KASEYA_BMS_USERNAME": "<your-kaseya_bms_username>",
-        "KASEYA_BMS_MCP_READ_ONLY": "",
+        "KASEYA_BMS_MCP_READ_ONLY": "1",
         "KASEYA_BMS_NO_LOCAL_DATA": "",
         "KASEYA_BMS_MCP_HTTP_TOKEN": "",
         "KASEYA_BMS_USER_AGENT": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`KASEYA_BMS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Kaseya BMS, set `KASEYA_BMS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -93,7 +95,7 @@ Configuration**) and add:
         "KASEYA_BMS_TENANT": "<your-kaseya_bms_tenant>",
         "KASEYA_BMS_TOKEN": "<your-kaseya_bms_token>",
         "KASEYA_BMS_USERNAME": "<your-kaseya_bms_username>",
-        "KASEYA_BMS_MCP_READ_ONLY": "",
+        "KASEYA_BMS_MCP_READ_ONLY": "1",
         "KASEYA_BMS_NO_LOCAL_DATA": "",
         "KASEYA_BMS_MCP_HTTP_TOKEN": "",
         "KASEYA_BMS_USER_AGENT": "",
@@ -124,7 +126,7 @@ Claude Desktop:
         "KASEYA_BMS_TENANT": "<your-kaseya_bms_tenant>",
         "KASEYA_BMS_TOKEN": "<your-kaseya_bms_token>",
         "KASEYA_BMS_USERNAME": "<your-kaseya_bms_username>",
-        "KASEYA_BMS_MCP_READ_ONLY": "",
+        "KASEYA_BMS_MCP_READ_ONLY": "1",
         "KASEYA_BMS_NO_LOCAL_DATA": "",
         "KASEYA_BMS_MCP_HTTP_TOKEN": "",
         "KASEYA_BMS_USER_AGENT": "",
@@ -156,7 +158,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# KASEYA_BMS_BASE_URL=<value> KASEYA_BMS_BEARER_AUTH=<value> KASEYA_BMS_PASSWORD=<value> KASEYA_BMS_TENANT=<value> KASEYA_BMS_TOKEN=<value> KASEYA_BMS_USERNAME=<value> KASEYA_BMS_MCP_READ_ONLY=<value> KASEYA_BMS_NO_LOCAL_DATA=<value> KASEYA_BMS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> kaseya-bms-mcp --transport http
+# KASEYA_BMS_BASE_URL=<value> KASEYA_BMS_BEARER_AUTH=<value> KASEYA_BMS_PASSWORD=<value> KASEYA_BMS_TENANT=<value> KASEYA_BMS_TOKEN=<value> KASEYA_BMS_USERNAME=<value> KASEYA_BMS_MCP_READ_ONLY=1 KASEYA_BMS_NO_LOCAL_DATA=<value> KASEYA_BMS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> kaseya-bms-mcp --transport http
 ```
 
 ---

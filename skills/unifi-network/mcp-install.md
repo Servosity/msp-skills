@@ -50,16 +50,14 @@ Add (or merge with your existing `mcpServers` block):
         "UNIFI_BASE_PATH": "",
         "UNIFI_BASE_URL": "",
         "UNIFI_GATEWAY_HOST": "<your-unifi_gateway_host>",
-        "UNIFI_MCP_READ_ONLY": ""
+        "UNIFI_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`UNIFI_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`unifi_execute`, `sync` and `export` are not among them.
+`UNIFI_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in UniFi, set `UNIFI_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -98,7 +96,7 @@ Configuration**) and add:
         "UNIFI_BASE_PATH": "",
         "UNIFI_BASE_URL": "",
         "UNIFI_GATEWAY_HOST": "<your-unifi_gateway_host>",
-        "UNIFI_MCP_READ_ONLY": ""
+        "UNIFI_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -124,7 +122,7 @@ Claude Desktop:
         "UNIFI_BASE_PATH": "",
         "UNIFI_BASE_URL": "",
         "UNIFI_GATEWAY_HOST": "<your-unifi_gateway_host>",
-        "UNIFI_MCP_READ_ONLY": ""
+        "UNIFI_MCP_READ_ONLY": "1"
       }
     }
   }

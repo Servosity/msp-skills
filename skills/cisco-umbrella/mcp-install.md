@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "CISCO_UMBRELLA_BASE_URL": "<your-cisco_umbrella_base_url>",
         "CISCO_UMBRELLA_TOKEN_URL": "<your-cisco_umbrella_token_url>",
         "CISCO_UMBRELLA_OAUTH_SCOPE": "<your-cisco_umbrella_oauth_scope>",
-        "CISCO_UMBRELLA_MCP_READ_ONLY": "<your-cisco_umbrella_mcp_read_only>",
+        "CISCO_UMBRELLA_MCP_READ_ONLY": "1",
         "CISCO_UMBRELLA_NO_LOCAL_DATA": "<your-cisco_umbrella_no_local_data>",
         "CISCO_UMBRELLA_MCP_HTTP_TOKEN": "<your-cisco_umbrella_mcp_http_token>",
         "CISCO_UMBRELLA_MCP_UPLOAD_ROOT": "<your-cisco_umbrella_mcp_upload_root>",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`CISCO_UMBRELLA_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Cisco Umbrella, set `CISCO_UMBRELLA_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -79,7 +81,7 @@ Configuration**) and add:
         "CISCO_UMBRELLA_BASE_URL": "<your-cisco_umbrella_base_url>",
         "CISCO_UMBRELLA_TOKEN_URL": "<your-cisco_umbrella_token_url>",
         "CISCO_UMBRELLA_OAUTH_SCOPE": "<your-cisco_umbrella_oauth_scope>",
-        "CISCO_UMBRELLA_MCP_READ_ONLY": "<your-cisco_umbrella_mcp_read_only>",
+        "CISCO_UMBRELLA_MCP_READ_ONLY": "1",
         "CISCO_UMBRELLA_NO_LOCAL_DATA": "<your-cisco_umbrella_no_local_data>",
         "CISCO_UMBRELLA_MCP_HTTP_TOKEN": "<your-cisco_umbrella_mcp_http_token>",
         "CISCO_UMBRELLA_MCP_UPLOAD_ROOT": "<your-cisco_umbrella_mcp_upload_root>",
@@ -111,7 +113,7 @@ Claude Desktop:
         "CISCO_UMBRELLA_BASE_URL": "<your-cisco_umbrella_base_url>",
         "CISCO_UMBRELLA_TOKEN_URL": "<your-cisco_umbrella_token_url>",
         "CISCO_UMBRELLA_OAUTH_SCOPE": "<your-cisco_umbrella_oauth_scope>",
-        "CISCO_UMBRELLA_MCP_READ_ONLY": "<your-cisco_umbrella_mcp_read_only>",
+        "CISCO_UMBRELLA_MCP_READ_ONLY": "1",
         "CISCO_UMBRELLA_NO_LOCAL_DATA": "<your-cisco_umbrella_no_local_data>",
         "CISCO_UMBRELLA_MCP_HTTP_TOKEN": "<your-cisco_umbrella_mcp_http_token>",
         "CISCO_UMBRELLA_MCP_UPLOAD_ROOT": "<your-cisco_umbrella_mcp_upload_root>",
@@ -138,7 +140,7 @@ than loopback also needs TLS:
 
 ```bash
 export CISCO_UMBRELLA_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-CISCO_UMBRELLA_API_KEY=<value> CISCO_UMBRELLA_API_SECRET=<value> CISCO_UMBRELLA_ORG_ID=<value> CISCO_UMBRELLA_BASE_URL=<value> CISCO_UMBRELLA_TOKEN_URL=<value> CISCO_UMBRELLA_OAUTH_SCOPE=<value> CISCO_UMBRELLA_MCP_READ_ONLY=<value> CISCO_UMBRELLA_NO_LOCAL_DATA=<value> CISCO_UMBRELLA_MCP_UPLOAD_ROOT=<value> CISCO_UMBRELLA_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> cisco-umbrella-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+CISCO_UMBRELLA_API_KEY=<value> CISCO_UMBRELLA_API_SECRET=<value> CISCO_UMBRELLA_ORG_ID=<value> CISCO_UMBRELLA_BASE_URL=<value> CISCO_UMBRELLA_TOKEN_URL=<value> CISCO_UMBRELLA_OAUTH_SCOPE=<value> CISCO_UMBRELLA_MCP_READ_ONLY=1 CISCO_UMBRELLA_NO_LOCAL_DATA=<value> CISCO_UMBRELLA_MCP_UPLOAD_ROOT=<value> CISCO_UMBRELLA_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> cisco-umbrella-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

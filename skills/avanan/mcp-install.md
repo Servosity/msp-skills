@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "AVANAN_BASE_URL": "<your-avanan_base_url>",
         "AVANAN_USER_AGENT": "<your-avanan_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "AVANAN_MCP_READ_ONLY": "",
+        "AVANAN_MCP_READ_ONLY": "1",
         "AVANAN_NO_LOCAL_DATA": "",
         "AVANAN_MCP_HTTP_TOKEN": ""
       }
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`AVANAN_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Avanan, set `AVANAN_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -91,7 +93,7 @@ Configuration**) and add:
         "AVANAN_BASE_URL": "<your-avanan_base_url>",
         "AVANAN_USER_AGENT": "<your-avanan_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "AVANAN_MCP_READ_ONLY": "",
+        "AVANAN_MCP_READ_ONLY": "1",
         "AVANAN_NO_LOCAL_DATA": "",
         "AVANAN_MCP_HTTP_TOKEN": ""
       }
@@ -120,7 +122,7 @@ Claude Desktop:
         "AVANAN_BASE_URL": "<your-avanan_base_url>",
         "AVANAN_USER_AGENT": "<your-avanan_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "AVANAN_MCP_READ_ONLY": "",
+        "AVANAN_MCP_READ_ONLY": "1",
         "AVANAN_NO_LOCAL_DATA": "",
         "AVANAN_MCP_HTTP_TOKEN": ""
       }
@@ -154,7 +156,7 @@ to start until `AVANAN_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export AVANAN_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-AVANAN_APP_ID=<value> AVANAN_CLIENT_SECRET=<value> AVANAN_TOKEN=<value> AVANAN_BASE_URL=<value> AVANAN_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> AVANAN_MCP_READ_ONLY=<value> AVANAN_NO_LOCAL_DATA=<value> avanan-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+AVANAN_APP_ID=<value> AVANAN_CLIENT_SECRET=<value> AVANAN_TOKEN=<value> AVANAN_BASE_URL=<value> AVANAN_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> AVANAN_MCP_READ_ONLY=1 AVANAN_NO_LOCAL_DATA=<value> avanan-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

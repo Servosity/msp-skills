@@ -62,6 +62,8 @@ Add (or merge with your existing `mcpServers` block):
 `PROXMOX_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to run the tools this switch hides.
 
+To let the agent change things in Proxmox, set `PROXMOX_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Replace the three `<...>` values; every other value is optional and may stay empty.
 Fill the three `PROXMOX_PBS_*` values (`USER@REALM!TOKENID:SECRET`, colon before
 the secret) to add Proxmox Backup Server verify, datastore and sync data. For many
@@ -181,7 +183,7 @@ to start until `PROXMOX_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export PROXMOX_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-PROXMOX_API_TOKEN=<value> PROXMOX_HOST=<value> PROXMOX_PBS_API_TOKEN=<value> PROXMOX_PBS_HOST=<value> PROXMOX_TLS_FINGERPRINT=<value> PROXMOX_PBS_TLS_FINGERPRINT=<value> PROXMOX_BASE_URL=<value> PROXMOX_CLUSTER=<value> PROXMOX_CLUSTERS_FILE=<value> PROXMOX_USER_AGENT=<value> PROXMOX_MCP_READ_ONLY=<value> PROXMOX_NO_LOCAL_DATA=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> proxmox-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+PROXMOX_API_TOKEN=<value> PROXMOX_HOST=<value> PROXMOX_PBS_API_TOKEN=<value> PROXMOX_PBS_HOST=<value> PROXMOX_TLS_FINGERPRINT=<value> PROXMOX_PBS_TLS_FINGERPRINT=<value> PROXMOX_BASE_URL=<value> PROXMOX_CLUSTER=<value> PROXMOX_CLUSTERS_FILE=<value> PROXMOX_USER_AGENT=<value> PROXMOX_MCP_READ_ONLY=1 PROXMOX_NO_LOCAL_DATA=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> proxmox-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

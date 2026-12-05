@@ -52,16 +52,14 @@ Add (or merge with your existing `mcpServers` block):
         "CW_PRIVATE_KEY": "<your-cw_private_key>",
         "CW_PUBLIC_KEY": "<your-cw_public_key>",
         "CW_SITE": "<your-cw_site>",
-        "CONNECTWISE_MANAGE_MCP_READ_ONLY": ""
+        "CONNECTWISE_MANAGE_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`CONNECTWISE_MANAGE_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`connectwise-manage_execute`, `sync` and `import` are not among them.
+`CONNECTWISE_MANAGE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in ConnectWise Manage, set `CONNECTWISE_MANAGE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -102,7 +100,7 @@ Configuration**) and add:
         "CW_PRIVATE_KEY": "<your-cw_private_key>",
         "CW_PUBLIC_KEY": "<your-cw_public_key>",
         "CW_SITE": "<your-cw_site>",
-        "CONNECTWISE_MANAGE_MCP_READ_ONLY": ""
+        "CONNECTWISE_MANAGE_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -130,7 +128,7 @@ Claude Desktop:
         "CW_PRIVATE_KEY": "<your-cw_private_key>",
         "CW_PUBLIC_KEY": "<your-cw_public_key>",
         "CW_SITE": "<your-cw_site>",
-        "CONNECTWISE_MANAGE_MCP_READ_ONLY": ""
+        "CONNECTWISE_MANAGE_MCP_READ_ONLY": "1"
       }
     }
   }

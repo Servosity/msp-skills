@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -527,6 +528,7 @@ def run(m) -> int:  # m: the replay_handfixes module
 
     sync_writer_cases(m, expect)
     loose_profile_cases(m, expect)
+    read_only_preset_cases(m, expect)
     sync_honesty_cases(m, expect)
     search_desc_cases(m, expect)
     read_only_switch_cases(m, expect)
@@ -1360,6 +1362,180 @@ def read_only_switch_cases(m, expect) -> None:
 # --------------------------------------------------------------------------- #
 # Fixture connector.
 # --------------------------------------------------------------------------- #
+
+# --------------------------------------------------------------------------- #
+# mcp-read-only-preset: every install guide sets <PREFIX>_MCP_READ_ONLY=1 and
+# says how to turn writes on; a reprint's onboard-rendered page gets it back.
+# --------------------------------------------------------------------------- #
+
+RP_JSON = '```json\n{\n  "mcpServers": {\n    "acme": {\n      "env": {\n        "ACME_TOKEN": "<your-acme_token>",\n        "ACME_MCP_READ_ONLY": "%s"\n      }\n    }\n  }\n}\n```\n'
+RP_GUIDE = ("# Acme MCP\n\n## Claude Desktop\n\n" + RP_JSON + "\n%s## Gemini CLI\n\n" + RP_JSON
+            + "\n## Remote\n\n```bash\n# ACME_MCP_READ_ONLY=<value> acme-mcp --transport http\n```\n\n"
+            "Prose names `ACME_MCP_READ_ONLY=<value> ` and the value \"ACME_MCP_READ_ONLY\": \"0\" and stays as written.\n\n"
+            '```python\nenv = {"ACME_MCP_READ_ONLY": "0"}\n```\n')
+RP_SKILL = ('---\nname: acme\nvendor: "Acme Cloud"\n---\n\n# Acme\n\n## MCP Server Installation\n\n'
+            "1. Install the binary.\n2. Register with Claude Code:\n   ```bash\n   claude mcp add acme-mcp -- acme-mcp\n"
+            "   ```\n3. Verify: `claude mcp list`\n\n## Direct Use\n\n`claude mcp add acme-mcp` is named here too.\n")
+
+
+def read_only_preset_cases(m, expect) -> None:
+    hid = "mcp-read-only-preset"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    var, opt_in = "ACME_MCP_READ_ONLY", m.MRP_OPT_IN.format(vendor="Acme Cloud", var="ACME_MCP_READ_ONLY")
+    para = m.MRP_PARA.format(vendor="Acme Cloud", var=var)
+    note = m.MRP_SKILL_NOTE.format(vendor="Acme Cloud", var=var)
+    with tempfile.TemporaryDirectory(prefix="replay-preset-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+
+        def prove(r, slug, full, p, pkgs):
+            return m.run_proofs(r, slug, False, p, pkgs)  # the REAL ledger check
+
+        def connector(slug: str, guide: str, skill_md: str = RP_SKILL, env_key: bool = True) -> Path:
+            skill = root / "skills" / slug
+            if skill.exists():
+                shutil.rmtree(skill)
+            w(skill / "cli/go.mod", f"module {slug}-pp-cli\n\ngo 1.24\n")
+            env = {"ACME_TOKEN": "${user_config.acme_token}"}
+            if env_key:
+                env[var] = "${user_config.acme_mcp_read_only}"
+            w(skill / "manifest.json", json.dumps({"server": {"mcp_config": {"env": env}}}, indent=2) + "\n")
+            w(skill / "mcp-install.md", guide)
+            w(skill / "SKILL.md", skill_md)
+            return skill
+
+        def apply(slug: str, check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, slug, check=check, out=sink.append, prove=prove, registry=reg)
+
+        def ledger_ok(slug: str) -> bool:
+            r = subprocess.run([sys.executable, "-I", str(tools / "check_handfixes.py"), "--slug", slug,
+                                "--only-id", hid], cwd=root, capture_output=True, text=True, timeout=600)
+            return r.returncode == 0
+
+        def snap(skill: Path) -> dict:
+            return {q: q.read_bytes() for q in skill.rglob("*") if q.is_file()}
+
+        # A fresh onboard render: placeholders, no paragraph.
+        fresh = RP_GUIDE % ("<your-acme_mcp_read_only>", "", "<your-acme_mcp_read_only>")
+        skill = connector("acme", fresh)
+        expect(apply("acme", check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and (skill / "mcp-install.md").read_text() == fresh, "fresh render: --check names the adoption, writes nothing")
+        expect(apply("acme") == 0, "fresh render: applied and proven: " + " | ".join(sink)[:400])
+        g, sk = (skill / "mcp-install.md").read_text(), (skill / "SKILL.md").read_text()
+        expect(g.count(f'"{var}": "1"') == 2 and "<your-acme_mcp_read_only>" not in g, "fresh render: both JSON configs set 1")
+        expect(f"# {var}=1 acme-mcp --transport http" in g and f"`{var}=<value> `" in g
+               and f'the value "{var}": "0" and stays' in g and f'env = {{"{var}": "0"}}' in g,
+               "fresh render: the launch line is set to 1; prose and a non-JSON, non-shell block are left alone")
+        expect(g.count(para) == 1 and g.index(para) < g.index("## Gemini CLI"),
+               "fresh render: the paragraph lands once, after the first JSON config")
+        expect(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp" in sk and f"   {note}\n3. Verify" in sk
+               and "`claude mcp add acme-mcp` is named here too." in sk,
+               "fresh render: SKILL.md registers read-only and the note follows the fence, indented; other sections untouched")
+        applied = snap(skill)
+        expect(apply("acme") == 0 and snap(skill) == applied, "a re-run changes nothing")
+        expect(ledger_ok("acme"), "the ledger asserts pass on the applied connector")
+
+        # A partial regression fails the ledger: one config flipped to "0", or the
+        # registration flag dropped while its note stays.
+        for rel, a, b in (("mcp-install.md", f'"{var}": "1"', f'"{var}": "0"'),
+                          ("SKILL.md", f" -e {var}=1 --", " --"), ("SKILL.md", f"-e {var}=1 ", f"-e {var}=10 ")):
+            text = (skill / rel).read_text()
+            w(skill / rel, text.replace(a, b, 1))
+            expect(not ledger_ok("acme"), f"{rel}: a partial regression ({b.strip()}) fails check_handfixes")
+            expect(apply("acme") == 0 and snap(skill) == applied, f"{rel}: the partial regression is repaired")
+
+        # A registration that already turned writes on is set back to 1 as a whole
+        # shell word (a quoted "0" never becomes 1"0"), never doubled.
+        for i, (val, flag) in enumerate((v_, f_) for v_ in ("0", '"0"', "'0'", "false", '"0\\""', "0\\ x")
+                                        for f_ in ("-e", "--env")):
+            reg_md = RP_SKILL.replace("add acme-mcp --", f"add acme-mcp {flag} {var}={val} --")
+            rskill = connector(f"reg{i}", fresh, skill_md=reg_md)
+            got = (rskill / "SKILL.md").read_text() if apply(f"reg{i}") == 0 else ""
+            expect(f"claude mcp add acme-mcp {flag} {var}=1 -- acme-mcp" in got
+                   and got.count(f"{var}=") == 3,  # the command and the note's two
+                   f"an existing {flag} {var}={val} registration is set to 1")
+
+        # A PowerShell registration gets the flag too, and the note follows the last block.
+        ps_md = RP_SKILL.replace("   ```\n3. Verify", '   ```\n   On Windows:\n   ```powershell\n   claude mcp add acme-mcp --env K="$env:K" -- acme-mcp\n   ```\n3. Verify')
+        ps = connector("ps", fresh, skill_md=ps_md)
+        got = (ps / "SKILL.md").read_text() if apply("ps") == 0 else ""
+        expect(f'claude mcp add acme-mcp -e {var}=1 --env K="$env:K" -- acme-mcp\n   ```\n   {note}\n3. Verify' in got
+               and f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp" in got,
+               "a PowerShell registration is set read-only too; the note follows the last block")
+
+        # A registration without -- is named, never rewritten: -e would take the command.
+        bare_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp acme-mcp")
+        bare = connector("bare", fresh, skill_md=bare_md)
+        expect(apply("bare") == 1 and (bare / "SKILL.md").read_text() == bare_md
+               and any("has no `--` before the server command" in x for x in sink),
+               "a claude mcp add without -- is named for a person and SKILL.md is not written")
+        cont_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp \\\n     -e K=v \\\n     -- acme-mcp")
+        cont = connector("cont", fresh, skill_md=cont_md)
+        got = (cont / "SKILL.md").read_text() if apply("cont") == 0 else ""
+        expect(f"claude mcp add acme-mcp -e {var}=1 \\\n     -e K=v \\\n     -- acme-mcp" in got,
+               "a registration continued over lines, -- on the last one, is set read-only")
+
+        # The section ends on its closing fence with no newline: the note goes on
+        # its own line. (An assignment ending a registration line cannot occur:
+        # the server command follows --, which the recipe requires.)
+        eol_md = ('---\nname: eol\nvendor: "Acme Cloud"\n---\n\n# Acme\n\n## MCP Server Installation\n\n'
+                  "```bash\nclaude mcp add acme-mcp -- acme-mcp\n```")
+        eol = connector("eol", fresh, skill_md=eol_md)
+        got = (eol / "SKILL.md").read_text() if apply("eol") == 0 else ""
+        expect(got.endswith(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp\n```\n{note}\n"),
+               "a closing fence at the end with no newline: the note goes on its own line")
+
+        # Fences pair by delimiter, not by indentation: an indented opener closed
+        # at column 0 ends there, so later prose and a python block stay as written.
+        odd = ("# Acme\n\n   ```json\n   {\"ACME_MCP_READ_ONLY\": \"0\"}\n```\n\nProse: \"ACME_MCP_READ_ONLY\": \"0\"\n\n"
+               '```python\nenv = {"ACME_MCP_READ_ONLY": "0"}\n   ```\n\n~~~json\n{"ACME_MCP_READ_ONLY": "0"}\n```\n~~~\n')
+        skill2 = connector("fences", odd)
+        g = (skill2 / "mcp-install.md").read_text() if apply("fences") == 0 else ""
+        expect('   {"ACME_MCP_READ_ONLY": "1"}' in g and 'Prose: "ACME_MCP_READ_ONLY": "0"' in g
+               and 'env = {"ACME_MCP_READ_ONLY": "0"}' in g and '~~~json\n{"ACME_MCP_READ_ONLY": "1"}\n```\n~~~' in g,
+               "fences pair by delimiter: prose and a python block are untouched, a ~~~ block with ``` inside is one block")
+
+        # A reprint re-renders both files; the ledger keeps its entry. The check
+        # fails on the reprint, and the recipe restores the applied bytes.
+        w(skill / "mcp-install.md", fresh)
+        w(skill / "SKILL.md", RP_SKILL)
+        expect(not ledger_ok("acme"), "a reprinted guide fails check_handfixes (the preset is gone)")
+        expect(apply("acme") == 0 and snap(skill) == applied, "the reprint is restored byte for byte")
+
+        # The blank paragraph an earlier page carried is replaced, not doubled.
+        blank = f"`{var}` is blank here, so every tool is listed.\nSet it to `1` to read only.\n\n"
+        skill = connector("blank", RP_GUIDE % ("", blank, ""))
+        g = (skill / "mcp-install.md").read_text() if apply("blank") == 0 else ""
+        expect(para in g and "is blank here" not in g and g.count(f'"{var}": "1"') == 2,
+               "a blank paragraph is replaced by the read-only paragraph")
+
+        # A page that already said 1 gains only the opt-in sentence.
+        one = f"`{var}` is `1` in these configs, so the server lists only its read-only tools.\n\n"
+        skill = connector("one", RP_GUIDE % ("1", one, "1"))
+        g = (skill / "mcp-install.md").read_text() if apply("one") == 0 else ""
+        expect(one.rstrip("\n") + "\n\n" + opt_in + "\n" in g and para not in g,
+               "an existing read-only paragraph gains the opt-in sentence only")
+
+        # No '## MCP Server Installation' section: the guide is still preset.
+        skill = connector("nosec", fresh, skill_md='---\nname: nosec\nvendor: "Acme Cloud"\n---\n\n# Acme\n')
+        expect(apply("nosec") == 0 and (skill / "SKILL.md").read_text().endswith("# Acme\n")
+               and any("only mcp-install.md is preset" in x for x in sink)
+               and para in (skill / "mcp-install.md").read_text(),
+               "a SKILL.md without the install section is left alone and named; the guide is preset")
+
+        # No switch in the manifest: named for a person; the docs stay as printed
+        # (the adoption is still recorded in the ledger, like every adopt).
+        skill = connector("noswitch", fresh, env_key=False)
+        expect(apply("noswitch") == 1 and any("NEEDS HAND WIRING [mcp-read-only-preset]" in x for x in sink)
+               and (skill / "mcp-install.md").read_text() == fresh and (skill / "SKILL.md").read_text() == RP_SKILL,
+               "no manifest switch: named for a person, the guide and SKILL.md are not written")
+
 
 def w(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

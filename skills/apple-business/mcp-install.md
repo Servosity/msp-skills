@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "APPLE_BUSINESS_KEY_ID": "<your-apple_business_key_id>",
         "APPLE_BUSINESS_PRIVATE_KEY": "<your-apple_business_private_key>",
         "APPLE_BUSINESS_ACCESS_TOKEN": "",
-        "APPLE_BUSINESS_MCP_READ_ONLY": "",
+        "APPLE_BUSINESS_MCP_READ_ONLY": "1",
         "APPLE_BUSINESS_NO_LOCAL_DATA": "",
         "APPLE_BUSINESS_MCP_HTTP_TOKEN": "",
         "APPLE_BUSINESS_BASE_URL": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`APPLE_BUSINESS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Apple, set `APPLE_BUSINESS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -77,7 +79,7 @@ Configuration**) and add:
         "APPLE_BUSINESS_KEY_ID": "<your-apple_business_key_id>",
         "APPLE_BUSINESS_PRIVATE_KEY": "<your-apple_business_private_key>",
         "APPLE_BUSINESS_ACCESS_TOKEN": "",
-        "APPLE_BUSINESS_MCP_READ_ONLY": "",
+        "APPLE_BUSINESS_MCP_READ_ONLY": "1",
         "APPLE_BUSINESS_NO_LOCAL_DATA": "",
         "APPLE_BUSINESS_MCP_HTTP_TOKEN": "",
         "APPLE_BUSINESS_BASE_URL": "",
@@ -109,7 +111,7 @@ Claude Desktop:
         "APPLE_BUSINESS_KEY_ID": "<your-apple_business_key_id>",
         "APPLE_BUSINESS_PRIVATE_KEY": "<your-apple_business_private_key>",
         "APPLE_BUSINESS_ACCESS_TOKEN": "",
-        "APPLE_BUSINESS_MCP_READ_ONLY": "",
+        "APPLE_BUSINESS_MCP_READ_ONLY": "1",
         "APPLE_BUSINESS_NO_LOCAL_DATA": "",
         "APPLE_BUSINESS_MCP_HTTP_TOKEN": "",
         "APPLE_BUSINESS_BASE_URL": "",
@@ -138,7 +140,7 @@ than loopback also needs TLS:
 
 ```bash
 export APPLE_BUSINESS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-APPLE_BUSINESS_CLIENT_ID=<value> APPLE_BUSINESS_KEY_ID=<value> APPLE_BUSINESS_PRIVATE_KEY=<value> APPLE_BUSINESS_MCP_READ_ONLY=<value> APPLE_BUSINESS_NO_LOCAL_DATA=<value> APPLE_BUSINESS_BASE_URL=<value> APPLE_BUSINESS_TOKEN_URL=<value> APPLE_BUSINESS_OAUTH_SCOPE=<value> APPLE_BUSINESS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> apple-business-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+APPLE_BUSINESS_CLIENT_ID=<value> APPLE_BUSINESS_KEY_ID=<value> APPLE_BUSINESS_PRIVATE_KEY=<value> APPLE_BUSINESS_MCP_READ_ONLY=1 APPLE_BUSINESS_NO_LOCAL_DATA=<value> APPLE_BUSINESS_BASE_URL=<value> APPLE_BUSINESS_TOKEN_URL=<value> APPLE_BUSINESS_OAUTH_SCOPE=<value> APPLE_BUSINESS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> apple-business-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "THREATLOCKER_BASE_URL": "https://portalapi.g.threatlocker.com/portalapi",
         "THREATLOCKER_ORG_ID": "",
         "THREATLOCKER_USER_AGENT": "",
-        "THREATLOCKER_MCP_READ_ONLY": "",
+        "THREATLOCKER_MCP_READ_ONLY": "1",
         "THREATLOCKER_NO_LOCAL_DATA": "",
         "THREATLOCKER_MCP_HTTP_TOKEN": ""
       }
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`THREATLOCKER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in ThreatLocker, set `THREATLOCKER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -89,7 +91,7 @@ Configuration**) and add:
         "THREATLOCKER_BASE_URL": "https://portalapi.g.threatlocker.com/portalapi",
         "THREATLOCKER_ORG_ID": "",
         "THREATLOCKER_USER_AGENT": "",
-        "THREATLOCKER_MCP_READ_ONLY": "",
+        "THREATLOCKER_MCP_READ_ONLY": "1",
         "THREATLOCKER_NO_LOCAL_DATA": "",
         "THREATLOCKER_MCP_HTTP_TOKEN": ""
       }
@@ -117,7 +119,7 @@ Claude Desktop:
         "THREATLOCKER_BASE_URL": "https://portalapi.g.threatlocker.com/portalapi",
         "THREATLOCKER_ORG_ID": "",
         "THREATLOCKER_USER_AGENT": "",
-        "THREATLOCKER_MCP_READ_ONLY": "",
+        "THREATLOCKER_MCP_READ_ONLY": "1",
         "THREATLOCKER_NO_LOCAL_DATA": "",
         "THREATLOCKER_MCP_HTTP_TOKEN": ""
       }
@@ -151,7 +153,7 @@ to start until `THREATLOCKER_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export THREATLOCKER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-PRINTING_PRESS_CLIENT_PROFILE=<value> THREATLOCKER_API_KEY=<value> THREATLOCKER_BASE_URL=<value> THREATLOCKER_ORG_ID=<value> THREATLOCKER_USER_AGENT=<value> THREATLOCKER_MCP_READ_ONLY=<value> THREATLOCKER_NO_LOCAL_DATA=<value> threatlocker-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+PRINTING_PRESS_CLIENT_PROFILE=<value> THREATLOCKER_API_KEY=<value> THREATLOCKER_BASE_URL=<value> THREATLOCKER_ORG_ID=<value> THREATLOCKER_USER_AGENT=<value> THREATLOCKER_MCP_READ_ONLY=1 THREATLOCKER_NO_LOCAL_DATA=<value> threatlocker-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

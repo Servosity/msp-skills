@@ -59,6 +59,8 @@ Add (or merge with your existing `mcpServers` block):
 `CONNECTSECURE_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove
 this line only when you want the agent to make changes.
 
+To let the agent change things in ConnectSecure, set `CONNECTSECURE_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Fill the first four values: your pod URL (`https://pod<N>.myconnectsecure.com`), the
 tenant name you type at portal login, and the client ID and secret from **Settings >
 Users > (user) > API Key**. Leave the rest empty unless you need them. A non-empty

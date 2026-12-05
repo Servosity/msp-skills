@@ -42,7 +42,7 @@ Add (or merge with your existing `mcpServers` block):
         "SUPEROPS_BASE_URL": "https://api.superops.ai",
         "SUPEROPS_REGION": "us",
         "SUPEROPS_SUBDOMAIN": "<your-superops_subdomain>",
-        "SUPEROPS_MCP_READ_ONLY": "",
+        "SUPEROPS_MCP_READ_ONLY": "1",
         "SUPEROPS_NO_LOCAL_DATA": "",
         "SUPEROPS_MCP_HTTP_TOKEN": "",
         "SUPEROPS_USER_AGENT": "",
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`SUPEROPS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in SuperOps, set `SUPEROPS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -89,7 +91,7 @@ Configuration**) and add:
         "SUPEROPS_BASE_URL": "https://api.superops.ai",
         "SUPEROPS_REGION": "us",
         "SUPEROPS_SUBDOMAIN": "<your-superops_subdomain>",
-        "SUPEROPS_MCP_READ_ONLY": "",
+        "SUPEROPS_MCP_READ_ONLY": "1",
         "SUPEROPS_NO_LOCAL_DATA": "",
         "SUPEROPS_MCP_HTTP_TOKEN": "",
         "SUPEROPS_USER_AGENT": "",
@@ -118,7 +120,7 @@ Claude Desktop:
         "SUPEROPS_BASE_URL": "https://api.superops.ai",
         "SUPEROPS_REGION": "us",
         "SUPEROPS_SUBDOMAIN": "<your-superops_subdomain>",
-        "SUPEROPS_MCP_READ_ONLY": "",
+        "SUPEROPS_MCP_READ_ONLY": "1",
         "SUPEROPS_NO_LOCAL_DATA": "",
         "SUPEROPS_MCP_HTTP_TOKEN": "",
         "SUPEROPS_USER_AGENT": "",
@@ -155,7 +157,7 @@ characters (letters, digits, `-._~+/=`); every request must send
 
 ```bash
 export SUPEROPS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-SUPEROPS_API_TOKEN=<value> SUPEROPS_SUBDOMAIN=<value> SUPEROPS_REGION=us SUPEROPS_MCP_READ_ONLY=<value> SUPEROPS_NO_LOCAL_DATA=<value> SUPEROPS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> superops-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SUPEROPS_API_TOKEN=<value> SUPEROPS_SUBDOMAIN=<value> SUPEROPS_REGION=us SUPEROPS_MCP_READ_ONLY=1 SUPEROPS_NO_LOCAL_DATA=<value> SUPEROPS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> superops-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

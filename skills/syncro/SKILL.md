@@ -510,8 +510,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add syncro-mcp -- syncro-mcp
+   claude mcp add syncro-mcp -e SYNCRO_MCP_READ_ONLY=1 -- syncro-mcp
    ```
+   This registers the server read-only (`SYNCRO_MCP_READ_ONLY=1`). To let the agent change things in Syncro, register it with `-e SYNCRO_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

@@ -49,16 +49,14 @@ Add (or merge with your existing `mcpServers` block):
         "WORDPRESS_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
         "WORDPRESS_USER_AGENT": "",
-        "WORDPRESS_MCP_READ_ONLY": ""
+        "WORDPRESS_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`WORDPRESS_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`WORDPRESS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in WordPress, set `WORDPRESS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -97,7 +95,7 @@ Configuration**) and add:
         "WORDPRESS_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
         "WORDPRESS_USER_AGENT": "",
-        "WORDPRESS_MCP_READ_ONLY": ""
+        "WORDPRESS_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -123,7 +121,7 @@ Claude Desktop:
         "WORDPRESS_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
         "WORDPRESS_USER_AGENT": "",
-        "WORDPRESS_MCP_READ_ONLY": ""
+        "WORDPRESS_MCP_READ_ONLY": "1"
       }
     }
   }

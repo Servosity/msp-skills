@@ -39,7 +39,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "KEEPER_API_KEY": "<your-keeper_api_key>",
         "KEEPER_BASE_URL": "https://keeper-svc.example.internal:9090",
-        "KEEPER_MCP_READ_ONLY": "",
+        "KEEPER_MCP_READ_ONLY": "1",
         "KEEPER_NO_LOCAL_DATA": "",
         "KEEPER_MCP_HTTP_TOKEN": "",
         "KEEPER_USER_AGENT": "",
@@ -49,6 +49,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`KEEPER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Keeper Security, set `KEEPER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -70,7 +72,7 @@ Configuration**) and add:
       "env": {
         "KEEPER_API_KEY": "<your-keeper_api_key>",
         "KEEPER_BASE_URL": "https://keeper-svc.example.internal:9090",
-        "KEEPER_MCP_READ_ONLY": "",
+        "KEEPER_MCP_READ_ONLY": "1",
         "KEEPER_NO_LOCAL_DATA": "",
         "KEEPER_MCP_HTTP_TOKEN": "",
         "KEEPER_USER_AGENT": "",
@@ -97,7 +99,7 @@ Claude Desktop:
       "env": {
         "KEEPER_API_KEY": "<your-keeper_api_key>",
         "KEEPER_BASE_URL": "https://keeper-svc.example.internal:9090",
-        "KEEPER_MCP_READ_ONLY": "",
+        "KEEPER_MCP_READ_ONLY": "1",
         "KEEPER_NO_LOCAL_DATA": "",
         "KEEPER_MCP_HTTP_TOKEN": "",
         "KEEPER_USER_AGENT": "",

@@ -44,7 +44,7 @@ applies to the configs below.
         "DOMOTZ_API_KEY": "<your-domotz_api_key>",
         "DOMOTZ_BASE_URL": "<your-domotz_base_url>",
         "DOMOTZ_REGION": "<your-domotz_region>",
-        "DOMOTZ_MCP_READ_ONLY": "",
+        "DOMOTZ_MCP_READ_ONLY": "1",
         "DOMOTZ_NO_LOCAL_DATA": "",
         "DOMOTZ_USER_AGENT": "",
         "DOMOTZ_MCP_HTTP_TOKEN": "",
@@ -54,6 +54,8 @@ applies to the configs below.
   }
 }
 ```
+
+`DOMOTZ_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Domotz, set `DOMOTZ_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -91,7 +93,7 @@ Configuration**) and add:
         "DOMOTZ_API_KEY": "<your-domotz_api_key>",
         "DOMOTZ_BASE_URL": "<your-domotz_base_url>",
         "DOMOTZ_REGION": "<your-domotz_region>",
-        "DOMOTZ_MCP_READ_ONLY": "",
+        "DOMOTZ_MCP_READ_ONLY": "1",
         "DOMOTZ_NO_LOCAL_DATA": "",
         "DOMOTZ_USER_AGENT": "",
         "DOMOTZ_MCP_HTTP_TOKEN": "",
@@ -119,7 +121,7 @@ Claude Desktop:
         "DOMOTZ_API_KEY": "<your-domotz_api_key>",
         "DOMOTZ_BASE_URL": "<your-domotz_base_url>",
         "DOMOTZ_REGION": "<your-domotz_region>",
-        "DOMOTZ_MCP_READ_ONLY": "",
+        "DOMOTZ_MCP_READ_ONLY": "1",
         "DOMOTZ_NO_LOCAL_DATA": "",
         "DOMOTZ_USER_AGENT": "",
         "DOMOTZ_MCP_HTTP_TOKEN": "",

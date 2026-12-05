@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "KASEYA_VSA_SERVER": "<your-kaseya_vsa_server>",
         "KASEYA_VSA_TOKEN_ID": "<your-kaseya_vsa_token_id>",
         "KASEYA_VSA_TOKEN_SECRET": "<your-kaseya_vsa_token_secret>",
-        "KASEYA_VSA_MCP_READ_ONLY": "",
+        "KASEYA_VSA_MCP_READ_ONLY": "1",
         "KASEYA_VSA_NO_LOCAL_DATA": "",
         "KASEYA_VSA_MCP_HTTP_TOKEN": "",
         "KASEYA_VSA_BASE_URL": "",
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`KASEYA_VSA_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Kaseya VSA, set `KASEYA_VSA_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -73,7 +75,7 @@ Configuration**) and add:
         "KASEYA_VSA_SERVER": "<your-kaseya_vsa_server>",
         "KASEYA_VSA_TOKEN_ID": "<your-kaseya_vsa_token_id>",
         "KASEYA_VSA_TOKEN_SECRET": "<your-kaseya_vsa_token_secret>",
-        "KASEYA_VSA_MCP_READ_ONLY": "",
+        "KASEYA_VSA_MCP_READ_ONLY": "1",
         "KASEYA_VSA_NO_LOCAL_DATA": "",
         "KASEYA_VSA_MCP_HTTP_TOKEN": "",
         "KASEYA_VSA_BASE_URL": "",
@@ -102,7 +104,7 @@ Claude Desktop:
         "KASEYA_VSA_SERVER": "<your-kaseya_vsa_server>",
         "KASEYA_VSA_TOKEN_ID": "<your-kaseya_vsa_token_id>",
         "KASEYA_VSA_TOKEN_SECRET": "<your-kaseya_vsa_token_secret>",
-        "KASEYA_VSA_MCP_READ_ONLY": "",
+        "KASEYA_VSA_MCP_READ_ONLY": "1",
         "KASEYA_VSA_NO_LOCAL_DATA": "",
         "KASEYA_VSA_MCP_HTTP_TOKEN": "",
         "KASEYA_VSA_BASE_URL": "",
@@ -129,7 +131,7 @@ than loopback also needs TLS:
 
 ```bash
 export KASEYA_VSA_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-KASEYA_VSA_SERVER=<value> KASEYA_VSA_TOKEN_ID=<value> KASEYA_VSA_TOKEN_SECRET=<value> KASEYA_VSA_MCP_READ_ONLY=<value> KASEYA_VSA_NO_LOCAL_DATA=<value> KASEYA_VSA_BASE_URL=<value> KASEYA_VSA_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> kaseya-vsa-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+KASEYA_VSA_SERVER=<value> KASEYA_VSA_TOKEN_ID=<value> KASEYA_VSA_TOKEN_SECRET=<value> KASEYA_VSA_MCP_READ_ONLY=1 KASEYA_VSA_NO_LOCAL_DATA=<value> KASEYA_VSA_BASE_URL=<value> KASEYA_VSA_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> kaseya-vsa-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

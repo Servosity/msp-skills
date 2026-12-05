@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "NETSAPIENS_SERVER": "<your-netsapiens_server>",
         "NETSAPIENS_BASE_URL": "<your-netsapiens_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "NETSAPIENS_MCP_READ_ONLY": "<your-netsapiens_mcp_read_only>",
+        "NETSAPIENS_MCP_READ_ONLY": "1",
         "NETSAPIENS_NO_LOCAL_DATA": "<your-netsapiens_no_local_data>",
         "NETSAPIENS_MCP_HTTP_TOKEN": "<your-netsapiens_mcp_http_token>",
         "NETSAPIENS_USER_AGENT": "<your-netsapiens_user_agent>",
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`NETSAPIENS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in NetSapiens, set `NETSAPIENS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -74,7 +76,7 @@ Configuration**) and add:
         "NETSAPIENS_SERVER": "<your-netsapiens_server>",
         "NETSAPIENS_BASE_URL": "<your-netsapiens_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "NETSAPIENS_MCP_READ_ONLY": "<your-netsapiens_mcp_read_only>",
+        "NETSAPIENS_MCP_READ_ONLY": "1",
         "NETSAPIENS_NO_LOCAL_DATA": "<your-netsapiens_no_local_data>",
         "NETSAPIENS_MCP_HTTP_TOKEN": "<your-netsapiens_mcp_http_token>",
         "NETSAPIENS_USER_AGENT": "<your-netsapiens_user_agent>",
@@ -103,7 +105,7 @@ Claude Desktop:
         "NETSAPIENS_SERVER": "<your-netsapiens_server>",
         "NETSAPIENS_BASE_URL": "<your-netsapiens_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "NETSAPIENS_MCP_READ_ONLY": "<your-netsapiens_mcp_read_only>",
+        "NETSAPIENS_MCP_READ_ONLY": "1",
         "NETSAPIENS_NO_LOCAL_DATA": "<your-netsapiens_no_local_data>",
         "NETSAPIENS_MCP_HTTP_TOKEN": "<your-netsapiens_mcp_http_token>",
         "NETSAPIENS_USER_AGENT": "<your-netsapiens_user_agent>",

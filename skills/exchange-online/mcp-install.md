@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "EXCHANGE_ONLINE_TOKEN": "<your-exchange_online_token>",
         "EXCHANGE_ONLINE_BASE_URL": "",
         "EXCHANGE_ONLINE_ANCHOR_MAILBOX": "",
-        "EXCHANGE_ONLINE_MCP_READ_ONLY": "",
+        "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
         "EXCHANGE_ONLINE_NO_LOCAL_DATA": "",
         "EXCHANGE_ONLINE_MCP_HTTP_TOKEN": "",
         "EXCHANGE_ONLINE_USER_AGENT": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`EXCHANGE_ONLINE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Microsoft Exchange Online, set `EXCHANGE_ONLINE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -72,7 +74,7 @@ Configuration**) and add:
         "EXCHANGE_ONLINE_TOKEN": "<your-exchange_online_token>",
         "EXCHANGE_ONLINE_BASE_URL": "",
         "EXCHANGE_ONLINE_ANCHOR_MAILBOX": "",
-        "EXCHANGE_ONLINE_MCP_READ_ONLY": "",
+        "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
         "EXCHANGE_ONLINE_NO_LOCAL_DATA": "",
         "EXCHANGE_ONLINE_MCP_HTTP_TOKEN": "",
         "EXCHANGE_ONLINE_USER_AGENT": "",
@@ -100,7 +102,7 @@ Claude Desktop:
         "EXCHANGE_ONLINE_TOKEN": "<your-exchange_online_token>",
         "EXCHANGE_ONLINE_BASE_URL": "",
         "EXCHANGE_ONLINE_ANCHOR_MAILBOX": "",
-        "EXCHANGE_ONLINE_MCP_READ_ONLY": "",
+        "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
         "EXCHANGE_ONLINE_NO_LOCAL_DATA": "",
         "EXCHANGE_ONLINE_MCP_HTTP_TOKEN": "",
         "EXCHANGE_ONLINE_USER_AGENT": "",

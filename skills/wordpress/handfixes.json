@@ -1022,6 +1022,60 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "mcp-read-only-preset",
+   "class": "mcp-write-confirmation",
+   "summary": "Install guides preset <PREFIX>_MCP_READ_ONLY=1 for a new install (every JSON config in mcp-install.md, and SKILL.md's claude mcp add step) and say how to turn writes on (set it to 0).",
+   "why": "An agent holding write tools can be steered by vendor data it reads (ticket or alert text), so a new install starts read-only; an existing config, which never set the variable, keeps every tool because the binary's default is unchanged. onboard.py re-renders mcp-install.md and copies SKILL.md from the press, so a reprint drops the preset; tools/maintainer/replay_handfixes.py re-applies it (fleet_handfixes.json mcp-read-only-preset).",
+   "status": "active",
+   "spec_encode_followup": "onboard.py (msp-skills-publish) should render the preset itself (drafted, not filed).",
+   "asserts": [
+    {
+     "file": "mcp-install.md",
+     "contains": "_MCP_READ_ONLY\": \"1\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "not_contains": "_MCP_READ_ONLY\": \"\""
+    },
+    {
+     "file": "mcp-install.md",
+     "not_contains": "_mcp_read_only>\""
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "` to `0` and restart your MCP host.",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "To let the agent change things in WordPress, set `WORDPRESS_MCP_READ_ONLY` to `0` and restart your MCP host.",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "\"WORDPRESS_MCP_READ_ONLY\": \"1\"",
+     "min_count": 3,
+     "code_only": true
+    },
+    {
+     "file": "SKILL.md",
+     "contains": "This registers the server read-only (`WORDPRESS_MCP_READ_ONLY=1`). To let the agent change things in WordPress, register it with `-e WORDPRESS_MCP_READ_ONLY=0` instead.",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "SKILL.md",
+     "contains": "claude mcp add wordpress-mcp -e WORDPRESS_MCP_READ_ONLY=1 -- wordpress-mcp\n",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
   }
  ]
 }

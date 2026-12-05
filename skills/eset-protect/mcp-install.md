@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "ESET_PROTECT_TOKEN": "",
         "ESET_PROTECT_BASE_URL": "",
         "ESET_PROTECT_USER_AGENT": "",
-        "ESET_PROTECT_MCP_READ_ONLY": "",
+        "ESET_PROTECT_MCP_READ_ONLY": "1",
         "ESET_PROTECT_NO_LOCAL_DATA": "",
         "ESET_PROTECT_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`ESET_PROTECT_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in ESET, set `ESET_PROTECT_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -77,7 +79,7 @@ Configuration**) and add:
         "ESET_PROTECT_TOKEN": "",
         "ESET_PROTECT_BASE_URL": "",
         "ESET_PROTECT_USER_AGENT": "",
-        "ESET_PROTECT_MCP_READ_ONLY": "",
+        "ESET_PROTECT_MCP_READ_ONLY": "1",
         "ESET_PROTECT_NO_LOCAL_DATA": "",
         "ESET_PROTECT_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -107,7 +109,7 @@ on Windows (Gemini CLI's config) and add the same shape as Claude Desktop:
         "ESET_PROTECT_TOKEN": "",
         "ESET_PROTECT_BASE_URL": "",
         "ESET_PROTECT_USER_AGENT": "",
-        "ESET_PROTECT_MCP_READ_ONLY": "",
+        "ESET_PROTECT_MCP_READ_ONLY": "1",
         "ESET_PROTECT_NO_LOCAL_DATA": "",
         "ESET_PROTECT_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""

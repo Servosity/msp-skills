@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "ACTION1_OAUTH2": "",
         "ACTION1_ORG_ID": "",
         "ACTION1_NO_CONFIG_WRITE": "",
-        "ACTION1_MCP_READ_ONLY": "",
+        "ACTION1_MCP_READ_ONLY": "1",
         "ACTION1_NO_LOCAL_DATA": "",
         "ACTION1_USER_AGENT": "",
         "ACTION1_MCP_HTTP_TOKEN": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`ACTION1_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Action1, set `ACTION1_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -93,7 +95,7 @@ Configuration**) and add:
         "ACTION1_OAUTH2": "",
         "ACTION1_ORG_ID": "",
         "ACTION1_NO_CONFIG_WRITE": "",
-        "ACTION1_MCP_READ_ONLY": "",
+        "ACTION1_MCP_READ_ONLY": "1",
         "ACTION1_NO_LOCAL_DATA": "",
         "ACTION1_USER_AGENT": "",
         "ACTION1_MCP_HTTP_TOKEN": "",
@@ -124,7 +126,7 @@ Claude Desktop:
         "ACTION1_OAUTH2": "",
         "ACTION1_ORG_ID": "",
         "ACTION1_NO_CONFIG_WRITE": "",
-        "ACTION1_MCP_READ_ONLY": "",
+        "ACTION1_MCP_READ_ONLY": "1",
         "ACTION1_NO_LOCAL_DATA": "",
         "ACTION1_USER_AGENT": "",
         "ACTION1_MCP_HTTP_TOKEN": "",

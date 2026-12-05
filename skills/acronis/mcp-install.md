@@ -60,6 +60,8 @@ removed, endpoint tools that delete or replace (DELETE, PUT) carry the MCP
 read-only but not destructive. The server asks for no confirmation on either: that
 step is your MCP host's.
 
+To let the agent change things in Acronis, set `ACRONIS_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)

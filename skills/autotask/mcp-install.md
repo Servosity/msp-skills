@@ -42,7 +42,7 @@ Add (or merge with your existing `mcpServers` block):
         "AUTOTASK_BASE_URL": "<your-autotask_base_url>",
         "AUTOTASK_PSA_SECRET": "<your-autotask_psa_secret>",
         "AUTOTASK_PSA_USER_NAME": "<your-autotask_psa_user_name>",
-        "AUTOTASK_MCP_READ_ONLY": "",
+        "AUTOTASK_MCP_READ_ONLY": "1",
         "AUTOTASK_NO_LOCAL_DATA": "",
         "AUTOTASK_MCP_HTTP_TOKEN": "",
         "AUTOTASK_USER_AGENT": "",
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`AUTOTASK_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Autotask, set `AUTOTASK_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -89,7 +91,7 @@ Configuration**) and add:
         "AUTOTASK_BASE_URL": "<your-autotask_base_url>",
         "AUTOTASK_PSA_SECRET": "<your-autotask_psa_secret>",
         "AUTOTASK_PSA_USER_NAME": "<your-autotask_psa_user_name>",
-        "AUTOTASK_MCP_READ_ONLY": "",
+        "AUTOTASK_MCP_READ_ONLY": "1",
         "AUTOTASK_NO_LOCAL_DATA": "",
         "AUTOTASK_MCP_HTTP_TOKEN": "",
         "AUTOTASK_USER_AGENT": "",
@@ -118,7 +120,7 @@ Claude Desktop:
         "AUTOTASK_BASE_URL": "<your-autotask_base_url>",
         "AUTOTASK_PSA_SECRET": "<your-autotask_psa_secret>",
         "AUTOTASK_PSA_USER_NAME": "<your-autotask_psa_user_name>",
-        "AUTOTASK_MCP_READ_ONLY": "",
+        "AUTOTASK_MCP_READ_ONLY": "1",
         "AUTOTASK_NO_LOCAL_DATA": "",
         "AUTOTASK_MCP_HTTP_TOKEN": "",
         "AUTOTASK_USER_AGENT": "",
@@ -153,7 +155,7 @@ than loopback also needs TLS:
 
 ```bash
 export AUTOTASK_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-AUTOTASK_API_INTEGRATION_CODE=<value> AUTOTASK_BASE_URL=<value> AUTOTASK_PSA_SECRET=<value> AUTOTASK_PSA_USER_NAME=<value> AUTOTASK_MCP_READ_ONLY= AUTOTASK_NO_LOCAL_DATA= AUTOTASK_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= autotask-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+AUTOTASK_API_INTEGRATION_CODE=<value> AUTOTASK_BASE_URL=<value> AUTOTASK_PSA_SECRET=<value> AUTOTASK_PSA_USER_NAME=<value> AUTOTASK_MCP_READ_ONLY=1 AUTOTASK_NO_LOCAL_DATA= AUTOTASK_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= autotask-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

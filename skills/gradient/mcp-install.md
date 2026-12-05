@@ -47,7 +47,7 @@ Add (or merge with your existing `mcpServers` block):
         "GRADIENT_BASE_URL": "<your-gradient_base_url>",
         "GRADIENT_PARTNER_API_KEY": "<your-gradient_partner_api_key>",
         "GRADIENT_VENDOR_API_KEY": "<your-gradient_vendor_api_key>",
-        "GRADIENT_MCP_READ_ONLY": "<your-gradient_mcp_read_only>",
+        "GRADIENT_MCP_READ_ONLY": "1",
         "GRADIENT_NO_LOCAL_DATA": "<your-gradient_no_local_data>",
         "GRADIENT_USER_AGENT": "<your-gradient_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -57,6 +57,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`GRADIENT_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Gradient MSP, set `GRADIENT_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +96,7 @@ Configuration**) and add:
         "GRADIENT_BASE_URL": "<your-gradient_base_url>",
         "GRADIENT_PARTNER_API_KEY": "<your-gradient_partner_api_key>",
         "GRADIENT_VENDOR_API_KEY": "<your-gradient_vendor_api_key>",
-        "GRADIENT_MCP_READ_ONLY": "<your-gradient_mcp_read_only>",
+        "GRADIENT_MCP_READ_ONLY": "1",
         "GRADIENT_NO_LOCAL_DATA": "<your-gradient_no_local_data>",
         "GRADIENT_USER_AGENT": "<your-gradient_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -123,7 +125,7 @@ Claude Desktop:
         "GRADIENT_BASE_URL": "<your-gradient_base_url>",
         "GRADIENT_PARTNER_API_KEY": "<your-gradient_partner_api_key>",
         "GRADIENT_VENDOR_API_KEY": "<your-gradient_vendor_api_key>",
-        "GRADIENT_MCP_READ_ONLY": "<your-gradient_mcp_read_only>",
+        "GRADIENT_MCP_READ_ONLY": "1",
         "GRADIENT_NO_LOCAL_DATA": "<your-gradient_no_local_data>",
         "GRADIENT_USER_AGENT": "<your-gradient_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -149,7 +151,7 @@ than loopback also needs TLS:
 
 ```bash
 export GRADIENT_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-GRADIENT_TOKEN=<value> GRADIENT_BASE_URL=<value> GRADIENT_PARTNER_API_KEY=<value> GRADIENT_VENDOR_API_KEY=<value> GRADIENT_MCP_READ_ONLY=<value> GRADIENT_NO_LOCAL_DATA=<value> GRADIENT_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> GRADIENT_MCP_HTTP_TOKEN=<value> gradient-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+GRADIENT_TOKEN=<value> GRADIENT_BASE_URL=<value> GRADIENT_PARTNER_API_KEY=<value> GRADIENT_VENDOR_API_KEY=<value> GRADIENT_MCP_READ_ONLY=1 GRADIENT_NO_LOCAL_DATA=<value> GRADIENT_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> GRADIENT_MCP_HTTP_TOKEN=<value> gradient-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

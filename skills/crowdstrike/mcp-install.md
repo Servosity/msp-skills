@@ -40,6 +40,8 @@ is optional and not a secret; CrowdStrike grants scopes to the API client in the
 Set `CROWDSTRIKE_NO_LOCAL_DATA` to `1` to keep no local copy of API responses. The same
 applies to the configs below.
 
+To let the agent change things in CrowdStrike, set `CROWDSTRIKE_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 ```json
 {
   "mcpServers": {

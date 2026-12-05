@@ -570,8 +570,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add datto-saas-mcp --env DATTO_SAAS_PUBLIC_KEY=<public-key> --env DATTO_SAAS_SECRET_KEY=<secret-key> -- datto-saas-mcp
+   claude mcp add datto-saas-mcp -e DATTO_SAAS_MCP_READ_ONLY=1 --env DATTO_SAAS_PUBLIC_KEY=<public-key> --env DATTO_SAAS_SECRET_KEY=<secret-key> -- datto-saas-mcp
    ```
+   This registers the server read-only (`DATTO_SAAS_MCP_READ_ONLY=1`). To let the agent change things in Datto SaaS Protection, register it with `-e DATTO_SAAS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `datto-saas-mcp --transport http` requires `DATTO_SAAS_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `DATTO_SAAS_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `DATTO_SAAS_MCP_READ_ONLY=1` lists only read-only tools: `datto-saas_execute`, `sync`, `export`, the exit-inventory recipe and the learn-store tools (`teach`, `teach_lookup`, `teach_pattern`, `teach_playbook`, `playbook_amend`, `learnings_confirm`, `learnings_forget`, `learnings_reject`, `workflow_archive`) are not registered.

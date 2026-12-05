@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
 `SONICWALL_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in SonicWall, set `SONICWALL_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Leave `SONICWALL_NSM_TOKEN` empty: run `sonicwall-cli nsm-login` once (and again whenever NSM tools exit 4; the token lasts 8 hours, 15 minutes idle), which saves the token where the MCP server reads it. A pasted token expires and keeps overriding the saved one. Leave the other empty values empty unless you need them.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.

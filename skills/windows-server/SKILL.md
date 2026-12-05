@@ -592,8 +592,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add windows-server-mcp -- windows-server-mcp
+   claude mcp add windows-server-mcp -e WINDOWS_SERVER_MCP_READ_ONLY=1 -- windows-server-mcp
    ```
+   This registers the server read-only (`WINDOWS_SERVER_MCP_READ_ONLY=1`). To let the agent change things in Windows Server, register it with `-e WINDOWS_SERVER_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 The MCP server reads the same config file and credential stores as the CLI, so add the `[[servers]]` entries and run `servers login` first (see Auth Setup). It never takes a host: the mirrored commands (`health`, `services_restart` and the rest) take a configured `server` name, the single-resource read tools (`certificates_list`, `volumes_list` and the rest) take none and always read the default server, and `--allow-http` is refused under MCP. Service actions need `confirm: true`.

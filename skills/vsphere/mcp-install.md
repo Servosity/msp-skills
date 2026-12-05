@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "VSPHERE_TLS_FINGERPRINT": "",
         "VSPHERE_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "VSPHERE_MCP_READ_ONLY": "",
+        "VSPHERE_MCP_READ_ONLY": "1",
         "VSPHERE_NO_LOCAL_DATA": "",
         "VSPHERE_MCP_HTTP_TOKEN": ""
       }
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`VSPHERE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in VMware, set `VSPHERE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -76,7 +78,7 @@ Configuration**) and add:
         "VSPHERE_TLS_FINGERPRINT": "",
         "VSPHERE_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "VSPHERE_MCP_READ_ONLY": "",
+        "VSPHERE_MCP_READ_ONLY": "1",
         "VSPHERE_NO_LOCAL_DATA": "",
         "VSPHERE_MCP_HTTP_TOKEN": ""
       }
@@ -105,7 +107,7 @@ Claude Desktop:
         "VSPHERE_TLS_FINGERPRINT": "",
         "VSPHERE_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "VSPHERE_MCP_READ_ONLY": "",
+        "VSPHERE_MCP_READ_ONLY": "1",
         "VSPHERE_NO_LOCAL_DATA": "",
         "VSPHERE_MCP_HTTP_TOKEN": ""
       }

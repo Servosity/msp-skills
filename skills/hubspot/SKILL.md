@@ -984,8 +984,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add hubspot-mcp -- hubspot-mcp
+   claude mcp add hubspot-mcp -e HUBSPOT_MCP_READ_ONLY=1 -- hubspot-mcp
    ```
+   This registers the server read-only (`HUBSPOT_MCP_READ_ONLY=1`). To let the agent change things in HubSpot, register it with `-e HUBSPOT_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `hubspot-mcp --transport http` requires `HUBSPOT_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. `HUBSPOT_MCP_READ_ONLY=1` keeps only tools marked read-only (local-write commands such as `teach` and `teach-playbook`, which only touch the CLI's own learn store, are dropped too) and makes the raw execute tool refuse state-changing calls.

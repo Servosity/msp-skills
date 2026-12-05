@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "TACTICAL_RMM_BASE_URL": "<your-tactical_rmm_base_url>",
         "TRMM_API_KEY": "<your-trmm_api_key>",
-        "TACTICAL_RMM_MCP_READ_ONLY": "",
+        "TACTICAL_RMM_MCP_READ_ONLY": "1",
         "TACTICAL_RMM_NO_LOCAL_DATA": "",
         "TACTICAL_RMM_USER_AGENT": "",
         "TACTICAL_RMM_MCP_HTTP_TOKEN": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`TACTICAL_RMM_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Tactical RMM, set `TACTICAL_RMM_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -85,7 +87,7 @@ Configuration**) and add:
       "env": {
         "TACTICAL_RMM_BASE_URL": "<your-tactical_rmm_base_url>",
         "TRMM_API_KEY": "<your-trmm_api_key>",
-        "TACTICAL_RMM_MCP_READ_ONLY": "",
+        "TACTICAL_RMM_MCP_READ_ONLY": "1",
         "TACTICAL_RMM_NO_LOCAL_DATA": "",
         "TACTICAL_RMM_USER_AGENT": "",
         "TACTICAL_RMM_MCP_HTTP_TOKEN": "",
@@ -112,7 +114,7 @@ Claude Desktop:
       "env": {
         "TACTICAL_RMM_BASE_URL": "<your-tactical_rmm_base_url>",
         "TRMM_API_KEY": "<your-trmm_api_key>",
-        "TACTICAL_RMM_MCP_READ_ONLY": "",
+        "TACTICAL_RMM_MCP_READ_ONLY": "1",
         "TACTICAL_RMM_NO_LOCAL_DATA": "",
         "TACTICAL_RMM_USER_AGENT": "",
         "TACTICAL_RMM_MCP_HTTP_TOKEN": "",

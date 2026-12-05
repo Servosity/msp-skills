@@ -757,8 +757,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add cisco-duo-mcp -- cisco-duo-mcp
+   claude mcp add cisco-duo-mcp -e CISCO_DUO_MCP_READ_ONLY=1 -- cisco-duo-mcp
    ```
+   This registers the server read-only (`CISCO_DUO_MCP_READ_ONLY=1`). To let the agent change things in Cisco Duo, register it with `-e CISCO_DUO_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

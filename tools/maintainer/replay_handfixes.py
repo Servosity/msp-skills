@@ -335,11 +335,11 @@ class Plan:
                 self._base_cache[rel] = None
         return self._base_cache[rel]
 
-    def pin(self, hid: str, rel: str, needle: str, absent: bool = False) -> None:
+    def pin(self, hid: str, rel: str, needle: str, absent: bool = False, count: int = 1) -> None:
         """Record a ledger assert for an edit this run made, so it is protected
         on the next reprint like the rest of the entry."""
         a = {"file": rel, "not_contains": needle} if absent else \
-            {"file": rel, "contains": needle, "min_count": 1, "code_only": True}
+            {"file": rel, "contains": needle, "min_count": count, "code_only": True}
         self.pins.setdefault(hid, []).append(a)
 
     def hand(self, site: str, msg: str) -> None:
@@ -1039,6 +1039,159 @@ def r_no_config_write(p: Plan, hid: str, entry: dict) -> dict:
 NCW_GUIDE = "### Keeping credentials off disk (optional)"
 FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
 ATX = re.compile(r" {0,3}(#{1,6})(?:[ \t]|$)")
+
+
+# New installs start read-only, existing installs keep working: every install
+# guide a person or an agent copies from sets <PREFIX>_MCP_READ_ONLY=1 and says
+# how to turn writes on (=0). The binary's default is unchanged (unset keeps
+# every tool), so a config written before this never changes. onboard.py
+# renders mcp-install.md with a placeholder for every env key and copies
+# SKILL.md from the press, so a reprint drops both; this recipe puts them back.
+# The .mcpb default is left alone: Claude Desktop (MCPB's reference resolver)
+# applies a new bundle's default to every install that never set the field.
+MRP_GUIDE = "mcp-install.md"
+MRP_SKILL = "SKILL.md"
+MRP_OPT_IN = "To let the agent change things in {vendor}, set `{var}` to `0` and restart your MCP host."
+MRP_PARA = ("`{var}` is `1` in every JSON config on this page, so the server lists only its read-only tools. "
+            + MRP_OPT_IN + " A config that never set it keeps every tool, as before.")
+MRP_SKILL_NOTE = ("This registers the server read-only (`{var}=1`). To let the agent change things in {vendor}, "
+                  "register it with `-e {var}=0` instead.")
+
+
+def read_only_var(p: Plan) -> str | None:
+    try:
+        env = ((json.loads(p.read("manifest.json") or "{}").get("server") or {}).get("mcp_config") or {}).get("env") or {}
+    except json.JSONDecodeError:
+        return None
+    keys = [k for k in env if re.fullmatch(r"[A-Z0-9_]+_MCP_READ_ONLY", k)]
+    return keys[0] if len(keys) == 1 else None
+
+
+def skill_vendor(p: Plan) -> str | None:
+    m = re.search(r'(?m)^vendor:\s*"?([^"\n]+?)"?\s*$', skill_frontmatter(p.read(MRP_SKILL) or ""))
+    return m.group(1).strip() if m else None
+
+
+def skill_frontmatter(text: str) -> str:
+    m = re.match(r"---\n.*?\n---\n", text, re.S)
+    return m.group(0) if m else ""
+
+
+def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
+    site = "mcp-read-only-preset"
+    var, vendor = read_only_var(p), skill_vendor(p)
+    if var is None or vendor is None:
+        p.hand(site, "manifest.json declares no single <PREFIX>_MCP_READ_ONLY env key, or SKILL.md has no vendor, "
+                     "so the install guides cannot be preset")
+        return {}
+    g = p.read(MRP_GUIDE)
+    if g is None:
+        p.hand(site, f"{MRP_GUIDE}: missing, so it cannot be preset")
+        return {}
+    v = re.escape(var)
+    new = mrp_fenced(g, lambda lang, b: (
+        re.sub(r'("%s":\s*)"[^"\n]*"' % v, r'\g<1>"1"', b) if lang == "json" else
+        re.sub(r"(?<![A-Za-z0-9_])%s=%s" % (v, MRP_WORD), var + "=1", b) if lang in MRP_SHELL else b))
+    opt_in = MRP_OPT_IN.format(vendor=vendor, var=var)
+    if opt_in not in new:
+        para = re.search(r"(?m)^`%s` is [^\n]*(?:\n[^\n]+)*\n" % v, new)
+        if para and para.group(0).startswith(f"`{var}` is blank"):
+            new = new[:para.start()] + MRP_PARA.format(vendor=vendor, var=var) + "\n" + new[para.end():]
+        elif para:
+            new = new[:para.end()] + "\n" + opt_in + "\n" + new[para.end():]
+        else:
+            block = next((b for b in mrp_spans(new) if b[0] == "json" and '"%s":' % var in new[b[1]:b[2]]), None)
+            if block is None:
+                p.hand(site, f"{MRP_GUIDE}: no JSON config sets {var}, so the read-only paragraph has no place")
+                return {}
+            new = new[:block[3]] + "\n" + MRP_PARA.format(vendor=vendor, var=var) + "\n" + new[block[3]:]
+    configs = sum(new[b[1]:b[2]].count('"%s":' % var) for b in mrp_spans(new) if b[0] == "json")
+    if configs == 0:
+        p.hand(site, f"{MRP_GUIDE}: no JSON config sets {var}")
+        return {}
+    if new != g:
+        p.write(MRP_GUIDE, new, f"every JSON config sets {var}=1, and the page says how to turn writes on")
+    p.pin(hid, MRP_GUIDE, opt_in)
+    p.pin(hid, MRP_GUIDE, '"%s": "1"' % var, count=configs)
+    sk = p.read(MRP_SKILL) or ""
+    sec = re.search(r"(?ms)^## MCP Server Installation\n.*?(?=^## |\Z)", sk)
+    if sec is None:
+        p.notes.append(f"[{hid}] {MRP_SKILL} has no '## MCP Server Installation' section; only {MRP_GUIDE} is preset")
+        return {}
+    body = sec.group(0)
+
+    def register(lang: str, b: str) -> str:
+        if lang not in MRP_REGISTER:
+            return b
+        # An existing value, 0 or quoted included, is set to 1 as a whole shell word.
+        b = re.sub(r"(claude mcp add [^\n]*?(?:-e|--env)[ \t]+%s=)%s" % (v, MRP_WORD), r"\g<1>1", b)
+        return re.sub(r"(claude mcp add [A-Za-z0-9_.-]+)(?![^\n]*(?:-e|--env)[ \t]+%s=)" % v, r"\1 -e %s=1" % var, b)
+    nb = mrp_fenced(body, register)
+    # Claude Code's -e takes every following word until --, so a registration
+    # without -- would read the server command as an environment variable.
+    bare = [c for c in re.findall(r"claude mcp add [^\n]*", nb.replace("\r", "").replace("\\\n", " "))
+            if re.search(r"(?:-e|--env)[ \t]+%s=" % v, c) and not re.search(r"(?:^|\s)--(?:\s|$)", c)]
+    if bare:
+        p.hand(site, f"{MRP_SKILL}: `{bare[0][:80]}` has no `--` before the server command, so -e would take it")
+        return {}
+    # Each whole registration line is pinned, so a later =10 or a dropped flag fails.
+    adds = sorted({ln.strip() + "\n" for ln in nb.splitlines()
+                   if re.search(r"claude mcp add [^\n]*(?:-e|--env)[ \t]+%s=1(?=\s|$)" % v, ln)})
+    note = MRP_SKILL_NOTE.format(vendor=vendor, var=var)
+    if note not in nb:
+        fences = [b for b in mrp_spans(nb) if b[0] in MRP_REGISTER and "claude mcp add" in nb[b[1]:b[2]]]
+        if not fences or fences[-1][2] == fences[-1][3]:  # none, or the last one never closes
+            p.hand(site, f"{MRP_SKILL}: the MCP Server Installation section has no closed fenced 'claude mcp add' block")
+            return {}
+        f = fences[-1]
+        nl = "" if nb[:f[3]].endswith("\n") else "\n"  # a closing fence at the end with no newline
+        nb = nb[:f[3]] + nl + f[4] + note + "\n" + nb[f[3]:]
+    if nb != body:
+        p.write(MRP_SKILL, sk[:sec.start()] + nb + sk[sec.end():], f"claude mcp add registers it with {var}=1")
+    p.pin(hid, MRP_SKILL, note)
+    for line in adds:
+        p.pin(hid, MRP_SKILL, line)
+    return {}
+
+
+MRP_SHELL = ("bash", "sh", "shell", "console", "zsh", "")
+MRP_REGISTER = MRP_SHELL + ("powershell", "pwsh", "ps1", "cmd", "bat")  # where a claude mcp add step is written
+# One whole shell word: double-quoted parts (with escapes), single-quoted
+# parts, escaped characters and plain characters.
+MRP_WORD = r"""(?:"(?:[^"\\\n]|\\.)*"|'[^'\n]*'|\\.|[^\s"'`;|&\\])*"""
+MRP_OPEN = re.compile(r"([ \t]*)(`{3,}|~{3,})[ \t]*([A-Za-z]*)(.*)$")
+
+
+def mrp_spans(text: str) -> list[tuple[str, int, int, int, str]]:
+    """(language, body start, body end, end of the closing line, opener indent)
+    of every fenced code block. A fence closes only on a line of its own
+    character, at least as long, and nothing else (any indentation); an
+    unclosed fence runs to the end, as in CommonMark."""
+    out, pos, cur = [], 0, None
+    for line in text.splitlines(keepends=True):
+        end, s = pos + len(line), line.rstrip("\n")
+        if cur is None:
+            m = MRP_OPEN.match(s)
+            if m and not (m.group(2)[0] == "`" and "`" in m.group(4)):
+                cur = (m.group(3).lower(), end, m.group(2), m.group(1))
+        else:
+            t = s.strip()
+            if t and set(t) == {cur[2][0]} and len(t) >= len(cur[2]):
+                out.append((cur[0], cur[1], pos, end, cur[3]))
+                cur = None
+        pos = end
+    if cur is not None:
+        out.append((cur[0], cur[1], len(text), len(text), cur[3]))
+    return out
+
+
+def mrp_fenced(text: str, fn) -> str:
+    """Rewrite only the bodies of fenced code blocks, never prose."""
+    out, last = [], 0
+    for lang, a, b, _, _ in mrp_spans(text):
+        out += [text[last:a], fn(lang, text[a:b])]
+        last = b
+    return "".join(out) + text[last:]
 
 
 def md_headings(text: str) -> list[tuple[int, int, str]]:
@@ -2345,6 +2498,7 @@ RECIPES = {
     "doctor-verdict": r_doctor,
     "create-alias-removal": r_create_alias,
     "no-config-write": r_no_config_write,
+    "mcp-read-only-preset": r_mcp_read_only_preset,
     "manifest-env-union": r_manifest_env,
     "sync-event-writer-serialized": r_sync_event_writer,
     "withheld-rows": r_withheld_rows,
@@ -2360,6 +2514,10 @@ RECIPES = {
 # the shape around the markers and change nothing where it is right.
 SHAPE_CHECKED = {"sync-event-writer-serialized": r_sync_event_writer,
                  "sync-forbidden": r_sync_forbidden_dependent}
+
+# Runs on every apply so a partly reverted guide (one config back to "0", a
+# dropped -e flag) is repaired and its per-connector pins are kept current.
+SHAPE_CHECKED["mcp-read-only-preset"] = r_mcp_read_only_preset
 
 
 # --------------------------------------------------------------------------- #

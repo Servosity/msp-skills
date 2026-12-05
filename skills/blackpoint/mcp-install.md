@@ -39,7 +39,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "BLACKPOINT_API_TOKEN": "<your-blackpoint_api_token>",
         "BLACKPOINT_BASE_URL": "",
-        "BLACKPOINT_MCP_READ_ONLY": "",
+        "BLACKPOINT_MCP_READ_ONLY": "1",
         "BLACKPOINT_NO_LOCAL_DATA": "",
         "BLACKPOINT_MCP_HTTP_TOKEN": "",
         "BLACKPOINT_USER_AGENT": "",
@@ -49,6 +49,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`BLACKPOINT_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Blackpoint Cyber, set `BLACKPOINT_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -70,7 +72,7 @@ Configuration**) and add:
       "env": {
         "BLACKPOINT_API_TOKEN": "<your-blackpoint_api_token>",
         "BLACKPOINT_BASE_URL": "",
-        "BLACKPOINT_MCP_READ_ONLY": "",
+        "BLACKPOINT_MCP_READ_ONLY": "1",
         "BLACKPOINT_NO_LOCAL_DATA": "",
         "BLACKPOINT_MCP_HTTP_TOKEN": "",
         "BLACKPOINT_USER_AGENT": "",
@@ -97,7 +99,7 @@ Claude Desktop:
       "env": {
         "BLACKPOINT_API_TOKEN": "<your-blackpoint_api_token>",
         "BLACKPOINT_BASE_URL": "",
-        "BLACKPOINT_MCP_READ_ONLY": "",
+        "BLACKPOINT_MCP_READ_ONLY": "1",
         "BLACKPOINT_NO_LOCAL_DATA": "",
         "BLACKPOINT_MCP_HTTP_TOKEN": "",
         "BLACKPOINT_USER_AGENT": "",
@@ -123,7 +125,7 @@ than loopback also needs TLS:
 
 ```bash
 export BLACKPOINT_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-BLACKPOINT_API_TOKEN=<value> BLACKPOINT_BASE_URL= BLACKPOINT_MCP_READ_ONLY= BLACKPOINT_NO_LOCAL_DATA= BLACKPOINT_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= blackpoint-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+BLACKPOINT_API_TOKEN=<value> BLACKPOINT_BASE_URL= BLACKPOINT_MCP_READ_ONLY=1 BLACKPOINT_NO_LOCAL_DATA= BLACKPOINT_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= blackpoint-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

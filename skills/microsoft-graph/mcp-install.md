@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "MICROSOFT_GRAPH_HOME_TENANT": "<your-microsoft_graph_home_tenant>",
         "MICROSOFT_GRAPH_TRANSCRIPTS_APP_ONLY": "<your-microsoft_graph_transcripts_app_only>",
         "MICROSOFT_GRAPH_MCP_NO_TRANSCRIPTS": "<your-microsoft_graph_mcp_no_transcripts>",
-        "MICROSOFT_GRAPH_MCP_READ_ONLY": "<your-microsoft_graph_mcp_read_only>",
+        "MICROSOFT_GRAPH_MCP_READ_ONLY": "1",
         "MICROSOFT_GRAPH_NO_LOCAL_DATA": "<your-microsoft_graph_no_local_data>",
         "MICROSOFT_GRAPH_USER_AGENT": "<your-microsoft_graph_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -53,6 +53,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`MICROSOFT_GRAPH_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Microsoft Graph, set `MICROSOFT_GRAPH_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -91,7 +93,7 @@ Configuration**) and add:
         "MICROSOFT_GRAPH_HOME_TENANT": "<your-microsoft_graph_home_tenant>",
         "MICROSOFT_GRAPH_TRANSCRIPTS_APP_ONLY": "<your-microsoft_graph_transcripts_app_only>",
         "MICROSOFT_GRAPH_MCP_NO_TRANSCRIPTS": "<your-microsoft_graph_mcp_no_transcripts>",
-        "MICROSOFT_GRAPH_MCP_READ_ONLY": "<your-microsoft_graph_mcp_read_only>",
+        "MICROSOFT_GRAPH_MCP_READ_ONLY": "1",
         "MICROSOFT_GRAPH_NO_LOCAL_DATA": "<your-microsoft_graph_no_local_data>",
         "MICROSOFT_GRAPH_USER_AGENT": "<your-microsoft_graph_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -121,7 +123,7 @@ Claude Desktop:
         "MICROSOFT_GRAPH_HOME_TENANT": "<your-microsoft_graph_home_tenant>",
         "MICROSOFT_GRAPH_TRANSCRIPTS_APP_ONLY": "<your-microsoft_graph_transcripts_app_only>",
         "MICROSOFT_GRAPH_MCP_NO_TRANSCRIPTS": "<your-microsoft_graph_mcp_no_transcripts>",
-        "MICROSOFT_GRAPH_MCP_READ_ONLY": "<your-microsoft_graph_mcp_read_only>",
+        "MICROSOFT_GRAPH_MCP_READ_ONLY": "1",
         "MICROSOFT_GRAPH_NO_LOCAL_DATA": "<your-microsoft_graph_no_local_data>",
         "MICROSOFT_GRAPH_USER_AGENT": "<your-microsoft_graph_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -157,7 +159,7 @@ to start until `MICROSOFT_GRAPH_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export MICROSOFT_GRAPH_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-MICROSOFT_GRAPH_BASE_URL=<value> MICROSOFT_GRAPH_TOKEN=<value> MICROSOFT_GRAPH_HOME_TENANT=<value> MICROSOFT_GRAPH_TRANSCRIPTS_APP_ONLY=<value> MICROSOFT_GRAPH_MCP_NO_TRANSCRIPTS=<value> MICROSOFT_GRAPH_MCP_READ_ONLY=<value> MICROSOFT_GRAPH_NO_LOCAL_DATA=<value> MICROSOFT_GRAPH_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> MICROSOFT_GRAPH_MCP_HTTP_TOKEN=<value> microsoft-graph-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+MICROSOFT_GRAPH_BASE_URL=<value> MICROSOFT_GRAPH_TOKEN=<value> MICROSOFT_GRAPH_HOME_TENANT=<value> MICROSOFT_GRAPH_TRANSCRIPTS_APP_ONLY=<value> MICROSOFT_GRAPH_MCP_NO_TRANSCRIPTS=<value> MICROSOFT_GRAPH_MCP_READ_ONLY=1 MICROSOFT_GRAPH_NO_LOCAL_DATA=<value> MICROSOFT_GRAPH_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> MICROSOFT_GRAPH_MCP_HTTP_TOKEN=<value> microsoft-graph-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

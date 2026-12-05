@@ -48,16 +48,14 @@ Add (or merge with your existing `mcpServers` block):
         "RESOURCEGURU_BASE_URL": "https://api.resourceguruapp.com",
         "RESOURCEGURU_EMAIL": "<your-resourceguru_email>",
         "RESOURCEGURU_PASSWORD": "<your-resourceguru_password>",
-        "RESOURCEGURU_MCP_READ_ONLY": ""
+        "RESOURCEGURU_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`RESOURCEGURU_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`resourceguru_execute`, `sync` and `import` are not among them.
+`RESOURCEGURU_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Resource Guru, set `RESOURCEGURU_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +92,7 @@ Configuration**) and add:
         "RESOURCEGURU_BASE_URL": "https://api.resourceguruapp.com",
         "RESOURCEGURU_EMAIL": "<your-resourceguru_email>",
         "RESOURCEGURU_PASSWORD": "<your-resourceguru_password>",
-        "RESOURCEGURU_MCP_READ_ONLY": ""
+        "RESOURCEGURU_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -118,7 +116,7 @@ Claude Desktop:
         "RESOURCEGURU_BASE_URL": "https://api.resourceguruapp.com",
         "RESOURCEGURU_EMAIL": "<your-resourceguru_email>",
         "RESOURCEGURU_PASSWORD": "<your-resourceguru_password>",
-        "RESOURCEGURU_MCP_READ_ONLY": ""
+        "RESOURCEGURU_MCP_READ_ONLY": "1"
       }
     }
   }

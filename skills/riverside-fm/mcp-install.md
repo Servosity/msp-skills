@@ -51,7 +51,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "RIVERSIDE_FM_BASE_URL": "https://riverside.com",
         "RIVERSIDE_FM_NO_CONFIG_WRITE": "",
-        "RIVERSIDE_FM_MCP_READ_ONLY": "",
+        "RIVERSIDE_FM_MCP_READ_ONLY": "1",
         "RIVERSIDE_FM_NO_LOCAL_DATA": "",
         "RIVERSIDE_FM_MCP_HTTP_TOKEN": "",
         "RIVERSIDE_FM_SKIP_TLS_VERIFY": "",
@@ -62,6 +62,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`RIVERSIDE_FM_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Riverside, set `RIVERSIDE_FM_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -97,7 +99,7 @@ Configuration**) and add:
       "env": {
         "RIVERSIDE_FM_BASE_URL": "https://riverside.com",
         "RIVERSIDE_FM_NO_CONFIG_WRITE": "",
-        "RIVERSIDE_FM_MCP_READ_ONLY": "",
+        "RIVERSIDE_FM_MCP_READ_ONLY": "1",
         "RIVERSIDE_FM_NO_LOCAL_DATA": "",
         "RIVERSIDE_FM_MCP_HTTP_TOKEN": "",
         "RIVERSIDE_FM_SKIP_TLS_VERIFY": "",
@@ -125,7 +127,7 @@ Claude Desktop:
       "env": {
         "RIVERSIDE_FM_BASE_URL": "https://riverside.com",
         "RIVERSIDE_FM_NO_CONFIG_WRITE": "",
-        "RIVERSIDE_FM_MCP_READ_ONLY": "",
+        "RIVERSIDE_FM_MCP_READ_ONLY": "1",
         "RIVERSIDE_FM_NO_LOCAL_DATA": "",
         "RIVERSIDE_FM_MCP_HTTP_TOKEN": "",
         "RIVERSIDE_FM_SKIP_TLS_VERIFY": "",

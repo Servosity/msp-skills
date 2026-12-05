@@ -39,7 +39,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "DOMAIN_CERT_TRACKER_BASE_URL": "https://rdap.org",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "",
+        "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "1",
         "DOMAIN_CERT_TRACKER_NO_LOCAL_DATA": "",
         "DOMAIN_CERT_TRACKER_USER_AGENT": "",
         "DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN": ""
@@ -48,6 +48,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`DOMAIN_CERT_TRACKER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Servosity, set `DOMAIN_CERT_TRACKER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -69,7 +71,7 @@ Configuration**) and add:
       "env": {
         "DOMAIN_CERT_TRACKER_BASE_URL": "https://rdap.org",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "",
+        "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "1",
         "DOMAIN_CERT_TRACKER_NO_LOCAL_DATA": "",
         "DOMAIN_CERT_TRACKER_USER_AGENT": "",
         "DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN": ""
@@ -95,7 +97,7 @@ Claude Desktop:
       "env": {
         "DOMAIN_CERT_TRACKER_BASE_URL": "https://rdap.org",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "",
+        "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "1",
         "DOMAIN_CERT_TRACKER_NO_LOCAL_DATA": "",
         "DOMAIN_CERT_TRACKER_USER_AGENT": "",
         "DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN": ""
@@ -120,7 +122,7 @@ than loopback also needs TLS:
 
 ```bash
 export DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-DOMAIN_CERT_TRACKER_BASE_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> DOMAIN_CERT_TRACKER_MCP_READ_ONLY=<value> DOMAIN_CERT_TRACKER_NO_LOCAL_DATA=<value> DOMAIN_CERT_TRACKER_USER_AGENT=<value> DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN=<value> domain-cert-tracker-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+DOMAIN_CERT_TRACKER_BASE_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> DOMAIN_CERT_TRACKER_MCP_READ_ONLY=1 DOMAIN_CERT_TRACKER_NO_LOCAL_DATA=<value> DOMAIN_CERT_TRACKER_USER_AGENT=<value> DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN=<value> domain-cert-tracker-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

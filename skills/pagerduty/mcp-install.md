@@ -43,7 +43,7 @@ applies to the configs below.
       "env": {
         "PAGERDUTY_API_KEY": "<your-pagerduty_api_key>",
         "PAGERDUTY_BASE_URL": "<your-pagerduty_base_url>",
-        "PAGERDUTY_MCP_READ_ONLY": "",
+        "PAGERDUTY_MCP_READ_ONLY": "1",
         "PAGERDUTY_NO_LOCAL_DATA": "",
         "PAGERDUTY_USER_AGENT": "",
         "PAGERDUTY_MCP_HTTP_TOKEN": "",
@@ -53,6 +53,8 @@ applies to the configs below.
   }
 }
 ```
+
+`PAGERDUTY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in PagerDuty, set `PAGERDUTY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -88,7 +90,7 @@ Configuration**) and add:
       "env": {
         "PAGERDUTY_API_KEY": "<your-pagerduty_api_key>",
         "PAGERDUTY_BASE_URL": "<your-pagerduty_base_url>",
-        "PAGERDUTY_MCP_READ_ONLY": "",
+        "PAGERDUTY_MCP_READ_ONLY": "1",
         "PAGERDUTY_NO_LOCAL_DATA": "",
         "PAGERDUTY_USER_AGENT": "",
         "PAGERDUTY_MCP_HTTP_TOKEN": "",
@@ -115,7 +117,7 @@ Claude Desktop:
       "env": {
         "PAGERDUTY_API_KEY": "<your-pagerduty_api_key>",
         "PAGERDUTY_BASE_URL": "<your-pagerduty_base_url>",
-        "PAGERDUTY_MCP_READ_ONLY": "",
+        "PAGERDUTY_MCP_READ_ONLY": "1",
         "PAGERDUTY_NO_LOCAL_DATA": "",
         "PAGERDUTY_USER_AGENT": "",
         "PAGERDUTY_MCP_HTTP_TOKEN": "",

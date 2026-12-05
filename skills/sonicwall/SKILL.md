@@ -679,8 +679,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add sonicwall-mcp --env SONICWALL_MSW_API_KEY="<your MySonicWall API key>" -- sonicwall-mcp
+   claude mcp add sonicwall-mcp -e SONICWALL_MCP_READ_ONLY=1 --env SONICWALL_MSW_API_KEY="<your MySonicWall API key>" -- sonicwall-mcp
    ```
+   This registers the server read-only (`SONICWALL_MCP_READ_ONLY=1`). To let the agent change things in SonicWall, register it with `-e SONICWALL_MCP_READ_ONLY=0` instead.
    Add `--env SONICWALL_REGION=eucentral` for EU NSM portals.
 3. Run `sonicwall-cli nsm-login` before using NSM tools, and again whenever they exit 4 (8-hour token, 15-minute idle timeout); the MCP server reads the saved token.
 4. Verify: `claude mcp list`

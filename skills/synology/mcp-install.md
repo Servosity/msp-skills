@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "SYNOLOGY_OTP_CODE": "",
         "SYNOLOGY_TLS_FINGERPRINT": "",
         "SYNOLOGY_SKIP_TLS_VERIFY": "",
-        "SYNOLOGY_MCP_READ_ONLY": "",
+        "SYNOLOGY_MCP_READ_ONLY": "1",
         "SYNOLOGY_MCP_HTTP_TOKEN": "",
         "SYNOLOGY_NO_LOCAL_DATA": "",
         "SYNOLOGY_USER_AGENT": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`SYNOLOGY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Synology, set `SYNOLOGY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Replace the three `<...>` values; leave the optional ones blank unless you need
 them (`SYNOLOGY_TLS_FINGERPRINT` pins a self-signed certificate; a two-factor
@@ -89,7 +91,7 @@ the DSM password out of a committed file (VS Code's `inputs` with `"password": t
         "SYNOLOGY_OTP_CODE": "",
         "SYNOLOGY_TLS_FINGERPRINT": "",
         "SYNOLOGY_SKIP_TLS_VERIFY": "",
-        "SYNOLOGY_MCP_READ_ONLY": "",
+        "SYNOLOGY_MCP_READ_ONLY": "1",
         "SYNOLOGY_MCP_HTTP_TOKEN": "",
         "SYNOLOGY_NO_LOCAL_DATA": "",
         "SYNOLOGY_USER_AGENT": "",
@@ -121,7 +123,7 @@ Claude Desktop:
         "SYNOLOGY_OTP_CODE": "",
         "SYNOLOGY_TLS_FINGERPRINT": "",
         "SYNOLOGY_SKIP_TLS_VERIFY": "",
-        "SYNOLOGY_MCP_READ_ONLY": "",
+        "SYNOLOGY_MCP_READ_ONLY": "1",
         "SYNOLOGY_MCP_HTTP_TOKEN": "",
         "SYNOLOGY_NO_LOCAL_DATA": "",
         "SYNOLOGY_USER_AGENT": "",

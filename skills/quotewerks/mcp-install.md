@@ -59,6 +59,8 @@ Add (or merge with your existing `mcpServers` block):
 `QUOTEWERKS_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in QuoteWerks, set `QUOTEWERKS_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Only `QUOTEWERKS_API_KEY` is required; delete the lines you are not setting, but keep the read-only line. Set
 `QUOTEWERKS_MCP_READ_ONLY` to exactly `1` to make the server read-only (any other value,
 including `true`, leaves every tool available). The raw `tables insert`, `tables update`
@@ -155,7 +157,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# QUOTEWERKS_API_KEY=<value> QUOTEWERKS_BASE_URL=<value> QUOTEWERKS_USER_AGENT=<value> QUOTEWERKS_MCP_READ_ONLY=<value> QUOTEWERKS_MCP_HTTP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> quotewerks-mcp --transport http
+# QUOTEWERKS_API_KEY=<value> QUOTEWERKS_BASE_URL=<value> QUOTEWERKS_USER_AGENT=<value> QUOTEWERKS_MCP_READ_ONLY=1 QUOTEWERKS_MCP_HTTP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> quotewerks-mcp --transport http
 ```
 
 ---

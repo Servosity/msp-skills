@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "JAMF_PRO_CLIENT_ID": "<your-client-id>",
         "JAMF_PRO_CLIENT_SECRET": "<your-client-secret>",
         "JAMF_PRO_SERVER": "acme.jamfcloud.com",
-        "JAMF_PRO_MCP_READ_ONLY": "",
+        "JAMF_PRO_MCP_READ_ONLY": "1",
         "JAMF_PRO_NO_LOCAL_DATA": "",
         "JAMF_PRO_MCP_HTTP_TOKEN": "",
         "JAMF_PRO_BASE_URL": "",
@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`JAMF_PRO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Jamf, set `JAMF_PRO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -79,7 +81,7 @@ Configuration**) and add:
         "JAMF_PRO_CLIENT_ID": "<your-client-id>",
         "JAMF_PRO_CLIENT_SECRET": "<your-client-secret>",
         "JAMF_PRO_SERVER": "acme.jamfcloud.com",
-        "JAMF_PRO_MCP_READ_ONLY": "",
+        "JAMF_PRO_MCP_READ_ONLY": "1",
         "JAMF_PRO_NO_LOCAL_DATA": "",
         "JAMF_PRO_MCP_HTTP_TOKEN": "",
         "JAMF_PRO_BASE_URL": "",
@@ -112,7 +114,7 @@ Claude Desktop:
         "JAMF_PRO_CLIENT_ID": "<your-client-id>",
         "JAMF_PRO_CLIENT_SECRET": "<your-client-secret>",
         "JAMF_PRO_SERVER": "acme.jamfcloud.com",
-        "JAMF_PRO_MCP_READ_ONLY": "",
+        "JAMF_PRO_MCP_READ_ONLY": "1",
         "JAMF_PRO_NO_LOCAL_DATA": "",
         "JAMF_PRO_MCP_HTTP_TOKEN": "",
         "JAMF_PRO_BASE_URL": "",

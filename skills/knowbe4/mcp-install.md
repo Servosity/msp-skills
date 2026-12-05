@@ -59,6 +59,8 @@ Add (or merge with your existing `mcpServers` block):
 to push or remove custom risk events (each call still previews and sends only with
 `confirm: true`).
 
+To let the agent change things in KnowBe4, set `KNOWBE4_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)

@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "ABNORMAL_API_TOKEN": "<your-abnormal_api_token>",
         "ABNORMAL_BASE_URL": "<your-abnormal_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "ABNORMAL_MCP_READ_ONLY": "",
+        "ABNORMAL_MCP_READ_ONLY": "1",
         "ABNORMAL_NO_LOCAL_DATA": "",
         "ABNORMAL_USER_AGENT": "",
         "ABNORMAL_MCP_HTTP_TOKEN": ""
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`ABNORMAL_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Abnormal Security, set `ABNORMAL_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "ABNORMAL_API_TOKEN": "<your-abnormal_api_token>",
         "ABNORMAL_BASE_URL": "<your-abnormal_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "ABNORMAL_MCP_READ_ONLY": "",
+        "ABNORMAL_MCP_READ_ONLY": "1",
         "ABNORMAL_NO_LOCAL_DATA": "",
         "ABNORMAL_USER_AGENT": "",
         "ABNORMAL_MCP_HTTP_TOKEN": ""
@@ -113,7 +115,7 @@ Claude Desktop:
         "ABNORMAL_API_TOKEN": "<your-abnormal_api_token>",
         "ABNORMAL_BASE_URL": "<your-abnormal_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "ABNORMAL_MCP_READ_ONLY": "",
+        "ABNORMAL_MCP_READ_ONLY": "1",
         "ABNORMAL_NO_LOCAL_DATA": "",
         "ABNORMAL_USER_AGENT": "",
         "ABNORMAL_MCP_HTTP_TOKEN": ""

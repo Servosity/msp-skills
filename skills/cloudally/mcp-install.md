@@ -46,7 +46,7 @@ Add (or merge with your existing `mcpServers` block):
         "CLOUDALLY_PARTNER_PASSWORD": "",
         "CLOUDALLY_BASE_URL": "",
         "CLOUDALLY_PORTAL_URL": "",
-        "CLOUDALLY_MCP_READ_ONLY": "",
+        "CLOUDALLY_MCP_READ_ONLY": "1",
         "CLOUDALLY_NO_LOCAL_DATA": "",
         "CLOUDALLY_MCP_HTTP_TOKEN": "",
         "CLOUDALLY_USER_AGENT": "",
@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`CLOUDALLY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in CloudAlly, set `CLOUDALLY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Leave `CLOUDALLY_ACCESS_TOKEN` empty: run `cloudally-cli auth login --partner` (or `cloudally-cli auth login` for one company) once in a terminal, which saves the token where the MCP server reads it and refreshes it. A pasted token expires and keeps overriding the saved one. The login email and password fields are only needed if you want the server's environment to carry them; leave them and the other empty values empty unless you need them.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "CLOUDALLY_PARTNER_PASSWORD": "",
         "CLOUDALLY_BASE_URL": "",
         "CLOUDALLY_PORTAL_URL": "",
-        "CLOUDALLY_MCP_READ_ONLY": "",
+        "CLOUDALLY_MCP_READ_ONLY": "1",
         "CLOUDALLY_NO_LOCAL_DATA": "",
         "CLOUDALLY_MCP_HTTP_TOKEN": "",
         "CLOUDALLY_USER_AGENT": "",
@@ -120,7 +122,7 @@ Claude Desktop:
         "CLOUDALLY_PARTNER_PASSWORD": "",
         "CLOUDALLY_BASE_URL": "",
         "CLOUDALLY_PORTAL_URL": "",
-        "CLOUDALLY_MCP_READ_ONLY": "",
+        "CLOUDALLY_MCP_READ_ONLY": "1",
         "CLOUDALLY_NO_LOCAL_DATA": "",
         "CLOUDALLY_MCP_HTTP_TOKEN": "",
         "CLOUDALLY_USER_AGENT": "",

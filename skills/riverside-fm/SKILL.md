@@ -660,8 +660,9 @@ Parse `$ARGUMENTS`:
 Install the MCP binary from this CLI's published public-library entry or pre-built release, then register it:
 
 ```bash
-claude mcp add riverside-fm-mcp -- riverside-fm-mcp
+claude mcp add riverside-fm-mcp -e RIVERSIDE_FM_MCP_READ_ONLY=1 -- riverside-fm-mcp
 ```
+This registers the server read-only (`RIVERSIDE_FM_MCP_READ_ONLY=1`). To let the agent change things in Riverside, register it with `-e RIVERSIDE_FM_MCP_READ_ONLY=0` instead.
 
 Verify: `claude mcp list`
 

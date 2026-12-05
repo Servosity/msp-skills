@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "AWS_SECRET_ACCESS_KEY": "<your-aws_secret_access_key>",
         "AWS_SESSION_TOKEN": "<your-aws_session_token>",
         "AWS_PROFILE": "<your-aws_profile>",
-        "AWS_BILLING_MCP_READ_ONLY": "<your-aws_billing_mcp_read_only>",
+        "AWS_BILLING_MCP_READ_ONLY": "1",
         "AWS_BILLING_NO_LOCAL_DATA": "<your-aws_billing_no_local_data>",
         "AWS_BILLING_USER_AGENT": "<your-aws_billing_user_agent>",
         "AWS_BILLING_MCP_HTTP_TOKEN": "<your-aws_billing_mcp_http_token>"
@@ -53,6 +53,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`AWS_BILLING_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Amazon Web Services, set `AWS_BILLING_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -79,7 +81,7 @@ Configuration**) and add:
         "AWS_SECRET_ACCESS_KEY": "<your-aws_secret_access_key>",
         "AWS_SESSION_TOKEN": "<your-aws_session_token>",
         "AWS_PROFILE": "<your-aws_profile>",
-        "AWS_BILLING_MCP_READ_ONLY": "<your-aws_billing_mcp_read_only>",
+        "AWS_BILLING_MCP_READ_ONLY": "1",
         "AWS_BILLING_NO_LOCAL_DATA": "<your-aws_billing_no_local_data>",
         "AWS_BILLING_USER_AGENT": "<your-aws_billing_user_agent>",
         "AWS_BILLING_MCP_HTTP_TOKEN": "<your-aws_billing_mcp_http_token>"
@@ -110,7 +112,7 @@ Claude Desktop:
         "AWS_SECRET_ACCESS_KEY": "<your-aws_secret_access_key>",
         "AWS_SESSION_TOKEN": "<your-aws_session_token>",
         "AWS_PROFILE": "<your-aws_profile>",
-        "AWS_BILLING_MCP_READ_ONLY": "<your-aws_billing_mcp_read_only>",
+        "AWS_BILLING_MCP_READ_ONLY": "1",
         "AWS_BILLING_NO_LOCAL_DATA": "<your-aws_billing_no_local_data>",
         "AWS_BILLING_USER_AGENT": "<your-aws_billing_user_agent>",
         "AWS_BILLING_MCP_HTTP_TOKEN": "<your-aws_billing_mcp_http_token>"
@@ -135,7 +137,7 @@ than loopback also needs TLS:
 
 ```bash
 export AWS_BILLING_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-AWS_ACCESS_KEY_ID=<value> AWS_BILLING_BASE_URL=<value> AWS_BILLING_SLACK_CHANNEL=<value> AWS_REGION=<value> AWS_SECRET_ACCESS_KEY=<value> AWS_SESSION_TOKEN=<value> AWS_PROFILE=<value> AWS_BILLING_MCP_READ_ONLY=<value> AWS_BILLING_NO_LOCAL_DATA=<value> AWS_BILLING_USER_AGENT=<value> AWS_BILLING_MCP_HTTP_TOKEN=<value> aws-billing-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+AWS_ACCESS_KEY_ID=<value> AWS_BILLING_BASE_URL=<value> AWS_BILLING_SLACK_CHANNEL=<value> AWS_REGION=<value> AWS_SECRET_ACCESS_KEY=<value> AWS_SESSION_TOKEN=<value> AWS_PROFILE=<value> AWS_BILLING_MCP_READ_ONLY=1 AWS_BILLING_NO_LOCAL_DATA=<value> AWS_BILLING_USER_AGENT=<value> AWS_BILLING_MCP_HTTP_TOKEN=<value> aws-billing-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

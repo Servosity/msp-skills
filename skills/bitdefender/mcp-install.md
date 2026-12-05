@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
 `BITDEFENDER_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove
 this line only when you want the agent to make changes.
 
+To let the agent change things in Bitdefender, set `BITDEFENDER_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 `BITDEFENDER_BASE_URL` is optional: leave it empty (or remove the line) for the cloud console

@@ -42,7 +42,7 @@ Add (or merge with your existing `mcpServers` block):
         "CORK_BASE_URL": "<your-cork_base_url>",
         "CORK_USER_AGENT": "<your-cork_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "CORK_MCP_READ_ONLY": "<your-cork_mcp_read_only>",
+        "CORK_MCP_READ_ONLY": "1",
         "CORK_NO_LOCAL_DATA": "<your-cork_no_local_data>",
         "CORK_MCP_HTTP_TOKEN": "<your-cork_mcp_http_token>"
       }
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`CORK_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Cork, set `CORK_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -87,7 +89,7 @@ Configuration**) and add:
         "CORK_BASE_URL": "<your-cork_base_url>",
         "CORK_USER_AGENT": "<your-cork_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "CORK_MCP_READ_ONLY": "<your-cork_mcp_read_only>",
+        "CORK_MCP_READ_ONLY": "1",
         "CORK_NO_LOCAL_DATA": "<your-cork_no_local_data>",
         "CORK_MCP_HTTP_TOKEN": "<your-cork_mcp_http_token>"
       }
@@ -114,7 +116,7 @@ Claude Desktop:
         "CORK_BASE_URL": "<your-cork_base_url>",
         "CORK_USER_AGENT": "<your-cork_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "CORK_MCP_READ_ONLY": "<your-cork_mcp_read_only>",
+        "CORK_MCP_READ_ONLY": "1",
         "CORK_NO_LOCAL_DATA": "<your-cork_no_local_data>",
         "CORK_MCP_HTTP_TOKEN": "<your-cork_mcp_http_token>"
       }
@@ -148,7 +150,7 @@ to start until `CORK_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export CORK_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-CORK_API_KEY=<value> CORK_BASE_URL=<value> CORK_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> CORK_MCP_READ_ONLY=<value> CORK_NO_LOCAL_DATA=<value> CORK_MCP_HTTP_TOKEN=<value> cork-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+CORK_API_KEY=<value> CORK_BASE_URL=<value> CORK_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> CORK_MCP_READ_ONLY=1 CORK_NO_LOCAL_DATA=<value> CORK_MCP_HTTP_TOKEN=<value> cork-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

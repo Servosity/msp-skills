@@ -42,7 +42,7 @@ Add (or merge with your existing `mcpServers` block):
         "CONNECTWISE_CONTROL_PASSWORD": "<your-connectwise_control_password>",
         "CONNECTWISE_CONTROL_USERNAME": "<your-connectwise_control_username>",
         "CONNECTWISE_CONTROL_USER_AGENT": "",
-        "CONNECTWISE_CONTROL_MCP_READ_ONLY": "",
+        "CONNECTWISE_CONTROL_MCP_READ_ONLY": "1",
         "CONNECTWISE_CONTROL_NO_LOCAL_DATA": "",
         "CONNECTWISE_CONTROL_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`CONNECTWISE_CONTROL_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in ConnectWise, set `CONNECTWISE_CONTROL_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -89,7 +91,7 @@ Configuration**) and add:
         "CONNECTWISE_CONTROL_PASSWORD": "<your-connectwise_control_password>",
         "CONNECTWISE_CONTROL_USERNAME": "<your-connectwise_control_username>",
         "CONNECTWISE_CONTROL_USER_AGENT": "",
-        "CONNECTWISE_CONTROL_MCP_READ_ONLY": "",
+        "CONNECTWISE_CONTROL_MCP_READ_ONLY": "1",
         "CONNECTWISE_CONTROL_NO_LOCAL_DATA": "",
         "CONNECTWISE_CONTROL_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -117,7 +119,7 @@ Claude Desktop:
         "CONNECTWISE_CONTROL_PASSWORD": "<your-connectwise_control_password>",
         "CONNECTWISE_CONTROL_USERNAME": "<your-connectwise_control_username>",
         "CONNECTWISE_CONTROL_USER_AGENT": "",
-        "CONNECTWISE_CONTROL_MCP_READ_ONLY": "",
+        "CONNECTWISE_CONTROL_MCP_READ_ONLY": "1",
         "CONNECTWISE_CONTROL_NO_LOCAL_DATA": "",
         "CONNECTWISE_CONTROL_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -152,7 +154,7 @@ to start until `CONNECTWISE_CONTROL_MCP_HTTP_TOKEN` is set; every request must s
 
 ```bash
 export CONNECTWISE_CONTROL_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-CONNECTWISE_CONTROL_BASE_URL=<value> CONNECTWISE_CONTROL_PASSWORD=<value> CONNECTWISE_CONTROL_USERNAME=<value> CONNECTWISE_CONTROL_USER_AGENT=<value> CONNECTWISE_CONTROL_MCP_READ_ONLY=<value> CONNECTWISE_CONTROL_NO_LOCAL_DATA=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> connectwise-control-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+CONNECTWISE_CONTROL_BASE_URL=<value> CONNECTWISE_CONTROL_PASSWORD=<value> CONNECTWISE_CONTROL_USERNAME=<value> CONNECTWISE_CONTROL_USER_AGENT=<value> CONNECTWISE_CONTROL_MCP_READ_ONLY=1 CONNECTWISE_CONTROL_NO_LOCAL_DATA=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> connectwise-control-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

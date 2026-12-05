@@ -602,8 +602,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add backup-radar-mcp --env BACKUP_RADAR_API_KEY=<scalepad-key> --env BACKUP_RADAR_V2_API_KEY=<v2-key> -- backup-radar-mcp
+   claude mcp add backup-radar-mcp -e BACKUP_RADAR_MCP_READ_ONLY=1 --env BACKUP_RADAR_API_KEY=<scalepad-key> --env BACKUP_RADAR_V2_API_KEY=<v2-key> -- backup-radar-mcp
    ```
+   This registers the server read-only (`BACKUP_RADAR_MCP_READ_ONLY=1`). To let the agent change things in Backup Radar, register it with `-e BACKUP_RADAR_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

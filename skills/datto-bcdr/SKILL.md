@@ -585,8 +585,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add datto-bcdr-mcp -- datto-bcdr-mcp
+   claude mcp add datto-bcdr-mcp -e DATTO_BCDR_MCP_READ_ONLY=1 -- datto-bcdr-mcp
    ```
+   This registers the server read-only (`DATTO_BCDR_MCP_READ_ONLY=1`). To let the agent change things in Datto BCDR, register it with `-e DATTO_BCDR_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

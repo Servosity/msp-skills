@@ -79,6 +79,8 @@ Add (or merge with your existing `mcpServers` block):
 `GOOGLE_WORKSPACE_MCP_READ_ONLY` is `1` in every JSON config on this page.
 Remove this line only when you want the agent to make changes.
 
+To let the agent change things in Google Workspace, set `GOOGLE_WORKSPACE_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)

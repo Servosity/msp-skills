@@ -62,6 +62,8 @@ Add (or merge with your existing `mcpServers` block):
 `CISCO_DUO_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in Cisco Duo, set `CISCO_DUO_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -159,7 +161,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# CISCO_DUO_API_HOST=<value> CISCO_DUO_IKEY=<value> CISCO_DUO_SKEY=<value> CISCO_DUO_ACCOUNT_ID=<value> CISCO_DUO_MCP_READ_ONLY=<value> CISCO_DUO_BASE_URL=<value> CISCO_DUO_MCP_HTTP_TOKEN=<value> CISCO_DUO_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> cisco-duo-mcp --transport http
+# CISCO_DUO_API_HOST=<value> CISCO_DUO_IKEY=<value> CISCO_DUO_SKEY=<value> CISCO_DUO_ACCOUNT_ID=<value> CISCO_DUO_MCP_READ_ONLY=1 CISCO_DUO_BASE_URL=<value> CISCO_DUO_MCP_HTTP_TOKEN=<value> CISCO_DUO_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> cisco-duo-mcp --transport http
 ```
 
 ---

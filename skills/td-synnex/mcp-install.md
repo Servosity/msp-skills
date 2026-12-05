@@ -57,6 +57,8 @@ Add (or merge with your existing `mcpServers` block):
 `TD_SYNNEX_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in TD SYNNEX, set `TD_SYNNEX_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Before the first start, mint a token with the CLI (the MCP server cannot do it): `td-synnex-cli auth mint --refresh-token-stdin`, piping in the refresh token from **ION portal > Settings > Users > Edit > OAuth credentials > Request New Credentials**. The server reads the token that command saves. Leave `TD_SYNNEX_ACCESS_TOKEN` and `TD_SYNNEX_REFRESH_TOKEN` empty: a pasted access token expires after 2 hours and keeps overriding the saved one. Keep it fresh with `td-synnex-cli auth mint --if-expiring 15m` from cron or Task Scheduler. `TD_SYNNEX_MCP_READ_ONLY` is preset to `1`, which removes every tool that can change ION (any value except blank, `0`, `false`, `no` or `off` turns it on); leave the other empty values empty unless you need them.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.

@@ -48,16 +48,14 @@ Add (or merge with your existing `mcpServers` block):
         "ROOTLY_API_KEY": "<your-rootly_api_key>",
         "ROOTLY_API_TOKEN": "<your-rootly_api_token>",
         "ROOTLY_BASE_URL": "https://api.rootly.com",
-        "ROOTLY_MCP_READ_ONLY": ""
+        "ROOTLY_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`ROOTLY_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`rootly_execute`, `sync` and `import` are not among them.
+`ROOTLY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Rootly, set `ROOTLY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +92,7 @@ Configuration**) and add:
         "ROOTLY_API_KEY": "<your-rootly_api_key>",
         "ROOTLY_API_TOKEN": "<your-rootly_api_token>",
         "ROOTLY_BASE_URL": "https://api.rootly.com",
-        "ROOTLY_MCP_READ_ONLY": ""
+        "ROOTLY_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -118,7 +116,7 @@ Claude Desktop:
         "ROOTLY_API_KEY": "<your-rootly_api_key>",
         "ROOTLY_API_TOKEN": "<your-rootly_api_token>",
         "ROOTLY_BASE_URL": "https://api.rootly.com",
-        "ROOTLY_MCP_READ_ONLY": ""
+        "ROOTLY_MCP_READ_ONLY": "1"
       }
     }
   }

@@ -45,7 +45,7 @@ Add (or merge with your existing `mcpServers` block):
         "MIMECAST_OAUTH_SCOPE": "",
         "MIMECAST_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "MIMECAST_MCP_READ_ONLY": "",
+        "MIMECAST_MCP_READ_ONLY": "1",
         "MIMECAST_NO_LOCAL_DATA": "",
         "MIMECAST_MCP_HTTP_TOKEN": ""
       }
@@ -53,6 +53,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`MIMECAST_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Mimecast, set `MIMECAST_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -80,7 +82,7 @@ Configuration**) and add:
         "MIMECAST_OAUTH_SCOPE": "",
         "MIMECAST_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "MIMECAST_MCP_READ_ONLY": "",
+        "MIMECAST_MCP_READ_ONLY": "1",
         "MIMECAST_NO_LOCAL_DATA": "",
         "MIMECAST_MCP_HTTP_TOKEN": ""
       }
@@ -111,7 +113,7 @@ Claude Desktop:
         "MIMECAST_OAUTH_SCOPE": "",
         "MIMECAST_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "MIMECAST_MCP_READ_ONLY": "",
+        "MIMECAST_MCP_READ_ONLY": "1",
         "MIMECAST_NO_LOCAL_DATA": "",
         "MIMECAST_MCP_HTTP_TOKEN": ""
       }

@@ -39,6 +39,8 @@ blank: set `CISCO_MERAKI_BASE_URL` only for a regional dashboard
 Set `CISCO_MERAKI_NO_LOCAL_DATA` to `1` to keep no local copy of API responses. The same
 applies to the configs below.
 
+To let the agent change things in Cisco Meraki, set `CISCO_MERAKI_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 ```json
 {
   "mcpServers": {
