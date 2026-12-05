@@ -2415,6 +2415,19 @@ def workflow_problems(gate_yml: str, release_yml: str) -> list[str]:
             problems.append(f"security-gate.yml does not pin {k}")
         if not re.search(rf'echo "\${k}  \$d/{tool}\.tar\.gz" \| sha256sum -c - \\\n\s*\|\| {{[^}}\n]*exit 1; }}', gate_yml):
             problems.append(f"security-gate.yml must fail closed when {tool}'s tarball does not match {k}")
+    # A PR-controlled ignore file or comment must not silence either scanner.
+    if not re.search(r"(?m)^\s+if git grep -nE 'zizmor:\[\[:space:\]\]\*ignore' -- '\*\.yml' '\*\.yaml'; then\n"
+                     r"[^\n]*::error::[^\n]*\n\s+exit 1\n", gate_yml):
+        problems.append("the zizmor job must refuse an inline zizmor ignore comment")
+    if not re.search(r'(?m)^\s+"\$d/zizmor" --no-progress --config \.github/zizmor\.yml --collect=all ', gate_yml):
+        problems.append("zizmor must run with the gate's config and --collect=all (.gitignore must not hide a workflow)")
+    if not re.search(r"(?m)^\s+if git ls-files -z \| tr '\\0' '\\n' \| grep -E '\(\^\|/\)\\\.gitleaksignore\$'; then\n"
+                     r"[^\n]*::error::[^\n]*\n\s+exit 1\n", gate_yml):
+        problems.append("the gitleaks job must refuse a tracked .gitleaksignore (gitleaks reads one from the scanned root)")
+    if not re.search(r'(?m)^\s+"\$d/gitleaks" detect --no-git --source \. --config \.gitleaks\.toml \\\n'
+                     r'\s+--gitleaks-ignore-path "\$d/no-ignore-file" --ignore-gitleaks-allow ', gate_yml):
+        problems.append("gitleaks must run with the gate's config, no ignore file and --ignore-gitleaks-allow "
+                        "(an inline gitleaks:allow comment must suppress nothing)")
     m = re.search(r"(?m)^    needs: \[([^\]]*)\]\n    if: always\(\)", summary)
     if not m or {j for j, _ in ALWAYS_JOBS} - {x.strip() for x in m.group(1).split(",")}:
         problems.append("the summary must need every always-run job: " + ", ".join(j for j, _ in ALWAYS_JOBS))
@@ -2475,6 +2488,19 @@ def _self_test_workflows() -> int:
          False),
         ("release builds scanners without the reproducible contract", gate_yml, rel_yml.replace(
             'export GOTOOLCHAIN="go$SCANNER_GO" CGO_ENABLED=0 GOFLAGS=-trimpath', "true"), False),
+        ("the inline zizmor-ignore refusal searches nothing", gate_yml.replace(
+            "if git grep -nE 'zizmor:", "if printf x | grep -nE 'zizmor:"), rel_yml, False),
+        ("the inline zizmor-ignore refusal does not fail", gate_yml.replace(
+            "accept a finding in .github/zizmor.yml instead\"\n            exit 1\n",
+            "accept a finding in .github/zizmor.yml instead\"\n            true\n"), rel_yml, False),
+        ("zizmor honors .gitignore", gate_yml.replace(" --collect=all ", " "), rel_yml, False),
+        ("gitleaks honors a .gitleaksignore", gate_yml.replace(
+            "grep -E '(^|/)\\.gitleaksignore$'; then", "grep -E '^never$'; then"), rel_yml, False),
+        ("the .gitleaksignore refusal lists nothing", gate_yml.replace(
+            "if git ls-files -z | tr '\\0' '\\n' | grep", "if printf x | grep"), rel_yml, False),
+        ("the .gitleaksignore refusal does not fail", gate_yml.replace(
+            "(gate logic) instead\"\n            exit 1\n", "(gate logic) instead\"\n            true\n"), rel_yml, False),
+        ("gitleaks honors inline gitleaks:allow", gate_yml.replace(" --ignore-gitleaks-allow ", " "), rel_yml, False),
         ("zizmor tarball hash pin removed", re.sub(r'(?m)^\s*ZIZMOR_SHA256:.*\n', "", gate_yml), rel_yml, False),
         ("gitleaks tarball hash pin is not a sha256", re.sub(r'GITLEAKS_SHA256: "[0-9a-f]+"',
                                                              'GITLEAKS_SHA256: "latest"', gate_yml), rel_yml, False),

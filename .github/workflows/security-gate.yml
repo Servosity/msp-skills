@@ -396,7 +396,9 @@ jobs:
             exit 1
           fi
           "$d/zizmor" --version
-          "$d/zizmor" --no-progress --config .github/zizmor.yml --format github .
+          # --collect=all: by default zizmor skips what .gitignore lists, and a PR
+          # could list its own workflow there.
+          "$d/zizmor" --no-progress --config .github/zizmor.yml --collect=all --format github .
 
   gitleaks:
     runs-on: ubuntu-latest
@@ -415,10 +417,17 @@ jobs:
           echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - \
             || { echo "::error::gitleaks $GITLEAKS_VERSION does not match its reviewed sha256 (fail-closed)"; exit 1; }
           tar -xzf "$d/gitleaks.tar.gz" -C "$d" gitleaks
-          # --gitleaks-ignore-path points at an empty directory, so a .gitleaksignore
-          # a PR adds cannot suppress a finding; the allowlist is .gitleaks.toml only.
+          # The allowlist is .gitleaks.toml (gate logic) only. gitleaks also reads a
+          # .gitleaksignore from the scanned root whatever --gitleaks-ignore-path
+          # says, so any such file in the tree fails the scan instead, and
+          # --ignore-gitleaks-allow makes an inline gitleaks:allow comment (which
+          # any PR can add) suppress nothing.
+          if git ls-files -z | tr '\0' '\n' | grep -E '(^|/)\.gitleaksignore$'; then
+            echo "::error::a .gitleaksignore is not honored here; allowlist in .gitleaks.toml (gate logic) instead"
+            exit 1
+          fi
           "$d/gitleaks" detect --no-git --source . --config .gitleaks.toml \
-            --gitleaks-ignore-path "$d/no-ignore-file" --redact --no-banner
+            --gitleaks-ignore-path "$d/no-ignore-file" --ignore-gitleaks-allow --redact --no-banner
 
   summary:
     # The REQUIRED check. Only a pull_request run may report it under that name, so a
