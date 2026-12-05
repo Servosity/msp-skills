@@ -483,9 +483,12 @@ def attest_problem(lines: list[str], steps: list[tuple[int, list[str]]],
     if any(re.match(r"^\s{4}defaults:", ln) or re.search(r"^\s+(?:-\s+)?(?:working-directory|shell):", ln)
            for ln in lines):
         return "the attesting job overrides the shell or working directory, which moves what it downloads"
+    if any(re.match(r"^\s+(?:-\s+)?env:\s*\S", ln) for ln in lines):
+        return "the attesting job uses an inline `env:` mapping, which the probe cannot read for TAG or GH_REPO"
     if any(re.match(r"^\s+(?:-\s+)?(?:GH_REPO|GH_HOST):", ln) for ln in lines):
         return "the attesting job sets GH_REPO or GH_HOST, so it could download another repository's release"
-    if top_env.get("GH_REPO", "${{ github.repository }}") != "${{ github.repository }}" or "GH_HOST" in top_env:
+    if top_env.get("<inline>") or top_env.get("GH_REPO", "${{ github.repository }}") != "${{ github.repository }}" \
+            or "GH_HOST" in top_env or "TAG" in top_env:
         return "the workflow env retargets GH_REPO or GH_HOST, so the download may not be this repository's"
     job_tag = [ln for ln in lines if re.match(r"^\s{6}TAG:", ln)]
     if [ln.split(":", 1)[1].strip() for ln in job_tag] != ["${{ github.ref_name }}"]:
@@ -533,6 +536,9 @@ def top_level_env(text: str) -> dict[str, str]:
     for ln in text.splitlines():
         if re.match(r"^env:\s*$", ln):
             inside = True
+            continue
+        if re.match(r"^env:\s*\S", ln):
+            env["<inline>"] = ln  # a flow mapping: refused, never parsed
             continue
         if inside:
             m = re.match(r"^  ([A-Za-z_][A-Za-z0-9_]*):\s*(.*?)\s*$", ln)
@@ -680,10 +686,18 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
     attesters: set[str] = set()
     attest_misses: list[str] = []
     top_env = top_level_env(text)
-    seal_if = next((ln for ln in seal_lines if re.match(r"^\s{4}if:", ln)), "")
+    # The whole `if:` scalar, folded or literal continuation lines included.
+    seal_if, in_if = "", False
+    for ln in seal_lines:
+        if re.match(r"^\s{4}if:", ln):
+            seal_if, in_if = ln, True
+        elif in_if and len(ln) - len(ln.lstrip()) > 4:
+            seal_if += " " + ln.strip()
+        else:
+            in_if = False
     if re.search(r"\b(?:always|failure|cancelled)\s*\(", seal_if):
-        attest_misses.append(f"the sealing job's `if:` ({seal_if.strip()}) can run it after a "
-                             "needed job failed or was skipped")
+        attest_misses.append(f"the sealing job's `if:` ({' '.join(seal_if.split())}) can run it "
+                             "after a needed job failed or was skipped")
         closure_for_attest: set[str] = set()
     else:
         closure_for_attest = closure
@@ -702,6 +716,11 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
                 attest_misses.append(f"{name!r}: {problem}")
             elif name == seal_job and (seal_at is None or at > seal_at):
                 attest_misses.append(f"{name!r} attests AFTER it seals")
+            elif name != seal_job and name not in job_needs(jobs[seal_job]):
+                # Only a DIRECT need makes the seal's own `if:` decide whether a
+                # failed attestation stops it; a job in between could carry
+                # `if: always()` and succeed regardless.
+                attest_misses.append(f"{name!r} is not a direct `needs:` of the sealing job {seal_job!r}")
             else:
                 attesters.add(name)
     covered = set(attesters)
@@ -1344,6 +1363,33 @@ jobs:
                  "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n"
                  "    if: always()\n"),
          {"ATTEST-BEFORE-SEAL"})
+    # Round 3: a folded seal condition, an inline env retargeting the
+    # download, and an attest job reached only through an intermediate job.
+    case("a seal whose folded if: carries always() is refused",
+         _mutate(_GOOD_SKELETON, "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n",
+                 "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n"
+                 "    if: >-\n      always() && needs.prepare.outputs.any == 'true'\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    case("a seal whose folded if: has no status function passes",
+         _mutate(_GOOD_SKELETON, "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n",
+                 "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n"
+                 "    if: >-\n      needs.prepare.outputs.any == 'true'\n"),
+         set())
+    for env in ("        env: { TAG: xero-v0.1.13 }\n", "        env: {GH_REPO: someone/else}\n"):
+        case(f"an inline step env ({env.strip()}) is refused",
+             _mutate(_GOOD_SKELETON, '      - run: gh release download "$TAG" --dir attest-subjects\n',
+                     '      - run: gh release download "$TAG" --dir attest-subjects\n' + env),
+             {"ATTEST-BEFORE-SEAL"})
+    case("an inline workflow env is refused",
+         "env: { TAG: xero-v0.1.13 }\n" + _GOOD_SKELETON, {"ATTEST-BEFORE-SEAL"})
+    case("a workflow-level TAG is refused",
+         "env:\n  TAG: xero-v0.1.13\n" + _GOOD_SKELETON, {"ATTEST-BEFORE-SEAL"})
+    via = _mutate(_GOOD_SKELETON, "mcpb, attest, windows_smoke]", "mcpb, relay, windows_smoke]")
+    via = _mutate(via, "  windows_smoke:\n",
+                  "  relay:\n    needs: [attest]\n    if: always()\n    steps:\n"
+                  "      - run: echo relay\n  windows_smoke:\n")
+    case("an attest job reached only through an always() relay is refused",
+         via, {"ATTEST-BEFORE-SEAL"})
     case("a respaced continue-on-error on the Windows smoke is refused",
          _mutate(_GOOD_SKELETON, "    uses: ./.github/workflows/windows-smoke.yml\n",
                  "    continue-on-error : true\n    uses: ./.github/workflows/windows-smoke.yml\n"),
