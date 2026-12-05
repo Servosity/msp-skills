@@ -186,6 +186,12 @@ one once against a press release, and `replay_handfixes.py --slug <slug>` applie
     the one `<api>_search` description in `RegisterCodeOrchestrationTools` and writes `search_desc.go`
     and `search_desc_test.go` from `handfix_replay/`, so the description names the API's resource
     families. A description of another shape, or a template file that drifted, is named for a person.
+  - `mcp-write-tools-destructive` writes `write_tools_destructive.go` and its test from `handfix_replay/` and
+    calls `markWriteToolsDestructive(s)` once at the end of `RegisterTools`: above the read-only switch's
+    drop and the comment lines over it when the drop is the last statement (it must stay last), otherwise as
+    the last statement. Every tool not declared `readOnlyHint=true`, `<api>_execute` included, is then listed
+    `readOnlyHint=false, destructiveHint=true`. Two `RegisterTools`, or a template file that drifted, is
+    named for a person.
 - **adopt**: a replay id whose registry record carries `adopt` (`file`, `contains`, `entry`) is added to the
   ledger of every connector that carries that code shape and lacks the id (no entry, no `retired` record,
   not `keep_manual`), a print with no ledger included, and then wired by its recipe like any other.
