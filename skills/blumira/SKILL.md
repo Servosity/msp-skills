@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [blumira-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/blumira/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/blumira/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.ps1
 ---
 
 # Blumira - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `blumira-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/blumira/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/blumira/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.ps1 | iex
    ```
 3. Verify: `blumira-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

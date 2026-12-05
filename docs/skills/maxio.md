@@ -25,7 +25,7 @@ faqs:
     a: "You need your own Maxio Advanced Billing API credentials (a username and password) - that's it. This is an unofficial, community-built skill, not a Maxio product, so there is no partner program or separate signup. It reads only the data your credentials already grant."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/maxio/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/maxio/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Maxio credentials once, then run maxio-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/maxio/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/maxio/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.ps1 | iex
 ```
 
 After install, authenticate once with your Maxio credentials, then verify with `maxio-cli --version`.

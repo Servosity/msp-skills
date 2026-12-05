@@ -122,7 +122,7 @@ Anthropic's desktop agent, GA'd March 2026. Sits between Claude Desktop (chat UI
 
 **Skill path (recommended) - paste this into Cowork:**
 
-> Install the HaloPSA Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/halopsa/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/halopsa/install.ps1 | iex`. Then authenticate with `halopsa-cli auth login` and run `halopsa-cli --help` to explore.
+> Install the HaloPSA Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.ps1 | iex`. Then authenticate with `halopsa-cli auth login` and run `halopsa-cli --help` to explore.
 
 (Replace `halopsa` with `servosity` for the Servosity skill.)
 
@@ -423,12 +423,12 @@ This symlinks (or copies, if you prefer) `skills/halopsa/SKILL.md` and `skills/s
 
 ```bash
 # macOS / Linux / WSL
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/halopsa/install.sh)
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
 
 # Windows PowerShell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/halopsa/install.ps1 | iex
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
 ```
 
 **Why this path is secondary.** Most MSP business owners don't run multiple AI agents and don't have Node.js installed by default. The paste-prompt path at the top of each per-skill README is the simpler primary recommendation. The `npx skills` path shines when:

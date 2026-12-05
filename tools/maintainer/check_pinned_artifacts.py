@@ -149,6 +149,16 @@ assets, but nothing pins auvik-v0.1.1, so no published link is broken by it: it
 cost 138 API calls to report something with no user-facing surface. This gate
 checks what the repo actually PUBLISHES.
 
+INSTALLER REFS. Every `curl | bash` / `iwr | iex` one-liner fetches
+skills/<dir>/install.sh|ps1 from raw.githubusercontent.com at a git ref, and
+docs/_data/install_refs.json names that ref per connector: its newest complete
+published release tag, or none (then `main`) before its first release
+(install_refs.py; build-catalog.py writes both from the published-release list
+only). Offline, every installer URL must carry exactly that ref, and every
+named tag must exist. With the network, every named tag must be a PUBLISHED
+release with its complete asset set; `--network-changed-refs` runs that for the
+refs a change-set changed even under --no-network, which is how CI runs it.
+
 Exit 0 = clean, 1 = violations (printed), 2 = environment error (including a
 PINS_INFLIGHT_HOURS that is not a finite number >= 0).
 
@@ -171,6 +181,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import registry  # noqa: E402  (local tools/ module)
+import install_refs  # noqa: E402  (local tools/ module)
 import check_release_pipeline  # noqa: E402  (local tools/ module)
 
 ROOT = registry.ROOT
@@ -961,6 +972,142 @@ def check_network(pins, tags, owner, repo):
 
 
 # --------------------------------------------------------------------------
+# Installer refs. Every `curl | bash` / `iwr | iex` one-liner fetches
+# skills/<dir>/install.sh|ps1 from raw.githubusercontent.com at a git ref, and
+# docs/_data/install_refs.json names that ref per connector: its newest
+# complete published release tag, or nothing (then `main`) before its first.
+# build-catalog.py writes the file and every URL from the published-release
+# list only (install_refs.py). These checks hold the tree to it, so a hand-edit
+# can neither freeze a link on an old tag nor point one at a tag with no
+# complete published release.
+# --------------------------------------------------------------------------
+def collect_install_urls(owner: str, repo: str,
+                         texts: dict[str, str] | None = None) -> list[tuple[str, str, str]]:
+    """[(path, ref, skill dir)] for every installer URL into THIS repo."""
+    if texts is None:
+        texts = {rel: (ROOT / rel).read_text(encoding="utf-8")
+                 for rel in install_refs.files_with_urls()}
+    out = []
+    for path, text in texts.items():
+        for m in install_refs.URL_RE.finditer(text):
+            if m.group("owner").lower() == owner.lower() and m.group("repo").lower() == repo.lower():
+                out.append((path, m.group("ref"), m.group("dir")))
+    return out
+
+
+def check_install_refs(refs: dict, urls: list[tuple[str, str, str]], meta: dict,
+                       tags: set[str]) -> list[str]:
+    """Offline: the refs file is well formed and names cut tags, and every
+    installer URL carries exactly the ref it names (main when it names none)."""
+    errors = []
+    for slug, tag in sorted(refs.items()):
+        m = TAG_RE.match(tag) if isinstance(tag, str) else None
+        entry = meta.get(slug)
+        if entry is None or entry.get("markdown_only"):
+            errors.append(f"{install_refs.REFS_REL}: '{slug}' is not a connector in skills.json")
+        elif not m or m.group("slug") != slug:
+            errors.append(f"{install_refs.REFS_REL}: '{slug}' -> {tag!r} is not a {slug}-v<x.y.z> tag")
+        elif tags and tag not in tags:
+            errors.append(f"{install_refs.REFS_REL}: '{slug}' -> {tag} names a tag that does not "
+                          "exist; every installer link for it would 404")
+    for path, ref, skill_dir in urls:
+        slug = registry.slug_for_dir(skill_dir)
+        want = refs.get(slug, install_refs.DEFAULT_REF)
+        if ref != want:
+            why = (f"{install_refs.REFS_REL} names {want}" if slug in refs
+                   else f"{slug} has no complete published release yet, so it stays on main")
+            errors.append(
+                f"{path}: installer for skills/{skill_dir} fetched at ref {ref!r}, but {why}. "
+                "Run `python3 tools/maintainer/build-catalog.py` (it owns these URLs) and commit.")
+    return errors
+
+
+def refs_at_base(base: str | None) -> dict | None:
+    """docs/_data/install_refs.json at BASE ({} when absent), None when unreadable."""
+    if not base_is_reachable(base):
+        return None
+    p = git("show", f"{base}:{install_refs.REFS_REL}")
+    if p.returncode != 0:
+        return {}
+    try:
+        data = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _complete(rel, slug: str, entry: dict) -> list[str]:
+    """The assets a fetched release is missing (empty = complete)."""
+    ok = {a.get("name") for a in rel.get("assets", [])
+          if a.get("state", "uploaded") == "uploaded" and (a.get("size") or 0) > 0}
+    return sorted(expected_assets(slug, entry) - ok)
+
+
+def check_install_refs_network(refs: dict, meta: dict, owner: str, repo: str, cache: dict,
+                               only: set[str] | None = None, fetch=None,
+                               tags: set[str] | None = None):
+    """Each named tag is a PUBLISHED release carrying its COMPLETE asset set,
+    every asset uploaded with a non-zero size (the bar catalog.yml admits a
+    release on). `releases/tags/{tag}` answers only for published releases, so
+    a tag that fronts a stranded draft is a 404 here.
+
+    And it is the NEWEST such release: every cut tag of that connector above
+    the ref (from `tags`) is asked for, newest first, and the first complete
+    published one means the ref is a downgrade, or, for a connector with no
+    entry, that it was taken back to `main` while a release exists. Tags above
+    the ref are normally none (one while a release is in flight), so this
+    costs next to nothing. `only` limits the pass to those slugs, entries
+    removed since BASE included; without it every connector is checked.
+    Returns (errors, notices)."""
+    fetch = fetch or gh_release
+    errors, transient = [], []
+    slugs = set(refs) | (set(only) if only is not None else
+                         {k for k, v in meta.items() if not v.get("markdown_only")})
+    for slug in sorted(slugs):
+        if only is not None and slug not in only:
+            continue
+        tag = refs.get(slug)
+        entry = meta.get(slug)
+        if entry is None or entry.get("markdown_only") or (tag is not None and not TAG_RE.match(str(tag))):
+            continue  # the offline pass reports it
+        if tag is not None:
+            rel = fetch(owner, repo, tag, cache)
+            if rel is TRANSIENT:
+                transient.append(tag)
+                continue
+            if rel is None or rel.get("draft"):
+                errors.append(f"{install_refs.REFS_REL}: {slug} -> {tag} has no published release; "
+                              "the installer links would fetch from a tag nothing has sealed")
+                continue
+            missing = _complete(rel, slug, entry)
+            if missing:
+                errors.append(f"{install_refs.REFS_REL}: {slug} -> {tag} is published but incomplete "
+                              f"({len(missing)} asset(s) missing or not uploaded, e.g. {missing[0]})")
+                continue
+        floor = version_tuple(TAG_RE.match(tag).group("version")) if tag else None
+        newer = sorted(
+            (t for t in (tags or set())
+             if (m := TAG_RE.match(t)) and m.group("slug") == slug
+             and (floor is None or version_tuple(m.group("version")) > floor)),
+            key=lambda t: version_tuple(TAG_RE.match(t).group("version")), reverse=True)
+        for candidate in newer:
+            rel = fetch(owner, repo, candidate, cache)
+            if rel is TRANSIENT:
+                transient.append(candidate)
+                break
+            if rel is None or rel.get("draft") or _complete(rel, slug, entry):
+                continue  # in flight, stranded or incomplete: not a release to point at
+            where = f"{slug} -> {tag}" if tag else f"{slug} has no entry (its installers run from main)"
+            errors.append(f"{install_refs.REFS_REL}: {where}, but {candidate} is a complete published "
+                          "release. Run `python3 tools/maintainer/build-catalog.py --released-tags FILE` "
+                          "(catalog.yml does) or point it at the newest release.")
+            break
+    notices = ([f"gh could not read the release for installer ref(s) {', '.join(transient)}; "
+                "their completeness check is SKIPPED"] if transient else [])
+    return errors, notices
+
+
+# --------------------------------------------------------------------------
 # Self-test: every rule in the docstring, both directions, in throwaway repos.
 # --------------------------------------------------------------------------
 _FIX_OWNER, _FIX_REPO = "servosity", "msp-skills"
@@ -1419,6 +1566,136 @@ def _self_test() -> int:
                 pass
         passed.append(f"P {INFLIGHT_ENV} parsing (5 accepted, 5 refused)")
 
+        # ---- Installer refs (docs/_data/install_refs.json) ----
+        # Pure functions, so each rule is driven from hand-built facts. The
+        # real registry is put back first: the fixtures above are gone, and an
+        # unregistered dir maps to a slug of the same name either way.
+        registry.ROOT, registry.SKILLS_DIR, registry.REGISTRY = saved["registry"]
+        meta = {"alpha": {"cli_binary": "alpha-cli", "mcp_binary": "alpha-mcp"},
+                "beta": {"cli_binary": "beta-cli", "mcp_binary": "beta-mcp"},
+                "notes": {"markdown_only": True}}
+        rtags = {"alpha-v0.1.1", "alpha-v0.1.2", "beta-v0.2.0"}
+        raw = "https://raw.githubusercontent.com/Servosity/msp-skills/{ref}/skills/{d}/install.{x}"
+
+        def refs_case(label: str, refs: dict, texts: dict, want: str | None) -> None:
+            urls = collect_install_urls(_FIX_OWNER, _FIX_REPO, texts)
+            errs = check_install_refs(refs, urls, meta, rtags)
+            ok = (not errs) if want is None else any(want in e for e in errs)
+            (passed if ok else failures).append(label + ("" if ok else f": {errs}"))
+
+        good = {"skills/alpha/README.md": "bash <(curl -fsSL " + raw.format(ref="alpha-v0.1.2", d="alpha", x="sh") + ")",
+                "skills/beta/README.md": raw.format(ref="main", d="beta", x="ps1")}
+        refs_case("R1 a URL on the named release tag, and main for an unreleased connector, pass",
+                  {"alpha": "alpha-v0.1.2"}, good, None)
+        refs_case("R2 a URL left on main once the connector has a release is refused",
+                  {"alpha": "alpha-v0.1.2"},
+                  {"x.md": raw.format(ref="main", d="alpha", x="sh")}, "alpha-v0.1.2")
+        refs_case("R3 a URL frozen on an older release tag is refused",
+                  {"alpha": "alpha-v0.1.2"},
+                  {"x.md": raw.format(ref="alpha-v0.1.1", d="alpha", x="sh")}, "names alpha-v0.1.2")
+        refs_case("R4 an unreleased connector pinned to a tag is refused",
+                  {}, {"x.md": raw.format(ref="beta-v0.2.0", d="beta", x="sh")}, "stays on main")
+        refs_case("R5 a ref naming a tag that does not exist is refused",
+                  {"alpha": "alpha-v0.9.9"}, {}, "does not exist")
+        refs_case("R6 a ref naming another connector's tag is refused",
+                  {"alpha": "beta-v0.2.0"}, {}, "is not a alpha-v<x.y.z> tag")
+        refs_case("R7 a ref for a markdown-only skill is refused",
+                  {"notes": "notes-v0.1.0"}, {}, "is not a connector")
+        refs_case("R8 another repository's installer URL is not this gate's business",
+                  {"alpha": "alpha-v0.1.2"},
+                  {"x.md": raw.format(ref="main", d="alpha", x="sh").replace("Servosity/msp-skills",
+                                                                             "someone/else")}, None)
+        # The generator and the gate agree: rewrite() output always passes.
+        mixed = ("a " + raw.format(ref="main", d="alpha", x="sh") + "\nb "
+                 + raw.format(ref="alpha-v0.1.1", d="alpha", x="ps1") + "\nc "
+                 + raw.format(ref="main", d="beta", x="sh") + "\nd "
+                 + raw.format(ref="main", d="<slug>", x="sh"))
+        rewritten = install_refs.rewrite(mixed, {"alpha": "alpha-v0.1.2"}, _FIX_OWNER, _FIX_REPO)
+        again = install_refs.rewrite(rewritten, {"alpha": "alpha-v0.1.2"}, _FIX_OWNER, _FIX_REPO)
+        ok = (rewritten.count("alpha-v0.1.2") == 2 and "beta/install" in rewritten
+              and raw.format(ref="main", d="beta", x="sh") in rewritten
+              and "/main/skills/<slug>/" in rewritten and again == rewritten)
+        (passed if ok else failures).append("R9 rewrite() repoints every alpha URL, leaves beta and "
+                                            "templates on main, and is idempotent"
+                                            + ("" if ok else f": {rewritten!r}"))
+        refs_case("R10 a tree rewrite() produced passes the gate",
+                  {"alpha": "alpha-v0.1.2"}, {"x.md": rewritten}, None)
+        newest = install_refs.newest(["alpha-v0.1.10", "alpha-v0.1.9", "beta-v0.2.0", "gamma-v1.0.0",
+                                      "alpha-v0.2.0-rc"], {"alpha", "beta"})
+        ok = newest == {"alpha": "alpha-v0.1.10", "beta": "beta-v0.2.0"}
+        (passed if ok else failures).append("R11 newest() picks the highest version numerically, per "
+                                            "connector only" + ("" if ok else f": {newest}"))
+
+        # Network: published + complete passes; anything less fails.
+        full = [{"name": n, "state": "uploaded", "size": 1}
+                for n in expected_assets("alpha", meta["alpha"])]
+
+        def net(label: str, release, want: str | None, only=None) -> None:
+            def fake(_o, _r, _tag, _cache):
+                return release
+            errs, notes = check_install_refs_network({"alpha": "alpha-v0.1.2"}, meta, _FIX_OWNER,
+                                                     _FIX_REPO, {}, only=only, fetch=fake)
+            if want == "NOTE":
+                ok = not errs and bool(notes)
+            else:
+                ok = (not errs and not notes) if want is None else any(want in e for e in errs)
+            (passed if ok else failures).append(label + ("" if ok else f": {errs} {notes}"))
+
+        net("R12 a complete published release passes", {"draft": False, "assets": full}, None)
+        net("R13 a tag with no published release (a stranded draft is a 404) is refused",
+            None, "no published release")
+        net("R14 a release reported as a draft is refused", {"draft": True, "assets": full},
+            "no published release")
+        net("R15 a published release missing its .mcpb is refused",
+            {"assets": [a for a in full if not a["name"].endswith(".mcpb")]}, "incomplete")
+        net("R16 a zero-byte asset is refused",
+            {"assets": [dict(a, size=0) if a["name"].endswith(".mcpb") else a for a in full]},
+            "incomplete")
+        net("R17 a transport failure is a NOTE, not a finding", TRANSIENT, "NOTE")
+        net("R18 `only` limits the check to the refs that changed", None, None, only={"beta"})
+
+        # Codex round 1: a removed entry, a consistent downgrade, host casing.
+        def net2(label: str, refs: dict, releases: dict, want: str | None, only=None) -> None:
+            def fake(_o, _r, tag, _cache):
+                return releases.get(tag)
+            errs, notes = check_install_refs_network(refs, meta, _FIX_OWNER, _FIX_REPO, {},
+                                                     only=only, fetch=fake, tags=rtags)
+            if want == "NOTE":
+                ok = not errs and bool(notes)
+            else:
+                ok = (not errs and not notes) if want is None else any(want in e for e in errs)
+            (passed if ok else failures).append(label + ("" if ok else f": {errs} {notes}"))
+
+        done = {"draft": False, "assets": full}
+        beta_full = [{"name": n, "state": "uploaded", "size": 1}
+                     for n in expected_assets("beta", meta["beta"])]
+        net2("R19 a ref on the newest complete release passes",
+             {"alpha": "alpha-v0.1.2", "beta": "beta-v0.2.0"},
+             {"alpha-v0.1.2": done, "beta-v0.2.0": {"assets": beta_full}}, None)
+        net2("R20 a consistent downgrade to an older complete release is refused",
+             {"alpha": "alpha-v0.1.1"}, {"alpha-v0.1.1": done, "alpha-v0.1.2": done},
+             "alpha-v0.1.2 is a complete published release", only={"alpha"})
+        net2("R21 removing a released connector's entry (back to main) is refused",
+             {}, {"alpha-v0.1.2": done}, "has no entry", only={"alpha"})
+        net2("R22 a newer tag that is only a stranded draft does not count",
+             {"alpha": "alpha-v0.1.1"}, {"alpha-v0.1.1": done, "alpha-v0.1.2": None}, None,
+             only={"alpha"})
+        net2("R23 a newer published-but-incomplete release does not count",
+             {"alpha": "alpha-v0.1.1"},
+             {"alpha-v0.1.1": done, "alpha-v0.1.2": {"assets": full[:-3]}}, None, only={"alpha"})
+        net2("R24 a transport failure on the newer tag is a NOTE",
+             {"alpha": "alpha-v0.1.1"}, {"alpha-v0.1.1": done, "alpha-v0.1.2": TRANSIENT}, "NOTE",
+             only={"alpha"})
+        net2("R25 with no `only`, a connector with no entry is still checked",
+             {}, {"alpha-v0.1.2": done}, "has no entry")
+        shouty = raw.format(ref="main", d="alpha", x="sh").replace(
+            "https://raw.githubusercontent.com", "HTTPS://RAW.GitHubUserContent.com")
+        refs_case("R26 an upper-case host is still held to the ref",
+                  {"alpha": "alpha-v0.1.2"}, {"x.md": shouty}, "names alpha-v0.1.2")
+        ok = "alpha-v0.1.2" in install_refs.rewrite(shouty, {"alpha": "alpha-v0.1.2"},
+                                                     _FIX_OWNER, _FIX_REPO)
+        (passed if ok else failures).append("R27 rewrite() repoints an upper-case host URL too")
+
     finally:
         # Restore everything the fixtures repointed, whatever happened.
         g["ROOT"], g["pins_at_base"] = saved["ROOT"], saved["pins_at_base"]
@@ -1462,6 +1739,13 @@ def main() -> int:
         help="skip the pinned-ASSET check even when gh is available.",
     )
     ap.add_argument(
+        "--network-changed-refs", action="store_true",
+        help="even with --no-network, check over the network that every installer "
+             "ref CHANGED since --base is a complete published release (a few API "
+             "calls at most; CI uses this so a hand-edit cannot point an installer "
+             "at a stranded draft).",
+    )
+    ap.add_argument(
         "--warn", action="store_true",
         help="report findings but exit 0. For the first landing only, while main "
              "still carries the never-cut-release backlog this gate exists to "
@@ -1494,10 +1778,34 @@ def main() -> int:
         pins, meta, tags, args.base, args.strict, owner, repo,
         window_hours=window_hours,
     )
+    try:
+        refs = install_refs.load()
+    except (SystemExit, ValueError) as exc:
+        refs = {}
+        errors.append(f"{install_refs.REFS_REL} is unreadable: {exc}")
+    install_urls = collect_install_urls(owner, repo)
+    errors.extend(check_install_refs(refs, install_urls, meta, tags))
+    ref_cache: dict = {}
+    if args.network is False and args.network_changed_refs:
+        base_refs = refs_at_base(args.base)
+        changed = ({s for s in set(refs) | set(base_refs) if base_refs.get(s) != refs.get(s)}
+                   if base_refs is not None else set(refs))
+        if changed:
+            ok, why = gh_usable()
+            if not ok:
+                print(f"check_pinned_artifacts: --network-changed-refs requires gh - {why}")
+                return 2
+            e, n = check_install_refs_network(refs, meta, owner, repo, ref_cache, only=changed,
+                                              tags=tags)
+            errors.extend(e)
+            errors.extend(n)  # required here: a skipped check must not read as OK
     if args.network is not False:
         ok, why = gh_usable()
         if ok:
             net_errors, net_notices = check_network(pins, tags, owner, repo)
+            e, n = check_install_refs_network(refs, meta, owner, repo, ref_cache, tags=tags)
+            net_errors += e
+            net_notices += n
             errors.extend(net_errors)
             notices.extend(net_notices)
             # --network means "I require the asset check to actually run". A
@@ -1563,7 +1871,9 @@ def main() -> int:
     files = len({p.path for p in pins})
     print(
         f"check_pinned_artifacts: OK ({len(pins)} pinned release URLs across "
-        f"{files} files resolve to a cut tag or an in-flight release)"
+        f"{files} files resolve to a cut tag or an in-flight release; "
+        f"{len(install_urls)} installer URLs follow {install_refs.REFS_REL} "
+        f"({len(refs)} connectors on a release tag))"
     )
     return 0
 

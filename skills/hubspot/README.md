@@ -58,7 +58,7 @@ Big install base, but an honest heads-up: Gemini CLI runs the local binary you j
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the HubSpot Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hubspot/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hubspot/install.ps1 | iex`. Then authenticate per the README and run `hubspot-cli --help` to explore.
+> Install the HubSpot Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.ps1 | iex`. Then authenticate per the README and run `hubspot-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -67,13 +67,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hubspot/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hubspot/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.sh)
 ```
 
 The installer drops both `hubspot-cli` (the CLI) and `hubspot-mcp` (the MCP server) into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.

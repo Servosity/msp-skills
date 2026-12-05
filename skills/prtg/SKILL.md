@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [prtg-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/prtg/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/prtg/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.ps1
 ---
 
 # PRTG Network Monitor Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `prtg-cli` binary. **You must verify the CLI is installed 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/prtg/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/prtg/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.ps1 | iex
    ```
 3. Verify: `prtg-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

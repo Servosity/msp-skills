@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [maxio-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/maxio/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/maxio/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.ps1
 ---
 
 # Maxio - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `maxio-cli` binary. **You must verify the CLI is installed
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/maxio/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/maxio/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.ps1 | iex
    ```
 3. Verify: `maxio-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [levelio-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/levelio/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/levelio/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.ps1
 ---
 
 # Level - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `levelio-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/levelio/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/levelio/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.ps1 | iex
    ```
 3. Verify: `levelio-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

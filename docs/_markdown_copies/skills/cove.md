@@ -83,13 +83,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cove/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.14/skills/cove/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cove/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.14/skills/cove/install.ps1 | iex
 ```
 
 After install, authenticate once with your Cove Data Protection credentials, then verify with `cove-cli --version`.

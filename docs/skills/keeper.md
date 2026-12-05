@@ -27,7 +27,7 @@ faqs:
     a: "Free. Apache-2.0 licensed. You pay only for whichever AI agent you already use."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/keeper/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/keeper/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/keeper-v0.1.3/skills/keeper/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/keeper-v0.1.3/skills/keeper/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Keeper Admin and MSP Console credentials once, then run keeper-cli doctor to check the install."
   - name: "Ask your first question"
@@ -112,13 +112,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/keeper/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/keeper-v0.1.3/skills/keeper/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/keeper/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/keeper-v0.1.3/skills/keeper/install.ps1 | iex
 ```
 
 After install, authenticate once with your Keeper Admin and MSP Console credentials, then verify with `keeper-cli --version`.

@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/autotask/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/autotask/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.ps1 | iex
 ```
 
 After install, authenticate once with your Autotask PSA credentials, then verify with `autotask-cli --version`.

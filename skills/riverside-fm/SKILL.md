@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [riverside-fm-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/riverside-fm/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/riverside-fm/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.ps1
 ---
 
 # Riverside - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `riverside-fm-cli` binary. **You must verify the CLI is in
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/riverside-fm/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/riverside-fm/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.ps1 | iex
    ```
 3. Verify: `riverside-fm-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

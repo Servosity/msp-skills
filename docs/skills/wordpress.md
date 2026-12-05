@@ -25,7 +25,7 @@ faqs:
     a: "Yes. Point it at any site by setting that site's WORDPRESS_BASE_URL and its Application Password; named profiles and the per-site local mirror keep each site's state separate. Treat each site's Application Password as a scoped credential."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/wordpress/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/wordpress/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your WordPress credentials once, then run wordpress-cli doctor to check the install."
   - name: "Ask your first question"
@@ -114,13 +114,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/wordpress/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/wordpress/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.ps1 | iex
 ```
 
 After install, authenticate once with your WordPress credentials, then verify with `wordpress-cli --version`.

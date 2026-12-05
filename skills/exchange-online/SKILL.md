@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [exchange-online-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/exchange-online/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/exchange-online/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.ps1
 ---
 
 # Microsoft Exchange Online - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `exchange-online-cli` binary. **You must verify the CLI is
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/exchange-online/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/exchange-online/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.ps1 | iex
    ```
 3. Verify: `exchange-online-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [sonicwall-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sonicwall/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sonicwall/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.ps1
 ---
 
 # SonicWall - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `sonicwall-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sonicwall/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sonicwall/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.ps1 | iex
    ```
 3. Verify: `sonicwall-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

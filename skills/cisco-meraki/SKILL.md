@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [cisco-meraki-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-meraki/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-meraki/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.ps1
 ---
 
 # Cisco Meraki - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `cisco-meraki-cli` binary. **You must verify the CLI is in
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-meraki/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-meraki/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.ps1 | iex
    ```
 3. Verify: `cisco-meraki-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

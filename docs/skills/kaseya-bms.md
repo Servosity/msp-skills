@@ -27,7 +27,7 @@ faqs:
     a: "No. It's a faster path for the questions you ask every day - queue health, unbilled time, pipeline - and for letting an AI agent drive the service desk. The BMS portal stays your system of record."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-bms/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-bms/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Kaseya BMS credentials once, then run kaseya-bms-cli doctor to check the install."
   - name: "Ask your first question"
@@ -114,13 +114,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-bms/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-bms/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.ps1 | iex
 ```
 
 After install, authenticate once with your Kaseya BMS credentials, then verify with `kaseya-bms-cli --version`.

@@ -83,13 +83,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/afi/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/afi-v0.1.13/skills/afi/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/afi/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/afi-v0.1.13/skills/afi/install.ps1 | iex
 ```
 
 After install, authenticate once with your Afi credentials, then verify with `afi-cli --version`.

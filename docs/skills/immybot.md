@@ -27,7 +27,7 @@ faqs:
     a: "No. Onboarding, script authoring, and remote control stay in the portal. This is for the questions that span tenants or need history, which is where the portal runs out."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/immybot/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/immybot/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your ImmyBot credentials once, then run immybot-cli doctor to check the install."
   - name: "Ask your first question"
@@ -118,13 +118,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.ps1 | iex
 ```
 
 After install, authenticate once with your ImmyBot credentials, then verify with `immybot-cli --version`.

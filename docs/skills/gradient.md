@@ -25,7 +25,7 @@ faqs:
     a: "No. Mapping approval and reconciliation review still happen in the Synthesize portal (or are handled by Gradient's MBR service). This CLI is the vendor and integration side: it pushes accounts, services, and usage counts in, audits what was pushed, and traces alerts to PSA tickets. It complements the portal, it does not log into it."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/gradient/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/gradient/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/gradient-v0.1.13/skills/gradient/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/gradient-v0.1.13/skills/gradient/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Gradient MSP credentials once, then run gradient-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/gradient/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/gradient-v0.1.13/skills/gradient/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/gradient/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/gradient-v0.1.13/skills/gradient/install.ps1 | iex
 ```
 
 After install, authenticate once with your Gradient MSP credentials, then verify with `gradient-cli --version`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [autotask-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/autotask/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/autotask/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.ps1
 ---
 
 # Autotask PSA - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `autotask-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/autotask/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/autotask/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.ps1 | iex
    ```
 3. Verify: `autotask-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

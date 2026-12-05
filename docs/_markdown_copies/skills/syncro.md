@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/syncro/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/syncro-v0.1.11/skills/syncro/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/syncro/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/syncro-v0.1.11/skills/syncro/install.ps1 | iex
 ```
 
 After install, authenticate once with your Syncro credentials, then verify with `syncro-cli --version`.

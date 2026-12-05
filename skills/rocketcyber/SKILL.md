@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [rocketcyber-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rocketcyber/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rocketcyber/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/rocketcyber-v0.1.13/skills/rocketcyber/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/rocketcyber-v0.1.13/skills/rocketcyber/install.ps1
 ---
 
 # RocketCyber - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `rocketcyber-cli` binary. **You must verify the CLI is ins
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rocketcyber/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/rocketcyber-v0.1.13/skills/rocketcyber/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rocketcyber/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/rocketcyber-v0.1.13/skills/rocketcyber/install.ps1 | iex
    ```
 3. Verify: `rocketcyber-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

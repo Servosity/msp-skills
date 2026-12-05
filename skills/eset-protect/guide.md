@@ -10,11 +10,11 @@ This CLI ships as a Claude Code Skill and MCP server in [Servosity/msp-skills](h
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/eset-protect/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/eset-protect/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.ps1 | iex
    ```
 3. Verify: `eset-protect-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.
@@ -69,10 +69,10 @@ If you can't use the MCPB bundle (older Claude Desktop, unsupported platform), i
 
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/eset-protect/install.sh)          # macOS / Linux
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.sh)          # macOS / Linux
 ```
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/eset-protect/install.ps1 | iex            # Windows
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.ps1 | iex            # Windows
 ```
 
 Add to your Claude Desktop config (`%APPDATA%\Claude\claude_desktop_config.json` on Windows, `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):

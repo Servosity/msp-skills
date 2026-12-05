@@ -83,13 +83,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.ps1 | iex
 ```
 
 After install, authenticate once with your ImmyBot credentials, then verify with `immybot-cli --version`.
