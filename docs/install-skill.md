@@ -32,6 +32,16 @@ bash skills/servosity/install.sh
 
 Each install script downloads the latest binaries from this repo's GitHub Releases and drops them in `~/.local/bin/` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills\` (Windows). Re-run later to update.
 
+### Verify a download (optional)
+
+Every release asset (each CLI and MCP binary, and the `.mcpb` bundle) carries a GitHub build attestation, which proves the file was built by this repository's release workflow from the tagged commit and has not been changed since. With the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify ~/.local/bin/halopsa-mcp --repo Servosity/msp-skills
+```
+
+On Windows, point it at the `.exe` under `%LOCALAPPDATA%\Programs\msp-skills\`. Releases sealed before attestations were added have none, and the command reports that no attestation was found; the `.sha256` file beside each asset still covers those.
+
 ## Tell Claude Code where the skill lives
 
 Claude Code looks for skills in `~/.claude/skills/` by default. The simplest wire-up is a symlink:

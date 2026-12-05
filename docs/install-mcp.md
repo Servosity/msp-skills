@@ -33,6 +33,16 @@ Windows:
 
 This drops `halopsa-mcp` (or `servosity-mcp`) on your PATH and prints the verify command. Re-run later to update.
 
+### Verify a download (optional)
+
+Every release asset (each CLI and MCP binary, and the `.mcpb` bundle) carries a GitHub build attestation, which proves the file was built by this repository's release workflow from the tagged commit and has not been changed since. With the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify ~/.local/bin/halopsa-mcp --repo Servosity/msp-skills
+```
+
+On Windows, point it at the `.exe` under `%LOCALAPPDATA%\Programs\msp-skills\`. Releases sealed before attestations were added have none, and the command reports that no attestation was found; the `.sha256` file beside each asset still covers those.
+
 ### 2. Wire the MCP into your desktop AI
 
 Open the per-skill `mcp-install.md` for the exact JSON snippet:
