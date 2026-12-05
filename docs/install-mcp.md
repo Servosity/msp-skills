@@ -41,7 +41,7 @@ Every release asset (each CLI and MCP binary, and the `.mcpb` bundle) carries a 
 gh attestation verify ~/.local/bin/halopsa-mcp --repo Servosity/msp-skills
 ```
 
-On Windows, point it at the `.exe` under `%LOCALAPPDATA%\Programs\msp-skills\`. Releases sealed before attestations were added have none, and the command reports that no attestation was found; the `.sha256` file beside each asset still covers those.
+On Windows, point it at the `.exe` under `%LOCALAPPDATA%\Programs\msp-skills\`. Releases sealed before attestations were added have none, so for those the command fails with `HTTP 404: Not Found`; the `.sha256` file beside each asset still covers them.
 
 ### 2. Wire the MCP into your desktop AI
 
