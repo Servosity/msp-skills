@@ -57,7 +57,7 @@ Two directions, both mechanical:
 
 What "contains the draft-then-seal pipeline" means, mechanically
 ----------------------------------------------------------------
-Six requirements, all read from the workflow at the target commit:
+Seven requirements, all read from the workflow at the target commit:
 
   R1 CREATE-IS-DRAFT   every `gh release create` carries `--draft`, and there is
                        at least one. This is the requirement the old
@@ -88,6 +88,15 @@ Six requirements, all read from the workflow at the target commit:
                        which would let a failed smoke count as a pass. Most
                        MSPs run these connectors on Windows; before this
                        nothing executed a Windows binary before the seal.
+  R7 ATTEST-BEFORE-SEAL
+                       a job in the sealing job's `needs:` closure runs
+                       actions/attest-build-provenance (or actions/attest) with
+                       job-level `id-token: write` and `attestations: write`,
+                       and no `continue-on-error`; and every uploader is that
+                       job or one it transitively needs, so the attestation
+                       covers the final bytes of every asset. A release sealed
+                       without it fails `gh attestation verify` for every user,
+                       forever, because the release can no longer change.
 
 Reaching the HAND-TAGGING path, which is where the damage happens
 ----------------------------------------------------------------
@@ -194,6 +203,12 @@ WINDOWS_SMOKE_SCRIPT = "windows_smoke.ps1"
 # line that merely names it, such as `echo windows_smoke.ps1`.
 _SMOKE_INVOCATION = re.compile(
     r"(?:-File\s+|&\s*)['\"]?[^\s'\"]*" + re.escape(WINDOWS_SMOKE_SCRIPT), re.IGNORECASE)
+# A step that runs GitHub's attestation action (the build-provenance wrapper or
+# the action it wraps), pinned by tag or SHA. Matched on the `uses:` key, so a
+# `run: echo actions/attest-build-provenance` names it without running it.
+_ATTEST_STEP = re.compile(
+    r"^\s*(?:-\s+)?uses:\s*['\"]?actions/attest(?:-build-provenance)?@", re.IGNORECASE)
+ATTEST_PERMISSIONS = ("id-token", "attestations")
 
 
 # GitHub's skip instructions. A push whose head commit carries one runs no
@@ -308,6 +323,23 @@ def smoke_job_runs_on_windows(lines: list[str]) -> bool:
     invokes = any(_SMOKE_INVOCATION.search(ln) for ln in lines)
     swallows = any(_swallows(ln) for ln in lines)
     return on_windows and invokes and not swallows
+
+
+def job_grants_write(lines: list[str], scope: str) -> bool:
+    """The job's own `permissions:` block sets `scope: write`."""
+    in_block = False
+    for ln in lines:
+        if re.match(r"^\s{4}permissions:\s*$", ln):
+            in_block = True
+            continue
+        if in_block:
+            if not re.match(r"^\s{6}", ln):
+                in_block = False
+                continue
+            m = re.match(r"^\s{6}([A-Za-z-]+):\s*['\"]?(\w+)", ln)
+            if m and m.group(1) == scope and m.group(2) == "write":
+                return True
+    return False
 
 
 def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
@@ -441,6 +473,43 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
             f"no job in the `needs:` closure of the sealing job {seal_job!r} runs the "
             f"Windows binaries on Windows ({detail}), so a connector that compiles for "
             "Windows but cannot start there would be sealed that way, permanently",
+        ))
+
+    # R7 - build provenance for the final bytes of every asset, before the seal.
+    attesters: set[str] = set()
+    attest_misses: list[str] = []
+    for name in sorted(closure - {seal_job}):
+        lines = code[name]
+        if not any(_ATTEST_STEP.match(ln) for ln in lines):
+            continue
+        missing = [p for p in ATTEST_PERMISSIONS if not job_grants_write(lines, p)]
+        if missing:
+            attest_misses.append(f"{name!r} attests without job-level "
+                                 f"{', '.join(p + ': write' for p in missing)}, so it cannot sign")
+        elif any(_swallows(ln) for ln in lines):
+            attest_misses.append(f"{name!r} carries `continue-on-error`, so a failed attestation "
+                                 "would still let the seal run")
+        else:
+            attesters.add(name)
+    covered = set(attesters)
+    for name in attesters:
+        covered |= transitive_needs(name, jobs)
+    uncovered = sorted(uploaders - covered)
+    if not attesters:
+        detail = "; ".join(attest_misses) if attest_misses else (
+            "none runs actions/attest-build-provenance")
+        failures.append((
+            "ATTEST-BEFORE-SEAL",
+            f"no job in the `needs:` closure of the sealing job {seal_job!r} attests the "
+            f"release's assets ({detail}), so the release would seal without build "
+            "provenance and `gh attestation verify` would refuse every file in it, permanently",
+        ))
+    elif uncovered:
+        failures.append((
+            "ATTEST-BEFORE-SEAL",
+            f"uploader job(s) {uncovered} are neither an attesting job nor needed by one, so "
+            "their assets can be uploaded (or replaced) after the attestation was made and "
+            "would ship without provenance",
         ))
 
     return failures
@@ -689,13 +758,24 @@ jobs:
     needs: [prepare, create-release, build]
     steps:
       - run: gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber
+  attest:
+    needs: [prepare, create-release, build, mcpb]
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - run: gh release download "$TAG" --dir attest-subjects
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: attest-subjects/*
   windows_smoke:
     needs: [build]
     uses: ./.github/workflows/windows-smoke.yml
     with:
       source: draft
   publish:
-    needs: [prepare, create-release, build, mcpb, windows_smoke]
+    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]
     steps:
       - run: |
           gh release view "$TAG" --json assets | python3 tools/maintainer/check_release_assets.py --tag "$TAG" --with-mcpb
@@ -779,15 +859,19 @@ jobs:
 
     # FIRES when an uploader sits outside the sealing job's needs closure: the
     # seal could land while that job is still uploading. The bundle uploader is
-    # the one moved out, so BUNDLE-IN-CONTRACT fires with it.
+    # the one moved out, so BUNDLE-IN-CONTRACT fires with it, and so does
+    # ATTEST-BEFORE-SEAL: the attest job no longer waits for the bundle.
     detached = _mutate(_GOOD_SKELETON,
                        "  mcpb:\n    needs: [prepare, create-release, build]",
                        "  mcpb:\n    needs: [prepare]")
     detached = _mutate(detached,
-                       "    needs: [prepare, create-release, build, mcpb, windows_smoke]",
-                       "    needs: [prepare, create-release, build, windows_smoke]")
+                       "  attest:\n    needs: [prepare, create-release, build, mcpb]",
+                       "  attest:\n    needs: [prepare, create-release, build]")
+    detached = _mutate(detached,
+                       "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]",
+                       "    needs: [prepare, create-release, build, attest, windows_smoke]")
     case("an uploader outside the seal's needs closure is refused",
-         detached, {"SEAL-NEEDS-UPLOADS", "BUNDLE-IN-CONTRACT"})
+         detached, {"SEAL-NEEDS-UPLOADS", "BUNDLE-IN-CONTRACT", "ATTEST-BEFORE-SEAL"})
 
     # FIRES when the completeness gate is gone: the seal would publish whatever
     # happens to be attached.
@@ -813,13 +897,13 @@ jobs:
     no_smoke = _mutate(_GOOD_SKELETON,
                        "  windows_smoke:\n    needs: [build]\n    uses: ./.github/workflows/windows-smoke.yml\n"
                        "    with:\n      source: draft\n", "")
-    no_smoke = _mutate(no_smoke, "mcpb, windows_smoke]", "mcpb]")
+    no_smoke = _mutate(no_smoke, "mcpb, attest, windows_smoke]", "mcpb, attest]")
     case("a pipeline with no Windows smoke is refused", no_smoke, {"WINDOWS-SMOKE-BEFORE-SEAL"})
 
     # FIRES when the smoke exists but the seal does not wait for it: the
     # release could go immutable while (or before) Windows says no.
     case("a Windows smoke outside the seal's needs closure is refused",
-         _mutate(_GOOD_SKELETON, "mcpb, windows_smoke]", "mcpb]"),
+         _mutate(_GOOD_SKELETON, "mcpb, attest, windows_smoke]", "mcpb, attest]"),
          {"WINDOWS-SMOKE-BEFORE-SEAL"})
 
     # FIRES when the smoke is only QUOTED in a comment.
@@ -895,6 +979,59 @@ jobs:
                  inline.replace("powershell -File tools/maintainer/windows_smoke.ps1 -BinDir bin",
                                 "echo windows_smoke.ps1")),
          {"WINDOWS-SMOKE-BEFORE-SEAL"})
+
+    # --- R7 ATTEST-BEFORE-SEAL -------------------------------------------
+    attest_uses = ("      - uses: actions/attest-build-provenance@"
+                   "4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n")
+    # FIRES with no attestation at all - every release before this requirement.
+    no_attest = _mutate(_GOOD_SKELETON, attest_uses, "")
+    no_attest = _mutate(no_attest, "        with:\n          subject-path: attest-subjects/*\n", "")
+    case("a pipeline that never attests is refused", no_attest, {"ATTEST-BEFORE-SEAL"})
+    # FIRES when the attestation exists but the seal does not wait for it.
+    case("an attest job outside the seal's needs closure is refused",
+         _mutate(_GOOD_SKELETON, "mcpb, attest, windows_smoke]", "mcpb, windows_smoke]"),
+         {"ATTEST-BEFORE-SEAL"})
+    # FIRES when the attest job runs before the bundle is uploaded: the .mcpb
+    # would ship without provenance.
+    case("attesting before the bundle upload finishes is refused",
+         _mutate(_GOOD_SKELETON, "  attest:\n    needs: [prepare, create-release, build, mcpb]",
+                 "  attest:\n    needs: [prepare, create-release, build]"),
+         {"ATTEST-BEFORE-SEAL"})
+    # FIRES when the job cannot sign (no id-token) or cannot store (no
+    # attestations: write).
+    case("an attest job without id-token: write is refused",
+         _mutate(_GOOD_SKELETON, "      id-token: write\n", ""), {"ATTEST-BEFORE-SEAL"})
+    case("an attest job with attestations: read is refused",
+         _mutate(_GOOD_SKELETON, "      attestations: write\n", "      attestations: read\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    # FIRES when a failed attestation is allowed to count as a pass.
+    case("an attest step with continue-on-error is refused",
+         _mutate(_GOOD_SKELETON, attest_uses,
+                 attest_uses + "        continue-on-error: true\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    # FIRES when the action is only named, in a comment or an echo.
+    case("an attest action named only in a comment or echo satisfies nothing",
+         _mutate(_GOOD_SKELETON, attest_uses,
+                 "      # - uses: actions/attest-build-provenance@v4\n"
+                 "      - run: echo actions/attest-build-provenance@v4\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    # SILENT on the shape where each uploader attests its own files.
+    self_attest = _mutate(no_attest, "      - run: gh release upload \"$TAG\" \"$cli\" --clobber\n",
+                          "      - run: gh release upload \"$TAG\" \"$cli\" --clobber\n"
+                          "      - uses: actions/attest@v4\n")
+    self_attest = _mutate(self_attest,
+                          "  build:\n    needs: [prepare, create-release]\n",
+                          "  build:\n    needs: [prepare, create-release]\n"
+                          "    permissions:\n      id-token: write\n      attestations: write\n")
+    self_attest = _mutate(self_attest,
+                          '      - run: gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber\n',
+                          '      - run: gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber\n'
+                          "      - uses: actions/attest@v4\n")
+    self_attest = _mutate(self_attest,
+                          "  mcpb:\n    needs: [prepare, create-release, build]\n",
+                          "  mcpb:\n    needs: [prepare, create-release, build]\n"
+                          "    permissions:\n      id-token: write\n      attestations: write\n")
+    case("uploaders that attest their own files pass", self_attest, set())
 
     # FIRES when a comment merely QUOTES the commands. Comments in release.yml
     # quote every one of these strings; a probe that counted them would pass a
@@ -1161,6 +1298,16 @@ def main() -> int:
                   "Tag a later", file=sys.stderr)
             print("  commit of main that carries the Windows smoke (the version stamp "
                   "carries forward).", file=sys.stderr)
+            return 1
+        if {rid for rid, _ in failures} == {"ATTEST-BEFORE-SEAL"}:
+            # Draft-then-seal is intact; only the provenance is missing.
+            print("  The release would seal with its asset set complete, but with no "
+                  "build", file=sys.stderr)
+            print("  attestation, so `gh attestation verify` refuses every file in it, "
+                  "and a sealed", file=sys.stderr)
+            print("  release cannot be repaired. Tag a later commit of main that carries "
+                  "the attest", file=sys.stderr)
+            print("  job (the version stamp carries forward).", file=sys.stderr)
             return 1
         print("  Under immutable releases the result is a permanently sealed, "
               "incomplete", file=sys.stderr)
