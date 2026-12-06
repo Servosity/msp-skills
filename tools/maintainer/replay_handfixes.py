@@ -1152,7 +1152,8 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
                 return {}
     # Each whole line carrying the flag is pinned, as many times as it occurs, so a
     # later =10 or a dropped flag fails.
-    lines = [ln.strip() + "\n" for ln in nb.splitlines() if re.search(r"(?:-e|--env)[ \t]+%s=1(?=\s|$)" % v, ln)]
+    lines = [ln.strip() + "\n" for lang, a, b, _, _ in mrp_spans(nb) if lang in MRP_REGISTER
+             for ln in nb[a:b].splitlines() if var in ln]
     adds = sorted((ln, lines.count(ln)) for ln in set(lines))
     if keep in nb:
         adds.append((keep, 1))
@@ -1192,23 +1193,21 @@ def mrp_registration_problem(cmd: str, var: str) -> str | None:
         return f"cannot be split into shell words ({e})"
     if "--" not in words:
         return "has no `--` before the server command, so -e would take it"
-    assigned, taking = [], False
+    # Closed list: a word naming var is accepted only as exactly var=1 taken by
+    # -e/--env, or --env=var=1. Any other spelling (attached -eVAR=..., a value
+    # other than 1, an option's argument) is refused rather than interpreted.
+    seen, taking = 0, False
     for w in words[:words.index("--")]:
         if w in ("-e", "--env"):
             taking = True
-        elif w.startswith(("--env=", "-e=")):
-            assigned.append(w.split("=", 1)[1])
+            continue
+        if var in w:
+            if not ((taking and w == f"{var}=1") or w == f"--env={var}=1"):
+                return f"has `{w}`, which is not `-e {var}=1`"
+            seen += 1
+        if w.startswith("-"):
             taking = False
-        elif w.startswith("-"):
-            taking = False
-        elif taking:
-            assigned.append(w)
-    got = [a.split("=", 1)[1] for a in assigned if a.split("=", 1)[0] == var and "=" in a]
-    if not got:
-        return f"does not set {var}"
-    if any(g != "1" for g in got):
-        return f"sets {var} to {', '.join(got)}, not 1"
-    return None
+    return None if seen else f"does not set {var}"
 
 
 def mrp_spans(text: str) -> list[tuple[str, int, int, int, str]]:

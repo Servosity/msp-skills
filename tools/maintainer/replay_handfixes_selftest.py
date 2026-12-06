@@ -1513,8 +1513,17 @@ def read_only_preset_cases(m, expect) -> None:
         for cmd, ok in ((f"claude mcp add a -e {var}=1 -- a", True), (f"claude mcp add a -e K=v {var}=1 -- a", True),
                         (f"claude mcp add a -e {var}=1 -e {var}=0 -- a", False), (f"claude mcp add a -e {var}=1 a", False),
                         (f'claude mcp add a --env "{var}=0" -- a', False), (f"claude mcp add a -- a -e {var}=1", False),
-                        (f"claude mcp add a --scope user {var}=1 -- a", False), (f"claude mcp add a -e '{var}=1 -- a", False)):
+                        (f"claude mcp add a --scope user {var}=1 -- a", False), (f"claude mcp add a -e '{var}=1 -- a", False),
+                        (f"claude mcp add a -e {var}=1 -e{var}=0 -- a", False), (f"claude mcp add a --env={var}=1 -- a", True),
+                        (f"claude mcp add a -e {var}=1 --env={var}=0 -- a", False), (f"claude mcp add a -e K=v -e X{var}=1 -- a", False)):
             expect((m.mrp_registration_problem(cmd, var) is None) == ok, f"backstop reads `{cmd}` as {'ok' if ok else 'not ok'}")
+
+        # An --env= registration is pinned too: deleting it later fails the ledger.
+        eq = connector("eq", fresh, skill_md=RP_SKILL.replace("add acme-mcp --", f"add acme-mcp --env={var}=0 --"))
+        got = (eq / "SKILL.md").read_text() if apply("eq") == 0 else ""
+        expect(f"add acme-mcp --env={var}=1 -- acme-mcp" in got, "an --env=...=0 registration is set to 1")
+        w(eq / "SKILL.md", got.replace(f" --env={var}=1", ""))
+        expect(not ledger_ok("eq"), "deleting an --env= registration flag fails check_handfixes")
 
         # Two registrations with the same flag line: deleting either fails the ledger.
         two_md = RP_SKILL.replace("   claude mcp add acme-mcp -- acme-mcp\n", "   claude mcp add acme-one \\\n     -- acme-mcp\n"
