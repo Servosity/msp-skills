@@ -784,8 +784,23 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
         else:
             in_if = False
     # Any status function replaces GitHub's implicit success() guard, and
-    # `!success()` is as bad as always(), so none is accepted.
-    if _STATUS_FN.search(seal_if):
+    # `!success()` is as bad as always(), so none is accepted, except a plain
+    # standalone success() conjunct of an &&-only expression, which only
+    # restates the implicit guard. Anything else that mentions success() stays
+    # refused: `success() == false`, `! success()`, `!(success() && x)`, and
+    # any `||` (`success() && a || b` runs b after a failure).
+    seal_expr = (seal_if.split(":", 1)[1] if ":" in seal_if else "").strip()
+    inner = re.fullmatch(r"\$\{\{(.*)\}\}", seal_expr, re.S)
+    seal_expr = (inner.group(1) if inner else seal_expr).strip()
+    restated = seal_expr
+    # Plain scalars only: a quoted YAML scalar decodes escapes, so it can spell
+    # `||` as "\u007c\u007c"; one keeps the strict refusal. (A plain scalar
+    # decodes nothing, and 'x' inside it is an expression string literal.)
+    quoted = (seal_if.split(":", 1)[1] if ":" in seal_if else "").lstrip()[:1] in ("\"", "'")
+    if "||" not in seal_expr and not quoted:
+        restated = " && ".join(c for c in (c.strip() for c in seal_expr.split("&&"))
+                               if not re.fullmatch(r"success\s*\(\s*\)", c, re.IGNORECASE))
+    if _STATUS_FN.search(restated):
         attest_misses.append(f"the sealing job's `if:` ({' '.join(seal_if.split())}) can run it "
                              "after a needed job failed or was skipped")
         closure_for_attest: set[str] = set()
@@ -799,6 +814,15 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
                 continue
             missing = [p for p in ATTEST_PERMISSIONS if not job_grants_write(lines, p)]
             problem = attest_problem(lines, steps, index, top_env)
+            # Nothing after the attestation may change an asset it attested. The
+            # job-wide upload check covers `gh release upload`; an action after
+            # the attestation is refused in any job (actions/github-script can
+            # replace a release asset through the API with the job's
+            # contents: write), so only `run:` steps may follow it.
+            later = steps[index + 1:]
+            if not problem and any(_step_key(st, "uses") is not None for _a, st in later):
+                problem = ("an action runs after the attestation, so it could replace an asset "
+                           "after it was attested")
             if missing:
                 attest_misses.append(f"{name!r} attests without job-level "
                                      f"{', '.join(p + ': write' for p in missing)}, so it cannot sign")
@@ -1576,6 +1600,42 @@ jobs:
     case("an in-seal attestation followed by an always() seal step is refused",
          _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
                  "      - if: ${{ always() }}\n        run: |\n" + _GATE_LINE),
+         {"ATTEST-BEFORE-SEAL"})
+    # Codex final review on #745: a step after the attestation could replace an
+    # attested asset; an explicit positive success() only restates the guard.
+    seal_needs = "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n"
+    for label, cond, want in (
+            ("an explicit success() && guard on the seal passes",
+             "success() && needs.prepare.outputs.any == 'true'", set()),
+            ("a bare ${{ success() }} seal guard passes", "${{ success() }}", set()),
+            ("success() || x on the seal is refused", "success() || needs.prepare.outputs.any == 'true'",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("a spaced ! success() on the seal is refused", "${{ ! success() }}", {"ATTEST-BEFORE-SEAL"}),
+            ("!(success() && x) on the seal is refused", "${{ !(success() && true) }}",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("success() && always() on the seal is refused", "success() && always()",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("success() == false on the seal is refused", "${{ success() == false }}",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("success() != true on the seal is refused", "${{ success() != true }}",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("x && success() == false on the seal is refused",
+             "needs.prepare.outputs.any == 'true' && success() == false", {"ATTEST-BEFORE-SEAL"}),
+            ("a quoted success() seal guard keeps the strict refusal",
+             '"true \\u007c\\u007c true && success() && true"', {"ATTEST-BEFORE-SEAL"}),
+            ("success() && a || b on the seal is refused",
+             "success() && needs.prepare.outputs.any == 'true' || true", {"ATTEST-BEFORE-SEAL"})):
+        case(label, _mutate(_GOOD_SKELETON, seal_needs, seal_needs + f"    if: {cond}\n"), want)
+    case("an action after the attestation in the attest job is refused",
+         _mutate(_GOOD_SKELETON, "          subject-path: attest-subjects/*\n",
+                 "          subject-path: attest-subjects/*\n"
+                 "      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1\n"
+                 "        with:\n          script: return 1\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    case("an action after an in-seal attestation is refused",
+         _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
+                 "      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1\n"
+                 "        with:\n          script: return 1\n      - run: |\n" + _GATE_LINE),
          {"ATTEST-BEFORE-SEAL"})
     # CodeRabbit round 4 on #745: folded scalars hide what bash runs.
     case("a folded run: before the attestation is refused",
