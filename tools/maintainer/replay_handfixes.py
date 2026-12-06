@@ -1068,6 +1068,29 @@ def read_only_var(p: Plan) -> str | None:
     return keys[0] if len(keys) == 1 else None
 
 
+def mrp_shell_expands(s: str) -> bool:
+    """A $ or backtick the shell would expand: outside single quotes, not
+    backslash-escaped, before an unquoted # comment."""
+    q, i, prev = "", 0, " "
+    while i < len(s):
+        c = s[i]
+        if q == "'":
+            q = "" if c == "'" else q
+        elif c == "\\":
+            i += 1
+        elif c in "$`":
+            return True
+        elif c == '"':
+            q = "" if q else '"'
+        elif c == "'" and not q:
+            q = "'"
+        elif c == "#" and not q and prev in " \t":
+            return False
+        prev = c
+        i += 1
+    return False
+
+
 def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     """A closed list: the launch line (an optional leading `# `) is one command,
     assignments then the server binary (an optional path, a platform suffix, .exe;
@@ -1077,9 +1100,9 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     if not binary:
         return False
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
-    exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
+    exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
     if lang in MRP_SHELL:
-        if re.search(r"[$`]", body):  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
+        if mrp_shell_expands(body):  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
             return False
         try:
             # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
@@ -1099,12 +1122,13 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     # Literal values only: a $ or backtick in a double-quoted or bare value runs code
     # ("$($env:x='0')"), which could reset the variable.
     val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
-    m = re.fullmatch(r"""((?:\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t][^;|#\n]*)"""
+    # Arguments are literal too: $(...), @(...), quotes and the like could run code.
+    m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t][A-Za-z0-9 \t<>:._/\\=,+-]*)"""
                      % (val, exe), body)
     if not m or not re.search(r"(?:^|[ \t])--transport(?:[ \t=]|$)", m.group(2)):
         return False
     # Whole assignments in order, so a `$env:` inside another value is not read as one.
-    sets = [x for k, x in re.findall(r"""\$env:([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val, m.group(1))
+    sets = [x for k, x in re.findall(r"""\$(?i:env):([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val, m.group(1))
             if k.upper() == var.upper()]  # Windows environment names ignore case
     return [x.strip("\"'") for x in sets] == ["1"]
 
@@ -1149,7 +1173,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         """The run of assignments leading into the binary (an optional path, a
         platform suffix, .exe; PowerShell's & operator) on a launch line."""
         ps = lang not in MRP_SHELL
-        assign = (r"""\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*);[ \t]*""" if ps
+        assign = (r"""\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*);[ \t]*""" if ps
                   else r"[A-Za-z_][A-Za-z0-9_]*=(?:<[^<>\n]*>|%s)[ \t]+" % MRP_WORD)  # <a long random value>
         exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary or "\0")
         return re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t])" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
