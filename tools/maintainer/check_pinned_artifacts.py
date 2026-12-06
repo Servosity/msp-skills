@@ -1699,14 +1699,16 @@ def _self_test() -> int:
         # "api" is a gitleaks generic-api-key hit.
         with tempfile.TemporaryDirectory() as td:
             fp = Path(td) / "refs.json"
-            install_refs.write({"netsapiens": "netsapiens-v0.1.6"}, fp)
+            install_refs.write({"alpha": "alpha-v0.1.2"}, fp)
             stored = json.loads(fp.read_text(encoding="utf-8"))
-            ok = stored == {"netsapiens": "v0.1.6"} and \
-                install_refs.load(fp) == {"netsapiens": "netsapiens-v0.1.6"}
+            ok = stored == {"alpha": "v0.1.2"} and \
+                install_refs.load(fp) == {"alpha": "alpha-v0.1.2"}
         (passed if ok else failures).append(
             "R28 write() stores the version only and load() gives the tag back" + ("" if ok else f": {stored}"))
         refs_case("R29 a refs value that is not a version is named by the gate",
                   install_refs.from_file({"alpha": "latest"}), good, "is not a alpha-v<x.y.z> tag")
+        refs_case("R30 a whole tag stored as the value is refused (it would render alpha-alpha-v...)",
+                  install_refs.from_file({"alpha": "alpha-v0.1.2"}), good, "is not a alpha-v<x.y.z> tag")
 
     finally:
         # Restore everything the fixtures repointed, whatever happened.

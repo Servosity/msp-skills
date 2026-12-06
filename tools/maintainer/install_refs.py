@@ -57,17 +57,17 @@ URL_RE = re.compile(
     r"(?P<script>install\.(?:sh|ps1))\b"
 )
 TAG_RE = re.compile(r"\A(?P<slug>[a-z0-9][a-z0-9.-]*)-v(?P<version>\d+\.\d+\.\d+)\Z")
-VERSION_RE = re.compile(r"\Av\d+\.\d+\.\d+\Z")
 DEFAULT_REF = "main"
 
 
 def from_file(data: object) -> dict[str, str]:
-    """File form {slug: "v<x.y.z>"} -> {slug: tag}. A value that is not a
-    version is kept as written, so the gate names it instead of guessing."""
+    """File form {slug: "v<x.y.z>"} -> {slug: tag}, built exactly as the Liquid
+    include builds it. Any other value (a whole tag, `latest`) therefore yields
+    a non-tag the gate refuses, never a tag that renders differently."""
     if not isinstance(data, dict) or not all(
             isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
         raise ValueError(f"{REFS_REL} must be a JSON object of slug -> version")
-    return {k: f"{k}-{v}" if VERSION_RE.match(v) else v for k, v in data.items()}
+    return {k: f"{k}-{v}" for k, v in data.items()}
 
 
 def load(path: Path = REFS_FILE) -> dict[str, str]:
