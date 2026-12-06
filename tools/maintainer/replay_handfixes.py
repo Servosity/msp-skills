@@ -1068,10 +1068,12 @@ def read_only_var(p: Plan) -> str | None:
     return keys[0] if len(keys) == 1 else None
 
 
-def mrp_shell_expands(s: str) -> bool:
-    """A $ or backtick the shell would expand: outside single quotes, not
-    backslash-escaped, before an unquoted # comment."""
-    q, i, prev = "", 0, " "
+def mrp_shell_code(s: str) -> tuple[str, bool]:
+    """(the line before its comment, whether it holds a $ or backtick the shell
+    would expand). As the shell reads it: a comment starts at an unquoted # that
+    begins a word (`http#` is a word); $ and ` count outside single quotes,
+    unless backslash-escaped."""
+    q, i, prev, expands = "", 0, " ", False
     while i < len(s):
         c = s[i]
         if q == "'":
@@ -1079,16 +1081,16 @@ def mrp_shell_expands(s: str) -> bool:
         elif c == "\\":
             i += 1
         elif c in "$`":
-            return True
+            expands = True
         elif c == '"':
             q = "" if q else '"'
         elif c == "'" and not q:
             q = "'"
-        elif c == "#" and not q and prev in " \t":
-            return False
+        elif c == "#" and not q and prev in " \t;&|()<>":
+            return s[:i], expands
         prev = c
         i += 1
-    return False
+    return s, expands
 
 
 def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
@@ -1102,13 +1104,15 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
     exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
     if lang in MRP_SHELL:
-        if mrp_shell_expands(body):  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
+        body, expands = mrp_shell_code(body)
+        if expands:  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
             return False
         try:
             # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
             lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", body), posix=True, punctuation_chars=True)
             lx.whitespace_split = True
-            toks = list(lx)  # a trailing # comment is dropped here
+            lx.commenters = ""  # mrp_shell_code cut the comment where the shell does
+            toks = list(lx)
         except ValueError:
             return False
         if any(t and set(t) <= set(";&|()<>") for t in toks):
@@ -1122,8 +1126,9 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     # Literal values only: a $ or backtick in a double-quoted or bare value runs code
     # ("$($env:x='0')"), which could reset the variable.
     val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
-    # Arguments are literal too: $(...), @(...), quotes and the like could run code.
-    m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t][A-Za-z0-9 \t<>:._/\\=,+-]*)"""
+    # Arguments are literal too ($(...), @(...) and the like could run code): plain
+    # characters, '...' or "..." without $ or backtick.
+    m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t](?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"[^"$`\n]*")*)"""
                      % (val, exe), body)
     if not m or not re.search(r"(?:^|[ \t])--transport(?:[ \t=]|$)", m.group(2)):
         return False
