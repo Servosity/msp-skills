@@ -1735,6 +1735,10 @@ def read_only_preset_cases(m, expect) -> None:
             ("powershell", f'$env:{var}="1"; & "C:\\Program Files\\Acme\\acme-mcp.exe" --transport stdio', True),
             ("powershell", f"$env:{var}='1'; & 'C:\\Program Files\\Acme\\acme-mcp.exe'", True),
             ("powershell", f'& "C:\\Program Files\\Acme\\acme-mcp.exe"', False),
+            # Round 25: only the quote delimiters come off a PowerShell value.
+            ("powershell", f'$env:{var}="\'1\'"; acme-mcp', False),
+            ("powershell", f"$env:{var}='\"1\"'; acme-mcp", False),
+            ("powershell", f"$env:{var}='1'; acme-mcp", True),
             ("bash", f'"/opt/my tools/acme-mcp" --transport stdio', False),
             ("powershell", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
             ("powershell", f"claude mcp add acme -e {var}=1 -- C:\\Tools\\acme-mcp.exe", True),

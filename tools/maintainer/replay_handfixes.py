@@ -1240,9 +1240,10 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
         if not m:
             return "is not one literal PowerShell command"
         # Whole assignments in order, so a `$env:` inside another value is not read as one.
-        sets = [x.strip("\"'") for k, x in re.findall(r"""\$(?i:env):([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val,
+        unq = lambda x: x[1:-1] if len(x) > 1 and x[0] == x[-1] and x[0] in "'\"" else x  # only the delimiters
+        sets = [unq(x) for k, x in re.findall(r"""\$(?i:env):([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val,
                                                        m.group(1)) if k.upper() == var.upper()]  # Windows names ignore case
-        args = [a.strip("\"'") for a in m.group(2).split()]
+        args = [unq(a) for a in m.group(2).split()]
     if args and all(a in MRP_INFO for a in args):
         return None
     return None if sets == ["1"] else f"starts the server without {var}=1 in its own assignments"
