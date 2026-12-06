@@ -1093,6 +1093,28 @@ def mrp_shell_code(s: str) -> tuple[str, bool]:
     return s, expands
 
 
+def mrp_ps_code(s: str) -> str:
+    """A PowerShell line before its comment, as PowerShell reads it: # starts a
+    comment at the start or after whitespace or ;, outside '...' and "...";
+    a backtick escapes the next character (outside single quotes)."""
+    q, i, prev = "", 0, " "
+    while i < len(s):
+        c = s[i]
+        if q == "'":
+            q = "" if c == "'" else q
+        elif c == "`":
+            i += 1
+        elif c == '"':
+            q = "" if q else '"'
+        elif c == "'" and not q:
+            q = "'"
+        elif c == "#" and not q and prev in " \t;":
+            return s[:i]
+        prev = c
+        i += 1
+    return s
+
+
 def mrp_shell_tokens(body: str, pass_through: bool = False) -> list[str] | None:
     """The words of one literal shell command, as the shell splits it, or None
     for anything else: an expansion ($, backtick), a separator or redirect, or a
@@ -1149,8 +1171,8 @@ def mrp_logical_lines(lang: str, text: str) -> list[str]:
             # A live backslash: an odd run at the end of the code, not inside a comment.
             code = mrp_shell_code(cur)[0]
             go = code == cur and (len(cur) - len(cur.rstrip("\\"))) % 2 == 1
-        else:  # PowerShell: a backtick at the end, not inside a # comment
-            go = cur.endswith("`") and not re.search(r"(?:^|[ \t;])#", cur)
+        else:  # PowerShell: a live backtick at the end (an odd run), not inside a comment
+            go = mrp_ps_code(cur) == cur and (len(cur) - len(cur.rstrip("`"))) % 2 == 1
         if go:
             cur = cur[:-1]
             continue
@@ -1300,7 +1322,7 @@ def mrp_block_problem(lang: str, text: str, var: str, binary: str | None) -> str
         return None
     for ln in mrp_logical_lines(lang, text):
         body = re.sub(r"^[ \t]*#[ \t]*", "", ln)
-        code = mrp_shell_code(body)[0] if lang in MRP_SHELL else re.sub(r"[ \t]#[^\n]*$", "", body)
+        code = mrp_shell_code(body)[0] if lang in MRP_SHELL else mrp_ps_code(body)
         # Quotes and escapes come off first: the shell runs abnormal""-mcp as abnormal-mcp.
         bare = re.sub(r"""["'\\`]""", "", code)
         if any(mrp_names_binary(c, binary) or MRP_HOST.search(c) for c in (code, bare)) or "--transport" in bare:

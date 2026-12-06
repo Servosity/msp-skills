@@ -1505,6 +1505,12 @@ def read_only_preset_cases(m, expect) -> None:
         expect(m.mrp_block_problem("powershell", "acme-mcp --help # flags `\nacme-mcp\n", var, "acme-mcp") is not None,
                "a PowerShell launch after a comment ending in a backtick is checked")
         expect(m.mrp_logical_lines("bash", "a \\\\\nb\n") == ["a \\\\", "b"], "an escaped backslash at the end continues nothing")
+        # Round 24: a # inside PowerShell quotes is not a comment.
+        expect(m.mrp_block_problem("powershell", '$env:P="correct # horse"; acme-mcp\n', var, "acme-mcp") is not None,
+               "a PowerShell launch after a quoted # is checked")
+        expect(m.mrp_block_problem("powershell", f'$env:{var}="1"; `\n$env:P="correct # horse"; `\nacme-mcp\n', var, "acme-mcp") is None,
+               "a preset PowerShell launch continued past a quoted # passes")
+        expect(m.mrp_ps_code("a 'b # c' \"d # e\" `# f # g") == "a 'b # c' \"d # e\" `# f ", "mrp_ps_code cuts only a real comment")
         for text, ok in [('{"mcpServers":{"a":{"comm\\u0061nd":"acme-mcp"}}}', False), ('{"note": "no server", ...}', True),
                          ('{"a": {"command": "acme-mcp", ...}}', False), ('{"x": 1}', True)]:
             expect((m.mrp_json_problem(text, var, "acme-mcp") is None) is ok, f"JSON {text!r} is {'fine' if ok else 'named'}")
