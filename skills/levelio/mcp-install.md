@@ -142,7 +142,7 @@ The bridge launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# LEVELIO_BASE_URL=<value> LEVEL_API_TOKEN=<value> npx -y supergateway --stdio "levelio-mcp" --port 7777
+# LEVELIO_MCP_READ_ONLY=1 LEVELIO_BASE_URL=<value> LEVEL_API_TOKEN=<value> npx -y supergateway --stdio "levelio-mcp" --port 7777
 ```
 
 ---

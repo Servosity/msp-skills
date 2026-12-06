@@ -1093,49 +1093,72 @@ def mrp_shell_code(s: str) -> tuple[str, bool]:
     return s, expands
 
 
-def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
-    """A closed list: the launch line (an optional leading `# `) is one command,
-    assignments then the server binary (an optional path, a platform suffix, .exe;
-    PowerShell's & operator) then args holding --transport, and var is assigned
-    exactly 1 among those assignments. Anything else (a separator, var in a comment
-    or inside another value, a second command) is not preset."""
-    if not binary:
-        return False
+MRP_INFO = frozenset({"--help", "-h", "--version", "version", "help"})  # flags that start no server
+MRP_HOST = re.compile(r"\b(?:claude|hermes|openclaw|codex)[ \t]+mcp[ \t]+(?:add|set)\b")
+
+
+def mrp_names_binary(ln: str, binary: str | None) -> bool:
+    return bool(binary) and re.search(r"(?<![A-Za-z0-9_.-])%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?(?![A-Za-z0-9_.-])"
+                                      % re.escape(binary), ln) is not None
+
+
+def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) -> str | None:
+    """Why a code line that runs the server would not give it var=1, or None. A
+    closed list, read as the shell splits it (an optional leading `# `): a host
+    registration (mrp_host_registration_problem); the binary (an optional path, a
+    platform suffix, .exe; PowerShell's &) with only --help/--version, which starts
+    no server; the binary, or `npx -y supergateway --stdio <binary>`, behind one
+    run of assignments that sets var to exactly 1. Anything else is a problem."""
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
+    if MRP_HOST.search(body):
+        return mrp_host_registration_problem(lang, body, var)
+    if not binary:
+        return "runs a server whose binary the manifest does not name"
     exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
     if lang in MRP_SHELL:
-        body, expands = mrp_shell_code(body)
+        code, expands = mrp_shell_code(body)
         if expands:  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
-            return False
+            return "is not one literal shell command"
         try:
             # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
-            lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", body), posix=True, punctuation_chars=True)
+            lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", code), posix=True, punctuation_chars=True)
             lx.whitespace_split = True
             lx.commenters = ""  # mrp_shell_code cut the comment where the shell does
             toks = list(lx)
         except ValueError:
-            return False
+            return "is not one literal shell command"
         if any(t and set(t) <= set(";&|()<>") for t in toks):
-            return False
+            return "is not one literal shell command"
         n = 0
         while n < len(toks) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[n], re.S):
             n += 1
         sets = [t.split("=", 1)[1] for t in toks[:n] if t.split("=", 1)[0] == var]
-        return (n < len(toks) and bool(re.fullmatch(exe, toks[n])) and sets == ["1"]
-                and any(t == "--transport" or t.startswith("--transport=") for t in toks[n + 1:]))
-    # Literal values only: a $ or backtick in a double-quoted or bare value runs code
-    # ("$($env:x='0')"), which could reset the variable.
-    val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
-    # Arguments are literal too ($(...), @(...) and the like could run code): plain
-    # characters, '...' or "..." without $ or backtick.
-    m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t](?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"[^"$`\n]*")*)"""
-                     % (val, exe), body)
-    if not m or not re.search(r"""(?:^|[ \t])["']?--transport(?:["']?(?:[ \t=]|$)|=)""", m.group(2)):
-        return False
-    # Whole assignments in order, so a `$env:` inside another value is not read as one.
-    sets = [x for k, x in re.findall(r"""\$(?i:env):([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val, m.group(1))
-            if k.upper() == var.upper()]  # Windows environment names ignore case
-    return [x.strip("\"'") for x in sets] == ["1"]
+        rest = toks[n:]
+        if rest and re.fullmatch(exe, rest[0]):
+            args = rest[1:]
+        elif rest[:4] == ["npx", "-y", "supergateway", "--stdio"] and len(rest) > 4 and re.fullmatch(exe, rest[4]):
+            args = ["--stdio"]  # the bridge starts the server
+        else:
+            return "runs the server in a way this recipe does not know"
+    else:
+        val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
+        # Arguments are literal too ($(...), @(...) and the like could run code): plain
+        # characters, '...' or "..." without $ or backtick.
+        m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s((?:[ \t](?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"[^"$`\n]*")*)?)"""
+                         % (val, exe), body)
+        if not m:
+            return "is not one literal PowerShell command"
+        # Whole assignments in order, so a `$env:` inside another value is not read as one.
+        sets = [x.strip("\"'") for k, x in re.findall(r"""\$(?i:env):([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val,
+                                                       m.group(1)) if k.upper() == var.upper()]  # Windows names ignore case
+        args = [a.strip("\"'") for a in m.group(2).split()]
+    if args and all(a in MRP_INFO for a in args):
+        return None
+    return None if sets == ["1"] else f"starts the server without {var}=1 in its own assignments"
+
+
+def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
+    return mrp_server_line_problem(lang, ln, var, binary) is None
 
 
 def mrp_json_preset(b: str, var: str) -> str:
@@ -1153,6 +1176,8 @@ def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
     closed list: claude mcp add (mrp_registration_problem), hermes mcp add with one
     --env run holding VAR=1, openclaw mcp set NAME '<json>' whose env sets "1"."""
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
+    if re.match(r"claude[ \t]+mcp[ \t]+add\b", body):
+        return mrp_registration_problem(body, var)
     if lang not in MRP_SHELL:
         return "is a host registration outside a shell block"
     code, expands = mrp_shell_code(body)
@@ -1168,6 +1193,7 @@ def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
     if toks[:3] == ["claude", "mcp", "add"]:
         return mrp_registration_problem(code, var)
     if toks[:3] == ["hermes", "mcp", "add"]:
+        toks = toks[:toks.index("--")] if "--" in toks else toks  # what follows -- is the server's own argv
         envs = [n for n, t in enumerate(toks) if t == "--env"]
         if len(envs) != 1:  # a second --env replaces the first
             return f"needs exactly one --env (holding {var}=1)"
@@ -1185,6 +1211,19 @@ def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
         env = o.get("env") if isinstance(o, dict) else None
         return None if isinstance(env, dict) and env.get(var) == "1" else f'does not set "{var}": "1" in its env'
     return "registers the server with a host this recipe does not know"
+
+
+def mrp_block_problem(lang: str, text: str, var: str, binary: str | None) -> str | None:
+    """The first logical line of a shell or PowerShell block that runs or registers
+    the server without var=1 (mrp_server_line_problem), or None."""
+    if lang not in MRP_REGISTER:
+        return None
+    for ln in text.replace("\r", "").replace("\\\n", " ").splitlines():
+        if mrp_names_binary(ln, binary) or MRP_HOST.search(ln) or "--transport" in ln:  # another binary is named too
+            why = mrp_server_line_problem(lang, ln, var, binary)
+            if why:
+                return f"`{ln.strip()[:80]}` {why}"
+    return None
 
 
 def mrp_servers(o):
@@ -1242,7 +1281,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         assign = (r"""\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*);[ \t]*""" if ps
                   else r"[A-Za-z_][A-Za-z0-9_]*=(?:<[^<>\n]*>|%s)[ \t]+" % MRP_WORD)  # <a long random value>
         exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary or "\0")
-        return re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t])" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
+        return re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t\r\n]|$)" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
 
     def launch(lang: str, b: str) -> str:
         """A remote launch line (<binary> ... --transport) that never names var gets
@@ -1251,8 +1290,12 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         if not binary or lang not in MRP_REGISTER:
             return b
         pre = f'$env:{var}="1"; ' if lang not in MRP_SHELL else f"{var}=1 "
-        return "".join(lead(lang).sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
-                       if "--transport" in ln and var.lower() not in ln.lower() else ln  # PowerShell ignores case
+        bridge = re.compile(r"^([ \t]*(?:#[ \t]*)?)(?=(?:[A-Za-z_][A-Za-z0-9_]*=\S*[ \t]+)*npx -y supergateway --stdio )")
+        return "".join((bridge.sub(lambda m_: m_.group(1) + pre, ln, 1) if "supergateway" in ln else
+                        lead(lang).sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1))
+                       if (mrp_names_binary(ln, binary) and not MRP_HOST.search(ln)
+                           and var.lower() not in ln.lower()  # PowerShell ignores case
+                           and mrp_server_line_problem(lang, ln, var, binary) is not None) else ln
                        for ln in b.splitlines(keepends=True))
     def other_hosts(lang: str, b: str) -> str:
         """Hermes (`hermes mcp add NAME --env K=V`) and OpenClaw (`openclaw mcp set NAME
@@ -1293,15 +1336,10 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     # Backstop: a launch line the rewrite could not reach (an unrecognised binary, the
     # variable only in a comment) is named, never kept.
     for b in mrp_spans(new):
-        for ln in new[b[1]:b[2]].splitlines():
-            if b[0] in MRP_REGISTER and "--transport" in ln and not mrp_launch_preset(b[0], ln, var, binary):
-                p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
-                return {}
-            if b[0] in MRP_REGISTER and re.search(r"\bmcp[ \t]+(?:add|set)\b", ln):
-                why = mrp_host_registration_problem(b[0], ln, var)
-                if why:
-                    p.hand(site, f"{MRP_GUIDE}: `{ln.strip()[:80]}` {why}")
-                    return {}
+        why = mrp_block_problem(b[0], new[b[1]:b[2]], var, binary)
+        if why:
+            p.hand(site, f"{MRP_GUIDE}: {why}")
+            return {}
         if b[0] == "json" and '"command"' in new[b[1]:b[2]]:
             # Every server a JSON block configures (an object with "command") gets var = "1"
             # in its own env; a config that does not parse cannot be checked, so is named.
@@ -1389,8 +1427,14 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         f = fences[-1]
         nl = "" if nb[:f[3]].endswith("\n") else "\n"  # a closing fence at the end with no newline
         nb = nb[:f[3]] + nl + f[4] + note + "\n" + nb[f[3]:]
-    if nb != body or sk != sk0:
-        p.write(MRP_SKILL, sk[:sec.start()] + nb + sk[sec.end():], f"claude mcp add registers it with {var}=1")
+    final = sk[:sec.start()] + nb + sk[sec.end():]
+    for b in mrp_spans(final):
+        why = mrp_block_problem(b[0], final[b[1]:b[2]], var, binary)
+        if why:
+            p.hand(site, f"{MRP_SKILL}: {why}")
+            return {}
+    if final != sk0:
+        p.write(MRP_SKILL, final, f"claude mcp add registers it with {var}=1")
     p.pin(hid, MRP_SKILL, note)
     for line, n in adds:
         p.pin(hid, MRP_SKILL, line, count=n)

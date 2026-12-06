@@ -1419,12 +1419,6 @@
      "code_only": true
     },
     {
-     "file": "mcp-install.md",
-     "contains": "APPLE_BUSINESS_MCP_READ_ONLY=1 ",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
      "file": "SKILL.md",
      "contains": "omit the credential `-e` flags, keeping `-e APPLE_BUSINESS_MCP_READ_ONLY=1`",
      "min_count": 1,

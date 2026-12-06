@@ -1149,12 +1149,6 @@
     },
     {
      "file": "mcp-install.md",
-     "contains": "MIMECAST_MCP_READ_ONLY=1 ",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "mcp-install.md",
      "contains": "$env:MIMECAST_MCP_READ_ONLY=\"1\"; ",
      "min_count": 1,
      "code_only": true

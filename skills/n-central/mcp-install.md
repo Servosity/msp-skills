@@ -145,7 +145,7 @@ The bridge launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# NCENTRAL_JWT=<value> N_CENTRAL_BASE_URL=<value> npx -y supergateway --stdio "n-central-mcp" --port 7777
+# N_CENTRAL_MCP_READ_ONLY=1 NCENTRAL_JWT=<value> N_CENTRAL_BASE_URL=<value> npx -y supergateway --stdio "n-central-mcp" --port 7777
 ```
 
 ---

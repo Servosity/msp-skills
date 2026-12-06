@@ -1560,7 +1560,9 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f"{V}=1 {V}=0 acme-mcp --transport http", False),
             ("bash", f"{V}=1 nohup acme-mcp --transport http", False),
             ("bash", f"{V}=10 acme-mcp --transport http", False),
-            ("bash", f"{V}=1 acme-mcp --help", False),
+            ("bash", "acme-mcp --help", True),
+            ("bash", "acme-mcp", False),
+            ("bash", f"{V}=1 acme-mcp", True),
             ("powershell", f'$env:A="<value>"; $env:{V}="1"; acme-mcp --transport http', True),
             ("powershell", f'$env:{V} = "1"; & .\\bin\\acme-mcp.exe --transport http', True),
             ("powershell", f'# $env:{V}="1"; acme-mcp --transport http', True),
@@ -1634,8 +1636,23 @@ def read_only_preset_cases(m, expect) -> None:
             ("openclaw mcp set acme '{\"command\":\"acme-mcp\"}'", False),
             (f"codex mcp add acme --env {var}=1 -- acme-mcp", False),
             (f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
+            (f"hermes mcp add acme -- sh -c 'exec acme-mcp' --env {var}=1", False),
         ]:
             expect((m.mrp_host_registration_problem("bash", ln, var) is None) is ok, f"host registration {ok}: {ln}")
+        for lang, ln, ok in [
+            ("powershell", f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
+            ("bash", "openclaw mcp set acme '{\"command\":\"acme-mcp\",\"args\":[\"--transport\",\"stdio\"],"
+                     "\"env\":{\"%s\":\"1\"}}'" % var, True),
+            ("bash", f"# A=<value> {var}=1 npx -y supergateway --stdio \"acme-mcp\" --port 7777", True),
+            ("bash", "# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777", False),
+            ("bash", f"{var}=1 sudo acme-mcp", False),
+            ("bash", "acme-mcp --version", True),
+        ]:
+            expect(m.mrp_launch_preset(lang, ln, var, "acme-mcp") is ok, f"server line ({lang}) {ok}: {ln}")
+        bare = connector("bare", launch_g + "\n```bash\nacme-mcp\n# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777\n```\n")
+        got = (bare / "mcp-install.md").read_text() if apply("bare") == 0 else ""
+        expect(f"\n{var}=1 acme-mcp\n" in got and f'# {var}=1 A=<value> npx -y supergateway --stdio "acme-mcp"' in got,
+               "a bare stdio launch and a supergateway bridge line get the preset")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")
