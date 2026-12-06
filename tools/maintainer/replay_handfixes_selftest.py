@@ -1481,6 +1481,15 @@ def read_only_preset_cases(m, expect) -> None:
         got = (cont / "SKILL.md").read_text() if apply("cont") == 0 else ""
         expect(f"claude mcp add acme-mcp -e {var}=1 \\\n     -e K=v \\\n     -- acme-mcp" in got,
                "a registration continued over lines, -- on the last one, is set read-only")
+        cmt_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp -- acme-mcp # the user's server")
+        cmt2 = connector("cmt2", fresh, skill_md=cmt_md)
+        got = (cmt2 / "SKILL.md").read_text() if apply("cmt2") == 0 else ""
+        expect(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp # the user's server" in got,
+               "a registration with a trailing comment (an apostrophe in it) is set read-only")
+        sep_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp -- acme-mcp; acme-mcp")
+        sep = connector("sep", fresh, skill_md=sep_md)
+        expect(apply("sep") == 1 and (sep / "SKILL.md").read_text() == sep_md,
+               "a registration followed by a second command is named for a person")
 
         # A writes-on value on a continued line is set to 1, not shadowed by a new flag;
         # "omit the -e flags" keeps the preset.
@@ -1646,7 +1655,6 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f"# A=<value> {var}=1 npx -y supergateway --stdio \"acme-mcp\" --port 7777", True),
             ("bash", "# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777", False),
             ("bash", f"{var}=1 sudo acme-mcp", False),
-            ("bash", "acme-mcp --version", True),
             # Round 18: a registration is checked whole, and a host named in a comment is just a comment.
             ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp; acme-mcp", False),
             ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp && acme-mcp", False),
@@ -1665,6 +1673,14 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f'claude mcp add acme -e {var}=1 --env K="$(id)" -- acme-mcp', False),
             ("bash", f'claude mcp add acme -e {var}=1 --env K="$K"; acme-mcp', False),
             ("bash", f'{var}=1 K="$K" acme-mcp --transport http', False),
+            # Round 19: a positional help/version serves; an unquoted PowerShell value runs.
+            ("bash", "acme-mcp help", False),
+            ("bash", "acme-mcp version", False),
+            ("bash", "acme-mcp --version", False),
+            ("bash", "acme-mcp -h", True),
+            ("powershell", f'$env:OUT=acme-mcp; $env:{var}="1"; acme-mcp', False),
+            ("powershell", f'$env:N=7; $env:{var}=1; acme-mcp', True),
+            ("powershell", f'$env:{var}=acme-mcp; acme-mcp', False),
         ]:
             expect(m.mrp_launch_preset(lang, ln, var, "acme-mcp") is ok, f"server line ({lang}) {ok}: {ln}")
         bare = connector("bare", launch_g + "\n```bash\nacme-mcp\n# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777\n```\n")

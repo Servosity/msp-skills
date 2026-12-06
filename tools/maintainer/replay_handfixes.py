@@ -1122,7 +1122,9 @@ MRP_PS_REG_LITERAL = r"""(?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"(?:[^"$`\n]|\$
 MRP_HOSTS = ("claude", "hermes", "openclaw", "codex")
 
 
-MRP_INFO = frozenset({"--help", "-h", "--version", "version", "help"})  # flags that start no server
+# Flags the server's flag parser answers and exits on; a positional (help, version)
+# stops the parser and the server starts. ponytail: the fleet's guides only use --help.
+MRP_INFO = frozenset({"--help", "-h"})
 MRP_HOST = re.compile(r"\b(?:claude|hermes|openclaw|codex)[ \t]+mcp[ \t]+(?:add|set)\b")
 
 
@@ -1164,7 +1166,8 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
         else:
             return "runs the server in a way this recipe does not know"
     else:
-        val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
+        # A quoted literal or a number; an unquoted word is a command PowerShell runs.
+        val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[0-9]+)"""
         # Arguments are literal too ($(...), @(...) and the like could run code): plain
         # characters, '...' or "..." without $ or backtick.
         m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s((?:[ \t]%s)?)(?:[ \t]+#[^\n]*)?"""
@@ -1424,8 +1427,8 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     for lang, a, b, _, _ in mrp_spans(nb):
         if lang not in MRP_REGISTER:
             continue
-        for cmd in re.findall(r"claude mcp add [^\n]*", nb[a:b].replace("\r", "").replace("\\\n", " ")):
-            why = mrp_registration_problem(cmd, var)
+        for cmd in [ln for ln in nb[a:b].replace("\r", "").replace("\\\n", " ").splitlines() if "claude mcp add" in ln]:
+            why = mrp_host_registration_problem(lang, cmd, var)  # the whole line, comment cut as the shell cuts it
             if why:
                 p.hand(site, f"{MRP_SKILL}: `{cmd[:80]}` {why}")
                 return {}
