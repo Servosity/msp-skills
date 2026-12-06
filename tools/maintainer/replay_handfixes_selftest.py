@@ -1527,6 +1527,13 @@ def read_only_preset_cases(m, expect) -> None:
         expect(f"{var}=1 ./acme-mcp-darwin-arm64 --transport" in got
                and f'$env:{var}="1"; $env:ACME_TOKEN="<value>"; & .\\bin\\acme-mcp.exe --transport' in got,
                "a launch line with a path, a platform suffix or .exe on the binary is preset")
+        cmt = connector("cmt", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport http --addr h:7777",
+                                                f"./acme-mcp-darwin-arm64 --transport http # {var}", 1))
+        expect(apply("cmt") == 1 and f"./acme-mcp-darwin-arm64 --transport http # {var}\n" in (cmt / "mcp-install.md").read_text(),
+               "a launch line naming the variable only in a comment is named for a person")
+        oth = connector("oth", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport",
+                                                f"{var}=1 true; acme-mcp --transport", 1))
+        expect(apply("oth") == 1, "the variable set for another command on the launch line is named for a person")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")

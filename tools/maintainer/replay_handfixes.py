@@ -1104,21 +1104,30 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     v = re.escape(var)
     binary = mrp_binary(p)
 
-    def launch(lang: str, b: str) -> str:
-        """A remote launch line (<binary> ... --transport) that does not set var
-        gets it ahead of the assignments that lead into the binary (so a pin on
-        those assignments still holds): VAR=1 in a POSIX shell, $env:VAR="1"; in
-        PowerShell."""
-        if not binary or lang not in MRP_REGISTER:
-            return b
+    def lead(lang: str):
+        """The run of assignments leading into the binary (an optional path, a
+        platform suffix, .exe; PowerShell's & operator) on a launch line."""
         ps = lang not in MRP_SHELL
-        pre = f'$env:{var}="1"; ' if ps else f"{var}=1 "
         assign = (r"""\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*);[ \t]*""" if ps
                   else r"[A-Za-z_][A-Za-z0-9_]*=(?:<[^<>\n]*>|%s)[ \t]+" % MRP_WORD)  # <a long random value>
-        # The binary as written: an optional path, a platform suffix, .exe.
-        exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
-        lead = re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t])" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
-        return "".join(lead.sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
+        exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary or "\0")
+        return re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t])" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
+
+    def preset(lang: str, ln: str) -> bool:
+        """The launch line sets var to 1 in the assignments that reach the server;
+        a mention anywhere else (a comment, another command) does not count."""
+        m_ = lead(lang).search(ln)
+        want = (r'\$env:%s[ \t]*=[ \t]*"1";' if lang not in MRP_SHELL else r"(?<![A-Za-z0-9_$:])%s=1[ \t]") % v
+        return bool(m_ and re.search(want, m_.group(2)))
+
+    def launch(lang: str, b: str) -> str:
+        """A remote launch line (<binary> ... --transport) that never names var gets
+        it ahead of the assignments that lead into the binary (so a pin on those
+        assignments still holds): VAR=1 in a POSIX shell, $env:VAR="1"; in PowerShell."""
+        if not binary or lang not in MRP_REGISTER:
+            return b
+        pre = f'$env:{var}="1"; ' if lang not in MRP_SHELL else f"{var}=1 "
+        return "".join(lead(lang).sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
                        if "--transport" in ln and var not in ln else ln for ln in b.splitlines(keepends=True))
     new = mrp_fenced(g, lambda lang, b: launch(lang, (
         re.sub(r'("%s":\s*)"[^"\n]*"' % v, r'\g<1>"1"', b) if lang == "json" else
@@ -1138,10 +1147,11 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
                 p.hand(site, f"{MRP_GUIDE}: no JSON config sets {var}, so the read-only paragraph has no place")
                 return {}
             new = new[:block[3]] + "\n" + MRP_PARA.format(vendor=vendor, var=var) + "\n" + new[block[3]:]
-    # Backstop: a launch line the rewrite could not reach (an unrecognised binary) is named, never kept.
+    # Backstop: a launch line the rewrite could not reach (an unrecognised binary, the
+    # variable only in a comment) is named, never kept.
     for b in mrp_spans(new):
         for ln in new[b[1]:b[2]].splitlines():
-            if b[0] in MRP_REGISTER and "--transport" in ln and var not in ln:
+            if b[0] in MRP_REGISTER and "--transport" in ln and not preset(b[0], ln):
                 p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
                 return {}
     configs = sum(new[b[1]:b[2]].count('"%s":' % var) for b in mrp_spans(new) if b[0] == "json")
