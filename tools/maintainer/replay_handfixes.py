@@ -1137,19 +1137,19 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
     """Why a code line that runs the server would not give it var=1, or None. A
     closed list, read as the shell splits it (an optional leading `# `): a host
     registration (mrp_host_registration_problem); the binary (an optional path, a
-    platform suffix, .exe; PowerShell's &) with only --help/--version, which starts
+    platform suffix, .exe; PowerShell's &) with only --help/-h, which starts
     no server; the binary, or `npx -y supergateway --stdio <binary>`, behind one
     run of assignments that sets var to exactly 1. Anything else is a problem."""
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
     if lang in MRP_SHELL:
         toks = mrp_shell_tokens(body, pass_through=True)
         if toks and toks[0] in MRP_HOSTS and toks[1:2] == ["mcp"]:
-            return mrp_host_registration_problem(lang, body, var)
+            return mrp_host_registration_problem(lang, body, var, binary)
         toks = mrp_shell_tokens(body)  # a launch passes nothing through
         if toks is None:
             return "is not one literal shell command"
     elif re.match(r"(?:%s)[ \t]+mcp\b" % "|".join(MRP_HOSTS), body):
-        return mrp_host_registration_problem(lang, body, var)
+        return mrp_host_registration_problem(lang, body, var, binary)
     if not binary:
         return "runs a server whose binary the manifest does not name"
     exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
@@ -1197,21 +1197,38 @@ def mrp_json_preset(b: str, var: str) -> str:
     return re.sub(r'("env"[ \t]*:[ \t]*\{)([ \t]*\})', r'\1"%s": "1"\2' % var, b)  # after: it would match the above
 
 
-def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
+def mrp_host_registration_problem(lang: str, ln: str, var: str, binary: str | None) -> str | None:
     """Why a host registration line would not give the server var=1, or None. A
     closed list: claude mcp add (mrp_registration_problem), hermes mcp add with one
-    --env run holding VAR=1, openclaw mcp set NAME '<json>' whose env sets "1"."""
+    --env run holding VAR=1, openclaw mcp set NAME '<json>' whose env sets "1";
+    each registers the binary itself (a wrapper such as `env -u VAR` could drop it)."""
+    if not binary:
+        return "registers a server whose binary the manifest does not name"
+    exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
+    def runs(argv: list[str]) -> str | None:  # argv: what follows the first --
+        return None if argv and re.fullmatch(exe, argv[0]) else f"registers a command other than {binary} itself"
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
     if lang not in MRP_SHELL:
         # PowerShell: only a literal claude mcp add (no $, backtick, ;, |, &), checked as the shell splits it.
         m = re.fullmatch(r"(claude[ \t]+mcp[ \t]+add[ \t]%s)(?:[ \t]+#[^\n]*)?" % MRP_PS_REG_LITERAL, body)
-        return mrp_registration_problem(m.group(1), var) if m else "is a host registration this recipe does not know"
+        if not m:
+            return "is a host registration this recipe does not know"
+        lx = shlex.shlex(m.group(1), posix=True)
+        lx.whitespace_split, lx.escape, lx.commenters = True, "", ""  # \ is a path separator here
+        try:
+            toks = list(lx)
+        except ValueError:
+            return "is not one literal PowerShell command"
+        return mrp_registration_problem(m.group(1), var) or runs(toks[toks.index("--") + 1:] if "--" in toks else [])
     toks = mrp_shell_tokens(body, pass_through=True)
     if toks is None:
         return "is not one literal shell command"
+    after = toks[toks.index("--") + 1:] if "--" in toks else []
     if toks[:3] == ["claude", "mcp", "add"]:
-        return mrp_registration_problem(shlex.join(toks), var)
+        return mrp_registration_problem(shlex.join(toks), var) or runs(after)
     if toks[:3] == ["hermes", "mcp", "add"]:
+        if runs(after):
+            return runs(after)
         toks = toks[:toks.index("--")] if "--" in toks else toks  # what follows -- is the server's own argv
         envs = [n for n, t in enumerate(toks) if t == "--env"]
         if len(envs) != 1:  # a second --env replaces the first
@@ -1228,7 +1245,9 @@ def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
         except json.JSONDecodeError:
             return "carries a JSON config that does not parse"
         env = o.get("env") if isinstance(o, dict) else None
-        return None if isinstance(env, dict) and env.get(var) == "1" else f'does not set "{var}": "1" in its env'
+        if not (isinstance(env, dict) and env.get(var) == "1"):
+            return f'does not set "{var}": "1" in its env'
+        return runs([o["command"]] if isinstance(o.get("command"), str) else [])
     return "registers the server with a host this recipe does not know"
 
 
@@ -1428,7 +1447,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         if lang not in MRP_REGISTER:
             continue
         for cmd in [ln for ln in nb[a:b].replace("\r", "").replace("\\\n", " ").splitlines() if "claude mcp add" in ln]:
-            why = mrp_host_registration_problem(lang, cmd, var)  # the whole line, comment cut as the shell cuts it
+            why = mrp_server_line_problem(lang, cmd, var, binary)  # the whole line, parsed and classified
             if why:
                 p.hand(site, f"{MRP_SKILL}: `{cmd[:80]}` {why}")
                 return {}

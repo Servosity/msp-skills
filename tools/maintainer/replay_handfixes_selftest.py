@@ -1486,6 +1486,10 @@ def read_only_preset_cases(m, expect) -> None:
         got = (cmt2 / "SKILL.md").read_text() if apply("cmt2") == 0 else ""
         expect(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp # the user's server" in got,
                "a registration with a trailing comment (an apostrophe in it) is set read-only")
+        alt_md = RP_SKILL.replace("   claude mcp add acme-mcp -- acme-mcp\n", f"   claude mcp add acme-mcp -- acme-mcp\n   {var}=1 acme-mcp # alternatively use claude mcp add\n")
+        alt = connector("alt", fresh, skill_md=alt_md)
+        expect(alt_md != RP_SKILL and apply("alt") == 0 and f"{var}=1 acme-mcp # alternatively use claude mcp add" in (alt / "SKILL.md").read_text(),
+               "a launch line whose comment names claude mcp add is read as a launch")
         sep_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp -- acme-mcp; acme-mcp")
         sep = connector("sep", fresh, skill_md=sep_md)
         expect(apply("sep") == 1 and (sep / "SKILL.md").read_text() == sep_md,
@@ -1647,7 +1651,7 @@ def read_only_preset_cases(m, expect) -> None:
             (f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
             (f"hermes mcp add acme -- sh -c 'exec acme-mcp' --env {var}=1", False),
         ]:
-            expect((m.mrp_host_registration_problem("bash", ln, var) is None) is ok, f"host registration {ok}: {ln}")
+            expect((m.mrp_host_registration_problem("bash", ln, var, "acme-mcp") is None) is ok, f"host registration {ok}: {ln}")
         for lang, ln, ok in [
             ("powershell", f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
             ("bash", "openclaw mcp set acme '{\"command\":\"acme-mcp\",\"args\":[\"--transport\",\"stdio\"],"
@@ -1678,6 +1682,15 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", "acme-mcp version", False),
             ("bash", "acme-mcp --version", False),
             ("bash", "acme-mcp -h", True),
+            # Round 20: a registration runs the binary itself, not a wrapper that can drop the preset.
+            ("bash", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- sh -c acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- /opt/bin/acme-mcp-darwin-arm64 --transport stdio", True),
+            ("bash", f"claude mcp add acme -e {var}=1", False),
+            ("powershell", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
+            ("powershell", f"claude mcp add acme -e {var}=1 -- C:\\Tools\\acme-mcp.exe", True),
+            ("bash", f"hermes mcp add acme --env {var}=1 -- env -u {var} acme-mcp", False),
+            ("bash", "openclaw mcp set acme '{\"command\":\"env\",\"args\":[\"-u\",\"%s\",\"acme-mcp\"],\"env\":{\"%s\":\"1\"}}'" % (var, var), False),
             ("powershell", f'$env:OUT=acme-mcp; $env:{var}="1"; acme-mcp', False),
             ("powershell", f'$env:N=7; $env:{var}=1; acme-mcp', True),
             ("powershell", f'$env:{var}=acme-mcp; acme-mcp', False),
