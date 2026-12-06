@@ -1030,10 +1030,9 @@ def refs_at_base(base: str | None) -> dict | None:
     if p.returncode != 0:
         return {}
     try:
-        data = json.loads(p.stdout)
-    except json.JSONDecodeError:
+        return install_refs.from_file(json.loads(p.stdout))
+    except (json.JSONDecodeError, ValueError):
         return {}
-    return data if isinstance(data, dict) else {}
 
 
 def _complete(rel, slug: str, entry: dict) -> list[str]:
@@ -1695,6 +1694,19 @@ def _self_test() -> int:
         ok = "alpha-v0.1.2" in install_refs.rewrite(shouty, {"alpha": "alpha-v0.1.2"},
                                                      _FIX_OWNER, _FIX_REPO)
         (passed if ok else failures).append("R27 rewrite() repoints an upper-case host URL too")
+
+        # The file stores versions only: a whole tag beside a slug holding
+        # "api" is a gitleaks generic-api-key hit.
+        with tempfile.TemporaryDirectory() as td:
+            fp = Path(td) / "refs.json"
+            install_refs.write({"netsapiens": "netsapiens-v0.1.6"}, fp)
+            stored = json.loads(fp.read_text(encoding="utf-8"))
+            ok = stored == {"netsapiens": "v0.1.6"} and \
+                install_refs.load(fp) == {"netsapiens": "netsapiens-v0.1.6"}
+        (passed if ok else failures).append(
+            "R28 write() stores the version only and load() gives the tag back" + ("" if ok else f": {stored}"))
+        refs_case("R29 a refs value that is not a version is named by the gate",
+                  install_refs.from_file({"alpha": "latest"}), good, "is not a alpha-v<x.y.z> tag")
 
     finally:
         # Restore everything the fixtures repointed, whatever happened.

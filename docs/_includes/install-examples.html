@@ -9,10 +9,12 @@ Emits markdown (Liquid runs before kramdown).
 {%- assign featured = site.data.catalog.featured | slice: 0, 2 %}
 {%- comment -%}
 Installer URLs name the connector's newest complete published release tag from
-docs/_data/install_refs.json (main only before its first release); see
+docs/_data/install_refs.json, which stores the version (the tag is
+<slug>-<version>; main only before its first release); see
 tools/maintainer/install_refs.py.
 {%- endcomment %}
-{%- assign ref0 = site.data.install_refs[featured[0].slug] | default: "main" %}
+{%- assign v0 = site.data.install_refs[featured[0].slug] %}
+{%- if v0 %}{% assign ref0 = featured[0].slug | append: "-" | append: v0 %}{% else %}{% assign ref0 = "main" %}{% endif %}
 
 ### Path A - let your AI install it (recommended)
 
@@ -21,7 +23,8 @@ tools/maintainer/install_refs.py.
 > Read https://github.com/Servosity/msp-skills and, using everything you know about me and how my MSP works, recommend which connectors I should install - then install the ones I approve.
 
 {% for f in featured -%}
-{%- assign ref = site.data.install_refs[f.slug] | default: "main" %}
+{%- assign v = site.data.install_refs[f.slug] %}
+{%- if v %}{% assign ref = f.slug | append: "-" | append: v %}{% else %}{% assign ref = "main" %}{% endif %}
 {% if forloop.first %}**Or install a specific connector.** The **{{ f.display_name }}** prompt:{% else %}And the **{{ f.display_name }}** prompt:{% endif %}
 
 > Install the {{ f.display_name }} Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/{{ ref }}/skills/{{ f.skill_dir }}/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/{{ ref }}/skills/{{ f.skill_dir }}/install.ps1 | iex`. {{ f.install_auth_hint }} and run `{{ f.cli_binary }} --help` to explore.
