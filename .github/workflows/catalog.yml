@@ -67,14 +67,15 @@ permissions:
 # run survives produces the correct end state.
 #
 # ...which holds only for runs that WRITE. A workflow_run event from a FAILED
-# Release is skipped by the job gate below, so it must not enter the writer
+# Release (or from any run that is not this repository's tag-push Release) is
+# skipped by the job gate below, so it must not enter the writer
 # group: GitHub replaces the older pending run with the newer one, and a
 # skipped run replacing a queued writer (say, the run for release B, queued
 # behind an active run that listed releases before B sealed) would leave B
 # absent from the derived files until the next unrelated push. Each such
 # event gets a group of its own instead and displaces nothing.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('catalog-pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('catalog-skipped-{0}', github.run_id)) || 'main-autocommit' }}
+  group: ${{ github.event_name == 'pull_request' && format('catalog-pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.event != 'push' || github.event.workflow_run.head_repository.full_name != github.repository) && format('catalog-skipped-{0}', github.run_id)) || 'main-autocommit' }}
   cancel-in-progress: false
 
 jobs:
@@ -83,7 +84,9 @@ jobs:
     # A Release that failed (a stranded draft, a missing build target) must not
     # regenerate: the derived files on main already say "pending" for it, and
     # that is the truth until the release is re-run and seals.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # workflow_run matches by workflow NAME, so a fork PR's own "Release" workflow
+    # would fire it too: only a tag-push Release run of this repository counts.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

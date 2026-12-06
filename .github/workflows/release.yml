@@ -350,6 +350,9 @@ jobs:
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: ${{ matrix.skill.dir }}/go.mod
+          # A sealed artifact must never be built from a restored cache (setup-go
+          # caches by default).
+          cache: false
 
       - name: Build and upload
         env:
@@ -369,9 +372,15 @@ jobs:
           # something else entirely).
           CLI_ASSET: ${{ matrix.skill.assets[format('{0}-{1}', matrix.target.goos, matrix.target.goarch)].cli }}
           MCP_ASSET: ${{ matrix.skill.assets[format('{0}-{1}', matrix.target.goos, matrix.target.goarch)].mcp }}
+          # Matrix values reach the script as data, never as spliced script text.
+          SKILL_NAME: ${{ matrix.skill.name }}
+          SKILL_DIR: ${{ matrix.skill.dir }}
+          SKILL_MODULE: ${{ matrix.skill.module }}
+          SKILL_CLI_CMD: ${{ matrix.skill.cli_cmd }}
+          SKILL_MCP_CMD: ${{ matrix.skill.mcp_cmd }}
         run: |
           set -euo pipefail
-          skill="${{ matrix.skill.name }}"
+          skill="$SKILL_NAME"
           # Each skill is tagged and released independently
           # (<slug>-v<semver>); a tag builds only its matching skill. The slug
           # is derived generically from the tag, so a new skill needs no edit
@@ -411,9 +420,9 @@ jobs:
           # 0.0.0-dev on every release (#322).
           mkdir -p "$GITHUB_WORKSPACE/dist"
           (
-            cd "${{ matrix.skill.dir }}"
-            go build -trimpath -ldflags "-s -w -X ${{ matrix.skill.module }}/internal/cli.version=${version}" -o "$GITHUB_WORKSPACE/dist/${cli}" "${{ matrix.skill.cli_cmd }}"
-            go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "$GITHUB_WORKSPACE/dist/${mcp}" "${{ matrix.skill.mcp_cmd }}"
+            cd "$SKILL_DIR"
+            go build -trimpath -ldflags "-s -w -X ${SKILL_MODULE}/internal/cli.version=${version}" -o "$GITHUB_WORKSPACE/dist/${cli}" "$SKILL_CLI_CMD"
+            go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "$GITHUB_WORKSPACE/dist/${mcp}" "$SKILL_MCP_CMD"
           )
 
           # Run-the-binary receipt (#322). A green `go build` proves nothing
