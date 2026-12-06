@@ -475,7 +475,7 @@ def _download_shape(subject_dir: str) -> re.Pattern:
 def _allowed_before_attest(subject_dir: str) -> list[re.Pattern]:
     d = re.escape(subject_dir)
     return [
-        re.compile(r"set -[a-z]+(?: -o \w+)*(?: pipefail)?"),
+        re.compile(r"set -[eux]+(?: -o pipefail)?|set -[eux]*o pipefail"),
         re.compile(rf"mkdir -p {d}"),
         re.compile(rf"cd {d}"),
         _download_shape(subject_dir),
@@ -504,6 +504,12 @@ def attest_problem(lines: list[str], steps: list[tuple[int, list[str]]],
     shell or working directory; the job uploads nothing. A correct pipeline in
     another shape is refused: the gate stays satisfiable (release.yml is
     exactly this shape, and the self-test pins it), it just is not lenient.
+
+    Threat model: an honest edit to release.yml that would stop attesting
+    every shipped byte before the seal. Not a writer crafting YAML to fool a
+    line reader: anyone who can do that can also edit this probe, push a tag,
+    or replace a draft asset, and no static check closes that. Unknown shapes
+    are refused, which keeps an honest edit from passing by accident.
     """
     step = steps[attest_index][1]
     if any("<<:" in ln or re.search(r"(?:^|\s)[&*][A-Za-z0-9_-]+(?:\s|$)", ln) for ln in step):
@@ -584,13 +590,16 @@ def top_level_env(text: str) -> dict[str, str]:
     a merge key or any other line it cannot read as `KEY: value` is recorded
     under "<inline>", which R7 refuses rather than guesses at."""
     env: dict[str, str] = {}
-    inside = False
+    inside = block = False
     for ln in _code_lines(text):
         if re.match(r"^env:\s*$", ln):
             inside = True
             continue
         if re.match(r"^env:\s*\S", ln):
             env["<inline>"] = ln  # a flow mapping: refused, never parsed
+            continue
+        if re.match(r"^defaults:", ln):
+            env["<inline>"] = ln  # a workflow-level shell or directory: refused
             continue
         if inside:
             if not ln.startswith(" "):
@@ -599,8 +608,9 @@ def top_level_env(text: str) -> dict[str, str]:
             m = re.match(r"^  ([A-Za-z_][A-Za-z0-9_]*):\s*(.*?)\s*$", ln)
             if m:
                 env[m.group(1)] = m.group(2).strip("'\"")
-            elif re.match(r"^  \S", ln):
-                env["<inline>"] = ln
+                block = m.group(2)[:1] in ("|", ">")
+            elif not (block and ln.startswith("   ")):
+                env["<inline>"] = ln  # 4-space keys, merge keys: refused, not guessed
     return env
 
 
@@ -750,7 +760,7 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
             seal_if += " " + ln.strip()
         else:
             in_if = False
-    if re.search(r"\b(?:always|failure|cancelled)\s*\(", seal_if):
+    if re.search(r"\b(?:always|failure|cancelled)\s*\(", seal_if, re.IGNORECASE):
         attest_misses.append(f"the sealing job's `if:` ({' '.join(seal_if.split())}) can run it "
                              "after a needed job failed or was skipped")
         closure_for_attest: set[str] = set()
@@ -760,7 +770,7 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
         lines = code[name]
         steps = job_steps(lines)
         for index, (at, step) in enumerate(steps):
-            if not any(_ATTEST_STEP.match(ln) for ln in step):
+            if not _ATTEST_STEP.match("uses: " + (_step_key(step, "uses") or "")):
                 continue
             missing = [p for p in ATTEST_PERMISSIONS if not job_grants_write(lines, p)]
             problem = attest_problem(lines, steps, index, top_env)
@@ -1479,6 +1489,25 @@ jobs:
                 'env:\n  <<: *shared\n', '"env": {GH_REPO: someone/else}\n'):
         case(f"a workflow env spelled {env.splitlines()[0]!r} / {env.splitlines()[-1].strip()!r} is refused",
              env + _GOOD_SKELETON, {"ATTEST-BEFORE-SEAL"})
+    # CodeRabbit round 2 on #745: `set -n` (parse, never run), a mixed-case
+    # status function, the action named only inside a step name, a 4-space
+    # workflow env key, and a workflow-level shell default.
+    case("`set -n` before the download is refused",
+         _mutate(_GOOD_SKELETON, dl, "      - run: set -n\n" + dl), {"ATTEST-BEFORE-SEAL"})
+    case("a seal guarded by ALWAYS() is refused",
+         _mutate(_GOOD_SKELETON, "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n",
+                 "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n"
+                 "    if: ALWAYS()\n"), {"ATTEST-BEFORE-SEAL"})
+    case("an attest action named only inside a step name is refused",
+         _mutate(_GOOD_SKELETON, attest_uses,
+                 "      - name: |\n          uses: actions/attest-build-provenance@v4\n"
+                 "        uses: actions/checkout@v4\n"), {"ATTEST-BEFORE-SEAL"})
+    case("a 4-space workflow env key is refused",
+         "env:\n    GH_REPO: someone/else\n" + _GOOD_SKELETON, {"ATTEST-BEFORE-SEAL"})
+    case("a workflow-level defaults: is refused",
+         "defaults:\n  run:\n    shell: bash {0}\n" + _GOOD_SKELETON, {"ATTEST-BEFORE-SEAL"})
+    case("a block-scalar value for an unrelated workflow env key passes",
+         "env:\n  NOTE: >-\n    a folded\n    value\n" + _GOOD_SKELETON, set())
     case("an unrelated workflow env key passes",
          "env:\n  FOO: bar\n  GH_REPO: ${{ github.repository }}\n" + _GOOD_SKELETON, set())
     case("a respaced continue-on-error on the Windows smoke is refused",
