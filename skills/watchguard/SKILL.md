@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [watchguard-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1
 ---
 
 # WatchGuard Cloud Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `watchguard-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1 | iex
    ```
 3. Verify: `watchguard-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

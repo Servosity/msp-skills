@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [avanan-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/avanan/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/avanan/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.ps1
 ---
 
 # Avanan - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `avanan-cli` binary. **You must verify the CLI is installe
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/avanan/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/avanan/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.ps1 | iex
    ```
 3. Verify: `avanan-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

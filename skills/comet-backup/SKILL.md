@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [comet-backup-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/comet-backup/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/comet-backup/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/comet-backup-v0.1.4/skills/comet-backup/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/comet-backup-v0.1.4/skills/comet-backup/install.ps1
 ---
 
 # Comet Backup - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `comet-backup-cli` binary. **You must verify the CLI is in
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/comet-backup/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/comet-backup-v0.1.4/skills/comet-backup/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/comet-backup/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/comet-backup-v0.1.4/skills/comet-backup/install.ps1 | iex
    ```
 3. Verify: `comet-backup-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

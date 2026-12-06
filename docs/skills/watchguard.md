@@ -33,7 +33,7 @@ faqs:
     a: "Not yet. Every command was built from WatchGuard's published OpenAPI specifications and tested against a local mock of those APIs, not a real account. If you run it against your own WatchGuard Cloud account, tell us what worked or broke on the GitHub issue tracker or at a Build Session; a real MSP run is what earns the live-verified badge."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your WatchGuard Cloud credentials once, then run watchguard-cli doctor to check the install."
   - name: "Ask your first question"
@@ -122,13 +122,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/watchguard/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/watchguard/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1 | iex
 ```
 
 After install, authenticate once with your WatchGuard Cloud credentials, then verify with `watchguard-cli --version`.

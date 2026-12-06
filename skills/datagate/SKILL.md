@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [datagate-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datagate/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datagate/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.ps1
 ---
 
 # DataGate - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `datagate-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datagate/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datagate/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.ps1 | iex
    ```
 3. Verify: `datagate-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

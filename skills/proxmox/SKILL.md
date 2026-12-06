@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [proxmox-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proxmox/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proxmox/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.ps1
 ---
 
 # Proxmox VE + Backup Server - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `proxmox-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proxmox/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proxmox/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.ps1 | iex
    ```
 3. Verify: `proxmox-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

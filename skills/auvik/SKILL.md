@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [auvik-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/auvik/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/auvik/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.ps1
 ---
 
 # Auvik - Claude Code Skill
@@ -29,11 +29,11 @@ This skill drives the `auvik-cli` binary. **You must verify the CLI is installed
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/auvik/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/auvik/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.ps1 | iex
    ```
 3. Verify: `auvik-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.
@@ -694,9 +694,9 @@ Parse `$ARGUMENTS`:
 
 1. Install the MCP server:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/auvik/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.sh)
    ```
-   Windows (PowerShell): `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/auvik/install.ps1 | iex`
+   Windows (PowerShell): `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.ps1 | iex`
 2. Register with Claude Code:
    ```bash
    claude mcp add auvik-mcp -- auvik-mcp

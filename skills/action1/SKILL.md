@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [action1-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/action1/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/action1/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/action1-v0.1.17/skills/action1/install.ps1
 ---
 
 # Action1 - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `action1-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/action1/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/action1/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/action1-v0.1.17/skills/action1/install.ps1 | iex
    ```
 3. Verify: `action1-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -64,15 +64,15 @@ When the catalog or the corpus at `https://raw.githubusercontent.com/Servosity/m
 
 ### 4. Install only what the user approves
 
-Wait for the user to approve specific connectors. Install ONLY those. For each approved connector:
+Wait for the user to approve specific connectors. Install ONLY those. For each approved connector, first look up `<ref>`: the connector's entry in `https://raw.githubusercontent.com/Servosity/msp-skills/main/docs/_data/install_refs.json`, which is the version of its newest complete published release; `<ref>` is `<slug>-<version>` (for example `"halopsa": "v0.2.26"` gives `halopsa-v0.2.26`). A connector with no entry has never been released and cannot be installed yet; say so instead of running anything.
 
 - On macOS / Linux, run its own installer:
   ```bash
-  bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/<slug>/install.sh)
+  bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/<ref>/skills/<slug>/install.sh)
   ```
 - On Windows, run the PowerShell installer instead:
   ```powershell
-  iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/<slug>/install.ps1 | iex
+  iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/<ref>/skills/<slug>/install.ps1 | iex
   ```
 
 After each install, print the per-agent wire-up pointer so the user can connect the connector to their agent: the connector's `mcp-install.md` at `https://github.com/Servosity/msp-skills/blob/main/skills/<slug>/mcp-install.md`.

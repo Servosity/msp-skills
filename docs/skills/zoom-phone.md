@@ -25,7 +25,7 @@ faqs:
     a: "Zoom Phone limits are per account and shared by every app. The E911, number and desk-phone audits read the local mirror, so after a sync they make no API calls. Live reads (routing, callbacks, footprint group membership) back off on HTTP 429 and honor Retry-After."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Zoom Phone credentials once, then run zoom-phone-cli doctor to check the install."
   - name: "Ask your first question"
@@ -112,13 +112,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex
 ```
 
 After install, authenticate once with your Zoom Phone credentials, then verify with `zoom-phone-cli --version`.

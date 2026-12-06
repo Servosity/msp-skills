@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [fortinet-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/fortinet/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/fortinet/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.ps1
 ---
 
 # Fortinet - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `fortinet-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/fortinet/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/fortinet/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.ps1 | iex
    ```
 3. Verify: `fortinet-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

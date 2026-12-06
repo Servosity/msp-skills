@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domain-cert-tracker/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domain-cert-tracker/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.ps1 | iex
 ```
 
 There is nothing to authenticate: every source is public. Verify the install with `domain-cert-tracker-cli doctor`.

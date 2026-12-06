@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [datto-saas-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-saas/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-saas/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.ps1
 ---
 
 # Datto SaaS Protection - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `datto-saas-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-saas/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-saas/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.ps1 | iex
    ```
 3. Verify: `datto-saas-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [axcient-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/axcient/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/axcient/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/axcient-v0.2.22/skills/axcient/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/axcient-v0.2.22/skills/axcient/install.ps1
 ---
 
 # Axcient x360Recover - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `axcient-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/axcient/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/axcient-v0.2.22/skills/axcient/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/axcient/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/axcient-v0.2.22/skills/axcient/install.ps1 | iex
    ```
 3. Verify: `axcient-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

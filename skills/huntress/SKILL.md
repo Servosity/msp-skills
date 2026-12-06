@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [huntress-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/huntress/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/huntress/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.ps1
 ---
 
 # Huntress - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `huntress-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/huntress/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/huntress/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.ps1 | iex
    ```
 3. Verify: `huntress-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [connectsecure-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectsecure/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectsecure/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/connectsecure-v0.1.10/skills/connectsecure/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/connectsecure-v0.1.10/skills/connectsecure/install.ps1
 ---
 
 # ConnectSecure - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `connectsecure-cli` binary. **You must verify the CLI is i
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectsecure/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectsecure-v0.1.10/skills/connectsecure/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectsecure/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectsecure-v0.1.10/skills/connectsecure/install.ps1 | iex
    ```
 3. Verify: `connectsecure-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

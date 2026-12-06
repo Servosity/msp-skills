@@ -29,7 +29,7 @@ faqs:
     a: "Free. Apache-2.0 licensed. You pay only for whichever AI agent you already use."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/synology/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/synology/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/synology-v0.1.5/skills/synology/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/synology-v0.1.5/skills/synology/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Synology credentials once, then run synology-cli doctor to check the install."
   - name: "Ask your first question"
@@ -127,13 +127,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/synology/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/synology-v0.1.5/skills/synology/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/synology/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/synology-v0.1.5/skills/synology/install.ps1 | iex
 ```
 
 DSM has no API keys: the CLI logs in with a DSM account. For one NAS set SYNOLOGY_BASE_URL, SYNOLOGY_ACCOUNT and SYNOLOGY_PASSWORD and run `synology-cli auth login`. For many, register each NAS with `synology-cli fleet add <name> --url https://<nas>:5001 --tls-fingerprint <sha256> --check` (the fingerprint checked in DSM; `--pin-cert` only displays the presented one) and set SYNOLOGY_<NAME>_ACCOUNT and SYNOLOGY_<NAME>_PASSWORD. Two-factor accounts add a one-time code on the first login only, then unset it. The address must be https://; plain http:// to another host is refused.

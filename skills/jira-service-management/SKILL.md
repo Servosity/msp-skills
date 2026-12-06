@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [jira-service-management-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1
 ---
 
 # Jira Service Management - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `jira-service-management-cli` binary. **You must verify th
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex
    ```
 3. Verify: `jira-service-management-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

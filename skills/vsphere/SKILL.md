@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [vsphere-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/vsphere/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/vsphere/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.ps1
 ---
 
 # VMware vSphere - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `vsphere-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/vsphere/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/vsphere/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.ps1 | iex
    ```
 3. Verify: `vsphere-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -23,7 +23,7 @@ faqs:
     a: "Neither. It uses your standard KMSAT Reporting API key (Account Settings - API - enable Reporting API) and your region (us, eu, ca, uk, or de). It reads what your account already exposes and adds the cross-client rollups the console doesn't. The one write path that needs extra setup is pushing custom risk events, which uses a separate, opt-in User Event API key."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/knowbe4/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/knowbe4/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your KnowBe4 credentials once, then run knowbe4-cli doctor to check the install."
   - name: "Ask your first question"
@@ -112,13 +112,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/knowbe4/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/knowbe4/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.ps1 | iex
 ```
 
 After install, authenticate once with your KnowBe4 credentials, then verify with `knowbe4-cli --version`.

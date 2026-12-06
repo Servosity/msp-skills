@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [cisco-umbrella-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-umbrella/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-umbrella/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.ps1
 ---
 
 # Cisco Umbrella Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `cisco-umbrella-cli` binary. **You must verify the CLI is 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-umbrella/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-umbrella/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.ps1 | iex
    ```
 3. Verify: `cisco-umbrella-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

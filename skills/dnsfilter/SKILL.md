@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [dnsfilter-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dnsfilter/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dnsfilter/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/dnsfilter-v0.1.6/skills/dnsfilter/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/dnsfilter-v0.1.6/skills/dnsfilter/install.ps1
 ---
 
 # DNSFilter - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `dnsfilter-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dnsfilter/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/dnsfilter-v0.1.6/skills/dnsfilter/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/dnsfilter/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/dnsfilter-v0.1.6/skills/dnsfilter/install.ps1 | iex
    ```
 3. Verify: `dnsfilter-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

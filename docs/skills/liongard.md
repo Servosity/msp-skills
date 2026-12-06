@@ -23,7 +23,7 @@ faqs:
     a: "Yes - you use your own Liongard instance and access keys, so the skill only reaches data your credentials already permit. Because it syncs once into a local mirror and answers most questions from there, it makes far fewer API calls than a per-question live wrapper, which keeps you well clear of rate limits during reporting and QBR prep."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/liongard/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/liongard/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/liongard-v0.1.13/skills/liongard/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/liongard-v0.1.13/skills/liongard/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Liongard credentials once, then run liongard-cli doctor to check the install."
   - name: "Ask your first question"
@@ -114,13 +114,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/liongard/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/liongard-v0.1.13/skills/liongard/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/liongard/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/liongard-v0.1.13/skills/liongard/install.ps1 | iex
 ```
 
 After install, authenticate once with your Liongard credentials, then verify with `liongard-cli --version`.

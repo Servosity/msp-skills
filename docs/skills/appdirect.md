@@ -25,7 +25,7 @@ faqs:
     a: "It is built to avoid them. The marketplace REST API uses leaky-bucket rate limits (for example, 20-request buckets that refill a few per second); because this skill syncs to a local mirror and answers most questions offline, your day-to-day queries make almost no live calls. Sync itself respects the limits and you can cap request rate with --rate-limit."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/appdirect/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/appdirect/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/appdirect-v0.1.15/skills/appdirect/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/appdirect-v0.1.15/skills/appdirect/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your AppDirect credentials once, then run appdirect-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/appdirect/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/appdirect-v0.1.15/skills/appdirect/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/appdirect/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/appdirect-v0.1.15/skills/appdirect/install.ps1 | iex
 ```
 
 After install, authenticate once with your AppDirect credentials, then verify with `appdirect-cli --version`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [sophos-central-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sophos-central/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sophos-central/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.ps1
 ---
 
 # Sophos Central - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `sophos-central-cli` binary. **You must verify the CLI is 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sophos-central/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sophos-central/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.ps1 | iex
    ```
 3. Verify: `sophos-central-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

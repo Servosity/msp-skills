@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [quotewerks-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quotewerks/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quotewerks/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.ps1
 ---
 
 # QuoteWerks Web Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `quotewerks-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quotewerks/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quotewerks/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.ps1 | iex
    ```
 3. Verify: `quotewerks-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

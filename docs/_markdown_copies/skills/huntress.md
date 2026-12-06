@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/huntress/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/huntress/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.ps1 | iex
 ```
 
 After install, authenticate once with your Huntress credentials, then verify with `huntress-cli --version`.

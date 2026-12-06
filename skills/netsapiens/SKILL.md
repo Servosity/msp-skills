@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [netsapiens-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/netsapiens/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/netsapiens/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.ps1
 ---
 
 # NetSapiens - Claude Code Skill
@@ -26,11 +26,11 @@ This skill drives the `netsapiens-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/netsapiens/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/netsapiens/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.ps1 | iex
    ```
 3. Verify: `netsapiens-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

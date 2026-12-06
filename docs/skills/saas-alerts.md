@@ -37,7 +37,7 @@ faqs:
     a: "Free. Apache-2.0 licensed. You pay only for whichever AI agent you already use."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/saas-alerts/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/saas-alerts/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your SaaS Alerts credentials once, then run saas-alerts-cli doctor to check the install."
   - name: "Ask your first question"
@@ -125,13 +125,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/saas-alerts/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/saas-alerts/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.ps1 | iex
 ```
 
 After install, authenticate once with your SaaS Alerts credentials, then verify with `saas-alerts-cli --version`.

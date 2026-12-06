@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-manage/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-manage/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.ps1 | iex
 ```
 
 After install, authenticate once with your ConnectWise PSA (Manage) credentials, then verify with `connectwise-manage-cli --version`.
@@ -118,7 +118,7 @@ Yes. This is a free, open source MCP server for ConnectWise Manage (now called C
 1. In Manage, create an API Member with public and private keys (**System > Members > API Members**), and get a clientId from the [ConnectWise developer portal](https://developer.connectwise.com).
 2. **Claude Desktop:** download the ConnectWise Manage `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=connectwise-manage), open **Claude Desktop > Settings > Extensions**, select the file, and enter the values it asks for.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install connectwise-manage@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.ps1 | iex` in Windows PowerShell. Set `CW_COMPANY_ID`, `CW_PUBLIC_KEY`, `CW_PRIVATE_KEY`, `CW_CLIENT_ID`, and `CW_SITE` (your region host, such as api-na.myconnectwise.net, or your on-premises host), then run `connectwise-manage-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/connectwise-manage/mcp-install.md).
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.ps1 | iex` in Windows PowerShell. Set `CW_COMPANY_ID`, `CW_PUBLIC_KEY`, `CW_PRIVATE_KEY`, `CW_CLIENT_ID`, and `CW_SITE` (your region host, such as api-na.myconnectwise.net, or your on-premises host), then run `connectwise-manage-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/connectwise-manage/mcp-install.md).
 5. Sync the two things the first question joins, tickets and time entries: run `connectwise-manage-cli sync --resources service-tickets,time-entries` (or ask your agent to sync them). Sync both together, because a ticket whose time entries are missing from the local copy shows as having no time logged. Then ask your agent: "Which tickets did we touch this week with no time logged?"
 
 Other community MCP servers for ConnectWise Manage include [WYRE's connectwise-manage-mcp](https://github.com/WYRE-AI/connectwise-manage-mcp) and [MSPStack's mcp-connectwise-psa](https://github.com/mspstack/mcp-connectwise-psa). This one keeps a local SQLite copy of your PSA, so questions that join tickets, time, and agreements (unbilled work, agreement burn, a full client view) are answered from the local copy without calling the API again, on cloud or on-premises Manage. MSPStack's server can also answer cross-table questions, with read-only SQL against the Manage database, which its README documents for on-premises installs; this one needs only API access, not a database login. This one also has a `condition build` command that writes valid ConnectWise conditions filters, so one wrong quote does not come back as a silently empty result.

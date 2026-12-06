@@ -27,7 +27,7 @@ faqs:
     a: "No. margin, winrate, pipeline, cost-drift and changes read the local copy that `quotewerks-cli mirror` makes, so you can ask as many questions as you like without another API call. mirror reads 1,000 rows per request, and requests are paced to the server's rate-limit headers by default."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quotewerks/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quotewerks/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your QuoteWerks credentials once, then run quotewerks-cli doctor to check the install."
   - name: "Ask your first question"
@@ -117,13 +117,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/quotewerks/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/quotewerks/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.ps1 | iex
 ```
 
 After install, authenticate once with your QuoteWerks credentials, then verify with `quotewerks-cli --version`.

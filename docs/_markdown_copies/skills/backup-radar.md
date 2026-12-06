@@ -84,13 +84,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/backup-radar/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/backup-radar/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.ps1 | iex
 ```
 
 After install, authenticate once with your Backup Radar credentials, then verify with `backup-radar-cli --version`.

@@ -27,7 +27,7 @@ faqs:
     a: "Free. Apache-2.0 licensed. You pay only for whichever AI agent you already use."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/fortinet/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/fortinet/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Fortinet credentials once, then run fortinet-cli doctor to check the install."
   - name: "Ask your first question"
@@ -119,13 +119,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/fortinet/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/fortinet/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.ps1 | iex
 ```
 
 Create a REST API admin on each FortiGate (System > Administrators > Create New > REST API Admin, read-only profile, your IP as a trusted host). Set FORTINET_BASE_URL and FORTINET_API_TOKEN for one box, or list every box in a devices.toml file, then run `fortinet-cli doctor`: it makes one authenticated read to confirm the token works.

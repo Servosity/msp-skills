@@ -78,13 +78,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rewst/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rewst/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.ps1 | iex
 ```
 
 After install, authenticate once with your Rewst credentials, then verify with `rewst-cli --version`.

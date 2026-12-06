@@ -29,7 +29,7 @@ faqs:
     a: "Read-only. Every analysis, list, and report command only reads, and the Datto BCDR API this connector targets exposes no write endpoints, so there is no command that can change anything in Datto. The only things it writes are on your own machine: the local SQLite mirror (`sync`), an optional export file, and the local learning store."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-bcdr/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-bcdr/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-bcdr-v0.1.14/skills/datto-bcdr/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-bcdr-v0.1.14/skills/datto-bcdr/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Datto BCDR credentials once, then run datto-bcdr-cli doctor to check the install."
   - name: "Ask your first question"
@@ -122,13 +122,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-bcdr/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-bcdr-v0.1.14/skills/datto-bcdr/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-bcdr/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/datto-bcdr-v0.1.14/skills/datto-bcdr/install.ps1 | iex
 ```
 
 After install, authenticate once with your Datto BCDR credentials, then verify with `datto-bcdr-cli --version`.
