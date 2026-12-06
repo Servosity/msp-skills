@@ -392,9 +392,12 @@ def _step_key(step: list[str], key: str) -> str | None:
 
 def _step_commands(step: list[str]) -> list[str]:
     """The shell commands a step's `run:` executes, one per entry: block
-    scalars unfolded, backslash continuations joined, split on `&&`, `||` and
-    `;`, whitespace collapsed. Naive about quoting on purpose: a split inside
-    a quoted string yields a fragment no allowed shape matches, which refuses."""
+    scalars unfolded, backslash continuations joined, split on `;` only,
+    whitespace collapsed. `&&`, `||` and `&` are NOT separators: each changes
+    whether a failure stops the step (`download || true`, or `download && x`
+    followed by more lines under `bash -e`), so a fragment carrying one matches
+    no allowed shape and is refused. Naive about quoting on purpose: a split
+    inside a quoted string yields a fragment no allowed shape matches."""
     script: list[str] = []
     for i, ln in enumerate(step):
         m = re.match(r"^(\s{6}(?:-\s+|\s\s))run:\s*(.*?)\s*$", ln)
@@ -421,11 +424,45 @@ def _step_commands(step: list[str]) -> list[str]:
         logical.append(buf)
     out = []
     for ln in logical:
-        for part in re.split(r"&&|\|\||;", ln):
+        for part in ln.split(";"):
             part = " ".join(part.split())
             if part:
                 out.append(part)
     return out
+
+
+_STEP_KEY = re.compile(r"^\s{6}(?:-\s+|\s\s)([^\s:#][^:\s]*):(?:\s|$)")
+
+
+def _step_shape(step: list[str], keys: set[str], with_keys: set[str]) -> str | None:
+    """Why a step is not a plain block-form step using only `keys` (and, under
+    `with:`, only `with_keys`, one scalar each), or None. Every key outside the
+    list is refused rather than read: `if:`, `continue-on-error:`, `env:`,
+    `path:` on a checkout, a custom `predicate*` on the attest action, and any
+    key added later all change what the step does in ways R7 cannot vouch for."""
+    if not re.match(r"^\s{6}-\s+[A-Za-z_][A-Za-z0-9_-]*:(?:\s|$)", step[0]):
+        return "is not a plain block-form step"
+    if any("<<:" in ln or re.search(r"(?:^|\s)[&*][A-Za-z0-9_-]+(?:\s|$)", ln) for ln in step):
+        return "uses a YAML anchor, alias or merge key"
+    found = [m.group(1) for ln in step if (m := _STEP_KEY.match(ln))]
+    extra = sorted(set(found) - keys)
+    if extra or len(found) != len(set(found)):
+        return f"sets {', '.join(extra) or 'a key twice'}, outside the keys R7 accepts ({', '.join(sorted(keys))})"
+    if "with" not in found:
+        return None
+    if _step_key(step, "with"):
+        return "uses an inline `with:` mapping"
+    under = False
+    for ln in step:
+        if _STEP_KEY.match(ln):
+            under = _STEP_KEY.match(ln).group(1) == "with"
+            continue
+        if not under:
+            continue
+        m = re.match(r"^\s{10}([A-Za-z_][A-Za-z0-9_-]*):\s*(.*?)\s*$", ln)
+        if not m or m.group(1) not in with_keys or m.group(2)[:1] in ("|", ">", "{", "["):
+            return f"passes `with:` input {ln.strip()!r}, outside the inputs R7 accepts ({', '.join(sorted(with_keys))})"
+    return None
 
 
 def _download_shape(subject_dir: str) -> re.Pattern:
@@ -471,6 +508,9 @@ def attest_problem(lines: list[str], steps: list[tuple[int, list[str]]],
     step = steps[attest_index][1]
     if any("<<:" in ln or re.search(r"(?:^|\s)[&*][A-Za-z0-9_-]+(?:\s|$)", ln) for ln in step):
         return "the attest step uses a YAML anchor, alias or merge key, which the probe cannot read"
+    shape = _step_shape(step, {"name", "uses", "with"}, {"subject-path"})
+    if shape:
+        return f"the attest step {shape}"
     if _step_key(step, "if") is not None:
         return "the attest step carries an `if:`, so it can be skipped while the job succeeds"
     coe = _step_key(step, "continue-on-error")
@@ -514,7 +554,15 @@ def attest_problem(lines: list[str], steps: list[tuple[int, list[str]]],
         if uses is not None:
             if not re.match(r"['\"]?actions/checkout@", uses):
                 return f"a step before the attestation runs {uses!r}, which could change the subjects"
+            shape = _step_shape(st, {"name", "uses", "with"}, {"persist-credentials"})
+            if shape:
+                return f"a checkout before the attestation {shape}"
+            if downloaded:
+                return "a checkout runs after the download, and a checkout can clean the downloaded subjects"
             continue
+        shape = _step_shape(st, {"name", "run"}, set())
+        if shape:
+            return f"a step before the attestation {shape}"
         cd_seen = False
         for cmd in _step_commands(st):
             if not any(a.fullmatch(cmd) for a in allowed):
@@ -530,10 +578,14 @@ def attest_problem(lines: list[str], steps: list[tuple[int, list[str]]],
 
 
 def top_level_env(text: str) -> dict[str, str]:
-    """The workflow-level `env:` mapping (2-space keys under a column-0 env:)."""
+    """The workflow-level `env:` mapping (2-space keys under a column-0 env:),
+    read through the same key normalisation as the jobs, so `"env":`,
+    `env :` and a quoted `"GH_REPO":` are the keys GitHub sees. A flow mapping,
+    a merge key or any other line it cannot read as `KEY: value` is recorded
+    under "<inline>", which R7 refuses rather than guesses at."""
     env: dict[str, str] = {}
     inside = False
-    for ln in text.splitlines():
+    for ln in _code_lines(text):
         if re.match(r"^env:\s*$", ln):
             inside = True
             continue
@@ -541,11 +593,14 @@ def top_level_env(text: str) -> dict[str, str]:
             env["<inline>"] = ln  # a flow mapping: refused, never parsed
             continue
         if inside:
+            if not ln.startswith(" "):
+                inside = False
+                continue
             m = re.match(r"^  ([A-Za-z_][A-Za-z0-9_]*):\s*(.*?)\s*$", ln)
             if m:
                 env[m.group(1)] = m.group(2).strip("'\"")
-            elif ln.strip() and not ln.startswith(" "):
-                break
+            elif re.match(r"^  \S", ln):
+                env["<inline>"] = ln
     return env
 
 
@@ -1298,7 +1353,8 @@ jobs:
     # inside the sealing job before the seal line.
     case("removing only .sha256 sidecars passes",
          _mutate(_GOOD_SKELETON, '--dir attest-subjects\n',
-                 '--dir attest-subjects\n      - run: cd attest-subjects && rm -f -- *.sha256\n'),
+                 '--dir attest-subjects\n      - run: |\n          cd attest-subjects\n'
+                 '          rm -f -- *.sha256\n'),
          set())
     case("an unrelated step with continue-on-error after the attestation passes",
          _mutate(_GOOD_SKELETON, "          subject-path: attest-subjects/*\n",
@@ -1390,6 +1446,41 @@ jobs:
                   "      - run: echo relay\n  windows_smoke:\n")
     case("an attest job reached only through an always() relay is refused",
          via, {"ATTEST-BEFORE-SEAL"})
+    # CodeRabbit on PR #745: a failure-masking operator, a tolerated or
+    # skippable download, a checkout that replaces the subjects, a custom
+    # predicate, a flow-style step, and workflow env keys in other spellings.
+    dl = '      - run: gh release download "$TAG" --dir attest-subjects\n'
+    for tail in (" || ls", " && ls", " &"):
+        case(f"a download ending `{tail.strip()}` is refused",
+             _mutate(_GOOD_SKELETON, dl, dl.rstrip("\n") + tail + "\n"), {"ATTEST-BEFORE-SEAL"})
+    for key in ("continue-on-error: true", "if: ${{ false }}", "timeout-minutes: 1"):
+        case(f"a download step with `{key}` is refused",
+             _mutate(_GOOD_SKELETON, dl, dl + f"        {key}\n"), {"ATTEST-BEFORE-SEAL"})
+    for checkout in ("      - uses: actions/checkout@v4\n",
+                     "      - uses: actions/checkout@v4\n        with:\n          path: attest-subjects\n"):
+        case(f"a checkout after the download is refused ({len(checkout.splitlines())} line(s))",
+             _mutate(_GOOD_SKELETON, dl, dl + checkout), {"ATTEST-BEFORE-SEAL"})
+    case("a checkout into the subject directory, even first, is refused",
+         _mutate(_GOOD_SKELETON, dl, "      - uses: actions/checkout@v4\n        with:\n"
+                 "          path: attest-subjects\n" + dl), {"ATTEST-BEFORE-SEAL"})
+    case("a checkout with persist-credentials: false before the download passes",
+         _mutate(_GOOD_SKELETON, dl, "      - name: Checkout\n        uses: actions/checkout@v4\n"
+                 "        with:\n          persist-credentials: false\n" + dl), set())
+    for pred in ("predicate-type: https://example.com/custom", "predicate-path: custom.json",
+                 "predicate: '{}'"):
+        case(f"an attest step with `{pred.split(':')[0]}` is refused",
+             _mutate(_GOOD_SKELETON, "          subject-path: attest-subjects/*\n",
+                     f"          subject-path: attest-subjects/*\n          {pred}\n"),
+             {"ATTEST-BEFORE-SEAL"})
+    case("a flow-style step before the attestation is refused",
+         _mutate(_GOOD_SKELETON, dl, dl + "      - {uses: someone/prune@v1}\n"), {"ATTEST-BEFORE-SEAL"})
+    for env in ('"env":\n  GH_REPO: someone/else\n', 'env :\n  GH_REPO: someone/else\n',
+                'env:\n  "GH_REPO": someone/else\n', "env:\n  'GH_HOST' : ghe.example.com\n",
+                'env:\n  <<: *shared\n', '"env": {GH_REPO: someone/else}\n'):
+        case(f"a workflow env spelled {env.splitlines()[0]!r} / {env.splitlines()[-1].strip()!r} is refused",
+             env + _GOOD_SKELETON, {"ATTEST-BEFORE-SEAL"})
+    case("an unrelated workflow env key passes",
+         "env:\n  FOO: bar\n  GH_REPO: ${{ github.repository }}\n" + _GOOD_SKELETON, set())
     case("a respaced continue-on-error on the Windows smoke is refused",
          _mutate(_GOOD_SKELETON, "    uses: ./.github/workflows/windows-smoke.yml\n",
                  "    continue-on-error : true\n    uses: ./.github/workflows/windows-smoke.yml\n"),
