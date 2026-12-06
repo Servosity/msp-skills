@@ -30,7 +30,7 @@ tools/maintainer/install_refs.py.
 > Install the {{ f.display_name }} Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/{{ ref }}/skills/{{ f.skill_dir }}/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/{{ ref }}/skills/{{ f.skill_dir }}/install.ps1 | iex`. {{ f.install_auth_hint }} and run `{{ f.cli_binary }} --help` to explore.
 
 {% endfor -%}
-The same prompt works for **every connector in the table above** - swap the skill name and slug. If your agent can't run shell, use Path B below.
+The same prompt works for **every connector in the table above** - use the install line on that connector's page, which points at its current release (swapping only the name breaks the link). If your agent can't run shell, use Path B below.
 
 ### Path B - run the installer yourself
 
@@ -46,4 +46,4 @@ bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/{{ ref0
 iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/{{ ref0 }}/skills/{{ featured[0].skill_dir }}/install.ps1 | iex
 ```
 
-Swap `{{ featured[0].slug }}` for any connector's slug from the table above ({% for c in site.data.catalog.connectors %}`{{ c.slug }}`{% unless forloop.last %}, {% endunless %}{% endfor %}). New to all this? See the [first-time setup guide →](/guides/first-time-setup/).
+For any other connector, copy the install line from its page in the table above: each one points at that connector's current release, so swapping only the name breaks the link. New to all this? See the [first-time setup guide →](/guides/first-time-setup/).

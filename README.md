@@ -189,12 +189,12 @@ And the **ConnectWise PSA (Manage)** prompt:
 
 > Install the ConnectWise PSA (Manage) Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.ps1 | iex`. Then authenticate per the README and run `connectwise-manage-cli --help` to explore.
 
-The same prompt works for **every connector in the table above** - swap the skill name and slug. If your agent can't run shell, use Path B below.
+The same prompt works for **every connector in the table above** - use the install line on that connector's page, which points at its current release (swapping only the name breaks the link). If your agent can't run shell, use Path B below.
 <!-- install-featured:end -->
 
 ### Path B - run the installer yourself
 
-**On macOS / Linux** (swap the slug for any connector in the table above):
+**On macOS / Linux** (for any other connector, copy the line from its page in the table above; each points at that connector's current release):
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
