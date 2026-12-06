@@ -406,7 +406,11 @@ def _step_commands(step: list[str]) -> list[str]:
         if not m:
             continue
         value = m.group(2)
-        if value[:1] in ("|", ">"):
+        if value[:1] == ">":
+            # A folded scalar joins its lines into ONE command, so per-line
+            # reading would see commands bash never runs. Refused.
+            return [f"<folded run: {value}>"]
+        if value[:1] == "|":
             key_indent = len(m.group(1))
             for body in step[i + 1:]:
                 if len(body) - len(body.lstrip()) <= key_indent:
@@ -785,8 +789,10 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
                 attest_misses.append(f"{name!r}: {problem}")
             elif name == seal_job and (seal_at is None or at > seal_at):
                 attest_misses.append(f"{name!r} attests AFTER it seals")
-            elif name == seal_job and any(_STATUS_FN.search(_step_key(st, "if") or "")
-                                          for _a, st in steps[index + 1:]):
+            elif name == seal_job and any(
+                    (_step_key(st, "if") or "")[:1] in ("|", ">")  # block scalar: not read, refused
+                    or _STATUS_FN.search(_step_key(st, "if") or "")
+                    for _a, st in steps[index + 1:]):
                 attest_misses.append(f"{name!r} attests inside the sealing job, and a later step's "
                                      "`if:` uses a status function, so the seal can run after a failed attestation")
             elif name != seal_job and name not in job_needs(jobs[seal_job]):
@@ -1552,6 +1558,16 @@ jobs:
     case("an in-seal attestation followed by an always() seal step is refused",
          _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
                  "      - if: ${{ always() }}\n        run: |\n" + _GATE_LINE),
+         {"ATTEST-BEFORE-SEAL"})
+    # CodeRabbit round 4 on #745: folded scalars hide what bash runs.
+    case("a folded run: before the attestation is refused",
+         _mutate(_GOOD_SKELETON, '      - run: gh release download "$TAG" --dir attest-subjects\n',
+                 '      - run: >-\n          set -euo pipefail\n'
+                 '          gh release download "$TAG" --dir attest-subjects\n'),
+         {"ATTEST-BEFORE-SEAL"})
+    case("an in-seal attestation followed by a folded if: on the seal step is refused",
+         _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
+                 "      - if: >-\n          always()\n        run: |\n" + _GATE_LINE),
          {"ATTEST-BEFORE-SEAL"})
     seal_run = "      - run: |\n" + _GATE_LINE + _SEAL_LINE
     after_seal = _mutate(in_seal, seal_run, "")
