@@ -159,7 +159,7 @@ to start until `MAXIO_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export MAXIO_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-MAXIO_API_KEY=<value> MAXIO_SITE=<value> maxio-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+MAXIO_MCP_READ_ONLY=1 MAXIO_API_KEY=<value> MAXIO_SITE=<value> maxio-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

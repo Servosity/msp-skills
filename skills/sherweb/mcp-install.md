@@ -156,7 +156,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SHERWEB_BASE_URL=<value> SHERWEB_CLIENT_ID=<value> SHERWEB_CLIENT_SECRET=<value> SHERWEB_OAUTH_SCOPE=<value> SHERWEB_SUBSCRIPTION_KEY=<value> SHERWEB_TOKEN_URL=<value> sherweb-mcp --transport http
+# SHERWEB_MCP_READ_ONLY=1 SHERWEB_BASE_URL=<value> SHERWEB_CLIENT_ID=<value> SHERWEB_CLIENT_SECRET=<value> SHERWEB_OAUTH_SCOPE=<value> SHERWEB_SUBSCRIPTION_KEY=<value> SHERWEB_TOKEN_URL=<value> sherweb-mcp --transport http
 ```
 
 ---

@@ -1832,6 +1832,12 @@
      "contains": "claude mcp add zoom-phone-mcp -e ZOOM_PHONE_MCP_READ_ONLY=1 -e ZOOM_PHONE_ACCOUNT_ID=<account-id> -e ZOOM_PHONE_CLIENT_ID=<client-id> -e ZOOM_PHONE_CLIENT_SECRET=<client-secret> -- zoom-phone-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "ZOOM_PHONE_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

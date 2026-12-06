@@ -1317,6 +1317,12 @@
      "contains": "claude mcp add jamf-pro-mcp -e JAMF_PRO_MCP_READ_ONLY=1 --env JAMF_PRO_SERVER=<server> --env JAMF_PRO_CLIENT_ID=<client-id> --env JAMF_PRO_CLIENT_SECRET=<client-secret> -- jamf-pro-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "JAMF_PRO_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

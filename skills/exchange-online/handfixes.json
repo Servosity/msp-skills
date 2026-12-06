@@ -1254,6 +1254,12 @@
      "contains": "claude mcp add exchange-online-mcp -e EXCHANGE_ONLINE_MCP_READ_ONLY=1 -- exchange-online-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "EXCHANGE_ONLINE_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

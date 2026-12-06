@@ -153,7 +153,7 @@ to start until `PAGERDUTY_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export PAGERDUTY_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-PAGERDUTY_API_KEY=<value> PAGERDUTY_BASE_URL=<value> pagerduty-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+PAGERDUTY_MCP_READ_ONLY=1 PAGERDUTY_API_KEY=<value> PAGERDUTY_BASE_URL=<value> pagerduty-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

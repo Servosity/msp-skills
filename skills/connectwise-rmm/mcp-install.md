@@ -162,7 +162,7 @@ to start until `CONNECTWISE_RMM_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export CONNECTWISE_RMM_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-CONNECTWISE_RMM_CLIENT_ID=<value> CONNECTWISE_RMM_CLIENT_SECRET=<value> connectwise-rmm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+CONNECTWISE_RMM_MCP_READ_ONLY=1 CONNECTWISE_RMM_CLIENT_ID=<value> CONNECTWISE_RMM_CLIENT_SECRET=<value> connectwise-rmm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

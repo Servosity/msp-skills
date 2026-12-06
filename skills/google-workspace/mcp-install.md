@@ -192,7 +192,7 @@ GOOGLE_WORKSPACE_MCP_READ_ONLY=1 google-workspace-mcp --transport http --addr <h
 ```powershell
 $env:GOOGLE_WORKSPACE_MCP_HTTP_TOKEN = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
 $env:GOOGLE_WORKSPACE_MCP_READ_ONLY = "1"
-google-workspace-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:GOOGLE_WORKSPACE_MCP_READ_ONLY="1"; google-workspace-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`. The server rejects any request without

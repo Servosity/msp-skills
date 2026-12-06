@@ -1386,6 +1386,12 @@
      "contains": "claude mcp add salesbuildr-mcp -e SALESBUILDR_MCP_READ_ONLY=1 -- salesbuildr-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "SALESBUILDR_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

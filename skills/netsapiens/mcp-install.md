@@ -131,7 +131,7 @@ than loopback also needs TLS:
 
 ```bash
 export NETSAPIENS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-NETSAPIENS_API_KEY=<value> NETSAPIENS_SERVER=<value> netsapiens-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+NETSAPIENS_MCP_READ_ONLY=1 NETSAPIENS_API_KEY=<value> NETSAPIENS_SERVER=<value> netsapiens-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

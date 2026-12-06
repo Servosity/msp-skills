@@ -144,7 +144,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SYNCRO_API_KEY=<value> SYNCRO_BASE_URL=<value> SYNCRO_SUBDOMAIN=<value> syncro-mcp --transport http
+# SYNCRO_MCP_READ_ONLY=1 SYNCRO_API_KEY=<value> SYNCRO_BASE_URL=<value> SYNCRO_SUBDOMAIN=<value> syncro-mcp --transport http
 ```
 
 ---

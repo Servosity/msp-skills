@@ -125,7 +125,7 @@ than loopback also needs TLS:
 
 ```bash
 export KEEPER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-KEEPER_API_KEY=<value> KEEPER_BASE_URL=<value> keeper-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+KEEPER_MCP_READ_ONLY=1 KEEPER_API_KEY=<value> KEEPER_BASE_URL=<value> keeper-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

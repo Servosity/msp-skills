@@ -134,7 +134,7 @@ than loopback also needs TLS:
 
 ```bash
 export ESET_PROTECT_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-ESET_PROTECT_USERNAME=<value> ESET_PROTECT_PASSWORD=<value> ESET_PROTECT_REGION=eu eset-protect-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+ESET_PROTECT_MCP_READ_ONLY=1 ESET_PROTECT_USERNAME=<value> ESET_PROTECT_PASSWORD=<value> ESET_PROTECT_REGION=eu eset-protect-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell):
@@ -142,7 +142,7 @@ On Windows (PowerShell):
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
 $env:ESET_PROTECT_MCP_HTTP_TOKEN = -join ($b | ForEach-Object { $_.ToString('x2') })
-$env:ESET_PROTECT_USERNAME="<value>"; $env:ESET_PROTECT_PASSWORD="<value>"; $env:ESET_PROTECT_REGION="eu"; eset-protect-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:ESET_PROTECT_MCP_READ_ONLY="1"; $env:ESET_PROTECT_USERNAME="<value>"; $env:ESET_PROTECT_PASSWORD="<value>"; $env:ESET_PROTECT_REGION="eu"; eset-protect-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

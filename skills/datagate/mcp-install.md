@@ -158,7 +158,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# DATAGATE_API_KEY=<value> DATAGATE_CLIENT_ID=<value> DATAGATE_MCP_HTTP_TOKEN=<value> datagate-mcp --transport http
+# DATAGATE_MCP_READ_ONLY=1 DATAGATE_API_KEY=<value> DATAGATE_CLIENT_ID=<value> DATAGATE_MCP_HTTP_TOKEN=<value> datagate-mcp --transport http
 ```
 
 ---

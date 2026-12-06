@@ -1068,6 +1068,16 @@ def read_only_var(p: Plan) -> str | None:
     return keys[0] if len(keys) == 1 else None
 
 
+def mrp_binary(p: Plan) -> str | None:
+    """The MCP server's executable name, from the manifest's launch command."""
+    try:
+        cmd = ((json.loads(p.read("manifest.json") or "{}").get("server") or {}).get("mcp_config") or {}).get("command")
+    except json.JSONDecodeError:
+        return None
+    name = os.path.basename(cmd) if isinstance(cmd, str) else ""
+    return name if re.fullmatch(r"[A-Za-z0-9_.-]+-mcp", name) else None
+
+
 def skill_vendor(p: Plan) -> str | None:
     m = re.search(r'(?m)^vendor:\s*"?([^"\n]+?)"?\s*$', skill_frontmatter(p.read(MRP_SKILL) or ""))
     return m.group(1).strip() if m else None
@@ -1090,9 +1100,27 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         p.hand(site, f"{MRP_GUIDE}: missing, so it cannot be preset")
         return {}
     v = re.escape(var)
-    new = mrp_fenced(g, lambda lang, b: (
+    binary = mrp_binary(p)
+
+    def launch(lang: str, b: str) -> str:
+        """A remote launch line (<binary> ... --transport) that does not set var
+        gets it ahead of the assignments that lead into the binary (so a pin on
+        those assignments still holds): VAR=1 in a POSIX shell, $env:VAR="1"; in
+        PowerShell."""
+        if not binary or lang not in MRP_REGISTER:
+            return b
+        ps = lang not in MRP_SHELL
+        pre = f'$env:{var}="1"; ' if ps else f"{var}=1 "
+        assign = (r"""\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*);[ \t]*""" if ps
+                  else r"[A-Za-z_][A-Za-z0-9_]*=(?:<[^<>\n]*>|%s)[ \t]+" % MRP_WORD)  # <a long random value>
+        lead = re.compile(r"(^|[ \t;])((?:%s)*%s)(?=[ \t])" % (assign, re.escape(binary)))
+        return "".join(lead.sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
+                       if "--transport" in ln and var not in ln else ln for ln in b.splitlines(keepends=True))
+    new = mrp_fenced(g, lambda lang, b: launch(lang, (
         re.sub(r'("%s":\s*)"[^"\n]*"' % v, r'\g<1>"1"', b) if lang == "json" else
-        re.sub(r"(?<![A-Za-z0-9_])%s=%s" % (v, MRP_WORD), var + "=1", b) if lang in MRP_SHELL else b))
+        re.sub(r"(?<![A-Za-z0-9_])%s=%s" % (v, MRP_WORD), var + "=1", b) if lang in MRP_SHELL else
+        re.sub(r"""\$env:%s[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*)""" % v,
+               lambda m_: m_.group(0) if m_.group(0).endswith('"1"') else f'$env:{var}="1"', b) if lang in MRP_REGISTER else b)))
     opt_in = MRP_OPT_IN.format(vendor=vendor, var=var)
     if opt_in not in new:
         para = re.search(r"(?m)^`%s` is [^\n]*(?:\n[^\n]+)*\n" % v, new)
@@ -1114,9 +1142,9 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         p.write(MRP_GUIDE, new, f"every JSON config sets {var}=1, and the page says how to turn writes on")
     p.pin(hid, MRP_GUIDE, opt_in)
     p.pin(hid, MRP_GUIDE, '"%s": "1"' % var, count=configs)
-    launches = new.count(var + "=1 ")  # launch lines; a later deletion or =10 lowers the count
-    if launches:
-        p.pin(hid, MRP_GUIDE, var + "=1 ", count=launches)
+    for needle in (var + "=1 ", f'$env:{var}="1"; '):  # launch lines; a deletion or =10 lowers the count
+        if new.count(needle):
+            p.pin(hid, MRP_GUIDE, needle, count=new.count(needle))
     sk = p.read(MRP_SKILL) or ""
     sec = re.search(r"(?ms)^## MCP Server Installation\n.*?(?=^## |\Z)", sk)
     if sec is None:

@@ -1419,6 +1419,12 @@
      "contains": "claude mcp add warranty-mcp -e WARRANTY_MCP_READ_ONLY=1 --env WARRANTY_DELL_CLIENT_ID=\"$WARRANTY_DELL_CLIENT_ID\" --env WARRANTY_DELL_CLIENT_SECRET=\"$WARRANTY_DELL_CLIENT_SECRET\" --env WARRANTY_LENOVO_CLIENT_KEY=\"$WARRANTY_LENOVO_CLIENT_KEY\" --env WARRANTY_APPLE_CLIENT_ID=\"$WARRANTY_APPLE_CLIENT_ID\" --env WARRANTY_APPLE_KEY_ID=\"$WARRANTY_APPLE_KEY_ID\" --env WARRANTY_APPLE_PRIVATE_KEY=\"$WARRANTY_APPLE_PRIVATE_KEY\" -- warranty-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "WARRANTY_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

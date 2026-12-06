@@ -144,7 +144,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# ATERA_ACCOUNT_API=<value> ATERA_API_KEY=<value> ATERA_BASE_URL=<value> atera-mcp --transport http
+# ATERA_MCP_READ_ONLY=1 ATERA_ACCOUNT_API=<value> ATERA_API_KEY=<value> ATERA_BASE_URL=<value> atera-mcp --transport http
 ```
 
 ---

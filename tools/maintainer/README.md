@@ -184,7 +184,9 @@ one once against a press release, and `replay_handfixes.py --slug <slug>` applie
     name the package already declares) is named for a person, and the recipe writes nothing.
   - `mcp-read-only-preset` sets `<PREFIX>_MCP_READ_ONLY` to `1` in every JSON config and launch line of
     `mcp-install.md` (onboard.py renders a `<your-...>` placeholder there), writes the sentence on turning
-    writes on (set it to `0`), and adds `-e <PREFIX>_MCP_READ_ONLY=1` and a note to SKILL.md's `claude mcp
+    writes on (set it to `0`), presets every remote launch line (`<bin> ... --transport`) that never named
+    the variable (`VAR=1` in a shell block, `$env:VAR="1";` in PowerShell, ahead of the line's leading
+    assignments), and adds `-e <PREFIX>_MCP_READ_ONLY=1` and a note to SKILL.md's `claude mcp
     add` step. The `.mcpb` default is left alone, so an existing Claude Desktop install is not turned
     read-only by an upgrade. A manifest without the switch, or a page with no JSON config that sets it, is
     named for a person.

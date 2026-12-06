@@ -141,7 +141,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# PANDADOC_API_KEY=<value> PANDADOC_BASE_URL=<value> pandadoc-mcp --transport http
+# PANDADOC_MCP_READ_ONLY=1 PANDADOC_API_KEY=<value> PANDADOC_BASE_URL=<value> pandadoc-mcp --transport http
 ```
 
 ---

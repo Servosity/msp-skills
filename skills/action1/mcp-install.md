@@ -162,7 +162,7 @@ to start until `ACTION1_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export ACTION1_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-ACTION1_CLIENT_ID=<value> ACTION1_CLIENT_SECRET=<value> ACTION1_BASE_URL=<value> action1-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+ACTION1_MCP_READ_ONLY=1 ACTION1_CLIENT_ID=<value> ACTION1_CLIENT_SECRET=<value> ACTION1_BASE_URL=<value> action1-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

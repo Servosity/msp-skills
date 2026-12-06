@@ -144,7 +144,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# ROOTLY_API_KEY=<value> ROOTLY_API_TOKEN=<value> ROOTLY_BASE_URL=<value> rootly-mcp --transport http
+# ROOTLY_MCP_READ_ONLY=1 ROOTLY_API_KEY=<value> ROOTLY_API_TOKEN=<value> ROOTLY_BASE_URL=<value> rootly-mcp --transport http
 ```
 
 ---

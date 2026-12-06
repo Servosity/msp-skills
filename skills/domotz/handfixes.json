@@ -2080,6 +2080,12 @@
      "contains": "claude mcp add domotz-mcp -e DOMOTZ_MCP_READ_ONLY=1 -- domotz-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "DOMOTZ_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

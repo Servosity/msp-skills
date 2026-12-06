@@ -161,7 +161,7 @@ to start until `SONICWALL_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export SONICWALL_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-SONICWALL_MSW_API_KEY=<value> SONICWALL_REGION=uswest sonicwall-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SONICWALL_MCP_READ_ONLY=1 SONICWALL_MSW_API_KEY=<value> SONICWALL_REGION=uswest sonicwall-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

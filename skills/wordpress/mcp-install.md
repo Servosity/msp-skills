@@ -149,7 +149,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# WORDPRESS_BASE_URL=<value> WORDPRESS_BASIC_AUTH=<value> WORDPRESS_MCP_HTTP_TOKEN=<value> wordpress-mcp --transport http
+# WORDPRESS_MCP_READ_ONLY=1 WORDPRESS_BASE_URL=<value> WORDPRESS_BASIC_AUTH=<value> WORDPRESS_MCP_HTTP_TOKEN=<value> wordpress-mcp --transport http
 ```
 
 ---

@@ -1150,6 +1150,12 @@
      "contains": "claude mcp add comet-backup-mcp -e COMET_BACKUP_MCP_READ_ONLY=1 --env COMET_BACKUP_SERVER=backup.example.com:8060 --env COMET_BACKUP_USERNAME=api-admin --env COMET_BACKUP_PASSWORD=<admin-password> -- comet-backup-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "COMET_BACKUP_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

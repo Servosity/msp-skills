@@ -3686,6 +3686,18 @@
      "contains": "claude mcp add synology-mcp -e SYNOLOGY_MCP_READ_ONLY=1 --env SYNOLOGY_BASE_URL=https://<nas>:5001 --env SYNOLOGY_ACCOUNT=<account> --env SYNOLOGY_PASSWORD=<password> -- synology-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "SYNOLOGY_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "$env:SYNOLOGY_MCP_READ_ONLY=\"1\"; ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -137,7 +137,7 @@ than loopback also needs TLS:
 
 ```bash
 export PRTG_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-PRTG_API_KEY=<value> PRTG_SERVER=<value> prtg-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+PRTG_MCP_READ_ONLY=1 PRTG_API_KEY=<value> PRTG_SERVER=<value> prtg-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

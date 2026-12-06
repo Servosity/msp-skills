@@ -141,7 +141,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# ITGLUE_API_KEY=<value> ITGLUE_BASE_URL=<value> itglue-mcp --transport http
+# ITGLUE_MCP_READ_ONLY=1 ITGLUE_API_KEY=<value> ITGLUE_BASE_URL=<value> itglue-mcp --transport http
 ```
 
 ---

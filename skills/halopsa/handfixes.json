@@ -1705,6 +1705,12 @@
      "contains": "claude mcp add halopsa-mcp -e HALOPSA_MCP_READ_ONLY=1 -- halopsa-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "HALOPSA_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

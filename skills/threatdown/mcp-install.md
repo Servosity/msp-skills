@@ -162,7 +162,7 @@ The launch command, for reference:
 
 ```bash
 export THREATDOWN_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+THREATDOWN_MCP_READ_ONLY=1 THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 ---

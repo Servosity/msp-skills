@@ -851,6 +851,12 @@
      "contains": "claude mcp add pandadoc-mcp -e PANDADOC_MCP_READ_ONLY=1 -- pandadoc-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "PANDADOC_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

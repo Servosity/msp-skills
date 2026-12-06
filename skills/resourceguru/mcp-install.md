@@ -144,7 +144,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# RESOURCEGURU_BASE_URL=<value> RESOURCEGURU_EMAIL=<value> RESOURCEGURU_PASSWORD=<value> resourceguru-mcp --transport http
+# RESOURCEGURU_MCP_READ_ONLY=1 RESOURCEGURU_BASE_URL=<value> RESOURCEGURU_EMAIL=<value> RESOURCEGURU_PASSWORD=<value> resourceguru-mcp --transport http
 ```
 
 ---

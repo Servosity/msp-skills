@@ -1500,6 +1500,12 @@
      "contains": "claude mcp add connectwise-rmm-mcp -e CONNECTWISE_RMM_MCP_READ_ONLY=1 --env CONNECTWISE_RMM_CLIENT_ID=\"$CONNECTWISE_RMM_CLIENT_ID\" --env CONNECTWISE_RMM_CLIENT_SECRET=\"$CONNECTWISE_RMM_CLIENT_SECRET\" --env CONNECTWISE_RMM_OAUTH_SCOPE=\"$CONNECTWISE_RMM_OAUTH_SCOPE\" -- connectwise-rmm-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "CONNECTWISE_RMM_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

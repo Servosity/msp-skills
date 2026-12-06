@@ -142,7 +142,7 @@ than loopback also needs TLS:
 
 ```bash
 export SALESBUILDR_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-SALESBUILDR_API_KEY=<value> SALESBUILDR_TENANT=<value> salesbuildr-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SALESBUILDR_MCP_READ_ONLY=1 SALESBUILDR_API_KEY=<value> SALESBUILDR_TENANT=<value> salesbuildr-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

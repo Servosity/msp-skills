@@ -152,7 +152,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# DATTO_BCDR_BASE_URL=<value> DATTO_BCDR_MCP_HTTP_TOKEN=<value> DATTO_BCDR_PUBLIC_KEY=<value> DATTO_BCDR_SECRET_KEY=<value> DATTO_BCDR_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> datto-bcdr-mcp --transport http
+# DATTO_BCDR_MCP_READ_ONLY=1 DATTO_BCDR_BASE_URL=<value> DATTO_BCDR_MCP_HTTP_TOKEN=<value> DATTO_BCDR_PUBLIC_KEY=<value> DATTO_BCDR_SECRET_KEY=<value> DATTO_BCDR_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> datto-bcdr-mcp --transport http
 ```
 
 ---

@@ -141,7 +141,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# AXCIENT_API_KEY=<value> AXCIENT_BASE_URL=<value> axcient-mcp --transport http
+# AXCIENT_MCP_READ_ONLY=1 AXCIENT_API_KEY=<value> AXCIENT_BASE_URL=<value> axcient-mcp --transport http
 ```
 
 ---

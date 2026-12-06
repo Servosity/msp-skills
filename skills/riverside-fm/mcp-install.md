@@ -172,7 +172,7 @@ RIVERSIDE_FM_MCP_READ_ONLY=1 riverside-fm-mcp --transport http --addr <host>:777
 ```powershell
 $env:RIVERSIDE_FM_MCP_HTTP_TOKEN = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
 $env:RIVERSIDE_FM_MCP_READ_ONLY = "1"
-riverside-fm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:RIVERSIDE_FM_MCP_READ_ONLY="1"; riverside-fm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`. **Treat the token like a password** -

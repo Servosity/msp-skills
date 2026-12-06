@@ -153,7 +153,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SKYKICK_BASE_URL=<value> SKYKICK_CLIENT_ID=<value> SKYKICK_CLIENT_SECRET=<value> SKYKICK_OAUTH_SCOPE=<value> SKYKICK_TOKEN_URL=<value> skykick-mcp --transport http
+# SKYKICK_MCP_READ_ONLY=1 SKYKICK_BASE_URL=<value> SKYKICK_CLIENT_ID=<value> SKYKICK_CLIENT_SECRET=<value> SKYKICK_OAUTH_SCOPE=<value> SKYKICK_TOKEN_URL=<value> skykick-mcp --transport http
 ```
 
 ---

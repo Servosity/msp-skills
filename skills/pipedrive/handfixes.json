@@ -867,6 +867,12 @@
      "contains": "claude mcp add pipedrive-mcp -e PIPEDRIVE_MCP_READ_ONLY=1 -- pipedrive-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "PIPEDRIVE_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

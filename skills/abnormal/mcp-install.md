@@ -149,7 +149,7 @@ than loopback also needs TLS:
 
 ```bash
 export ABNORMAL_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-ABNORMAL_API_TOKEN=<value> ABNORMAL_BASE_URL=<value> abnormal-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+ABNORMAL_MCP_READ_ONLY=1 ABNORMAL_API_TOKEN=<value> ABNORMAL_BASE_URL=<value> abnormal-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

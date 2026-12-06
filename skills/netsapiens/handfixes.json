@@ -1419,6 +1419,12 @@
      "contains": "claude mcp add netsapiens-mcp -e NETSAPIENS_MCP_READ_ONLY=1 --env NETSAPIENS_SERVER=<your platform host> --env NETSAPIENS_API_KEY=<your key> -- netsapiens-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "NETSAPIENS_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

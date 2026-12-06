@@ -1336,6 +1336,12 @@
      "contains": "RIVERSIDE_FM_MCP_READ_ONLY=1 ",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "$env:RIVERSIDE_FM_MCP_READ_ONLY=\"1\"; ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -745,6 +745,12 @@
      "contains": "claude mcp add proofpoint-mcp -e PROOFPOINT_MCP_READ_ONLY=1 -- proofpoint-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "PROOFPOINT_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

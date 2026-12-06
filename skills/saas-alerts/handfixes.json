@@ -2171,6 +2171,18 @@
           "contains": "claude mcp add saas-alerts-mcp -e SAAS_ALERTS_MCP_READ_ONLY=1 -- saas-alerts-mcp\n",
           "min_count": 1,
           "code_only": true
+        },
+        {
+          "file": "mcp-install.md",
+          "contains": "SAAS_ALERTS_MCP_READ_ONLY=1 ",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "mcp-install.md",
+          "contains": "$env:SAAS_ALERTS_MCP_READ_ONLY=\"1\"; ",
+          "min_count": 1,
+          "code_only": true
         }
       ]
     }

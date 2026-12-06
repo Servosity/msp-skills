@@ -145,7 +145,7 @@ in HTTP mode with your credentials in the environment (it serves `http://127.0.0
 default and refuses to start until `CLOUDALLY_MCP_HTTP_TOKEN` is set; press 4.32+ refuses a non-loopback bind without TLS, so do not pass `--addr :7777`):
 
 ```bash
-CLOUDALLY_CLIENT_ID=<value> CLOUDALLY_CLIENT_SECRET=<value> CLOUDALLY_MCP_HTTP_TOKEN=<a long random value> cloudally-mcp --transport http
+CLOUDALLY_MCP_READ_ONLY=1 CLOUDALLY_CLIENT_ID=<value> CLOUDALLY_CLIENT_SECRET=<value> CLOUDALLY_MCP_HTTP_TOKEN=<a long random value> cloudally-mcp --transport http
 ```
 
 On Windows, set the same three variables in PowerShell first (`$env:CLOUDALLY_CLIENT_ID = "<value>"`, and likewise `CLOUDALLY_CLIENT_SECRET` and `CLOUDALLY_MCP_HTTP_TOKEN`), then start the server in HTTP mode the same way.

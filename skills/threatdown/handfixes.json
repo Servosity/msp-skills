@@ -243,7 +243,7 @@
    "asserts": [
     {
      "file": "mcp-install.md",
-     "contains": "export THREATDOWN_MCP_HTTP_TOKEN=\"$(openssl rand -hex 32)\"\nTHREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --transport http"
+     "contains": "export THREATDOWN_MCP_HTTP_TOKEN=\"$(openssl rand -hex 32)\"\nTHREATDOWN_MCP_READ_ONLY=1 THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --transport http"
     },
     {
      "file": "README.md",
@@ -2189,6 +2189,12 @@
     {
      "file": "SKILL.md",
      "contains": "claude mcp add threatdown-mcp -e THREATDOWN_MCP_READ_ONLY=1 --env THREATDOWN_CLIENT_ID=<your-client-id> --env THREATDOWN_CLIENT_SECRET=<your-client-secret> -- threatdown-mcp\n",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "THREATDOWN_MCP_READ_ONLY=1 ",
      "min_count": 1,
      "code_only": true
     }

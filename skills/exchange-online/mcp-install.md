@@ -128,7 +128,7 @@ than loopback also needs TLS:
 
 ```bash
 export EXCHANGE_ONLINE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-EXCHANGE_ONLINE_TOKEN=<value> exchange-online-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+EXCHANGE_ONLINE_MCP_READ_ONLY=1 EXCHANGE_ONLINE_TOKEN=<value> exchange-online-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

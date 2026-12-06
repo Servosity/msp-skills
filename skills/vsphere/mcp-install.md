@@ -132,7 +132,7 @@ other than loopback also needs TLS:
 
 ```bash
 export VSPHERE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-VSPHERE_BASE_URL=<value> VSPHERE_USERNAME=<value> VSPHERE_PASSWORD=<value> vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+VSPHERE_MCP_READ_ONLY=1 VSPHERE_BASE_URL=<value> VSPHERE_USERNAME=<value> VSPHERE_PASSWORD=<value> vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell):
@@ -140,7 +140,7 @@ On Windows (PowerShell):
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
 $env:VSPHERE_MCP_HTTP_TOKEN = -join ($b | ForEach-Object { '{0:x2}' -f $_ })
-$env:VSPHERE_BASE_URL="<value>"; $env:VSPHERE_USERNAME="<value>"; $env:VSPHERE_PASSWORD="<value>"; vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:VSPHERE_MCP_READ_ONLY="1"; $env:VSPHERE_BASE_URL="<value>"; $env:VSPHERE_USERNAME="<value>"; $env:VSPHERE_PASSWORD="<value>"; vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

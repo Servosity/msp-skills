@@ -144,7 +144,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# PROOFPOINT_API_SECRET=<value> PROOFPOINT_BASE_URL=<value> PROOFPOINT_SERVICE_PRINCIPAL=<value> proofpoint-mcp --transport http
+# PROOFPOINT_MCP_READ_ONLY=1 PROOFPOINT_API_SECRET=<value> PROOFPOINT_BASE_URL=<value> PROOFPOINT_SERVICE_PRINCIPAL=<value> proofpoint-mcp --transport http
 ```
 
 ---

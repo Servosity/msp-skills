@@ -791,6 +791,12 @@
      "contains": "claude mcp add atera-mcp -e ATERA_MCP_READ_ONLY=1 -- atera-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "ATERA_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -902,6 +902,12 @@
      "contains": "claude mcp add datto-bcdr-mcp -e DATTO_BCDR_MCP_READ_ONLY=1 -- datto-bcdr-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "DATTO_BCDR_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

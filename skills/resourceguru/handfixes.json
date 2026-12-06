@@ -972,6 +972,12 @@
           "contains": "claude mcp add resourceguru-mcp -e RESOURCEGURU_MCP_READ_ONLY=1 -- resourceguru-mcp\n",
           "min_count": 1,
           "code_only": true
+        },
+        {
+          "file": "mcp-install.md",
+          "contains": "RESOURCEGURU_MCP_READ_ONLY=1 ",
+          "min_count": 1,
+          "code_only": true
         }
       ]
     }

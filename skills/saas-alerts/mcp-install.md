@@ -165,11 +165,11 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SAAS_ALERTS_API_KEY=<value> SAAS_ALERTS_MCP_HTTP_TOKEN=<long-random-value> saas-alerts-mcp --transport http
+# SAAS_ALERTS_MCP_READ_ONLY=1 SAAS_ALERTS_API_KEY=<value> SAAS_ALERTS_MCP_HTTP_TOKEN=<long-random-value> saas-alerts-mcp --transport http
 ```
 
 ```powershell
-# $env:SAAS_ALERTS_API_KEY="<value>"; $env:SAAS_ALERTS_MCP_HTTP_TOKEN="<long-random-value>"; saas-alerts-mcp --transport http
+# $env:SAAS_ALERTS_MCP_READ_ONLY="1"; $env:SAAS_ALERTS_API_KEY="<value>"; $env:SAAS_ALERTS_MCP_HTTP_TOKEN="<long-random-value>"; saas-alerts-mcp --transport http
 ```
 
 ---

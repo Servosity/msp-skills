@@ -141,7 +141,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# PIPEDRIVE_API_KEY=<value> PIPEDRIVE_BASE_URL=<value> pipedrive-mcp --transport http
+# PIPEDRIVE_MCP_READ_ONLY=1 PIPEDRIVE_API_KEY=<value> PIPEDRIVE_BASE_URL=<value> pipedrive-mcp --transport http
 ```
 
 ---

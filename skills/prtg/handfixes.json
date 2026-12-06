@@ -1547,6 +1547,12 @@
      "contains": "claude mcp add prtg-mcp -e PRTG_MCP_READ_ONLY=1 --env PRTG_SERVER=prtg.acme.example:1616 --env PRTG_API_KEY=\"$PRTG_API_KEY\" -- prtg-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "PRTG_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

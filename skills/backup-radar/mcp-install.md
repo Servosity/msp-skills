@@ -166,7 +166,7 @@ BACKUP_RADAR_API_KEY=<value> BACKUP_RADAR_V2_API_KEY=<value> BACKUP_RADAR_MCP_RE
 ```powershell
 $env:BACKUP_RADAR_MCP_HTTP_TOKEN = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
 $env:BACKUP_RADAR_API_KEY = "<value>"; $env:BACKUP_RADAR_V2_API_KEY = "<value>"; $env:BACKUP_RADAR_MCP_READ_ONLY = "1"
-backup-radar-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:BACKUP_RADAR_MCP_READ_ONLY="1"; backup-radar-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

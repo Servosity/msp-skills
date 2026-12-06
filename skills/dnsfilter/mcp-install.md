@@ -143,7 +143,7 @@ On Windows (PowerShell):
 
 ```powershell
 $env:DNSFILTER_MCP_HTTP_TOKEN = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
-$env:DNSFILTER_API_KEY="<value>"; dnsfilter-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:DNSFILTER_MCP_READ_ONLY="1"; $env:DNSFILTER_API_KEY="<value>"; dnsfilter-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 Add `DNSFILTER_MCP_READ_ONLY=1` (PowerShell: `$env:DNSFILTER_MCP_READ_ONLY = "1"`) for a

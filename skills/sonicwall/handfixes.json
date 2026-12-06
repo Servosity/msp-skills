@@ -2044,6 +2044,12 @@
      "contains": "claude mcp add sonicwall-mcp -e SONICWALL_MCP_READ_ONLY=1 --env SONICWALL_MSW_API_KEY=\"<your MySonicWall API key>\" -- sonicwall-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "SONICWALL_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

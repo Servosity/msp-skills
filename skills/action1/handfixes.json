@@ -2128,6 +2128,12 @@
      "contains": "claude mcp add action1-mcp -e ACTION1_MCP_READ_ONLY=1 -- action1-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "ACTION1_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

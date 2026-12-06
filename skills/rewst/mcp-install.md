@@ -150,7 +150,7 @@ to start until `REWST_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export REWST_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-REWST_BASE_URL=<value> REWST_API_TOKEN=<value> rewst-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+REWST_MCP_READ_ONLY=1 REWST_BASE_URL=<value> REWST_API_TOKEN=<value> rewst-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

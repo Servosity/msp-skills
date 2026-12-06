@@ -165,7 +165,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# HALOPSA_BASE_URL=<value> HALOPSA_CLIENT_ID=<value> HALOPSA_CLIENT_SECRET=<value> HALOPSA_DOMAIN=<value> HALOPSA_OAUTH_SCOPE=<value> HALOPSA_SCOPE=<value> HALOPSA_TENANT=<value> HALOPSA_TOKEN=<value> HALOPSA_TOKEN_URL=<value> halopsa-mcp --transport http
+# HALOPSA_MCP_READ_ONLY=1 HALOPSA_BASE_URL=<value> HALOPSA_CLIENT_ID=<value> HALOPSA_CLIENT_SECRET=<value> HALOPSA_DOMAIN=<value> HALOPSA_OAUTH_SCOPE=<value> HALOPSA_SCOPE=<value> HALOPSA_TENANT=<value> HALOPSA_TOKEN=<value> HALOPSA_TOKEN_URL=<value> halopsa-mcp --transport http
 ```
 
 ---

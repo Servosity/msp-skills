@@ -150,7 +150,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# PRINTING_PRESS_CLIENT_PROFILE=<value> UNIFI_API_KEY=<value> UNIFI_BASE_PATH=<value> UNIFI_BASE_URL=<value> UNIFI_GATEWAY_HOST=<value> unifi-network-mcp --transport http
+# UNIFI_MCP_READ_ONLY=1 PRINTING_PRESS_CLIENT_PROFILE=<value> UNIFI_API_KEY=<value> UNIFI_BASE_PATH=<value> UNIFI_BASE_URL=<value> UNIFI_GATEWAY_HOST=<value> unifi-network-mcp --transport http
 ```
 
 ---

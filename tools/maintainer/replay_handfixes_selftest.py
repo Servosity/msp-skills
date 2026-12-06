@@ -1404,7 +1404,8 @@ def read_only_preset_cases(m, expect) -> None:
             env = {"ACME_TOKEN": "${user_config.acme_token}"}
             if env_key:
                 env[var] = "${user_config.acme_mcp_read_only}"
-            w(skill / "manifest.json", json.dumps({"server": {"mcp_config": {"env": env}}}, indent=2) + "\n")
+            w(skill / "manifest.json", json.dumps({"server": {"mcp_config": {"command": "${__dirname}/bin/acme-mcp", "env": env}}},
+                                                  indent=2) + "\n")
             w(skill / "mcp-install.md", guide)
             w(skill / "SKILL.md", skill_md)
             return skill
@@ -1493,12 +1494,30 @@ def read_only_preset_cases(m, expect) -> None:
         w(c0 / "SKILL.md", got.replace(f"-e {var}=1 \\\n     -- acme", f"-e {var}=10 \\\n     -- acme"))
         expect(not ledger_ok("cont0"), "=10 on a continued registration line fails check_handfixes")
 
+        # A remote launch line that never named the variable gets it, in bash and in
+        # PowerShell; the --help line and the prose are left alone.
+        launch_g = fresh + ('\n```bash\nacme-mcp --help\nexport T=x\nACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport http --addr h:7777\n```\n\n'
+                            '```powershell\n$env:ACME_TOKEN="<value>"; acme-mcp --transport http\n```\n\nRun acme-mcp --transport http.\n')
+        lg = connector("launch", launch_g)
+        got = (lg / "mcp-install.md").read_text() if apply("launch") == 0 else ""
+        expect(f"{var}=1 ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport http" in got and "\nacme-mcp --help\n" in got
+               and f'$env:{var}="1"; $env:ACME_TOKEN="<value>"; acme-mcp --transport http' in got
+               and "Run acme-mcp --transport http." in got, "launch lines without the variable get it (bash and PowerShell)")
+        w(lg / "mcp-install.md", got.replace(f'$env:{var}="1"; ', f"$env:{var} = '0'; "))
+        expect(apply("launch") == 0 and f'$env:{var}="1"; $env:ACME_TOKEN' in (lg / "mcp-install.md").read_text(),
+               "a PowerShell launch line setting the variable to '0' is set to \"1\"")
+        w(lg / "mcp-install.md", got)
+        before = (lg / "mcp-install.md").read_text()
+        expect(apply("launch") == 0 and (lg / "mcp-install.md").read_text() == before, "a re-run leaves launch lines alone")
+        w(lg / "mcp-install.md", got.replace(f'$env:{var}="1"; ', ""))
+        expect(not ledger_ok("launch"), "a PowerShell launch line that loses the preset fails check_handfixes")
+
         # A launch line that loses its preset fails the ledger and is named, not silently kept.
         g_ok = (skill / "mcp-install.md").read_text()
         w(skill / "mcp-install.md", g_ok.replace(f"# {var}=1 acme-mcp", "# acme-mcp", 1))
         expect(not ledger_ok("acme"), "a launch line without the preset fails check_handfixes")
-        expect(apply("acme") == 1 and any("does not hold after the replay" in x for x in sink),
-               "a launch line without the preset is named for a person")
+        expect(apply("acme") == 0 and (skill / "mcp-install.md").read_text() == g_ok and ledger_ok("acme"),
+               "a launch line that lost the preset gets it back")
         w(skill / "mcp-install.md", g_ok)
 
         # Quoted and --env= assignments are set to 1, never shadowed.

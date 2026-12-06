@@ -137,7 +137,7 @@ than loopback also needs TLS:
 
 ```bash
 export MIMECAST_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-MIMECAST_CLIENT_ID=<value> MIMECAST_CLIENT_SECRET=<value> mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+MIMECAST_MCP_READ_ONLY=1 MIMECAST_CLIENT_ID=<value> MIMECAST_CLIENT_SECRET=<value> mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell):
@@ -145,7 +145,7 @@ On Windows (PowerShell):
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
 $env:MIMECAST_MCP_HTTP_TOKEN = -join ($b | ForEach-Object { '{0:x2}' -f $_ })
-$env:MIMECAST_CLIENT_ID="<value>"; $env:MIMECAST_CLIENT_SECRET="<value>"; mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:MIMECAST_MCP_READ_ONLY="1"; $env:MIMECAST_CLIENT_ID="<value>"; $env:MIMECAST_CLIENT_SECRET="<value>"; mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

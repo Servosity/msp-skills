@@ -147,7 +147,7 @@ than loopback also needs TLS:
 
 ```bash
 export ZOOM_PHONE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-ZOOM_PHONE_ACCOUNT_ID=<value> ZOOM_PHONE_CLIENT_ID=<value> ZOOM_PHONE_CLIENT_SECRET=<value> zoom-phone-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+ZOOM_PHONE_MCP_READ_ONLY=1 ZOOM_PHONE_ACCOUNT_ID=<value> ZOOM_PHONE_CLIENT_ID=<value> ZOOM_PHONE_CLIENT_SECRET=<value> zoom-phone-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at

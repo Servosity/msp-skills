@@ -145,7 +145,7 @@ than loopback also needs TLS:
 
 ```bash
 export JAMF_PRO_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-JAMF_PRO_CLIENT_ID=<value> JAMF_PRO_CLIENT_SECRET=<value> JAMF_PRO_SERVER=<value> jamf-pro-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+JAMF_PRO_MCP_READ_ONLY=1 JAMF_PRO_CLIENT_ID=<value> JAMF_PRO_CLIENT_SECRET=<value> JAMF_PRO_SERVER=<value> jamf-pro-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell), set each variable first with `$env:NAME = "value"`, using `[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')` as the token, then run the same `jamf-pro-mcp` command.

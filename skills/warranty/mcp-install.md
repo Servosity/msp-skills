@@ -146,7 +146,7 @@ than loopback also needs TLS:
 
 ```bash
 export WARRANTY_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-WARRANTY_DELL_CLIENT_ID=<value> WARRANTY_DELL_CLIENT_SECRET=<value> WARRANTY_LENOVO_CLIENT_KEY=<value> WARRANTY_APPLE_CLIENT_ID=<value> WARRANTY_APPLE_KEY_ID=<value> WARRANTY_APPLE_PRIVATE_KEY=<value> warranty-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+WARRANTY_MCP_READ_ONLY=1 WARRANTY_DELL_CLIENT_ID=<value> WARRANTY_DELL_CLIENT_SECRET=<value> WARRANTY_LENOVO_CLIENT_KEY=<value> WARRANTY_APPLE_CLIENT_ID=<value> WARRANTY_APPLE_KEY_ID=<value> WARRANTY_APPLE_PRIVATE_KEY=<value> warranty-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
