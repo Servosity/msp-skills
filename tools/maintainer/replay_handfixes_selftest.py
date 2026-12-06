@@ -1502,6 +1502,18 @@ def skill_md_cases(m, expect) -> None:
         w(skill / "SKILL.md", SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Acme\n"))
         expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink),
                "skill md: a SKILL.md with no H1 is named, not edited")
+        # A `---example` line inside a multi-line YAML value does not close the frontmatter, so an
+        # example heading and line in that value do not pass for the body's.
+        fake = SKILL_PRESS.replace('description: "x"', 'description: "Example\n---example\n# Example heading\n'
+                                   + m.UNTRUSTED_LINE + '\n"')
+        expect(not m.csc.untrusted_line_placed(fake), "skill md: a --- prefix inside a YAML value is not the closing delimiter")
+        w(skill / "SKILL.md", fake)
+        expect(apply() == 0 and m.csc.untrusted_line_placed((skill / "SKILL.md").read_text())
+               and "# Acme - Claude Code Skill\n\n" + m.UNTRUSTED_LINE in (skill / "SKILL.md").read_text(),
+               "skill md: the replay puts the line under the real H1 when the YAML holds a fake one")
+        fk = root / "fk.md"
+        w(fk, fake)
+        expect({"name", "description"} <= m.csc.frontmatter_keys(fk), "skill md: frontmatter keys read past a --- prefix")
         # Shape-checked: the ledger's substring holds in the frontmatter, the body still gets the line.
         fm_only = SKILL_PRESS.replace('description: "x"', 'description: "' + m.UNTRUSTED_LINE + '"')
         w(skill / "SKILL.md", fm_only)
