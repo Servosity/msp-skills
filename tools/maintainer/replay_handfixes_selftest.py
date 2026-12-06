@@ -529,6 +529,7 @@ def run(m) -> int:  # m: the replay_handfixes module
     loose_profile_cases(m, expect)
     sync_honesty_cases(m, expect)
     search_desc_cases(m, expect)
+    write_tools_destructive_cases(m, expect)
     read_only_switch_cases(m, expect)
 
     print("PASS: replay_handfixes self-test" if ok else "FAIL: replay_handfixes self-test")
@@ -893,6 +894,100 @@ def search_desc_cases(m, expect) -> None:
         expect(apply() == 1 and any("differs from tools/maintainer/handfix_replay" in x for x in sink)
                and "codeOrchSearchResources" not in (skill / m.CODE_ORCH_REL).read_text(),
                "search desc: a helper that drifted from its template is named, and code_orch.go is left as it was")
+
+
+# --------------------------------------------------------------------------- #
+# mcp-write-tools-destructive: adoption, both RegisterTools shapes,
+# idempotence, a reprint, fail-closed.
+# --------------------------------------------------------------------------- #
+
+WTD_REGISTER = ("package mcp\n\nfunc RegisterTools(s *server.MCPServer) {\n\ts.AddTool(tool, handler)\n"
+                "\t// The read-only switch covers every tool, so this runs after all\n\t// registrations.\n"
+                "\tif cliutil.IsMCPReadOnlyEnv() {\n\t\tdropNonReadOnlyTools(s)\n\t}\n}\n")
+WTD_REGISTER_OTHER = ("package mcp\n\nfunc RegisterTools(s *server.MCPServer) {\n\tif cliutil.IsMCPReadOnlyEnv() {\n"
+                      "\t\tdropNonReadOnlyTools(s)\n\t}\n\tcobratree.RegisterAll(s)\n}\n")
+
+
+def write_tools_destructive_cases(m, expect) -> None:
+    hid = "mcp-write-tools-destructive"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    call = "\tmarkWriteToolsDestructive(s)\n"
+    with tempfile.TemporaryDirectory(prefix="replay-write-tools-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+
+        def prove(r, slug, full, p, pkgs):
+            return m.run_proofs(r, slug, False, p, pkgs)  # the REAL ledger check
+
+        def connector(register: str | None) -> Path:
+            skill = root / "skills" / "acme"
+            if skill.exists():
+                shutil.rmtree(skill)
+            if register is not None:
+                w(skill / m.WTD_REL, GEN + register)
+            w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.24\n")
+            return skill
+
+        def apply(check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, "acme", check=check, out=sink.append, prove=prove, registry=reg)
+
+        def snap(skill: Path) -> dict:
+            return {q: q.read_bytes() for q in skill.rglob("*") if q.is_file()}
+
+        skill = connector(WTD_REGISTER)
+        expect(apply(check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and "markWriteToolsDestructive" not in (skill / m.WTD_REL).read_text(),
+               "write tools: --check names the adoption and writes nothing")
+        rc = apply()
+        text = (skill / m.WTD_REL).read_text()
+        expect(rc == 0 and text.count("markWriteToolsDestructive(s)") == 1
+               and (call + "\t// The read-only switch covers every tool") in text
+               and text.endswith("\t\tdropNonReadOnlyTools(s)\n\t}\n}\n")
+               and (skill / m.WTD_HELPER).read_text() == m.render("write_tools_destructive.go.tmpl")
+               and (skill / m.WTD_TEST).read_text() == m.render("write_tools_destructive_test.go.tmpl",
+                                                                 MODULE="acme-pp-cli"),
+               "write tools: the call sits above the read-only drop and its comment, the drop stays last, and "
+               "both templates are written: " + " | ".join(x for x in sink if "NEEDS" in x or "FAIL" in x)[:400])
+        led = json.loads((skill / "handfixes.json").read_text())
+        entry = next((e for e in led["handfixes"] if e["id"] == hid), None)
+        expect(entry is not None and entry["asserts"] == real["adopt"]["entry"]["asserts"],
+               "write tools: the ledger gains the registry's entry")
+        before = snap(skill)
+        expect(apply() == 0 and snap(skill) == before, "write tools: a second run changes nothing")
+
+        # A reprint regenerates tools.go and drops the helper: the recorded entry re-wires both.
+        w(skill / m.WTD_REL, GEN + WTD_REGISTER)
+        (skill / m.WTD_HELPER).unlink()
+        expect(apply() == 0 and call in (skill / m.WTD_REL).read_text() and (skill / m.WTD_HELPER).is_file(),
+               "write tools: after a reprint the recorded entry re-wires the call and rewrites the helper")
+
+        # A RegisterTools that does not end with the drop gets the call as its last statement.
+        skill = connector(WTD_REGISTER_OTHER)
+        text = (skill / m.WTD_REL).read_text() if apply() == 0 else ""
+        expect(text.endswith("\tcobratree.RegisterAll(s)\n\t// Hand-fix (handfixes.json " + hid + ").\n" + call + "}\n"),
+               "write tools: the call ends a RegisterTools whose last statement is not the drop")
+
+        # Not adopted: no tools.go.
+        skill = connector(None)
+        before = snap(skill)
+        expect(apply() == 0 and snap(skill) == before, "write tools: a connector without MCP tools is not touched")
+
+        # Fail closed: two RegisterTools, or a helper that drifted from its template.
+        skill = connector(WTD_REGISTER + WTD_REGISTER[len("package mcp\n\n"):])
+        expect(apply() == 1 and any("NEEDS HAND WIRING [mcp-write-tools-destructive]" in x for x in sink)
+               and "markWriteToolsDestructive" not in (skill / m.WTD_REL).read_text(),
+               "write tools: an ambiguous RegisterTools is named, not edited")
+        skill = connector(WTD_REGISTER)
+        w(skill / m.WTD_HELPER, m.render("write_tools_destructive.go.tmpl").replace("ToBoolPtr(true)", "ToBoolPtr(false)"))
+        expect(apply() == 1 and any("differs from tools/maintainer/handfix_replay" in x for x in sink)
+               and "markWriteToolsDestructive(s)" not in (skill / m.WTD_REL).read_text(),
+               "write tools: a helper that drifted from its template is named, and tools.go is left as it was")
 
 
 # --------------------------------------------------------------------------- #

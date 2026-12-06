@@ -102,7 +102,7 @@ export ACRONIS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
 acronis-mcp --transport http
 ```
 
-Set `ACRONIS_MCP_READ_ONLY=1` (exactly `1`) to remove every MCP tool that is not marked read-only. Without it, endpoint tools that delete or replace (DELETE, PUT) carry the MCP `destructiveHint` annotation, and those that create or trigger (POST, such as `agent-manager_force-agent-update` and `idp_revoke-token`) are marked not read-only but not destructive. The server asks for no confirmation on either: that step is your MCP host's.
+Set `ACRONIS_MCP_READ_ONLY=1` (exactly `1`) to remove every MCP tool that is not marked read-only. Without it, endpoint tools that delete or replace (DELETE, PUT) carry the MCP `destructiveHint` annotation, and so do those that create or trigger (POST, such as `agent-manager_force-agent-update` and `idp_revoke-token`): every tool not marked read-only is marked destructive. The server asks for no confirmation on either: that step is your MCP host's.
 
 ## Authentication
 

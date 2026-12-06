@@ -332,6 +332,8 @@ func RegisterTools(s *server.MCPServer) {
 	// Runtime Cobra-tree mirror — exposes every user-facing command that is
 	// not already covered by a typed endpoint or framework MCP tool.
 	cobratree.RegisterAll(s, cli.RootCmd(), cobratree.SiblingCLIPath)
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 }
 
 type mcpParamBinding struct {

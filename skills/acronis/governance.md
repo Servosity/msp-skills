@@ -47,9 +47,8 @@ require a human for anything below the line.
   unattended.** Treat them like a production database drop: human, reviewed, logged.
 - **For an MCP host, set `ACRONIS_MCP_READ_ONLY=1` unless it must write.** The
   endpoint tools that delete or replace (DELETE, PUT) carry the MCP
-  `destructiveHint` annotation, and those that create or trigger (POST, such as
-  `agent-manager_force-agent-update` and `idp_revoke-token`) are marked not
-  read-only but not destructive. The server asks for no confirmation on either:
+  `destructiveHint` annotation, and so do those that create or trigger (POST, such as
+  `agent-manager_force-agent-update` and `idp_revoke-token`): every tool not marked read-only is marked destructive. The server asks for no confirmation on either:
   that step is your MCP host's. With the switch set, the server lists only tools
   marked read-only.
 - **Rotate the credential if it is ever exposed** (for example if the MCP HTTP

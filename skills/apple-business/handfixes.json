@@ -1365,6 +1365,34 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "mcp-write-tools-destructive",
+   "class": "mcp-write-confirmation",
+   "summary": "Every MCP tool that can write, <api>_execute included, is listed readOnlyHint=false and destructiveHint=true (markWriteToolsDestructive in internal/mcp/write_tools_destructive.go, called at the end of RegisterTools).",
+   "why": "The press marks some write tools destructiveHint=false, so an MCP host that asks only before destructive calls ran them unasked, and vendor data an agent reads (ticket or alert text) can ask for exactly that call. A reprint regenerates tools.go without the call; tools/maintainer/replay_handfixes.py re-applies it (fleet_handfixes.json mcp-write-tools-destructive).",
+   "status": "active",
+   "spec_encode_followup": "Press-side (drafted, not filed): the tool templates should emit destructiveHint=true on every tool that is not readOnlyHint=true.",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "markWriteToolsDestructive(s)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/write_tools_destructive.go",
+     "contains": "func markWriteToolsDestructive(s *server.MCPServer) {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/write_tools_destructive_test.go",
+     "contains": "func TestWriteToolsAskBeforeRunning(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
   }
  ],
  "_superseded": [
