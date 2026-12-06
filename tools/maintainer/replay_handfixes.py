@@ -1068,6 +1068,42 @@ def read_only_var(p: Plan) -> str | None:
     return keys[0] if len(keys) == 1 else None
 
 
+def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
+    """A closed list: the launch line (an optional leading `# `) is one command,
+    assignments then the server binary (an optional path, a platform suffix, .exe;
+    PowerShell's & operator) then args holding --transport, and var is assigned
+    exactly 1 among those assignments. Anything else (a separator, var in a comment
+    or inside another value, a second command) is not preset."""
+    if not binary:
+        return False
+    body = re.sub(r"^[ \t]*#[ \t]*", "", ln)
+    exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
+    if lang in MRP_SHELL:
+        try:
+            lx = shlex.shlex(re.sub(r"<[^<>\n]*>", "X", body), posix=True, punctuation_chars=True)
+            lx.whitespace_split = True
+            toks = list(lx)  # a trailing # comment is dropped here
+        except ValueError:
+            return False
+        if any(t and set(t) <= set(";&|()<>") for t in toks):
+            return False
+        n = 0
+        while n < len(toks) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[n], re.S):
+            n += 1
+        sets = [t.split("=", 1)[1] for t in toks[:n] if t.split("=", 1)[0] == var]
+        return (n < len(toks) and bool(re.fullmatch(exe, toks[n])) and sets == ["1"]
+                and any(t == "--transport" or t.startswith("--transport=") for t in toks[n + 1:]))
+    val = r"""(?:"[^"\n]*"|'[^'\n]*'|[^\s;'"]+)"""
+    m = re.fullmatch(r"""((?:\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t][^;|#\n]*)"""
+                     % (val, exe), body.rstrip())
+    if not m or not re.search(r"(?:^|[ \t])--transport(?:[ \t=]|$)", m.group(2)):
+        return False
+    # Whole assignments in order, so a `$env:` inside another value is not read as one.
+    sets = [x for k, x in re.findall(r"""\$env:([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val, m.group(1))
+            if k == var]
+    return [x.strip("\"'") for x in sets] == ["1"]
+
+
 def mrp_binary(p: Plan) -> str | None:
     """The MCP server's executable name, from the manifest's launch command, without a
     platform suffix (connectwise-manage ships bin/connectwise-manage-mcp-darwin-arm64)."""
@@ -1113,13 +1149,6 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary or "\0")
         return re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t])" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
 
-    def preset(lang: str, ln: str) -> bool:
-        """The launch line sets var to 1 in the assignments that reach the server;
-        a mention anywhere else (a comment, another command) does not count."""
-        m_ = lead(lang).search(ln)
-        want = (r'\$env:%s[ \t]*=[ \t]*"1";' if lang not in MRP_SHELL else r"(?<![A-Za-z0-9_$:])%s=1[ \t]") % v
-        return bool(m_ and re.search(want, m_.group(2)))
-
     def launch(lang: str, b: str) -> str:
         """A remote launch line (<binary> ... --transport) that never names var gets
         it ahead of the assignments that lead into the binary (so a pin on those
@@ -1151,7 +1180,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     # variable only in a comment) is named, never kept.
     for b in mrp_spans(new):
         for ln in new[b[1]:b[2]].splitlines():
-            if b[0] in MRP_REGISTER and "--transport" in ln and not preset(b[0], ln):
+            if b[0] in MRP_REGISTER and "--transport" in ln and not mrp_launch_preset(b[0], ln, var, binary):
                 p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
                 return {}
     configs = sum(new[b[1]:b[2]].count('"%s":' % var) for b in mrp_spans(new) if b[0] == "json")

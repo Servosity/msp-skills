@@ -1534,6 +1534,28 @@ def read_only_preset_cases(m, expect) -> None:
         oth = connector("oth", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport",
                                                 f"{var}=1 true; acme-mcp --transport", 1))
         expect(apply("oth") == 1, "the variable set for another command on the launch line is named for a person")
+        V = var
+        for lang, ln, ok in [
+            ("bash", f"{V}=1 ACME_TOKEN=<value> acme-mcp --transport http --addr h:7777", True),
+            ("bash", f"# {V}=1 A=<a long value> ./acme-mcp-darwin-arm64 --transport http", True),
+            ("bash", f'A="$(openssl rand -hex 32)" {V}=1 acme-mcp --transport=http', True),
+            ("bash", f'NOTE="{V}=1 " ./acme-mcp-darwin-arm64 --transport http', False),
+            ("bash", f"{V}=1 ./acme-mcp-darwin-arm64 --help; ./acme-mcp-darwin-arm64 --transport http", False),
+            ("bash", f"./acme-mcp --transport http # {V}=1", False),
+            ("bash", f"{V}=1 acme-mcp --transport http && rm -rf x", False),
+            ("bash", f"{V}=1 {V}=0 acme-mcp --transport http", False),
+            ("bash", f"{V}=1 nohup acme-mcp --transport http", False),
+            ("bash", f"{V}=10 acme-mcp --transport http", False),
+            ("bash", f"{V}=1 acme-mcp --help", False),
+            ("powershell", f'$env:A="<value>"; $env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$env:{V} = "1"; & .\\bin\\acme-mcp.exe --transport http', True),
+            ("powershell", f'# $env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$env:NOTE="$env:{V}=1;"; acme-mcp --transport http', False),
+            ("powershell", f'$env:{V}="1"; acme-mcp --help; acme-mcp --transport http', False),
+            ("powershell", f'acme-mcp --transport http # $env:{V}="1"', False),
+            ("powershell", f'$env:{V}="0"; acme-mcp --transport http', False),
+        ]:
+            expect(m.mrp_launch_preset(lang, ln, V, "acme-mcp") is ok, f"launch preset ({lang}) {ok}: {ln}")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")
