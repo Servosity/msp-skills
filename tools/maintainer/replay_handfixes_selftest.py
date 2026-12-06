@@ -1548,6 +1548,7 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f"{V}=1 acme-mcp --transport http;# acme-mcp", False),
             ("powershell", f'$env:{V}="1"; acme-mcp --transport "http" --addr \'h:7777\'', True),
             ("powershell", f'$env:{V}="1"; acme-mcp --transport "$(x)"', False),
+            ("powershell", f'$env:{V}="1"; acme-mcp "--transport" "http"', True),
             ("powershell", f"$env:{V}=\"1\"; acme-mcp --transport http $([Environment]::SetEnvironmentVariable('{V}','0'))", False),
             ("powershell", f'$env:{V}="1"; $(x)\\acme-mcp.exe --transport http', False),
             ("powershell", f'$Env:{V}="1"; acme-mcp --transport http', True),
@@ -1581,6 +1582,16 @@ def read_only_preset_cases(m, expect) -> None:
         low = connector("low", launch_g.replace('$env:ACME_TOKEN="<value>"; acme-mcp', f'$env:{var.lower()}="1"; acme-mcp', 1))
         expect(apply("low") == 0 and f'$env:{var.lower()}="1"; acme-mcp --transport' in (low / "mcp-install.md").read_text(),
                "a lower-case PowerShell preset is kept as is, not doubled")
+        xj = connector("xj", launch_g + '\n```json\n{"mcpServers": {"acme": {"command": "acme-mcp", "env": {"ACME_TOKEN": "t"}}}}\n```\n')
+        expect(apply("xj") == 1 and '"env": {"ACME_TOKEN": "t"}' in (xj / "mcp-install.md").read_text(),
+               "an extra JSON config whose server lacks the variable is named for a person")
+        xj2 = connector("xj2", launch_g + '\n```json\n{"a": {"command": "acme-mcp", "env": {"%s": "1"}}, "b": {"command": "acme-mcp"}}\n```\n' % var)
+        expect(apply("xj2") == 1, "a second server in one JSON config without the variable is named for a person")
+        xj3 = connector("xj3", launch_g + '\n```json\n{"mcpServers": {"acme": {"command": "acme-mcp", "env": {"%s": "0"}}}}\n```\n' % var)
+        xj4 = connector("xj4", launch_g + '\n```json\n{"mcpServers": {"acme": {"command": "acme-mcp", "env": {"%s": "1"},}}}\n```\n' % var)
+        expect(apply("xj4") == 1, "a JSON config that does not parse is named for a person")
+        expect(apply("xj3") == 0 and '"%s": "1"' % var in (xj3 / "mcp-install.md").read_text().split("```json")[-1],
+               "an extra JSON config setting the variable to 0 is set to 1 and passes")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")

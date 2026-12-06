@@ -1130,12 +1130,24 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     # characters, '...' or "..." without $ or backtick.
     m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t](?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"[^"$`\n]*")*)"""
                      % (val, exe), body)
-    if not m or not re.search(r"(?:^|[ \t])--transport(?:[ \t=]|$)", m.group(2)):
+    if not m or not re.search(r"""(?:^|[ \t])["']?--transport(?:["']?(?:[ \t=]|$)|=)""", m.group(2)):
         return False
     # Whole assignments in order, so a `$env:` inside another value is not read as one.
     sets = [x for k, x in re.findall(r"""\$(?i:env):([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val, m.group(1))
             if k.upper() == var.upper()]  # Windows environment names ignore case
     return [x.strip("\"'") for x in sets] == ["1"]
+
+
+def mrp_servers(o):
+    """Every object in a JSON config that launches a server (has "command")."""
+    if isinstance(o, dict):
+        if "command" in o:
+            yield o
+        for x in o.values():
+            yield from mrp_servers(x)
+    elif isinstance(o, list):
+        for x in o:
+            yield from mrp_servers(x)
 
 
 def mrp_binary(p: Plan) -> str | None:
@@ -1218,6 +1230,16 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         for ln in new[b[1]:b[2]].splitlines():
             if b[0] in MRP_REGISTER and "--transport" in ln and not mrp_launch_preset(b[0], ln, var, binary):
                 p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
+                return {}
+        if b[0] == "json" and '"command"' in new[b[1]:b[2]]:
+            # Every server a JSON block configures (an object with "command") gets var = "1"
+            # in its own env; a config that does not parse cannot be checked, so is named.
+            try:
+                servers = list(mrp_servers(json.loads(new[b[1]:b[2]])))
+            except json.JSONDecodeError:
+                servers = None
+            if servers is None or any(not isinstance(x.get("env"), dict) or x["env"].get(var) != "1" for x in servers):
+                p.hand(site, f"{MRP_GUIDE}: a JSON config does not parse, or configures a server without \"{var}\": \"1\" in its env")
                 return {}
     configs = sum(new[b[1]:b[2]].count('"%s":' % var) for b in mrp_spans(new) if b[0] == "json")
     if configs == 0:
