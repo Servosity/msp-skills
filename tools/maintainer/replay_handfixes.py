@@ -1076,11 +1076,12 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     or inside another value, a second command) is not preset."""
     if not binary:
         return False
-    body = re.sub(r"^[ \t]*#[ \t]*", "", ln)
+    body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
     exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
     if lang in MRP_SHELL:
         try:
-            lx = shlex.shlex(re.sub(r"<[^<>\n]*>", "X", body), posix=True, punctuation_chars=True)
+            # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
+            lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", body), posix=True, punctuation_chars=True)
             lx.whitespace_split = True
             toks = list(lx)  # a trailing # comment is dropped here
         except ValueError:
@@ -1095,12 +1096,12 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
                 and any(t == "--transport" or t.startswith("--transport=") for t in toks[n + 1:]))
     val = r"""(?:"[^"\n]*"|'[^'\n]*'|[^\s;'"]+)"""
     m = re.fullmatch(r"""((?:\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t][^;|#\n]*)"""
-                     % (val, exe), body.rstrip())
+                     % (val, exe), body)
     if not m or not re.search(r"(?:^|[ \t])--transport(?:[ \t=]|$)", m.group(2)):
         return False
     # Whole assignments in order, so a `$env:` inside another value is not read as one.
     sets = [x for k, x in re.findall(r"""\$env:([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*(%s)[ \t]*;[ \t]*""" % val, m.group(1))
-            if k == var]
+            if k.upper() == var.upper()]  # Windows environment names ignore case
     return [x.strip("\"'") for x in sets] == ["1"]
 
 

@@ -1554,6 +1554,12 @@ def read_only_preset_cases(m, expect) -> None:
             ("powershell", f'$env:{V}="1"; acme-mcp --help; acme-mcp --transport http', False),
             ("powershell", f'acme-mcp --transport http # $env:{V}="1"', False),
             ("powershell", f'$env:{V}="0"; acme-mcp --transport http', False),
+            ("bash", f"{V}=1 acme-mcp --transport http --help </dev/null; acme-mcp --transport http >/tmp/mcp.log", False),
+            ("bash", f"  {V}=1 A=<host>:7777 acme-mcp --transport http --tls-cert <cert.pem>", True),
+            ("bash", f"{V}=1 S=<host:port> U=<user name> acme-mcp --transport http", True),
+            ("bash", f"{V}=1 acme-mcp --transport http <a; acme-mcp --transport http>", False),
+            ("powershell", f'$env:{V}="1"; $env:{V.lower()}="0"; acme-mcp --transport http', False),
+            ("powershell", f'  $env:{V}="1"; acme-mcp --transport http', True),
         ]:
             expect(m.mrp_launch_preset(lang, ln, V, "acme-mcp") is ok, f"launch preset ({lang}) {ok}: {ln}")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
