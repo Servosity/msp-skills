@@ -1501,6 +1501,31 @@ def read_only_preset_cases(m, expect) -> None:
                "a launch line without the preset is named for a person")
         w(skill / "mcp-install.md", g_ok)
 
+        # Quoted and --env= assignments are set to 1, never shadowed.
+        for i, form in enumerate((f'--env "{var}=0"', f"-e '{var}=0'", f"--env={var}=0", f'-e "{var}=0\\""')):
+            q = connector(f"quoted{i}", fresh, skill_md=RP_SKILL.replace("add acme-mcp --", f"add acme-mcp {form} --"))
+            got = (q / "SKILL.md").read_text() if apply(f"quoted{i}") == 0 else ""
+            cmd = next((ln for ln in got.splitlines() if "claude mcp add" in ln and "--" in ln), "")
+            expect(m.mrp_registration_problem(cmd.strip(), var) is None and f"{var}=0" not in cmd,
+                   f"a {form} registration is set to 1 ({cmd.strip()[:90]})")
+
+        # The shell-word backstop names any registration it would not run read-only.
+        for cmd, ok in ((f"claude mcp add a -e {var}=1 -- a", True), (f"claude mcp add a -e K=v {var}=1 -- a", True),
+                        (f"claude mcp add a -e {var}=1 -e {var}=0 -- a", False), (f"claude mcp add a -e {var}=1 a", False),
+                        (f'claude mcp add a --env "{var}=0" -- a', False), (f"claude mcp add a -- a -e {var}=1", False),
+                        (f"claude mcp add a --scope user {var}=1 -- a", False), (f"claude mcp add a -e '{var}=1 -- a", False)):
+            expect((m.mrp_registration_problem(cmd, var) is None) == ok, f"backstop reads `{cmd}` as {'ok' if ok else 'not ok'}")
+
+        # Two registrations with the same flag line: deleting either fails the ledger.
+        two_md = RP_SKILL.replace("   claude mcp add acme-mcp -- acme-mcp\n", "   claude mcp add acme-one \\\n     -- acme-mcp\n"
+                                  "   claude mcp add acme-two \\\n     -- acme-mcp\n").replace(
+            "add acme-one \\", f"add acme-one \\\n     -e {var}=1 \\").replace("add acme-two \\", f"add acme-two \\\n     -e {var}=1 \\")
+        two = connector("two", fresh, skill_md=two_md)
+        got = (two / "SKILL.md").read_text() if apply("two") == 0 else ""
+        expect(got.count(f"     -e {var}=1 \\\n") == 2, "two continued registrations each keep their flag")
+        w(two / "SKILL.md", got.replace(f"     -e {var}=1 \\\n", "", 1))
+        expect(not ledger_ok("two"), "deleting one of two identical flag lines fails check_handfixes")
+
         # The section ends on its closing fence with no newline: the note goes on
         # its own line. (An assignment ending a registration line cannot occur:
         # the server command follows --, which the recipe requires.)

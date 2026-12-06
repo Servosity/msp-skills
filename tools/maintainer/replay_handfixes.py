@@ -69,6 +69,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1128,25 +1129,33 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
             return b
         # An existing value, 0 or quoted included, is set to 1 as a whole shell word,
         # anywhere in the logical command (continued lines included).
-        b = re.sub(r"(claude mcp add %s*?(?:-e|--env)[ \t]+%s=)%s" % (MRP_CMD, v, MRP_WORD), r"\g<1>1", b)
-        return re.sub(r"(claude mcp add [A-Za-z0-9_.-]+)(?!%s*(?:-e|--env)[ \t]+%s=)" % (MRP_CMD, v),
+        flag = r"(?:-e|--env)(?:[ \t]+|=)"
+        b = re.sub(r"(claude mcp add %s*?%s)(?:\"%s=(?:[^\"\\\n]|\\.)*\"|'%s=[^'\n]*')" % (MRP_CMD, flag, v, v),
+                   r"\g<1>%s=1" % var, b)  # a quoted assignment
+        b = re.sub(r"(claude mcp add %s*?%s%s=)%s" % (MRP_CMD, flag, v, MRP_WORD), r"\g<1>1", b)
+        return re.sub(r"(claude mcp add [A-Za-z0-9_.-]+)(?!%s*%s[\"']?%s=)" % (MRP_CMD, flag, v),
                       r"\1 -e %s=1" % var, b)
     nb = mrp_fenced(body, register)
     # "omit the -e flags" (cached sign-in) would drop the preset too.
     keep = f"omit the credential `-e` flags, keeping `-e {var}=1`"
     nb = nb.replace("omit the `-e` flags", keep)
-    # Claude Code's -e takes every following word until --, so a registration
-    # without -- would read the server command as an environment variable.
-    bare = [c for c in re.findall(r"claude mcp add [^\n]*", nb.replace("\r", "").replace("\\\n", " "))
-            if re.search(r"(?:-e|--env)[ \t]+%s=" % v, c) and not re.search(r"(?:^|\s)--(?:\s|$)", c)]
-    if bare:
-        p.hand(site, f"{MRP_SKILL}: `{bare[0][:80]}` has no `--` before the server command, so -e would take it")
-        return {}
-    # Each whole line carrying the flag is pinned, so a later =10 or a dropped flag fails.
-    adds = sorted({ln.strip() + "\n" for ln in nb.splitlines()
-                   if re.search(r"(?:-e|--env)[ \t]+%s=1(?=\s|$)" % v, ln)})
+    # The backstop for any form the rewrites above do not know: every registration
+    # is read as the shell splits it, and one that would not register VAR=1 is
+    # named for a person.
+    for lang, a, b, _, _ in mrp_spans(nb):
+        if lang not in MRP_REGISTER:
+            continue
+        for cmd in re.findall(r"claude mcp add [^\n]*", nb[a:b].replace("\r", "").replace("\\\n", " ")):
+            why = mrp_registration_problem(cmd, var)
+            if why:
+                p.hand(site, f"{MRP_SKILL}: `{cmd[:80]}` {why}")
+                return {}
+    # Each whole line carrying the flag is pinned, as many times as it occurs, so a
+    # later =10 or a dropped flag fails.
+    lines = [ln.strip() + "\n" for ln in nb.splitlines() if re.search(r"(?:-e|--env)[ \t]+%s=1(?=\s|$)" % v, ln)]
+    adds = sorted((ln, lines.count(ln)) for ln in set(lines))
     if keep in nb:
-        adds.append(keep)
+        adds.append((keep, 1))
     note = MRP_SKILL_NOTE.format(vendor=vendor, var=var)
     if note not in nb:
         fences = [b for b in mrp_spans(nb) if b[0] in MRP_REGISTER and "claude mcp add" in nb[b[1]:b[2]]]
@@ -1159,8 +1168,8 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     if nb != body:
         p.write(MRP_SKILL, sk[:sec.start()] + nb + sk[sec.end():], f"claude mcp add registers it with {var}=1")
     p.pin(hid, MRP_SKILL, note)
-    for line in adds:
-        p.pin(hid, MRP_SKILL, line)
+    for line, n in adds:
+        p.pin(hid, MRP_SKILL, line, count=n)
     return {}
 
 
@@ -1171,6 +1180,35 @@ MRP_REGISTER = MRP_SHELL + ("powershell", "pwsh", "ps1", "cmd", "bat")  # where 
 # parts, escaped characters and plain characters.
 MRP_WORD = r"""(?:"(?:[^"\\\n]|\\.)*"|'[^'\n]*'|\\.|[^\s"'`;|&\\])*"""
 MRP_OPEN = re.compile(r"([ \t]*)(`{3,}|~{3,})[ \t]*([A-Za-z]*)(.*)$")
+
+
+def mrp_registration_problem(cmd: str, var: str) -> str | None:
+    """Why a `claude mcp add ...` command would not register var=1, read as the
+    shell splits it, or None. Claude Code's -e/--env is variadic: it takes the
+    words up to the next option or --, so the server command must follow --."""
+    try:
+        words = shlex.split(cmd)
+    except ValueError as e:
+        return f"cannot be split into shell words ({e})"
+    if "--" not in words:
+        return "has no `--` before the server command, so -e would take it"
+    assigned, taking = [], False
+    for w in words[:words.index("--")]:
+        if w in ("-e", "--env"):
+            taking = True
+        elif w.startswith(("--env=", "-e=")):
+            assigned.append(w.split("=", 1)[1])
+            taking = False
+        elif w.startswith("-"):
+            taking = False
+        elif taking:
+            assigned.append(w)
+    got = [a.split("=", 1)[1] for a in assigned if a.split("=", 1)[0] == var and "=" in a]
+    if not got:
+        return f"does not set {var}"
+    if any(g != "1" for g in got):
+        return f"sets {var} to {', '.join(got)}, not 1"
+    return None
 
 
 def mrp_spans(text: str) -> list[tuple[str, int, int, int, str]]:
