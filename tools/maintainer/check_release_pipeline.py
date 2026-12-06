@@ -213,6 +213,8 @@ _SMOKE_INVOCATION = re.compile(
 _ATTEST_STEP = re.compile(
     r"^\s*(?:-\s+)?uses:\s*['\"]?actions/attest(?:-build-provenance)?@", re.IGNORECASE)
 ATTEST_PERMISSIONS = ("id-token", "attestations")
+# GitHub's status functions, matched case-insensitively as GitHub does.
+_STATUS_FN = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(", re.IGNORECASE)
 
 
 # GitHub's skip instructions. A push whose head commit carries one runs no
@@ -760,7 +762,9 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
             seal_if += " " + ln.strip()
         else:
             in_if = False
-    if re.search(r"\b(?:always|failure|cancelled)\s*\(", seal_if, re.IGNORECASE):
+    # Any status function replaces GitHub's implicit success() guard, and
+    # `!success()` is as bad as always(), so none is accepted.
+    if _STATUS_FN.search(seal_if):
         attest_misses.append(f"the sealing job's `if:` ({' '.join(seal_if.split())}) can run it "
                              "after a needed job failed or was skipped")
         closure_for_attest: set[str] = set()
@@ -781,6 +785,10 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
                 attest_misses.append(f"{name!r}: {problem}")
             elif name == seal_job and (seal_at is None or at > seal_at):
                 attest_misses.append(f"{name!r} attests AFTER it seals")
+            elif name == seal_job and any(_STATUS_FN.search(_step_key(st, "if") or "")
+                                          for _a, st in steps[index + 1:]):
+                attest_misses.append(f"{name!r} attests inside the sealing job, and a later step's "
+                                     "`if:` uses a status function, so the seal can run after a failed attestation")
             elif name != seal_job and name not in job_needs(jobs[seal_job]):
                 # Only a DIRECT need makes the seal's own `if:` decide whether a
                 # failed attestation stops it; a job in between could carry
@@ -1534,6 +1542,17 @@ jobs:
                       '      - run: gh release download "$TAG" --dir attest-subjects\n'
                       + attest_uses + "        with:\n          subject-path: attest-subjects/*\n")
     case("attesting inside the sealing job before the seal passes", in_seal, set())
+    # CodeRabbit round 3 on #745: a negated success() on the seal, and an
+    # always() seal step after an attestation inside the sealing job.
+    case("a seal guarded by !success() is refused",
+         _mutate(_GOOD_SKELETON, "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n",
+                 "    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]\n"
+                 "    if: ${{ !success() }}\n"),
+         {"ATTEST-BEFORE-SEAL"})
+    case("an in-seal attestation followed by an always() seal step is refused",
+         _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
+                 "      - if: ${{ always() }}\n        run: |\n" + _GATE_LINE),
+         {"ATTEST-BEFORE-SEAL"})
     seal_run = "      - run: |\n" + _GATE_LINE + _SEAL_LINE
     after_seal = _mutate(in_seal, seal_run, "")
     after_seal = _mutate(after_seal, '    steps:\n      - run: gh release download',
