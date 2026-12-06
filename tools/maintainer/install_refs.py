@@ -12,7 +12,10 @@ deleted.
 
 The tag per slug lives in ONE tree file, docs/_data/install_refs.json, and every
 renderer reads it from there, so a pull request regenerates the same bytes on
-any machine. Only `build-catalog.py --released-tags FILE` writes it, and
+any machine. The file stores only the version (`"halopsa": "v0.2.26"`); the tag
+is `<slug>-<version>`. A whole tag next to its slug reads to a secret scanner
+as an API key whenever the slug contains "api" (the netsapiens entry tripped
+gitleaks' generic-api-key rule), and a semver alone is too short to. Only `build-catalog.py --released-tags FILE` writes it, and
 catalog.yml passes FILE as the API's list of complete published releases
 (check_release_assets.py --admit-published), after every Release run that
 succeeded, on a release deleted or unpublished, and weekly. So the ref advances
@@ -54,18 +57,24 @@ URL_RE = re.compile(
     r"(?P<script>install\.(?:sh|ps1))\b"
 )
 TAG_RE = re.compile(r"\A(?P<slug>[a-z0-9][a-z0-9.-]*)-v(?P<version>\d+\.\d+\.\d+)\Z")
+VERSION_RE = re.compile(r"\Av\d+\.\d+\.\d+\Z")
 DEFAULT_REF = "main"
+
+
+def from_file(data: object) -> dict[str, str]:
+    """File form {slug: "v<x.y.z>"} -> {slug: tag}. A value that is not a
+    version is kept as written, so the gate names it instead of guessing."""
+    if not isinstance(data, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+        raise ValueError(f"{REFS_REL} must be a JSON object of slug -> version")
+    return {k: f"{k}-{v}" if VERSION_RE.match(v) else v for k, v in data.items()}
 
 
 def load(path: Path = REFS_FILE) -> dict[str, str]:
     """{slug: tag}. A missing file is an empty map (every URL stays on main)."""
     if not path.exists():
         return {}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or not all(
-            isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
-        raise SystemExit(f"{REFS_REL} must be a JSON object of slug -> tag")
-    return data
+    return from_file(json.loads(path.read_text(encoding="utf-8")))
 
 
 def newest(released: list[str], slugs: set[str]) -> dict[str, str]:
@@ -83,8 +92,15 @@ def newest(released: list[str], slugs: set[str]) -> dict[str, str]:
 
 
 def write(refs: dict[str, str], path: Path = REFS_FILE) -> None:
+    """Store {slug: tag} as {slug: version}."""
+    out = {}
+    for slug, tag in sorted(refs.items()):
+        m = TAG_RE.match(tag)
+        if not m or m.group("slug") != slug:
+            raise ValueError(f"install_refs: {slug} -> {tag!r} is not a {slug}-v<x.y.z> tag")
+        out[slug] = "v" + m.group("version")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(dict(sorted(refs.items())), indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
 
 def ref_for(slug: str, refs: dict[str, str] | None = None) -> str:
