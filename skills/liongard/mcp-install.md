@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "LIONGARD_BASE_URL": "<your-liongard_base_url>",
         "LIONGARD_ENDPOINTS_SESSION_TOKEN_AUTH": "<your-liongard_endpoints_session_token_auth>",
         "LIONGARD_INSTANCE": "<your-liongard_instance>",
-        "LIONGARD_MCP_READ_ONLY": "<your-liongard_mcp_read_only>",
+        "LIONGARD_MCP_READ_ONLY": "1",
         "LIONGARD_NO_LOCAL_DATA": "<your-liongard_no_local_data>",
         "LIONGARD_MCP_HTTP_TOKEN": "<your-liongard_mcp_http_token>",
         "LIONGARD_USER_AGENT": "<your-liongard_user_agent>",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`LIONGARD_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Liongard, set `LIONGARD_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -93,7 +95,7 @@ Configuration**) and add:
         "LIONGARD_BASE_URL": "<your-liongard_base_url>",
         "LIONGARD_ENDPOINTS_SESSION_TOKEN_AUTH": "<your-liongard_endpoints_session_token_auth>",
         "LIONGARD_INSTANCE": "<your-liongard_instance>",
-        "LIONGARD_MCP_READ_ONLY": "<your-liongard_mcp_read_only>",
+        "LIONGARD_MCP_READ_ONLY": "1",
         "LIONGARD_NO_LOCAL_DATA": "<your-liongard_no_local_data>",
         "LIONGARD_MCP_HTTP_TOKEN": "<your-liongard_mcp_http_token>",
         "LIONGARD_USER_AGENT": "<your-liongard_user_agent>",
@@ -124,7 +126,7 @@ Claude Desktop:
         "LIONGARD_BASE_URL": "<your-liongard_base_url>",
         "LIONGARD_ENDPOINTS_SESSION_TOKEN_AUTH": "<your-liongard_endpoints_session_token_auth>",
         "LIONGARD_INSTANCE": "<your-liongard_instance>",
-        "LIONGARD_MCP_READ_ONLY": "<your-liongard_mcp_read_only>",
+        "LIONGARD_MCP_READ_ONLY": "1",
         "LIONGARD_NO_LOCAL_DATA": "<your-liongard_no_local_data>",
         "LIONGARD_MCP_HTTP_TOKEN": "<your-liongard_mcp_http_token>",
         "LIONGARD_USER_AGENT": "<your-liongard_user_agent>",
@@ -159,7 +161,7 @@ than loopback also needs TLS:
 
 ```bash
 export LIONGARD_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-LIONGARD_ACCESS_KEY_ID=<value> LIONGARD_ACCESS_KEY_SECRET=<value> LIONGARD_API_KEY=<value> LIONGARD_BASE_URL=<value> LIONGARD_ENDPOINTS_SESSION_TOKEN_AUTH=<value> LIONGARD_INSTANCE=<value> LIONGARD_MCP_READ_ONLY=<value> LIONGARD_NO_LOCAL_DATA=<value> LIONGARD_MCP_HTTP_TOKEN=<value> LIONGARD_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> liongard-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+LIONGARD_ACCESS_KEY_ID=<value> LIONGARD_ACCESS_KEY_SECRET=<value> LIONGARD_API_KEY=<value> LIONGARD_BASE_URL=<value> LIONGARD_ENDPOINTS_SESSION_TOKEN_AUTH=<value> LIONGARD_INSTANCE=<value> LIONGARD_MCP_READ_ONLY=1 LIONGARD_NO_LOCAL_DATA=<value> LIONGARD_MCP_HTTP_TOKEN=<value> LIONGARD_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> liongard-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -207,10 +209,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add liongard -- liongard-mcp
+hermes mcp add liongard --env LIONGARD_MCP_READ_ONLY=1 -- liongard-mcp
 
 # OpenClaw
-openclaw mcp set liongard '{"command":"liongard-mcp"}'
+openclaw mcp set liongard '{"command":"liongard-mcp","env":{"LIONGARD_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -39,7 +39,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "ROCKETCYBER_API_TOKEN": "<your-rocketcyber_api_token>",
         "ROCKETCYBER_BASE_URL": "<your-rocketcyber_base_url>",
-        "ROCKETCYBER_MCP_READ_ONLY": "",
+        "ROCKETCYBER_MCP_READ_ONLY": "1",
         "ROCKETCYBER_NO_LOCAL_DATA": "",
         "ROCKETCYBER_MCP_HTTP_TOKEN": "",
         "ROCKETCYBER_USER_AGENT": "",
@@ -49,6 +49,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`ROCKETCYBER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in RocketCyber, set `ROCKETCYBER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -84,7 +86,7 @@ Configuration**) and add:
       "env": {
         "ROCKETCYBER_API_TOKEN": "<your-rocketcyber_api_token>",
         "ROCKETCYBER_BASE_URL": "<your-rocketcyber_base_url>",
-        "ROCKETCYBER_MCP_READ_ONLY": "",
+        "ROCKETCYBER_MCP_READ_ONLY": "1",
         "ROCKETCYBER_NO_LOCAL_DATA": "",
         "ROCKETCYBER_MCP_HTTP_TOKEN": "",
         "ROCKETCYBER_USER_AGENT": "",
@@ -111,7 +113,7 @@ Claude Desktop:
       "env": {
         "ROCKETCYBER_API_TOKEN": "<your-rocketcyber_api_token>",
         "ROCKETCYBER_BASE_URL": "<your-rocketcyber_base_url>",
-        "ROCKETCYBER_MCP_READ_ONLY": "",
+        "ROCKETCYBER_MCP_READ_ONLY": "1",
         "ROCKETCYBER_NO_LOCAL_DATA": "",
         "ROCKETCYBER_MCP_HTTP_TOKEN": "",
         "ROCKETCYBER_USER_AGENT": "",
@@ -137,7 +139,7 @@ than loopback also needs TLS:
 
 ```bash
 export ROCKETCYBER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-ROCKETCYBER_API_TOKEN=<value> ROCKETCYBER_BASE_URL=<value> ROCKETCYBER_MCP_READ_ONLY= ROCKETCYBER_NO_LOCAL_DATA= ROCKETCYBER_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= rocketcyber-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+ROCKETCYBER_API_TOKEN=<value> ROCKETCYBER_BASE_URL=<value> ROCKETCYBER_MCP_READ_ONLY=1 ROCKETCYBER_NO_LOCAL_DATA= ROCKETCYBER_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= rocketcyber-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -194,10 +196,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add rocketcyber -- rocketcyber-mcp
+hermes mcp add rocketcyber --env ROCKETCYBER_MCP_READ_ONLY=1 -- rocketcyber-mcp
 
 # OpenClaw
-openclaw mcp set rocketcyber '{"command":"rocketcyber-mcp"}'
+openclaw mcp set rocketcyber '{"command":"rocketcyber-mcp","env":{"ROCKETCYBER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

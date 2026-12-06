@@ -46,7 +46,7 @@ Add (or merge with your existing `mcpServers` block):
         "PAX8_TOKEN_URL": "https://token-manager.pax8.com/oauth/token",
         "PAX8_NO_CONFIG_WRITE": "<your-pax8_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "PAX8_MCP_READ_ONLY": "",
+        "PAX8_MCP_READ_ONLY": "1",
         "PAX8_NO_LOCAL_DATA": "",
         "PAX8_USER_AGENT": "",
         "PAX8_MCP_HTTP_TOKEN": ""
@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`PAX8_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Pax8, set `PAX8_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -96,7 +98,7 @@ Configuration**) and add:
         "PAX8_TOKEN_URL": "https://token-manager.pax8.com/oauth/token",
         "PAX8_NO_CONFIG_WRITE": "<your-pax8_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "PAX8_MCP_READ_ONLY": "",
+        "PAX8_MCP_READ_ONLY": "1",
         "PAX8_NO_LOCAL_DATA": "",
         "PAX8_USER_AGENT": "",
         "PAX8_MCP_HTTP_TOKEN": ""
@@ -128,7 +130,7 @@ Claude Desktop:
         "PAX8_TOKEN_URL": "https://token-manager.pax8.com/oauth/token",
         "PAX8_NO_CONFIG_WRITE": "<your-pax8_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "PAX8_MCP_READ_ONLY": "",
+        "PAX8_MCP_READ_ONLY": "1",
         "PAX8_NO_LOCAL_DATA": "",
         "PAX8_USER_AGENT": "",
         "PAX8_MCP_HTTP_TOKEN": ""
@@ -163,7 +165,7 @@ to start until `PAX8_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export PAX8_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-PAX8_AUDIENCE=<value> PAX8_CLIENT_ID=<value> PAX8_CLIENT_SECRET=<value> PAX8_BASE_URL=<value> PAX8_OAUTH_SCOPE=<value> PAX8_TOKEN_URL=<value> PAX8_NO_CONFIG_WRITE=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> PAX8_MCP_READ_ONLY=<value> PAX8_NO_LOCAL_DATA=<value> PAX8_USER_AGENT=<value> pax8-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+PAX8_AUDIENCE=<value> PAX8_CLIENT_ID=<value> PAX8_CLIENT_SECRET=<value> PAX8_BASE_URL=<value> PAX8_OAUTH_SCOPE=<value> PAX8_TOKEN_URL=<value> PAX8_NO_CONFIG_WRITE=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> PAX8_MCP_READ_ONLY=1 PAX8_NO_LOCAL_DATA=<value> PAX8_USER_AGENT=<value> pax8-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -181,10 +183,10 @@ Pax8 credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add pax8 -- pax8-mcp
+hermes mcp add pax8 --env PAX8_MCP_READ_ONLY=1 -- pax8-mcp
 
 # OpenClaw
-openclaw mcp set pax8 '{"command":"pax8-mcp"}'
+openclaw mcp set pax8 '{"command":"pax8-mcp","env":{"PAX8_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

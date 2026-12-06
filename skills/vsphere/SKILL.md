@@ -361,6 +361,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "vsphere": {
         "command": "vsphere-mcp",
         "env": {
+          "VSPHERE_MCP_READ_ONLY": "1",
           "VSPHERE_HOME": "/srv/vsphere"
         }
       }
@@ -643,9 +644,10 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add vsphere-mcp --env "VSPHERE_BASE_URL=https://vcenter.example.com" --env "VSPHERE_USERNAME=readonly@vsphere.local" --env "VSPHERE_PASSWORD=your-password" -- vsphere-mcp
+   claude mcp add vsphere-mcp -e VSPHERE_MCP_READ_ONLY=1 --env "VSPHERE_BASE_URL=https://vcenter.example.com" --env "VSPHERE_USERNAME=readonly@vsphere.local" --env "VSPHERE_PASSWORD=your-password" -- vsphere-mcp
    # self-signed vCenter certificate: also --env "VSPHERE_TLS_FINGERPRINT=AB:CD:...:EF"
    ```
+   This registers the server read-only (`VSPHERE_MCP_READ_ONLY=1`). To let the agent change things in VMware, register it with `-e VSPHERE_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

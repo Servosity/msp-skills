@@ -467,6 +467,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "quickbooks": {
         "command": "quickbooks-mcp",
         "env": {
+          "QUICKBOOKS_MCP_READ_ONLY": "1",
           "QUICKBOOKS_HOME": "/srv/quickbooks"
         }
       }
@@ -748,8 +749,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add quickbooks-mcp -- quickbooks-mcp
+   claude mcp add quickbooks-mcp -e QUICKBOOKS_MCP_READ_ONLY=1 -- quickbooks-mcp
    ```
+   This registers the server read-only (`QUICKBOOKS_MCP_READ_ONLY=1`). To let the agent change things in QuickBooks Online, register it with `-e QUICKBOOKS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `quickbooks-mcp --transport http` requires `QUICKBOOKS_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. `QUICKBOOKS_MCP_READ_ONLY=1` (exactly `1`) lists only read-only tools: it removes `quickbooks_execute`, `sync`, `import`, `workflow_archive`, `aging_delta`, `report` and the learn-store writers (`teach`, `teach_lookup`, `teach_pattern`, `teach_playbook`, `playbook_amend`, `learnings_confirm`, `learnings_reject`, `learnings_forget`), 14 of the 45 tools, and `quickbooks_read` still refuses every state-changing endpoint.

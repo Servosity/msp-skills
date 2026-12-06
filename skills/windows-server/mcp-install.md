@@ -39,7 +39,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "WINDOWS_SERVER_PASSWORD": "<your-windows_server_password>",
         "WINDOWS_SERVER_USERNAME": "<your-windows_server_username>",
-        "WINDOWS_SERVER_MCP_READ_ONLY": "",
+        "WINDOWS_SERVER_MCP_READ_ONLY": "1",
         "WINDOWS_SERVER_NO_LOCAL_DATA": "",
         "WINDOWS_SERVER_MCP_HTTP_TOKEN": "",
         "WINDOWS_SERVER_BASE_URL": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`WINDOWS_SERVER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Windows Server, set `WINDOWS_SERVER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -71,7 +73,7 @@ Configuration**) and add:
       "env": {
         "WINDOWS_SERVER_PASSWORD": "<your-windows_server_password>",
         "WINDOWS_SERVER_USERNAME": "<your-windows_server_username>",
-        "WINDOWS_SERVER_MCP_READ_ONLY": "",
+        "WINDOWS_SERVER_MCP_READ_ONLY": "1",
         "WINDOWS_SERVER_NO_LOCAL_DATA": "",
         "WINDOWS_SERVER_MCP_HTTP_TOKEN": "",
         "WINDOWS_SERVER_BASE_URL": "",
@@ -99,7 +101,7 @@ Claude Desktop:
       "env": {
         "WINDOWS_SERVER_PASSWORD": "<your-windows_server_password>",
         "WINDOWS_SERVER_USERNAME": "<your-windows_server_username>",
-        "WINDOWS_SERVER_MCP_READ_ONLY": "",
+        "WINDOWS_SERVER_MCP_READ_ONLY": "1",
         "WINDOWS_SERVER_NO_LOCAL_DATA": "",
         "WINDOWS_SERVER_MCP_HTTP_TOKEN": "",
         "WINDOWS_SERVER_BASE_URL": "",
@@ -126,7 +128,7 @@ than loopback also needs TLS:
 
 ```bash
 export WINDOWS_SERVER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-WINDOWS_SERVER_PASSWORD=<value> WINDOWS_SERVER_USERNAME=<value> WINDOWS_SERVER_MCP_READ_ONLY=<value> WINDOWS_SERVER_NO_LOCAL_DATA=<value> WINDOWS_SERVER_BASE_URL=<value> WINDOWS_SERVER_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> windows-server-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+WINDOWS_SERVER_PASSWORD=<value> WINDOWS_SERVER_USERNAME=<value> WINDOWS_SERVER_MCP_READ_ONLY=1 WINDOWS_SERVER_NO_LOCAL_DATA=<value> WINDOWS_SERVER_BASE_URL=<value> WINDOWS_SERVER_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> windows-server-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -183,10 +185,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add windows-server -- windows-server-mcp
+hermes mcp add windows-server --env WINDOWS_SERVER_MCP_READ_ONLY=1 -- windows-server-mcp
 
 # OpenClaw
-openclaw mcp set windows-server '{"command":"windows-server-mcp"}'
+openclaw mcp set windows-server '{"command":"windows-server-mcp","env":{"WINDOWS_SERVER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

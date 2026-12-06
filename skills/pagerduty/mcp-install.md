@@ -43,7 +43,7 @@ applies to the configs below.
       "env": {
         "PAGERDUTY_API_KEY": "<your-pagerduty_api_key>",
         "PAGERDUTY_BASE_URL": "<your-pagerduty_base_url>",
-        "PAGERDUTY_MCP_READ_ONLY": "",
+        "PAGERDUTY_MCP_READ_ONLY": "1",
         "PAGERDUTY_NO_LOCAL_DATA": "",
         "PAGERDUTY_USER_AGENT": "",
         "PAGERDUTY_MCP_HTTP_TOKEN": "",
@@ -53,6 +53,8 @@ applies to the configs below.
   }
 }
 ```
+
+`PAGERDUTY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in PagerDuty, set `PAGERDUTY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -88,7 +90,7 @@ Configuration**) and add:
       "env": {
         "PAGERDUTY_API_KEY": "<your-pagerduty_api_key>",
         "PAGERDUTY_BASE_URL": "<your-pagerduty_base_url>",
-        "PAGERDUTY_MCP_READ_ONLY": "",
+        "PAGERDUTY_MCP_READ_ONLY": "1",
         "PAGERDUTY_NO_LOCAL_DATA": "",
         "PAGERDUTY_USER_AGENT": "",
         "PAGERDUTY_MCP_HTTP_TOKEN": "",
@@ -115,7 +117,7 @@ Claude Desktop:
       "env": {
         "PAGERDUTY_API_KEY": "<your-pagerduty_api_key>",
         "PAGERDUTY_BASE_URL": "<your-pagerduty_base_url>",
-        "PAGERDUTY_MCP_READ_ONLY": "",
+        "PAGERDUTY_MCP_READ_ONLY": "1",
         "PAGERDUTY_NO_LOCAL_DATA": "",
         "PAGERDUTY_USER_AGENT": "",
         "PAGERDUTY_MCP_HTTP_TOKEN": "",
@@ -151,7 +153,7 @@ to start until `PAGERDUTY_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export PAGERDUTY_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-PAGERDUTY_API_KEY=<value> PAGERDUTY_BASE_URL=<value> pagerduty-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+PAGERDUTY_MCP_READ_ONLY=1 PAGERDUTY_API_KEY=<value> PAGERDUTY_BASE_URL=<value> pagerduty-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -169,10 +171,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add pagerduty -- pagerduty-mcp
+hermes mcp add pagerduty --env PAGERDUTY_MCP_READ_ONLY=1 -- pagerduty-mcp
 
 # OpenClaw
-openclaw mcp set pagerduty '{"command":"pagerduty-mcp"}'
+openclaw mcp set pagerduty '{"command":"pagerduty-mcp","env":{"PAGERDUTY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

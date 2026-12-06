@@ -2587,6 +2587,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cipp": {
         "command": "cipp-mcp",
         "env": {
+          "CIPP_MCP_READ_ONLY": "1",
           "CIPP_HOME": "/srv/cipp"
         }
       }
@@ -2868,8 +2869,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add cipp-mcp -- cipp-mcp
+   claude mcp add cipp-mcp -e CIPP_MCP_READ_ONLY=1 -- cipp-mcp
    ```
+   This registers the server read-only (`CIPP_MCP_READ_ONLY=1`). To let the agent change things in CIPP, register it with `-e CIPP_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `cipp-mcp --transport http` requires `CIPP_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. `CIPP_MCP_READ_ONLY=1` (exactly `1`) drops every tool not marked read-only, `cipp_execute` and the learn-store writers included.

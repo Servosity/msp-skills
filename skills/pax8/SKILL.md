@@ -297,6 +297,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "pax8": {
         "command": "pax8-mcp",
         "env": {
+          "PAX8_MCP_READ_ONLY": "1",
           "PAX8_HOME": "/srv/pax8"
         }
       }
@@ -579,8 +580,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add pax8-mcp -- pax8-mcp
+   claude mcp add pax8-mcp -e PAX8_MCP_READ_ONLY=1 -- pax8-mcp
    ```
+   This registers the server read-only (`PAX8_MCP_READ_ONLY=1`). To let the agent change things in Pax8, register it with `-e PAX8_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `pax8-mcp --transport http` requires `PAX8_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default (the bare root answers 404), and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `PAX8_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `PAX8_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

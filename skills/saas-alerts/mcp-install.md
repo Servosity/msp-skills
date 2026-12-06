@@ -59,6 +59,8 @@ Add (or merge with your existing `mcpServers` block):
 `SAAS_ALERTS_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove
 this line only when you want the agent to make changes.
 
+To let the agent change things in SaaS Alerts, set `SAAS_ALERTS_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 `SAAS_ALERTS_API_KEY` is the partner API key from **Settings** in the SaaS Alerts
@@ -163,11 +165,11 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SAAS_ALERTS_API_KEY=<value> SAAS_ALERTS_MCP_HTTP_TOKEN=<long-random-value> saas-alerts-mcp --transport http
+# SAAS_ALERTS_MCP_READ_ONLY=1 SAAS_ALERTS_API_KEY=<value> SAAS_ALERTS_MCP_HTTP_TOKEN=<long-random-value> saas-alerts-mcp --transport http
 ```
 
 ```powershell
-# $env:SAAS_ALERTS_API_KEY="<value>"; $env:SAAS_ALERTS_MCP_HTTP_TOKEN="<long-random-value>"; saas-alerts-mcp --transport http
+# $env:SAAS_ALERTS_MCP_READ_ONLY="1"; $env:SAAS_ALERTS_API_KEY="<value>"; $env:SAAS_ALERTS_MCP_HTTP_TOKEN="<long-random-value>"; saas-alerts-mcp --transport http
 ```
 
 ---
@@ -179,10 +181,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add saas-alerts -- saas-alerts-mcp
+hermes mcp add saas-alerts --env SAAS_ALERTS_MCP_READ_ONLY=1 -- saas-alerts-mcp
 
 # OpenClaw
-openclaw mcp set saas-alerts '{"command":"saas-alerts-mcp"}'
+openclaw mcp set saas-alerts '{"command":"saas-alerts-mcp","env":{"SAAS_ALERTS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `SAAS_ALERTS_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

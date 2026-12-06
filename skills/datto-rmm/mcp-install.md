@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "DATTO_RMM_PLATFORM": "",
         "DATTO_RMM_TOKEN": "",
         "DATTO_RMM_NO_CONFIG_WRITE": "",
-        "DATTO_RMM_MCP_READ_ONLY": "",
+        "DATTO_RMM_MCP_READ_ONLY": "1",
         "DATTO_RMM_NO_LOCAL_DATA": "",
         "DATTO_RMM_MCP_HTTP_TOKEN": "",
         "DATTO_RMM_USER_AGENT": ""
@@ -53,6 +53,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`DATTO_RMM_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Datto RMM, set `DATTO_RMM_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -92,7 +94,7 @@ Configuration**) and add:
         "DATTO_RMM_PLATFORM": "",
         "DATTO_RMM_TOKEN": "",
         "DATTO_RMM_NO_CONFIG_WRITE": "",
-        "DATTO_RMM_MCP_READ_ONLY": "",
+        "DATTO_RMM_MCP_READ_ONLY": "1",
         "DATTO_RMM_NO_LOCAL_DATA": "",
         "DATTO_RMM_MCP_HTTP_TOKEN": "",
         "DATTO_RMM_USER_AGENT": ""
@@ -122,7 +124,7 @@ Claude Desktop:
         "DATTO_RMM_PLATFORM": "",
         "DATTO_RMM_TOKEN": "",
         "DATTO_RMM_NO_CONFIG_WRITE": "",
-        "DATTO_RMM_MCP_READ_ONLY": "",
+        "DATTO_RMM_MCP_READ_ONLY": "1",
         "DATTO_RMM_NO_LOCAL_DATA": "",
         "DATTO_RMM_MCP_HTTP_TOKEN": "",
         "DATTO_RMM_USER_AGENT": ""
@@ -175,10 +177,10 @@ Datto RMM credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add datto-rmm -- datto-rmm-mcp
+hermes mcp add datto-rmm --env DATTO_RMM_MCP_READ_ONLY=1 -- datto-rmm-mcp
 
 # OpenClaw
-openclaw mcp set datto-rmm '{"command":"datto-rmm-mcp"}'
+openclaw mcp set datto-rmm '{"command":"datto-rmm-mcp","env":{"DATTO_RMM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

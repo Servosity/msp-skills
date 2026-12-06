@@ -51,7 +51,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "RIVERSIDE_FM_BASE_URL": "https://riverside.com",
         "RIVERSIDE_FM_NO_CONFIG_WRITE": "",
-        "RIVERSIDE_FM_MCP_READ_ONLY": "",
+        "RIVERSIDE_FM_MCP_READ_ONLY": "1",
         "RIVERSIDE_FM_NO_LOCAL_DATA": "",
         "RIVERSIDE_FM_MCP_HTTP_TOKEN": "",
         "RIVERSIDE_FM_SKIP_TLS_VERIFY": "",
@@ -62,6 +62,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`RIVERSIDE_FM_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Riverside, set `RIVERSIDE_FM_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -97,7 +99,7 @@ Configuration**) and add:
       "env": {
         "RIVERSIDE_FM_BASE_URL": "https://riverside.com",
         "RIVERSIDE_FM_NO_CONFIG_WRITE": "",
-        "RIVERSIDE_FM_MCP_READ_ONLY": "",
+        "RIVERSIDE_FM_MCP_READ_ONLY": "1",
         "RIVERSIDE_FM_NO_LOCAL_DATA": "",
         "RIVERSIDE_FM_MCP_HTTP_TOKEN": "",
         "RIVERSIDE_FM_SKIP_TLS_VERIFY": "",
@@ -125,7 +127,7 @@ Claude Desktop:
       "env": {
         "RIVERSIDE_FM_BASE_URL": "https://riverside.com",
         "RIVERSIDE_FM_NO_CONFIG_WRITE": "",
-        "RIVERSIDE_FM_MCP_READ_ONLY": "",
+        "RIVERSIDE_FM_MCP_READ_ONLY": "1",
         "RIVERSIDE_FM_NO_LOCAL_DATA": "",
         "RIVERSIDE_FM_MCP_HTTP_TOKEN": "",
         "RIVERSIDE_FM_SKIP_TLS_VERIFY": "",
@@ -170,7 +172,7 @@ RIVERSIDE_FM_MCP_READ_ONLY=1 riverside-fm-mcp --transport http --addr <host>:777
 ```powershell
 $env:RIVERSIDE_FM_MCP_HTTP_TOKEN = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
 $env:RIVERSIDE_FM_MCP_READ_ONLY = "1"
-riverside-fm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:RIVERSIDE_FM_MCP_READ_ONLY="1"; riverside-fm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`. **Treat the token like a password** -
@@ -185,10 +187,10 @@ whoever holds it can call every tool with your Riverside session.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add riverside-fm -- riverside-fm-mcp
+hermes mcp add riverside-fm --env RIVERSIDE_FM_MCP_READ_ONLY=1 -- riverside-fm-mcp
 
 # OpenClaw
-openclaw mcp set riverside-fm '{"command":"riverside-fm-mcp"}'
+openclaw mcp set riverside-fm '{"command":"riverside-fm-mcp","env":{"RIVERSIDE_FM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

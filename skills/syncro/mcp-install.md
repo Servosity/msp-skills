@@ -48,16 +48,14 @@ Add (or merge with your existing `mcpServers` block):
         "SYNCRO_API_KEY": "<your-syncro_api_key>",
         "SYNCRO_BASE_URL": "",
         "SYNCRO_SUBDOMAIN": "<your-syncro_subdomain>",
-        "SYNCRO_MCP_READ_ONLY": ""
+        "SYNCRO_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`SYNCRO_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`syncro_execute`, `sync` and `import` are not among them.
+`SYNCRO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Syncro, set `SYNCRO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +92,7 @@ Configuration**) and add:
         "SYNCRO_API_KEY": "<your-syncro_api_key>",
         "SYNCRO_BASE_URL": "",
         "SYNCRO_SUBDOMAIN": "<your-syncro_subdomain>",
-        "SYNCRO_MCP_READ_ONLY": ""
+        "SYNCRO_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -118,7 +116,7 @@ Claude Desktop:
         "SYNCRO_API_KEY": "<your-syncro_api_key>",
         "SYNCRO_BASE_URL": "",
         "SYNCRO_SUBDOMAIN": "<your-syncro_subdomain>",
-        "SYNCRO_MCP_READ_ONLY": ""
+        "SYNCRO_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -146,7 +144,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SYNCRO_API_KEY=<value> SYNCRO_BASE_URL=<value> SYNCRO_SUBDOMAIN=<value> syncro-mcp --transport http
+# SYNCRO_MCP_READ_ONLY=1 SYNCRO_API_KEY=<value> SYNCRO_BASE_URL=<value> SYNCRO_SUBDOMAIN=<value> syncro-mcp --transport http
 ```
 
 ---
@@ -158,10 +156,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add syncro -- syncro-mcp
+hermes mcp add syncro --env SYNCRO_MCP_READ_ONLY=1 -- syncro-mcp
 
 # OpenClaw
-openclaw mcp set syncro '{"command":"syncro-mcp"}'
+openclaw mcp set syncro '{"command":"syncro-mcp","env":{"SYNCRO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

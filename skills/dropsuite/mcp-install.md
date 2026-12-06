@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
 `DROPSUITE_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to run the tools this switch hides.
 
+To let the agent change things in Dropsuite (NinjaOne), set `DROPSUITE_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## GitHub Copilot (VS Code)
@@ -135,7 +137,7 @@ than loopback also needs TLS:
 
 ```bash
 export DROPSUITE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-DROPSUITE_ACCESS_TOKEN=<value> DROPSUITE_HOST=<value> DROPSUITE_RESELLER_TOKEN=<value> DROPSUITE_MCP_READ_ONLY=<value> DROPSUITE_NO_LOCAL_DATA=<value> DROPSUITE_MCP_HTTP_TOKEN=<value> DROPSUITE_BASE_URL=<value> DROPSUITE_ORG=<value> DROPSUITE_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> dropsuite-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+DROPSUITE_ACCESS_TOKEN=<value> DROPSUITE_HOST=<value> DROPSUITE_RESELLER_TOKEN=<value> DROPSUITE_MCP_READ_ONLY=1 DROPSUITE_NO_LOCAL_DATA=<value> DROPSUITE_MCP_HTTP_TOKEN=<value> DROPSUITE_BASE_URL=<value> DROPSUITE_ORG=<value> DROPSUITE_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> dropsuite-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -192,10 +194,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add dropsuite -- dropsuite-mcp
+hermes mcp add dropsuite --env DROPSUITE_MCP_READ_ONLY=1 -- dropsuite-mcp
 
 # OpenClaw
-openclaw mcp set dropsuite '{"command":"dropsuite-mcp"}'
+openclaw mcp set dropsuite '{"command":"dropsuite-mcp","env":{"DROPSUITE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

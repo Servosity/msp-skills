@@ -468,6 +468,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "exchange-online": {
         "command": "exchange-online-mcp",
         "env": {
+          "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
           "EXCHANGE_ONLINE_HOME": "/srv/exchange-online"
         }
       }
@@ -752,8 +753,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add exchange-online-mcp -- exchange-online-mcp
+   claude mcp add exchange-online-mcp -e EXCHANGE_ONLINE_MCP_READ_ONLY=1 -- exchange-online-mcp
    ```
+   This registers the server read-only (`EXCHANGE_ONLINE_MCP_READ_ONLY=1`). To let the agent change things in Microsoft Exchange Online, register it with `-e EXCHANGE_ONLINE_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `exchange-online-mcp --transport http` requires `EXCHANGE_ONLINE_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `EXCHANGE_ONLINE_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `EXCHANGE_ONLINE_MCP_READ_ONLY=1` removes `exchange-online_execute` and every tool that changes Exchange or writes the local store, `teach` and `inbox_rules_sweep` among them, leaving 18 tools.

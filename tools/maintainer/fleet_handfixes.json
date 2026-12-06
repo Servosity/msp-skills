@@ -255,6 +255,47 @@
    "gates": [],
    "upstream": "cli-printing-press #4747 (closed not-planned); a reply with a narrower ask is drafted, not posted"
   },
+  "mcp-read-only-preset": {
+   "verdict": "replay",
+   "recipe": "mcp-read-only-preset",
+   "reason": "New installs start read-only and existing installs keep working (owner decision, 2026-12-05 security hardening plan, phase 5): every install guide a person or an agent copies from sets <PREFIX>_MCP_READ_ONLY=1 and says how to turn writes on (set it to 0). The binary's default is unchanged, so a config written before this keeps every tool. onboard.py renders mcp-install.md with a <your-...> placeholder for every manifest env key and copies SKILL.md (and its 'claude mcp add' step) from the press, so a reprint drops both; the recipe sets every JSON config and the onboard-rendered launch lines to 1, writes the opt-in sentence, and adds -e <PREFIX>_MCP_READ_ONLY=1 and its note to SKILL.md's MCP Server Installation step. The .mcpb manifest default is deliberately not changed: MCPB's reference resolver (anthropics/mcpb src/shared/config.ts) applies the current bundle's default to every install whose stored settings lack the key, so a new default would turn an existing Claude Desktop install read-only on upgrade.",
+   "proof": "After the recipe, every connector's mcp-install.md sets the variable to \"1\" in every JSON config, carries no blank or placeholder value for it, and says how to set it to 0; replay_handfixes_selftest.py (read-only preset cases) covers Hermes/OpenClaw registrations, SKILL.md JSON server configs, the closed-list launch and host checks (both directions), a remote launch line that never named the variable (bash and PowerShell, placeholders with spaces, a PowerShell '0'), a page with no paragraph, a blank paragraph, an existing \"1\" paragraph, the SKILL.md step (bash and PowerShell), an existing -e/--env value (0, quoted, escaped), fences paired by delimiter (prose and other blocks untouched), a partial regression (one config set to 0, a dropped or =10 flag), a re-run and a reprint. The recipe runs on every apply (SHAPE_CHECKED) and pins, per connector, the number of JSON configs and of launch lines that set the variable to 1, and each whole line carrying the registration flag (continued lines included).",
+   "adopt": {
+    "file": "mcp-install.md",
+    "contains": "_MCP_READ_ONLY\"",
+    "entry": {
+     "class": "mcp-write-confirmation",
+     "summary": "Install guides preset <PREFIX>_MCP_READ_ONLY=1 for a new install (every JSON config in mcp-install.md, and SKILL.md's claude mcp add step) and say how to turn writes on (set it to 0).",
+     "why": "An agent holding write tools can be steered by vendor data it reads (ticket or alert text), so a new install starts read-only; an existing config, which never set the variable, keeps every tool because the binary's default is unchanged. onboard.py re-renders mcp-install.md and copies SKILL.md from the press, so a reprint drops the preset; tools/maintainer/replay_handfixes.py re-applies it (fleet_handfixes.json mcp-read-only-preset).",
+     "status": "active",
+     "spec_encode_followup": "onboard.py (msp-skills-publish) should render the preset itself (drafted, not filed).",
+     "asserts": [
+      {
+       "file": "mcp-install.md",
+       "contains": "_MCP_READ_ONLY\": \"1\"",
+       "min_count": 1,
+       "code_only": true
+      },
+      {
+       "file": "mcp-install.md",
+       "not_contains": "_MCP_READ_ONLY\": \"\""
+      },
+      {
+       "file": "mcp-install.md",
+       "not_contains": "_mcp_read_only>\""
+      },
+      {
+       "file": "mcp-install.md",
+       "contains": "` to `0` and restart your MCP host.",
+       "min_count": 1,
+       "code_only": true
+      }
+     ]
+    }
+   },
+   "gates": [],
+   "upstream": "Not a press change: onboard.py (msp-skills-publish) renders mcp-install.md; the change to render the preset there is drafted in the PR that added this record."
+  },
   "mcp-recipe-argv-not-flag-like": {
    "verdict": "retire",
    "retire_at": "4.34.0",

@@ -55,16 +55,14 @@ Add (or merge with your existing `mcpServers` block):
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": ""
+        "HALOPSA_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`HALOPSA_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`halopsa_execute`, `sync` and `import` are not among them.
+`HALOPSA_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in HaloPSA, set `HALOPSA_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -108,7 +106,7 @@ Configuration**) and add:
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": ""
+        "HALOPSA_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -139,7 +137,7 @@ Claude Desktop:
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": ""
+        "HALOPSA_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -167,7 +165,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# HALOPSA_BASE_URL=<value> HALOPSA_CLIENT_ID=<value> HALOPSA_CLIENT_SECRET=<value> HALOPSA_DOMAIN=<value> HALOPSA_OAUTH_SCOPE=<value> HALOPSA_SCOPE=<value> HALOPSA_TENANT=<value> HALOPSA_TOKEN=<value> HALOPSA_TOKEN_URL=<value> halopsa-mcp --transport http
+# HALOPSA_MCP_READ_ONLY=1 HALOPSA_BASE_URL=<value> HALOPSA_CLIENT_ID=<value> HALOPSA_CLIENT_SECRET=<value> HALOPSA_DOMAIN=<value> HALOPSA_OAUTH_SCOPE=<value> HALOPSA_SCOPE=<value> HALOPSA_TENANT=<value> HALOPSA_TOKEN=<value> HALOPSA_TOKEN_URL=<value> halopsa-mcp --transport http
 ```
 
 ---
@@ -179,10 +177,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add halopsa -- halopsa-mcp
+hermes mcp add halopsa --env HALOPSA_MCP_READ_ONLY=1 -- halopsa-mcp
 
 # OpenClaw
-openclaw mcp set halopsa '{"command":"halopsa-mcp"}'
+openclaw mcp set halopsa '{"command":"halopsa-mcp","env":{"HALOPSA_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

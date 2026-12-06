@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "VEEAM_BASE_URL": "<your-veeam_base_url>",
         "VEEAM_TOKEN": "<your-veeam_token>",
-        "VEEAM_MCP_READ_ONLY": "",
+        "VEEAM_MCP_READ_ONLY": "1",
         "VEEAM_NO_LOCAL_DATA": "",
         "VEEAM_MCP_HTTP_TOKEN": "",
         "VEEAM_MCP_UPLOAD_ROOT": "",
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`VEEAM_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Veeam, set `VEEAM_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
       "env": {
         "VEEAM_BASE_URL": "<your-veeam_base_url>",
         "VEEAM_TOKEN": "<your-veeam_token>",
-        "VEEAM_MCP_READ_ONLY": "",
+        "VEEAM_MCP_READ_ONLY": "1",
         "VEEAM_NO_LOCAL_DATA": "",
         "VEEAM_MCP_HTTP_TOKEN": "",
         "VEEAM_MCP_UPLOAD_ROOT": "",
@@ -114,7 +116,7 @@ Claude Desktop:
       "env": {
         "VEEAM_BASE_URL": "<your-veeam_base_url>",
         "VEEAM_TOKEN": "<your-veeam_token>",
-        "VEEAM_MCP_READ_ONLY": "",
+        "VEEAM_MCP_READ_ONLY": "1",
         "VEEAM_NO_LOCAL_DATA": "",
         "VEEAM_MCP_HTTP_TOKEN": "",
         "VEEAM_MCP_UPLOAD_ROOT": "",
@@ -152,7 +154,7 @@ The launch command, for reference:
 
 ```bash
 export VEEAM_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-VEEAM_BASE_URL=<value> VEEAM_TOKEN=<value> veeam-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+VEEAM_MCP_READ_ONLY=1 VEEAM_BASE_URL=<value> VEEAM_TOKEN=<value> veeam-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -168,10 +170,10 @@ The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add veeam -- veeam-mcp
+hermes mcp add veeam --env VEEAM_MCP_READ_ONLY=1 -- veeam-mcp
 
 # OpenClaw
-openclaw mcp set veeam '{"command":"veeam-mcp"}'
+openclaw mcp set veeam '{"command":"veeam-mcp","env":{"VEEAM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

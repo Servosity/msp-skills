@@ -386,6 +386,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "apple-business": {
         "command": "apple-business-mcp",
         "env": {
+          "APPLE_BUSINESS_MCP_READ_ONLY": "1",
           "APPLE_BUSINESS_HOME": "/srv/apple-business"
         }
       }
@@ -666,10 +667,11 @@ Parse `$ARGUMENTS`:
 ## MCP Server Installation
 
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
-2. Register with Claude Code, passing the API account (or run `apple-business-cli auth login` first and omit the `-e` flags):
+2. Register with Claude Code, passing the API account (or run `apple-business-cli auth login` first and omit the credential `-e` flags, keeping `-e APPLE_BUSINESS_MCP_READ_ONLY=1`):
    ```bash
-   claude mcp add apple-business-mcp -e APPLE_BUSINESS_CLIENT_ID=BUSINESSAPI.<uuid> -e APPLE_BUSINESS_KEY_ID=<key-id> -e APPLE_BUSINESS_PRIVATE_KEY=/path/to/private-key.pem -- apple-business-mcp
+   claude mcp add apple-business-mcp -e APPLE_BUSINESS_MCP_READ_ONLY=1 -e APPLE_BUSINESS_CLIENT_ID=BUSINESSAPI.<uuid> -e APPLE_BUSINESS_KEY_ID=<key-id> -e APPLE_BUSINESS_PRIVATE_KEY=/path/to/private-key.pem -- apple-business-mcp
    ```
+   This registers the server read-only (`APPLE_BUSINESS_MCP_READ_ONLY=1`). To let the agent change things in Apple, register it with `-e APPLE_BUSINESS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `apple-business-mcp --transport http` requires `APPLE_BUSINESS_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `APPLE_BUSINESS_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `APPLE_BUSINESS_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

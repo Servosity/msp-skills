@@ -666,6 +666,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "dnsfilter": {
         "command": "dnsfilter-mcp",
         "env": {
+          "DNSFILTER_MCP_READ_ONLY": "1",
           "DNSFILTER_HOME": "/srv/dnsfilter"
         }
       }
@@ -954,12 +955,13 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add dnsfilter-mcp --env DNSFILTER_API_KEY="$DNSFILTER_API_KEY" -- dnsfilter-mcp
+   claude mcp add dnsfilter-mcp -e DNSFILTER_MCP_READ_ONLY=1 --env DNSFILTER_API_KEY="$DNSFILTER_API_KEY" -- dnsfilter-mcp
    ```
    On Windows (PowerShell):
    ```powershell
-   claude mcp add dnsfilter-mcp --env DNSFILTER_API_KEY="$env:DNSFILTER_API_KEY" -- dnsfilter-mcp
+   claude mcp add dnsfilter-mcp -e DNSFILTER_MCP_READ_ONLY=1 --env DNSFILTER_API_KEY="$env:DNSFILTER_API_KEY" -- dnsfilter-mcp
    ```
+   This registers the server read-only (`DNSFILTER_MCP_READ_ONLY=1`). To let the agent change things in DNSFilter, register it with `-e DNSFILTER_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `dnsfilter-mcp --transport http` requires `DNSFILTER_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `DNSFILTER_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `DNSFILTER_MCP_READ_ONLY=1` drops every tool not marked read-only, `dnsfilter_execute` and the learn-store writers included.

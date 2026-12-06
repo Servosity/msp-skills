@@ -168,6 +168,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "wordpress": {
         "command": "wordpress-mcp",
         "env": {
+          "WORDPRESS_MCP_READ_ONLY": "1",
           "WORDPRESS_HOME": "/srv/wordpress"
         }
       }
@@ -448,8 +449,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add wordpress-mcp -- wordpress-mcp
+   claude mcp add wordpress-mcp -e WORDPRESS_MCP_READ_ONLY=1 -- wordpress-mcp
    ```
+   This registers the server read-only (`WORDPRESS_MCP_READ_ONLY=1`). To let the agent change things in WordPress, register it with `-e WORDPRESS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

@@ -39,6 +39,8 @@ blank: set `CISCO_MERAKI_BASE_URL` only for a regional dashboard
 Set `CISCO_MERAKI_NO_LOCAL_DATA` to `1` to keep no local copy of API responses. The same
 applies to the configs below.
 
+To let the agent change things in Cisco Meraki, set `CISCO_MERAKI_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 ```json
 {
   "mcpServers": {
@@ -176,10 +178,10 @@ Meraki credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cisco-meraki -- cisco-meraki-mcp
+hermes mcp add cisco-meraki --env CISCO_MERAKI_MCP_READ_ONLY=1 -- cisco-meraki-mcp
 
 # OpenClaw
-openclaw mcp set cisco-meraki '{"command":"cisco-meraki-mcp"}'
+openclaw mcp set cisco-meraki '{"command":"cisco-meraki-mcp","env":{"CISCO_MERAKI_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `CISCO_MERAKI_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

@@ -632,6 +632,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "google-workspace": {
         "command": "google-workspace-mcp",
         "env": {
+          "GOOGLE_WORKSPACE_MCP_READ_ONLY": "1",
           "GOOGLE_WORKSPACE_HOME": "/srv/google-workspace"
         }
       }
@@ -912,8 +913,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add google-workspace-mcp -- google-workspace-mcp
+   claude mcp add google-workspace-mcp -e GOOGLE_WORKSPACE_MCP_READ_ONLY=1 -- google-workspace-mcp
    ```
+   This registers the server read-only (`GOOGLE_WORKSPACE_MCP_READ_ONLY=1`). To let the agent change things in Google Workspace, register it with `-e GOOGLE_WORKSPACE_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

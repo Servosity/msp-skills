@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "ACTION1_OAUTH2": "",
         "ACTION1_ORG_ID": "",
         "ACTION1_NO_CONFIG_WRITE": "",
-        "ACTION1_MCP_READ_ONLY": "",
+        "ACTION1_MCP_READ_ONLY": "1",
         "ACTION1_NO_LOCAL_DATA": "",
         "ACTION1_USER_AGENT": "",
         "ACTION1_MCP_HTTP_TOKEN": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`ACTION1_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Action1, set `ACTION1_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -93,7 +95,7 @@ Configuration**) and add:
         "ACTION1_OAUTH2": "",
         "ACTION1_ORG_ID": "",
         "ACTION1_NO_CONFIG_WRITE": "",
-        "ACTION1_MCP_READ_ONLY": "",
+        "ACTION1_MCP_READ_ONLY": "1",
         "ACTION1_NO_LOCAL_DATA": "",
         "ACTION1_USER_AGENT": "",
         "ACTION1_MCP_HTTP_TOKEN": "",
@@ -124,7 +126,7 @@ Claude Desktop:
         "ACTION1_OAUTH2": "",
         "ACTION1_ORG_ID": "",
         "ACTION1_NO_CONFIG_WRITE": "",
-        "ACTION1_MCP_READ_ONLY": "",
+        "ACTION1_MCP_READ_ONLY": "1",
         "ACTION1_NO_LOCAL_DATA": "",
         "ACTION1_USER_AGENT": "",
         "ACTION1_MCP_HTTP_TOKEN": "",
@@ -160,7 +162,7 @@ to start until `ACTION1_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export ACTION1_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-ACTION1_CLIENT_ID=<value> ACTION1_CLIENT_SECRET=<value> ACTION1_BASE_URL=<value> action1-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+ACTION1_MCP_READ_ONLY=1 ACTION1_CLIENT_ID=<value> ACTION1_CLIENT_SECRET=<value> ACTION1_BASE_URL=<value> action1-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -178,10 +180,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add action1 -- action1-mcp
+hermes mcp add action1 --env ACTION1_MCP_READ_ONLY=1 -- action1-mcp
 
 # OpenClaw
-openclaw mcp set action1 '{"command":"action1-mcp"}'
+openclaw mcp set action1 '{"command":"action1-mcp","env":{"ACTION1_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -59,6 +59,8 @@ Add (or merge with your existing `mcpServers` block):
 to push or remove custom risk events (each call still previews and sends only with
 `confirm: true`).
 
+To let the agent change things in KnowBe4, set `KNOWBE4_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -180,10 +182,10 @@ KnowBe4 credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add knowbe4 -- knowbe4-mcp
+hermes mcp add knowbe4 --env KNOWBE4_MCP_READ_ONLY=1 -- knowbe4-mcp
 
 # OpenClaw
-openclaw mcp set knowbe4 '{"command":"knowbe4-mcp"}'
+openclaw mcp set knowbe4 '{"command":"knowbe4-mcp","env":{"KNOWBE4_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

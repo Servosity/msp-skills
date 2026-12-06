@@ -667,6 +667,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "watchguard": {
         "command": "watchguard-mcp",
         "env": {
+          "WATCHGUARD_MCP_READ_ONLY": "1",
           "WATCHGUARD_HOME": "/srv/watchguard"
         }
       }
@@ -965,8 +966,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add watchguard-mcp --env WATCHGUARD_CLIENT_ID=<access-id> --env WATCHGUARD_CLIENT_SECRET=<api-password> --env WATCHGUARD_API_KEY=<api-key> --env WATCHGUARD_ACCOUNT_ID=ACC-1234567 -- watchguard-mcp
+   claude mcp add watchguard-mcp -e WATCHGUARD_MCP_READ_ONLY=1 --env WATCHGUARD_CLIENT_ID=<access-id> --env WATCHGUARD_CLIENT_SECRET=<api-password> --env WATCHGUARD_API_KEY=<api-key> --env WATCHGUARD_ACCOUNT_ID=ACC-1234567 -- watchguard-mcp
    ```
+   This registers the server read-only (`WATCHGUARD_MCP_READ_ONLY=1`). To let the agent change things in WatchGuard, register it with `-e WATCHGUARD_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `watchguard-mcp --transport http` requires `WATCHGUARD_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `WATCHGUARD_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `WATCHGUARD_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

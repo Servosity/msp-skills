@@ -713,6 +713,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "jamf-pro": {
         "command": "jamf-pro-mcp",
         "env": {
+          "JAMF_PRO_MCP_READ_ONLY": "1",
           "JAMF_PRO_HOME": "/srv/jamf-pro"
         }
       }
@@ -996,8 +997,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add jamf-pro-mcp --env JAMF_PRO_SERVER=<server> --env JAMF_PRO_CLIENT_ID=<client-id> --env JAMF_PRO_CLIENT_SECRET=<client-secret> -- jamf-pro-mcp
+   claude mcp add jamf-pro-mcp -e JAMF_PRO_MCP_READ_ONLY=1 --env JAMF_PRO_SERVER=<server> --env JAMF_PRO_CLIENT_ID=<client-id> --env JAMF_PRO_CLIENT_SECRET=<client-secret> -- jamf-pro-mcp
    ```
+   This registers the server read-only (`JAMF_PRO_MCP_READ_ONLY=1`). To let the agent change things in Jamf, register it with `-e JAMF_PRO_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `jamf-pro-mcp --transport http` requires `JAMF_PRO_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `JAMF_PRO_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `JAMF_PRO_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

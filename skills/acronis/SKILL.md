@@ -376,6 +376,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "acronis": {
         "command": "acronis-mcp",
         "env": {
+          "ACRONIS_MCP_READ_ONLY": "1",
           "ACRONIS_HOME": "/srv/acronis"
         }
       }
@@ -673,8 +674,9 @@ Parse `$ARGUMENTS`:
 Install the MCP binary from this CLI's published public-library entry or pre-built release, then register it:
 
 ```bash
-claude mcp add acronis-mcp -- acronis-mcp
+claude mcp add acronis-mcp -e ACRONIS_MCP_READ_ONLY=1 -- acronis-mcp
 ```
+This registers the server read-only (`ACRONIS_MCP_READ_ONLY=1`). To let the agent change things in Acronis, register it with `-e ACRONIS_MCP_READ_ONLY=0` instead.
 
 Verify: `claude mcp list`
 

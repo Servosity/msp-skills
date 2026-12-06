@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "HUDU_API_KEY": "<your-hudu_api_key>",
         "HUDU_BASE_URL": "<your-hudu_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "HUDU_MCP_READ_ONLY": "",
+        "HUDU_MCP_READ_ONLY": "1",
         "HUDU_NO_LOCAL_DATA": "",
         "HUDU_USER_AGENT": "",
         "HUDU_MCP_HTTP_TOKEN": ""
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`HUDU_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Hudu, set `HUDU_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "HUDU_API_KEY": "<your-hudu_api_key>",
         "HUDU_BASE_URL": "<your-hudu_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "HUDU_MCP_READ_ONLY": "",
+        "HUDU_MCP_READ_ONLY": "1",
         "HUDU_NO_LOCAL_DATA": "",
         "HUDU_USER_AGENT": "",
         "HUDU_MCP_HTTP_TOKEN": ""
@@ -113,7 +115,7 @@ Claude Desktop:
         "HUDU_API_KEY": "<your-hudu_api_key>",
         "HUDU_BASE_URL": "<your-hudu_base_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "HUDU_MCP_READ_ONLY": "",
+        "HUDU_MCP_READ_ONLY": "1",
         "HUDU_NO_LOCAL_DATA": "",
         "HUDU_USER_AGENT": "",
         "HUDU_MCP_HTTP_TOKEN": ""
@@ -148,7 +150,7 @@ to start until `HUDU_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export HUDU_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-HUDU_API_KEY=<value> HUDU_BASE_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> HUDU_MCP_READ_ONLY=<value> HUDU_NO_LOCAL_DATA=<value> HUDU_USER_AGENT=<value> hudu-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+HUDU_API_KEY=<value> HUDU_BASE_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> HUDU_MCP_READ_ONLY=1 HUDU_NO_LOCAL_DATA=<value> HUDU_USER_AGENT=<value> hudu-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -166,10 +168,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add hudu -- hudu-mcp
+hermes mcp add hudu --env HUDU_MCP_READ_ONLY=1 -- hudu-mcp
 
 # OpenClaw
-openclaw mcp set hudu '{"command":"hudu-mcp"}'
+openclaw mcp set hudu '{"command":"hudu-mcp","env":{"HUDU_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

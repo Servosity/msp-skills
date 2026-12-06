@@ -51,16 +51,14 @@ Add (or merge with your existing `mcpServers` block):
         "SKYKICK_OAUTH_SCOPE": "<your-skykick_oauth_scope>",
         "SKYKICK_TOKEN_URL": "https://apis.cloudservices.connectwise.com/auth/token",
         "SKYKICK_NO_CONFIG_WRITE": "",
-        "SKYKICK_MCP_READ_ONLY": ""
+        "SKYKICK_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`SKYKICK_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`SKYKICK_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in SkyKick, set `SKYKICK_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -100,7 +98,7 @@ Configuration**) and add:
         "SKYKICK_OAUTH_SCOPE": "<your-skykick_oauth_scope>",
         "SKYKICK_TOKEN_URL": "https://apis.cloudservices.connectwise.com/auth/token",
         "SKYKICK_NO_CONFIG_WRITE": "",
-        "SKYKICK_MCP_READ_ONLY": ""
+        "SKYKICK_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -127,7 +125,7 @@ Claude Desktop:
         "SKYKICK_OAUTH_SCOPE": "<your-skykick_oauth_scope>",
         "SKYKICK_TOKEN_URL": "https://apis.cloudservices.connectwise.com/auth/token",
         "SKYKICK_NO_CONFIG_WRITE": "",
-        "SKYKICK_MCP_READ_ONLY": ""
+        "SKYKICK_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -155,7 +153,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SKYKICK_BASE_URL=<value> SKYKICK_CLIENT_ID=<value> SKYKICK_CLIENT_SECRET=<value> SKYKICK_OAUTH_SCOPE=<value> SKYKICK_TOKEN_URL=<value> skykick-mcp --transport http
+# SKYKICK_MCP_READ_ONLY=1 SKYKICK_BASE_URL=<value> SKYKICK_CLIENT_ID=<value> SKYKICK_CLIENT_SECRET=<value> SKYKICK_OAUTH_SCOPE=<value> SKYKICK_TOKEN_URL=<value> skykick-mcp --transport http
 ```
 
 ---
@@ -167,10 +165,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add skykick -- skykick-mcp
+hermes mcp add skykick --env SKYKICK_MCP_READ_ONLY=1 -- skykick-mcp
 
 # OpenClaw
-openclaw mcp set skykick '{"command":"skykick-mcp"}'
+openclaw mcp set skykick '{"command":"skykick-mcp","env":{"SKYKICK_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see
