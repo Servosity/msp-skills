@@ -1490,6 +1490,18 @@ def read_only_preset_cases(m, expect) -> None:
         alt = connector("alt", fresh, skill_md=alt_md)
         expect(alt_md != RP_SKILL and apply("alt") == 0 and f"{var}=1 acme-mcp # alternatively use claude mcp add" in (alt / "SKILL.md").read_text(),
                "a launch line whose comment names claude mcp add is read as a launch")
+        # Round 21: quoting cannot hide the binary, and a JSON server runs the binary itself.
+        for lang, text in [("bash", 'acme""-mcp\n'), ("bash", "acme\\-mcp --transport stdio\n"), ("bash", "'acme-mcp'\n"),
+                           ("powershell", "acme`-mcp\n")]:
+            expect(m.mrp_block_problem(lang, text, var, "acme-mcp") is not None, f"a quoted binary is checked ({lang}): {text.strip()}")
+        expect(m.mrp_block_problem("bash", f"{var}=1 'acme-mcp'\n", var, "acme-mcp") is None, "a quoted binary behind the preset passes")
+        envu = connector("envu", fresh + '\n```json\n{"mcpServers": {"acme": {"command": "env", "args": ["-u", "%s", "acme-mcp"], "env": {"%s": "1"}}}}\n```\n' % (var, var))
+        expect(apply("envu") == 1 and any("runs a command other than acme-mcp itself" in x for x in sink),
+               "a JSON server that wraps the binary (env -u) is named for a person")
+        for cmd, ok in [("acme-mcp", True), ("C:\\Program Files\\Acme\\acme-mcp.exe", True), ("/usr/local/bin/acme-mcp-linux-amd64", True),
+                        ("env", False), ("npx", False)]:
+            expect((m.mrp_json_problem(json.dumps({"s": {"command": cmd, "env": {var: "1"}}}), var, "acme-mcp") is None) is ok,
+                   f"JSON command {cmd!r} is {'the binary' if ok else 'not the binary'}")
         sep_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp -- acme-mcp; acme-mcp")
         sep = connector("sep", fresh, skill_md=sep_md)
         expect(apply("sep") == 1 and (sep / "SKILL.md").read_text() == sep_md,
@@ -1687,6 +1699,11 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f"claude mcp add acme -e {var}=1 -- sh -c acme-mcp", False),
             ("bash", f"claude mcp add acme -e {var}=1 -- /opt/bin/acme-mcp-darwin-arm64 --transport stdio", True),
             ("bash", f"claude mcp add acme -e {var}=1", False),
+            # Round 21: a quoted path with spaces is still the binary.
+            ("powershell", f'claude mcp add acme -e {var}=1 -- "C:\\Program Files\\Acme\\acme-mcp.exe"', True),
+            ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/my tools/acme-mcp"', True),
+            ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/my tools/acme-mcp-other"', True),
+            ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/acme-mcp/sh"', False),
             ("powershell", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
             ("powershell", f"claude mcp add acme -e {var}=1 -- C:\\Tools\\acme-mcp.exe", True),
             ("bash", f"hermes mcp add acme --env {var}=1 -- env -u {var} acme-mcp", False),
