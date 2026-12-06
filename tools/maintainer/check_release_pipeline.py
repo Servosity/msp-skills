@@ -392,6 +392,21 @@ def _step_key(step: list[str], key: str) -> str | None:
     return None
 
 
+def _spans_lines(step: list[str], key: str) -> bool:
+    """The step-level `key` has a plain value that YAML continues onto the next,
+    deeper line (`run: download` then `  --pattern x`). A line reader sees only
+    the first line, so such a value is refused, never read."""
+    for i, ln in enumerate(step):
+        m = re.match(r"^(\s{6}(?:-\s+|\s\s))" + re.escape(key) + r":\s*(.*?)\s*$", ln)
+        if not m:
+            continue
+        if m.group(2)[:1] in ("|", ">"):
+            return False  # block scalars are handled by their own rule
+        nxt = step[i + 1] if i + 1 < len(step) else ""
+        return bool(nxt) and len(nxt) - len(nxt.lstrip()) > len(m.group(1)) and not _STEP_KEY.match(nxt)
+    return False
+
+
 def _step_commands(step: list[str]) -> list[str]:
     """The shell commands a step's `run:` executes, one per entry: block
     scalars unfolded, backslash continuations joined, split on `;` only,
@@ -406,6 +421,8 @@ def _step_commands(step: list[str]) -> list[str]:
         if not m:
             continue
         value = m.group(2)
+        if _spans_lines(step, "run"):
+            return [f"<multi-line plain run: {value}>"]
         if value[:1] == ">":
             # A folded scalar joins its lines into ONE command, so per-line
             # reading would see commands bash never runs. Refused.
@@ -791,6 +808,7 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
                 attest_misses.append(f"{name!r} attests AFTER it seals")
             elif name == seal_job and any(
                     (_step_key(st, "if") or "")[:1] in ("|", ">")  # block scalar: not read, refused
+                    or _spans_lines(st, "if")
                     or _STATUS_FN.search(_step_key(st, "if") or "")
                     for _a, st in steps[index + 1:]):
                 attest_misses.append(f"{name!r} attests inside the sealing job, and a later step's "
@@ -1568,6 +1586,17 @@ jobs:
     case("an in-seal attestation followed by a folded if: on the seal step is refused",
          _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
                  "      - if: >-\n          always()\n        run: |\n" + _GATE_LINE),
+         {"ATTEST-BEFORE-SEAL"})
+    # CodeRabbit round 5 on #745: plain scalars that continue on a deeper line.
+    case("a plain run: continued onto a filter line is refused",
+         _mutate(_GOOD_SKELETON, '      - run: gh release download "$TAG" --dir attest-subjects\n',
+                 '      - run: gh release download "$TAG" --dir attest-subjects\n'
+                 '          --pattern "*.mcpb"\n'),
+         {"ATTEST-BEFORE-SEAL"})
+    case("an in-seal attestation followed by a plain multi-line if: on the seal step is refused",
+         _mutate(in_seal, "      - run: |\n" + _GATE_LINE,
+                 "      - if: needs.prepare.outputs.any == 'true' ||\n          always()\n"
+                 "        run: |\n" + _GATE_LINE),
          {"ATTEST-BEFORE-SEAL"})
     seal_run = "      - run: |\n" + _GATE_LINE + _SEAL_LINE
     after_seal = _mutate(in_seal, seal_run, "")
