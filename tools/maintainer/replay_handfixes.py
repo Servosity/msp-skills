@@ -1151,14 +1151,15 @@ MRP_HOST = re.compile(r"\b(?:claude|hermes|openclaw|codex)[ \t]+mcp[ \t]+(?:add|
 
 
 def mrp_names_binary(ln: str, binary: str | None) -> bool:
+    # Case-insensitive: Windows runs abnormal-mcp.EXE (over-matching on Linux only checks more).
     return bool(binary) and re.search(r"(?<![A-Za-z0-9_.-])%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?(?![A-Za-z0-9_.-])"
-                                      % re.escape(binary), ln) is not None
+                                      % re.escape(binary), ln, re.I) is not None
 
 
 def mrp_is_binary(word: str, binary: str) -> bool:
     """A word that runs the binary itself: any directory, then the name with an
     optional platform suffix and .exe."""
-    return re.fullmatch(r"%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?" % re.escape(binary), re.split(r"[/\\]", word)[-1]) is not None
+    return re.fullmatch(r"%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?" % re.escape(binary), re.split(r"[/\\]", word)[-1], re.I) is not None
 
 
 def mrp_logical_lines(lang: str, text: str) -> list[str]:
@@ -1216,7 +1217,7 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
         return mrp_host_registration_problem(lang, body, var, binary)
     if not binary:
         return "runs a server whose binary the manifest does not name"
-    name = r"%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?" % re.escape(binary)
+    name = r"(?i:%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?)" % re.escape(binary)  # Windows names ignore case
     exe = r"""(?:(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s|"(?:[^"$`\n]*[/\\])?%s"|'(?:[^'\n]*[/\\])?%s')""" % (name, name, name)
     if lang in MRP_SHELL:
         n = 0

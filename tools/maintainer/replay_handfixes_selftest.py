@@ -1510,6 +1510,8 @@ def read_only_preset_cases(m, expect) -> None:
                "a PowerShell launch after a quoted # is checked")
         expect(m.mrp_block_problem("powershell", f'$env:{var}="1"; `\n$env:P="correct # horse"; `\nacme-mcp\n', var, "acme-mcp") is None,
                "a preset PowerShell launch continued past a quoted # passes")
+        expect(m.mrp_block_problem("powershell", "& .\\acme-mcp.EXE\n", var, "acme-mcp") is not None,
+               "a PowerShell launch of bin.EXE is checked")
         expect(m.mrp_ps_code("a 'b # c' \"d # e\" `# f # g") == "a 'b # c' \"d # e\" `# f ", "mrp_ps_code cuts only a real comment")
         for text, ok in [('{"mcpServers":{"a":{"comm\\u0061nd":"acme-mcp"}}}', False), ('{"note": "no server", ...}', True),
                          ('{"a": {"command": "acme-mcp", ...}}', False), ('{"x": 1}', True)]:
@@ -1735,6 +1737,9 @@ def read_only_preset_cases(m, expect) -> None:
             ("powershell", f'$env:{var}="1"; & "C:\\Program Files\\Acme\\acme-mcp.exe" --transport stdio', True),
             ("powershell", f"$env:{var}='1'; & 'C:\\Program Files\\Acme\\acme-mcp.exe'", True),
             ("powershell", f'& "C:\\Program Files\\Acme\\acme-mcp.exe"', False),
+            # Round 26: Windows names ignore case.
+            ("powershell", f'$env:{var}="1"; & .\\acme-mcp.EXE --transport stdio', True),
+            ("powershell", "& .\\ACME-MCP.exe", False),
             # Round 25: only the quote delimiters come off a PowerShell value.
             ("powershell", f'$env:{var}="\'1\'"; acme-mcp', False),
             ("powershell", f"$env:{var}='\"1\"'; acme-mcp", False),
