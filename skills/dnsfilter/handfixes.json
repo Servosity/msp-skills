@@ -7471,6 +7471,12 @@
      "contains": "claude mcp add dnsfilter-mcp -e DNSFILTER_MCP_READ_ONLY=1 --env DNSFILTER_API_KEY=\"$env:DNSFILTER_API_KEY\" -- dnsfilter-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "DNSFILTER_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

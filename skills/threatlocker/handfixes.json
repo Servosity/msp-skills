@@ -1683,6 +1683,12 @@
      "contains": "claude mcp add threatlocker-mcp -e THREATLOCKER_MCP_READ_ONLY=1 -- threatlocker-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "THREATLOCKER_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

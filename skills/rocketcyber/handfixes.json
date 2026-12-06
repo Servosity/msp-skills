@@ -1455,6 +1455,12 @@
      "contains": "claude mcp add rocketcyber-mcp -e ROCKETCYBER_MCP_READ_ONLY=1 -- rocketcyber-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "ROCKETCYBER_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

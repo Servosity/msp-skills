@@ -1460,6 +1460,12 @@
      "contains": "claude mcp add proxmox-mcp -e PROXMOX_MCP_READ_ONLY=1 -- proxmox-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "PROXMOX_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

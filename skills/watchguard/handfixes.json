@@ -2323,6 +2323,12 @@
      "contains": "claude mcp add watchguard-mcp -e WATCHGUARD_MCP_READ_ONLY=1 --env WATCHGUARD_CLIENT_ID=<access-id> --env WATCHGUARD_CLIENT_SECRET=<api-password> --env WATCHGUARD_API_KEY=<api-key> --env WATCHGUARD_ACCOUNT_ID=ACC-1234567 -- watchguard-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "WATCHGUARD_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

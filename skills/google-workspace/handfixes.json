@@ -3960,6 +3960,12 @@
      "contains": "claude mcp add google-workspace-mcp -e GOOGLE_WORKSPACE_MCP_READ_ONLY=1 -- google-workspace-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "GOOGLE_WORKSPACE_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

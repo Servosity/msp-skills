@@ -2178,6 +2178,12 @@
      "contains": "claude mcp add huntress-mcp -e HUNTRESS_MCP_READ_ONLY=1 -- huntress-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "HUNTRESS_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

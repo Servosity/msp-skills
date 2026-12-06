@@ -2043,6 +2043,12 @@
      "contains": "claude mcp add betterstack-mcp -e BETTERSTACK_MCP_READ_ONLY=1 -- betterstack-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "BETTERSTACK_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

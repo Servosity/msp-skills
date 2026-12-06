@@ -2012,6 +2012,12 @@
      "contains": "claude mcp add jira-service-management-mcp -e JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1 --env JIRA_SERVICE_MANAGEMENT_SITE=acme --env JIRA_SERVICE_MANAGEMENT_EMAIL=you@example.com --env JIRA_SERVICE_MANAGEMENT_API_TOKEN=<api-token> -- jira-service-management-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

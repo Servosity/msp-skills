@@ -1044,6 +1044,12 @@
           "contains": "claude mcp add quotewerks-mcp -e QUOTEWERKS_MCP_READ_ONLY=1 --env QUOTEWERKS_API_KEY=<your-key> -- quotewerks-mcp\n",
           "min_count": 1,
           "code_only": true
+        },
+        {
+          "file": "mcp-install.md",
+          "contains": "QUOTEWERKS_MCP_READ_ONLY=1 ",
+          "min_count": 1,
+          "code_only": true
         }
       ]
     }

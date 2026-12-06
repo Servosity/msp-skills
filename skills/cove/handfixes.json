@@ -1627,6 +1627,12 @@
      "contains": "claude mcp add cove-mcp -e COVE_MCP_READ_ONLY=1 -- cove-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "COVE_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

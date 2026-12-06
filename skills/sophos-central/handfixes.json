@@ -2753,6 +2753,12 @@
      "contains": "claude mcp add sophos-central-mcp -e SOPHOS_CENTRAL_MCP_READ_ONLY=1 -- sophos-central-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "SOPHOS_CENTRAL_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -1481,6 +1481,26 @@ def read_only_preset_cases(m, expect) -> None:
         expect(f"claude mcp add acme-mcp -e {var}=1 \\\n     -e K=v \\\n     -- acme-mcp" in got,
                "a registration continued over lines, -- on the last one, is set read-only")
 
+        # A writes-on value on a continued line is set to 1, not shadowed by a new flag;
+        # "omit the -e flags" keeps the preset.
+        cont0_md = RP_SKILL.replace("Register with Claude Code:", "Register with Claude Code (or sign in and omit the `-e` flags):").replace(
+            "add acme-mcp -- acme-mcp", f"add acme-mcp \\\n     -e {var}=0 \\\n     -- acme-mcp")
+        c0 = connector("cont0", fresh, skill_md=cont0_md)
+        got = (c0 / "SKILL.md").read_text() if apply("cont0") == 0 else ""
+        expect(f"claude mcp add acme-mcp \\\n     -e {var}=1 \\\n     -- acme-mcp" in got and got.count(f"{var}=0") == 1
+               and f"omit the credential `-e` flags, keeping `-e {var}=1`" in got,
+               "a -e ...=0 on a continued line is set to 1 (one flag), and 'omit the -e flags' keeps the preset")
+        w(c0 / "SKILL.md", got.replace(f"-e {var}=1 \\\n     -- acme", f"-e {var}=10 \\\n     -- acme"))
+        expect(not ledger_ok("cont0"), "=10 on a continued registration line fails check_handfixes")
+
+        # A launch line that loses its preset fails the ledger and is named, not silently kept.
+        g_ok = (skill / "mcp-install.md").read_text()
+        w(skill / "mcp-install.md", g_ok.replace(f"# {var}=1 acme-mcp", "# acme-mcp", 1))
+        expect(not ledger_ok("acme"), "a launch line without the preset fails check_handfixes")
+        expect(apply("acme") == 1 and any("does not hold after the replay" in x for x in sink),
+               "a launch line without the preset is named for a person")
+        w(skill / "mcp-install.md", g_ok)
+
         # The section ends on its closing fence with no newline: the note goes on
         # its own line. (An assignment ending a registration line cannot occur:
         # the server command follows --, which the recipe requires.)

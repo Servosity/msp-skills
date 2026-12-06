@@ -1063,6 +1063,12 @@
      "contains": "claude mcp add datto-saas-mcp -e DATTO_SAAS_MCP_READ_ONLY=1 --env DATTO_SAAS_PUBLIC_KEY=<public-key> --env DATTO_SAAS_SECRET_KEY=<secret-key> -- datto-saas-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "DATTO_SAAS_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

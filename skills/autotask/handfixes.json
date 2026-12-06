@@ -2179,6 +2179,12 @@
      "contains": "claude mcp add autotask-mcp -e AUTOTASK_MCP_READ_ONLY=1 -- autotask-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "AUTOTASK_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

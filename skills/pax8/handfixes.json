@@ -1917,6 +1917,12 @@
      "contains": "claude mcp add pax8-mcp -e PAX8_MCP_READ_ONLY=1 -- pax8-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "PAX8_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -666,7 +666,7 @@ Parse `$ARGUMENTS`:
 ## MCP Server Installation
 
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
-2. Register with Claude Code, passing the API account (or run `apple-business-cli auth login` first and omit the `-e` flags):
+2. Register with Claude Code, passing the API account (or run `apple-business-cli auth login` first and omit the credential `-e` flags, keeping `-e APPLE_BUSINESS_MCP_READ_ONLY=1`):
    ```bash
    claude mcp add apple-business-mcp -e APPLE_BUSINESS_MCP_READ_ONLY=1 -e APPLE_BUSINESS_CLIENT_ID=BUSINESSAPI.<uuid> -e APPLE_BUSINESS_KEY_ID=<key-id> -e APPLE_BUSINESS_PRIVATE_KEY=/path/to/private-key.pem -- apple-business-mcp
    ```

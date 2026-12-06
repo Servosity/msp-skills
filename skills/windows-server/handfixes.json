@@ -1653,6 +1653,12 @@
      "contains": "claude mcp add windows-server-mcp -e WINDOWS_SERVER_MCP_READ_ONLY=1 -- windows-server-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "WINDOWS_SERVER_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

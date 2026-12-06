@@ -2133,6 +2133,12 @@
      "contains": "claude mcp add domain-cert-tracker-mcp -e DOMAIN_CERT_TRACKER_MCP_READ_ONLY=1 -- domain-cert-tracker-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "DOMAIN_CERT_TRACKER_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

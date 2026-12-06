@@ -1113,6 +1113,9 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         p.write(MRP_GUIDE, new, f"every JSON config sets {var}=1, and the page says how to turn writes on")
     p.pin(hid, MRP_GUIDE, opt_in)
     p.pin(hid, MRP_GUIDE, '"%s": "1"' % var, count=configs)
+    launches = new.count(var + "=1 ")  # launch lines; a later deletion or =10 lowers the count
+    if launches:
+        p.pin(hid, MRP_GUIDE, var + "=1 ", count=launches)
     sk = p.read(MRP_SKILL) or ""
     sec = re.search(r"(?ms)^## MCP Server Installation\n.*?(?=^## |\Z)", sk)
     if sec is None:
@@ -1123,10 +1126,15 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     def register(lang: str, b: str) -> str:
         if lang not in MRP_REGISTER:
             return b
-        # An existing value, 0 or quoted included, is set to 1 as a whole shell word.
-        b = re.sub(r"(claude mcp add [^\n]*?(?:-e|--env)[ \t]+%s=)%s" % (v, MRP_WORD), r"\g<1>1", b)
-        return re.sub(r"(claude mcp add [A-Za-z0-9_.-]+)(?![^\n]*(?:-e|--env)[ \t]+%s=)" % v, r"\1 -e %s=1" % var, b)
+        # An existing value, 0 or quoted included, is set to 1 as a whole shell word,
+        # anywhere in the logical command (continued lines included).
+        b = re.sub(r"(claude mcp add %s*?(?:-e|--env)[ \t]+%s=)%s" % (MRP_CMD, v, MRP_WORD), r"\g<1>1", b)
+        return re.sub(r"(claude mcp add [A-Za-z0-9_.-]+)(?!%s*(?:-e|--env)[ \t]+%s=)" % (MRP_CMD, v),
+                      r"\1 -e %s=1" % var, b)
     nb = mrp_fenced(body, register)
+    # "omit the -e flags" (cached sign-in) would drop the preset too.
+    keep = f"omit the credential `-e` flags, keeping `-e {var}=1`"
+    nb = nb.replace("omit the `-e` flags", keep)
     # Claude Code's -e takes every following word until --, so a registration
     # without -- would read the server command as an environment variable.
     bare = [c for c in re.findall(r"claude mcp add [^\n]*", nb.replace("\r", "").replace("\\\n", " "))
@@ -1134,9 +1142,11 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     if bare:
         p.hand(site, f"{MRP_SKILL}: `{bare[0][:80]}` has no `--` before the server command, so -e would take it")
         return {}
-    # Each whole registration line is pinned, so a later =10 or a dropped flag fails.
+    # Each whole line carrying the flag is pinned, so a later =10 or a dropped flag fails.
     adds = sorted({ln.strip() + "\n" for ln in nb.splitlines()
-                   if re.search(r"claude mcp add [^\n]*(?:-e|--env)[ \t]+%s=1(?=\s|$)" % v, ln)})
+                   if re.search(r"(?:-e|--env)[ \t]+%s=1(?=\s|$)" % v, ln)})
+    if keep in nb:
+        adds.append(keep)
     note = MRP_SKILL_NOTE.format(vendor=vendor, var=var)
     if note not in nb:
         fences = [b for b in mrp_spans(nb) if b[0] in MRP_REGISTER and "claude mcp add" in nb[b[1]:b[2]]]
@@ -1155,6 +1165,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
 
 
 MRP_SHELL = ("bash", "sh", "shell", "console", "zsh", "")
+MRP_CMD = r"(?:\\\n|[^\n])"  # one character of a logical shell command; a backslash-newline continues it
 MRP_REGISTER = MRP_SHELL + ("powershell", "pwsh", "ps1", "cmd", "bat")  # where a claude mcp add step is written
 # One whole shell word: double-quoted parts (with escapes), single-quoted
 # parts, escaped characters and plain characters.

@@ -1453,6 +1453,12 @@
      "contains": "claude mcp add cisco-umbrella-mcp -e CISCO_UMBRELLA_MCP_READ_ONLY=1 --env CISCO_UMBRELLA_API_KEY=<key> --env CISCO_UMBRELLA_API_SECRET=<secret> -- cisco-umbrella-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "CISCO_UMBRELLA_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -2357,6 +2357,12 @@
      "contains": "claude mcp add cisco-meraki-mcp -e CISCO_MERAKI_MCP_READ_ONLY=1 --env MERAKI_DASHBOARD_API_KEY=<your-api-key> -- cisco-meraki-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "CISCO_MERAKI_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

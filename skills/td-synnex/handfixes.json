@@ -2128,6 +2128,12 @@
      "contains": "claude mcp add td-synnex-mcp -e TD_SYNNEX_MCP_READ_ONLY=1 -- td-synnex-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "TD_SYNNEX_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

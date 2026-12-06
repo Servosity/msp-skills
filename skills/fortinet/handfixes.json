@@ -2011,6 +2011,12 @@
      "contains": "claude mcp add fortinet-mcp -e FORTINET_MCP_READ_ONLY=1 --env FORTINET_BASE_URL=https://<fortigate>/api/v2 --env FORTINET_API_TOKEN=<token> -- fortinet-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "FORTINET_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

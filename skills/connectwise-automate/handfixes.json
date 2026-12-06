@@ -1411,6 +1411,12 @@
      "contains": "claude mcp add connectwise-automate-mcp -e CONNECTWISE_AUTOMATE_MCP_READ_ONLY=1 -- connectwise-automate-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "CONNECTWISE_AUTOMATE_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

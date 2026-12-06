@@ -3042,6 +3042,12 @@
      "contains": "claude mcp add hubspot-mcp -e HUBSPOT_MCP_READ_ONLY=1 -- hubspot-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "HUBSPOT_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

@@ -2874,6 +2874,12 @@
      "contains": "claude mcp add backup-radar-mcp -e BACKUP_RADAR_MCP_READ_ONLY=1 --env BACKUP_RADAR_API_KEY=<scalepad-key> --env BACKUP_RADAR_V2_API_KEY=<v2-key> -- backup-radar-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "BACKUP_RADAR_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }
