@@ -1115,7 +1115,9 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         pre = f'$env:{var}="1"; ' if ps else f"{var}=1 "
         assign = (r"""\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*);[ \t]*""" if ps
                   else r"[A-Za-z_][A-Za-z0-9_]*=(?:<[^<>\n]*>|%s)[ \t]+" % MRP_WORD)  # <a long random value>
-        lead = re.compile(r"(^|[ \t;])((?:%s)*%s)(?=[ \t])" % (assign, re.escape(binary)))
+        # The binary as written: an optional path, a platform suffix, .exe.
+        exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
+        lead = re.compile(r"(^|[ \t;])((?:%s)*%s%s)(?=[ \t])" % (assign, r"(?:&[ \t]+)?" if ps else "", exe))
         return "".join(lead.sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
                        if "--transport" in ln and var not in ln else ln for ln in b.splitlines(keepends=True))
     new = mrp_fenced(g, lambda lang, b: launch(lang, (
@@ -1139,7 +1141,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     # Backstop: a launch line the rewrite could not reach (an unrecognised binary) is named, never kept.
     for b in mrp_spans(new):
         for ln in new[b[1]:b[2]].splitlines():
-            if b[0] in MRP_REGISTER and "--transport" in ln and var not in ln and re.search(r"-mcp(?:\.exe)?[ \t]", ln):
+            if b[0] in MRP_REGISTER and "--transport" in ln and var not in ln:
                 p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
                 return {}
     configs = sum(new[b[1]:b[2]].count('"%s":' % var) for b in mrp_spans(new) if b[0] == "json")

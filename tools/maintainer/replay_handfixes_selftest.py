@@ -1520,6 +1520,13 @@ def read_only_preset_cases(m, expect) -> None:
         w(sfx / "manifest.json", json.dumps(mj, indent=2) + "\n")
         expect(apply("sfx") == 0 and f"{var}=1 ACME_TOKEN=<value>" in (sfx / "mcp-install.md").read_text(),
                "a platform-suffixed manifest command still presets the launch line")
+        sfx2 = connector("sfx2", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport",
+                                                  "./acme-mcp-darwin-arm64 --transport", 1)
+                         .replace('"<value>"; acme-mcp --transport', '"<value>"; & .\\bin\\acme-mcp.exe --transport', 1))
+        got = (sfx2 / "mcp-install.md").read_text() if apply("sfx2") == 0 else ""
+        expect(f"{var}=1 ./acme-mcp-darwin-arm64 --transport" in got
+               and f'$env:{var}="1"; $env:ACME_TOKEN="<value>"; & .\\bin\\acme-mcp.exe --transport' in got,
+               "a launch line with a path, a platform suffix or .exe on the binary is preset")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")
