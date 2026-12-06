@@ -1079,6 +1079,8 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
     exe = r"""(?:[^\s;'"`]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
     if lang in MRP_SHELL:
+        if re.search(r"[$`]", body):  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
+            return False
         try:
             # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
             lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", body), posix=True, punctuation_chars=True)
@@ -1094,7 +1096,9 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
         sets = [t.split("=", 1)[1] for t in toks[:n] if t.split("=", 1)[0] == var]
         return (n < len(toks) and bool(re.fullmatch(exe, toks[n])) and sets == ["1"]
                 and any(t == "--transport" or t.startswith("--transport=") for t in toks[n + 1:]))
-    val = r"""(?:"[^"\n]*"|'[^'\n]*'|[^\s;'"]+)"""
+    # Literal values only: a $ or backtick in a double-quoted or bare value runs code
+    # ("$($env:x='0')"), which could reset the variable.
+    val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
     m = re.fullmatch(r"""((?:\$env:[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s([ \t][^;|#\n]*)"""
                      % (val, exe), body)
     if not m or not re.search(r"(?:^|[ \t])--transport(?:[ \t=]|$)", m.group(2)):
@@ -1158,12 +1162,14 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
             return b
         pre = f'$env:{var}="1"; ' if lang not in MRP_SHELL else f"{var}=1 "
         return "".join(lead(lang).sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
-                       if "--transport" in ln and var not in ln else ln for ln in b.splitlines(keepends=True))
+                       if "--transport" in ln and var.lower() not in ln.lower() else ln  # PowerShell ignores case
+                       for ln in b.splitlines(keepends=True))
     new = mrp_fenced(g, lambda lang, b: launch(lang, (
         re.sub(r'("%s":\s*)"[^"\n]*"' % v, r'\g<1>"1"', b) if lang == "json" else
         re.sub(r"(?<![A-Za-z0-9_])%s=%s" % (v, MRP_WORD), var + "=1", b) if lang in MRP_SHELL else
         re.sub(r"""\$env:%s[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*)""" % v,
-               lambda m_: m_.group(0) if m_.group(0).endswith('"1"') else f'$env:{var}="1"', b) if lang in MRP_REGISTER else b)))
+               lambda m_: m_.group(0) if m_.group(0).endswith('"1"') else f'$env:{var}="1"', b, flags=re.I)
+        if lang in MRP_REGISTER else b)))
     opt_in = MRP_OPT_IN.format(vendor=vendor, var=var)
     if opt_in not in new:
         para = re.search(r"(?m)^`%s` is [^\n]*(?:\n[^\n]+)*\n" % v, new)

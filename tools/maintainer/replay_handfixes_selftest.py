@@ -1538,7 +1538,9 @@ def read_only_preset_cases(m, expect) -> None:
         for lang, ln, ok in [
             ("bash", f"{V}=1 ACME_TOKEN=<value> acme-mcp --transport http --addr h:7777", True),
             ("bash", f"# {V}=1 A=<a long value> ./acme-mcp-darwin-arm64 --transport http", True),
-            ("bash", f'A="$(openssl rand -hex 32)" {V}=1 acme-mcp --transport=http', True),
+            ("bash", f'A=x {V}=1 acme-mcp --transport=http', True),
+            ("bash", f'{V}=1 A="${{{V}:=0}}" acme-mcp --transport http', False),
+            ("bash", f'{V}=1 A=`true` acme-mcp --transport http', False),
             ("bash", f'NOTE="{V}=1 " ./acme-mcp-darwin-arm64 --transport http', False),
             ("bash", f"{V}=1 ./acme-mcp-darwin-arm64 --help; ./acme-mcp-darwin-arm64 --transport http", False),
             ("bash", f"./acme-mcp --transport http # {V}=1", False),
@@ -1560,8 +1562,14 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f"{V}=1 acme-mcp --transport http <a; acme-mcp --transport http>", False),
             ("powershell", f'$env:{V}="1"; $env:{V.lower()}="0"; acme-mcp --transport http', False),
             ("powershell", f'  $env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$env:{V}="1"; $env:X="$($env:{V.lower()}=\'0\')"; acme-mcp --transport http', False),
+            ("powershell", f'$env:{V}="1"; $env:X=`$x; acme-mcp --transport http', False),
+            ("powershell", f'$env:{V.lower()}="1"; acme-mcp --transport http', True),
         ]:
             expect(m.mrp_launch_preset(lang, ln, V, "acme-mcp") is ok, f"launch preset ({lang}) {ok}: {ln}")
+        low = connector("low", launch_g.replace('$env:ACME_TOKEN="<value>"; acme-mcp', f'$env:{var.lower()}="1"; acme-mcp', 1))
+        expect(apply("low") == 0 and f'$env:{var.lower()}="1"; acme-mcp --transport' in (low / "mcp-install.md").read_text(),
+               "a lower-case PowerShell preset is kept as is, not doubled")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")
