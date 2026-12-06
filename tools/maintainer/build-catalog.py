@@ -400,8 +400,10 @@ def render_install_featured() -> str:
         )
         parts += [lead, "", _install_prompt(slug, meta), ""]
     parts.append(
-        "The same prompt works for **every connector in the table above** - swap the "
-        "skill name and slug. If your agent can't run shell, use Path B below."
+        "The same prompt works for **every connector in the table above** - use the "
+        "install line on that connector's page, which points at its current release "
+        "(swapping only the name breaks the link). If your agent can't run shell, use "
+        "Path B below."
     )
     return "\n".join(parts)
 

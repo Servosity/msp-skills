@@ -98,7 +98,7 @@ On Windows (PowerShell):
 iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.ps1 | iex
 ```
 
-Swap `halopsa` for the connector you want. Before you connect, create the API key in your own tenant with just the permissions you want the AI to have. Ran one of the other 65 against your tenant? [Tell us it worked](https://github.com/Servosity/msp-skills/issues/new?template=it-works.yml) and the badge flips.
+For another connector, copy the install line from its page: each one points at that connector's current release, so swapping only the name breaks the link. Before you connect, create the API key in your own tenant with just the permissions you want the AI to have. Ran one of the other 65 against your tenant? [Tell us it worked](https://github.com/Servosity/msp-skills/issues/new?template=it-works.yml) and the badge flips.
 
 ## FAQ
 
