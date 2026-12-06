@@ -1647,6 +1647,24 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", "# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777", False),
             ("bash", f"{var}=1 sudo acme-mcp", False),
             ("bash", "acme-mcp --version", True),
+            # Round 18: a registration is checked whole, and a host named in a comment is just a comment.
+            ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp; acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp && acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp $(acme-mcp)", False),
+            ("bash", f"{var}=1 acme-mcp --transport http # alternatively use claude mcp add", True),
+            ("bash", f"acme-mcp --transport http # {var}=1 claude mcp add", False),
+            ("powershell", f'$env:{var}="1"; acme-mcp --transport http # or claude mcp add', True),
+            ("powershell", f"claude mcp add acme -e {var}=1 -- acme-mcp; acme-mcp", False),
+            ("powershell", f'claude mcp add acme -e {var}=1 --env K="$env:K" -- acme-mcp', True),
+            ("powershell", f'claude mcp add acme -e {var}=1 --env K="$(acme-mcp)" -- acme-mcp', False),
+            ("powershell", f"hermes mcp add acme --env {var}=1 -- acme-mcp", False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="$K" --env J="${{J}}" -- acme-mcp', True),
+            ("bash", f'claude mcp add acme -e {var}=1 --env {var}="${var}" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e "${var}" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="${{K:=x}}" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="$(id)" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="$K"; acme-mcp', False),
+            ("bash", f'{var}=1 K="$K" acme-mcp --transport http', False),
         ]:
             expect(m.mrp_launch_preset(lang, ln, var, "acme-mcp") is ok, f"server line ({lang}) {ok}: {ln}")
         bare = connector("bare", launch_g + "\n```bash\nacme-mcp\n# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777\n```\n")

@@ -1093,6 +1093,35 @@ def mrp_shell_code(s: str) -> tuple[str, bool]:
     return s, expands
 
 
+def mrp_shell_tokens(body: str, pass_through: bool = False) -> list[str] | None:
+    """The words of one literal shell command, as the shell splits it, or None
+    for anything else: an expansion ($, backtick), a separator or redirect, or a
+    line that does not parse. A trailing comment is cut where the shell cuts it.
+    pass_through: a registration may pass a variable on as `--env NAME="$NAME"`;
+    that expansion reads a value and never runs code, so it reads as the literal
+    NAME (keeping the name, so `-e VAR="$VAR"` is still not VAR=1)."""
+    if pass_through:
+        body = re.sub(r'(?<==)"\$(?:([A-Za-z_][A-Za-z0-9_]*)|\{([A-Za-z_][A-Za-z0-9_]*)\})"', r'"\1\2"', body)
+    code, expands = mrp_shell_code(body)
+    if expands:  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
+        return None
+    try:
+        # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
+        lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", code), posix=True, punctuation_chars=True)
+        lx.whitespace_split = True
+        lx.commenters = ""  # mrp_shell_code cut the comment where the shell does
+        toks = list(lx)
+    except ValueError:
+        return None
+    return None if any(t and set(t) <= set(";&|()<>") for t in toks) else toks
+
+
+MRP_PS_LITERAL = r"""(?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"[^"$`\n]*")*"""  # no $, backtick, ;, |, &, ( or @
+# A registration may pass a variable through: "$env:NAME" inside double quotes expands, it never runs code.
+MRP_PS_REG_LITERAL = r"""(?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"(?:[^"$`\n]|\$(?i:env):[A-Za-z_][A-Za-z0-9_]*\b(?!\())*")*"""
+MRP_HOSTS = ("claude", "hermes", "openclaw", "codex")
+
+
 MRP_INFO = frozenset({"--help", "-h", "--version", "version", "help"})  # flags that start no server
 MRP_HOST = re.compile(r"\b(?:claude|hermes|openclaw|codex)[ \t]+mcp[ \t]+(?:add|set)\b")
 
@@ -1110,25 +1139,19 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
     no server; the binary, or `npx -y supergateway --stdio <binary>`, behind one
     run of assignments that sets var to exactly 1. Anything else is a problem."""
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
-    if MRP_HOST.search(body):
+    if lang in MRP_SHELL:
+        toks = mrp_shell_tokens(body, pass_through=True)
+        if toks and toks[0] in MRP_HOSTS and toks[1:2] == ["mcp"]:
+            return mrp_host_registration_problem(lang, body, var)
+        toks = mrp_shell_tokens(body)  # a launch passes nothing through
+        if toks is None:
+            return "is not one literal shell command"
+    elif re.match(r"(?:%s)[ \t]+mcp\b" % "|".join(MRP_HOSTS), body):
         return mrp_host_registration_problem(lang, body, var)
     if not binary:
         return "runs a server whose binary the manifest does not name"
     exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
     if lang in MRP_SHELL:
-        code, expands = mrp_shell_code(body)
-        if expands:  # an expansion can run code or reassign (${VAR:=0}); no guide needs one
-            return "is not one literal shell command"
-        try:
-            # A <placeholder> starts with a letter and holds no shell syntax (so not </dev/null; ...>).
-            lx = shlex.shlex(re.sub(r"""<[A-Za-z][^<>;|&$`'"\n]*>""", "X", code), posix=True, punctuation_chars=True)
-            lx.whitespace_split = True
-            lx.commenters = ""  # mrp_shell_code cut the comment where the shell does
-            toks = list(lx)
-        except ValueError:
-            return "is not one literal shell command"
-        if any(t and set(t) <= set(";&|()<>") for t in toks):
-            return "is not one literal shell command"
         n = 0
         while n < len(toks) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[n], re.S):
             n += 1
@@ -1144,8 +1167,8 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
         val = r"""(?:"[^"$`\n]*"|'[^'\n]*'|[^\s;'"$`()]+)"""
         # Arguments are literal too ($(...), @(...) and the like could run code): plain
         # characters, '...' or "..." without $ or backtick.
-        m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s((?:[ \t](?:[A-Za-z0-9 \t<>:._/\\=,+-]|'[^'\n]*'|"[^"$`\n]*")*)?)"""
-                         % (val, exe), body)
+        m = re.fullmatch(r"""((?:\$(?i:env):[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*%s[ \t]*;[ \t]*)*)(?:&[ \t]+)?%s((?:[ \t]%s)?)(?:[ \t]+#[^\n]*)?"""
+                         % (val, exe, MRP_PS_LITERAL), body)
         if not m:
             return "is not one literal PowerShell command"
         # Whole assignments in order, so a `$env:` inside another value is not read as one.
@@ -1176,22 +1199,15 @@ def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
     closed list: claude mcp add (mrp_registration_problem), hermes mcp add with one
     --env run holding VAR=1, openclaw mcp set NAME '<json>' whose env sets "1"."""
     body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
-    if re.match(r"claude[ \t]+mcp[ \t]+add\b", body):
-        return mrp_registration_problem(body, var)
     if lang not in MRP_SHELL:
-        return "is a host registration outside a shell block"
-    code, expands = mrp_shell_code(body)
-    try:
-        lx = shlex.shlex(code, posix=True, punctuation_chars=True)
-        lx.whitespace_split = True
-        lx.commenters = ""
-        toks = list(lx)
-    except ValueError:
-        return "does not parse as one shell command"
-    if expands or any(t and set(t) <= set(";&|()<>") for t in toks):
+        # PowerShell: only a literal claude mcp add (no $, backtick, ;, |, &), checked as the shell splits it.
+        m = re.fullmatch(r"(claude[ \t]+mcp[ \t]+add[ \t]%s)(?:[ \t]+#[^\n]*)?" % MRP_PS_REG_LITERAL, body)
+        return mrp_registration_problem(m.group(1), var) if m else "is a host registration this recipe does not know"
+    toks = mrp_shell_tokens(body, pass_through=True)
+    if toks is None:
         return "is not one literal shell command"
     if toks[:3] == ["claude", "mcp", "add"]:
-        return mrp_registration_problem(code, var)
+        return mrp_registration_problem(shlex.join(toks), var)
     if toks[:3] == ["hermes", "mcp", "add"]:
         toks = toks[:toks.index("--")] if "--" in toks else toks  # what follows -- is the server's own argv
         envs = [n for n, t in enumerate(toks) if t == "--env"]
@@ -1219,7 +1235,9 @@ def mrp_block_problem(lang: str, text: str, var: str, binary: str | None) -> str
     if lang not in MRP_REGISTER:
         return None
     for ln in text.replace("\r", "").replace("\\\n", " ").splitlines():
-        if mrp_names_binary(ln, binary) or MRP_HOST.search(ln) or "--transport" in ln:  # another binary is named too
+        body = re.sub(r"^[ \t]*#[ \t]*", "", ln)
+        code = mrp_shell_code(body)[0] if lang in MRP_SHELL else re.sub(r"[ \t]#[^\n]*$", "", body)
+        if mrp_names_binary(code, binary) or MRP_HOST.search(code) or "--transport" in code:  # another binary is named too
             why = mrp_server_line_problem(lang, ln, var, binary)
             if why:
                 return f"`{ln.strip()[:80]}` {why}"
