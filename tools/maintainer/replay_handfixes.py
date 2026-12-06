@@ -1139,14 +1139,20 @@ def mrp_is_binary(word: str, binary: str) -> bool:
     return re.fullmatch(r"%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?" % re.escape(binary), re.split(r"[/\\]", word)[-1]) is not None
 
 
+def mrp_logical_lines(lang: str, text: str) -> list[str]:
+    """A block's commands as its shell joins them: bash drops backslash-newline,
+    PowerShell drops backtick-newline (so abnormal-\\<newline>mcp is one word)."""
+    return text.replace("\r", "").replace("`\n" if lang not in MRP_SHELL else "\\\n", "").splitlines()
+
+
 def mrp_json_problem(text: str, var: str, binary: str | None) -> str | None:
     """Why a JSON config would start a server without var = "1", or None: it must
     parse, and every server in it (an object with "command") runs the binary
     itself (a wrapper such as `env -u` could drop the preset) with var "1" in env."""
     try:
         servers = list(mrp_servers(json.loads(text)))
-    except json.JSONDecodeError:
-        return "a JSON config does not parse"
+    except json.JSONDecodeError:  # a host cannot read it either, unless it was meant as a server config
+        return "a JSON config does not parse" if '"command"' in text else None
     for x in servers:
         if not isinstance(x.get("env"), dict) or x["env"].get(var) != "1":
             return f'a JSON config configures a server without "{var}": "1" in its env'
@@ -1174,16 +1180,17 @@ def mrp_server_line_problem(lang: str, ln: str, var: str, binary: str | None) ->
         return mrp_host_registration_problem(lang, body, var, binary)
     if not binary:
         return "runs a server whose binary the manifest does not name"
-    exe = r"""(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?""" % re.escape(binary)
+    name = r"%s(?:-[A-Za-z0-9_]+)*(?:\.exe)?" % re.escape(binary)
+    exe = r"""(?:(?:[A-Za-z0-9_.:~/\\-]*[/\\])?%s|"(?:[^"$`\n]*[/\\])?%s"|'(?:[^'\n]*[/\\])?%s')""" % (name, name, name)
     if lang in MRP_SHELL:
         n = 0
         while n < len(toks) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[n], re.S):
             n += 1
         sets = [t.split("=", 1)[1] for t in toks[:n] if t.split("=", 1)[0] == var]
         rest = toks[n:]
-        if rest and re.fullmatch(exe, rest[0]):
+        if rest and mrp_is_binary(rest[0], binary):
             args = rest[1:]
-        elif rest[:4] == ["npx", "-y", "supergateway", "--stdio"] and len(rest) > 4 and re.fullmatch(exe, rest[4]):
+        elif rest[:4] == ["npx", "-y", "supergateway", "--stdio"] and len(rest) > 4 and mrp_is_binary(rest[4], binary):
             args = ["--stdio"]  # the bridge starts the server
         else:
             return "runs the server in a way this recipe does not know"
@@ -1277,7 +1284,7 @@ def mrp_block_problem(lang: str, text: str, var: str, binary: str | None) -> str
     the server without var=1 (mrp_server_line_problem), or None."""
     if lang not in MRP_REGISTER:
         return None
-    for ln in text.replace("\r", "").replace("\\\n", " ").splitlines():
+    for ln in mrp_logical_lines(lang, text):
         body = re.sub(r"^[ \t]*#[ \t]*", "", ln)
         code = mrp_shell_code(body)[0] if lang in MRP_SHELL else re.sub(r"[ \t]#[^\n]*$", "", body)
         # Quotes and escapes come off first: the shell runs abnormal""-mcp as abnormal-mcp.
@@ -1403,9 +1410,9 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         if why:
             p.hand(site, f"{MRP_GUIDE}: {why}")
             return {}
-        if b[0] == "json" and '"command"' in new[b[1]:b[2]]:
-            # Every server a JSON block configures (an object with "command") gets var = "1"
-            # in its own env; a config that does not parse cannot be checked, so is named.
+        if b[0] == "json":
+            # Every server a JSON block configures (an object with "command", found after
+            # parsing, so an escaped key counts) has var = "1" in its own env.
             why = mrp_json_problem(new[b[1]:b[2]], var, binary)
             if why:
                 p.hand(site, f"{MRP_GUIDE}: {why}")
@@ -1425,12 +1432,15 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     sk = mrp_fenced(sk0, lambda lang, b: mrp_json_preset(b, var) if lang == "json" and '"command"' in b else b)
     skill_configs = 0
     for b in mrp_spans(sk):
-        if b[0] == "json" and '"command"' in sk[b[1]:b[2]]:
+        if b[0] == "json":
             why = mrp_json_problem(sk[b[1]:b[2]], var, binary)
             if why:
                 p.hand(site, f"{MRP_SKILL}: {why}")
                 return {}
-            skill_configs += len(list(mrp_servers(json.loads(sk[b[1]:b[2]]))))
+            try:
+                skill_configs += len(list(mrp_servers(json.loads(sk[b[1]:b[2]]))))
+            except json.JSONDecodeError:
+                pass  # no "command" in it (mrp_json_problem), so no server
     if skill_configs:
         p.pin(hid, MRP_SKILL, '"%s": "1"' % var, count=sum(sk[b[1]:b[2]].count('"%s": "1"' % var)
                                                           for b in mrp_spans(sk) if b[0] == "json"))
@@ -1463,7 +1473,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     for lang, a, b, _, _ in mrp_spans(nb):
         if lang not in MRP_REGISTER:
             continue
-        for cmd in [ln for ln in nb[a:b].replace("\r", "").replace("\\\n", " ").splitlines() if "claude mcp add" in ln]:
+        for cmd in [ln for ln in mrp_logical_lines(lang, nb[a:b]) if "claude mcp add" in ln]:
             why = mrp_server_line_problem(lang, cmd, var, binary)  # the whole line, parsed and classified
             if why:
                 p.hand(site, f"{MRP_SKILL}: `{cmd[:80]}` {why}")

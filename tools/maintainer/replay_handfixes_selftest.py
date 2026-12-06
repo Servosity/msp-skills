@@ -1495,6 +1495,16 @@ def read_only_preset_cases(m, expect) -> None:
                            ("powershell", "acme`-mcp\n")]:
             expect(m.mrp_block_problem(lang, text, var, "acme-mcp") is not None, f"a quoted binary is checked ({lang}): {text.strip()}")
         expect(m.mrp_block_problem("bash", f"{var}=1 'acme-mcp'\n", var, "acme-mcp") is None, "a quoted binary behind the preset passes")
+        for lang, text in [("bash", "acme-\\\nmcp\n"), ("powershell", "acme-`\nmcp\n")]:
+            expect(m.mrp_block_problem(lang, text, var, "acme-mcp") is not None, f"a binary split by a continuation is checked ({lang})")
+        expect(m.mrp_block_problem("bash", f"{var}=1 \\\n  acme-mcp \\\n  --transport stdio\n", var, "acme-mcp") is None,
+               "a preset launch continued over lines passes")
+        for text, ok in [('{"mcpServers":{"a":{"comm\\u0061nd":"acme-mcp"}}}', False), ('{"note": "no server", ...}', True),
+                         ('{"a": {"command": "acme-mcp", ...}}', False), ('{"x": 1}', True)]:
+            expect((m.mrp_json_problem(text, var, "acme-mcp") is None) is ok, f"JSON {text!r} is {'fine' if ok else 'named'}")
+        esc = connector("esc", fresh + '\n```json\n{"mcpServers": {"acme": {"comm\\u0061nd": "acme-mcp"}}}\n```\n')
+        expect(apply("esc") == 1 and any("without" in x and "in its env" in x for x in sink),
+               "a JSON server whose key is escaped (comm\\u0061nd) is still checked")
         envu = connector("envu", fresh + '\n```json\n{"mcpServers": {"acme": {"command": "env", "args": ["-u", "%s", "acme-mcp"], "env": {"%s": "1"}}}}\n```\n' % (var, var))
         expect(apply("envu") == 1 and any("runs a command other than acme-mcp itself" in x for x in sink),
                "a JSON server that wraps the binary (env -u) is named for a person")
@@ -1704,6 +1714,12 @@ def read_only_preset_cases(m, expect) -> None:
             ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/my tools/acme-mcp"', True),
             ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/my tools/acme-mcp-other"', True),
             ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/acme-mcp/sh"', False),
+            # Round 22: a launch through a quoted path with spaces is the binary.
+            ("bash", f'{var}=1 "/opt/my tools/acme-mcp" --transport stdio', True),
+            ("powershell", f'$env:{var}="1"; & "C:\\Program Files\\Acme\\acme-mcp.exe" --transport stdio', True),
+            ("powershell", f"$env:{var}='1'; & 'C:\\Program Files\\Acme\\acme-mcp.exe'", True),
+            ("powershell", f'& "C:\\Program Files\\Acme\\acme-mcp.exe"', False),
+            ("bash", f'"/opt/my tools/acme-mcp" --transport stdio', False),
             ("powershell", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
             ("powershell", f"claude mcp add acme -e {var}=1 -- C:\\Tools\\acme-mcp.exe", True),
             ("bash", f"hermes mcp add acme --env {var}=1 -- env -u {var} acme-mcp", False),
