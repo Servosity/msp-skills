@@ -204,10 +204,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add jamf-pro -- jamf-pro-mcp
+hermes mcp add jamf-pro --env JAMF_PRO_MCP_READ_ONLY=1 -- jamf-pro-mcp
 
 # OpenClaw
-openclaw mcp set jamf-pro '{"command":"jamf-pro-mcp"}'
+openclaw mcp set jamf-pro '{"command":"jamf-pro-mcp","env":{"JAMF_PRO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -258,6 +258,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "hook-security": {
         "command": "hook-security-mcp",
         "env": {
+          "HOOK_SECURITY_MCP_READ_ONLY": "1",
           "HOOK_SECURITY_HOME": "/srv/hook-security"
         }
       }

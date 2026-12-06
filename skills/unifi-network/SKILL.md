@@ -293,6 +293,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "unifi": {
         "command": "unifi-network-mcp",
         "env": {
+          "UNIFI_MCP_READ_ONLY": "1",
           "UNIFI_HOME": "/srv/unifi"
         }
       }

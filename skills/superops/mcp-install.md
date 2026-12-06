@@ -175,10 +175,10 @@ SuperOps credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add superops -- superops-mcp
+hermes mcp add superops --env SUPEROPS_MCP_READ_ONLY=1 -- superops-mcp
 
 # OpenClaw
-openclaw mcp set superops '{"command":"superops-mcp"}'
+openclaw mcp set superops '{"command":"superops-mcp","env":{"SUPEROPS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

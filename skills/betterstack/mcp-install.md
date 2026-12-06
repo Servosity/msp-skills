@@ -168,10 +168,10 @@ Data Protection credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add betterstack -- betterstack-mcp
+hermes mcp add betterstack --env BETTERSTACK_MCP_READ_ONLY=1 -- betterstack-mcp
 
 # OpenClaw
-openclaw mcp set betterstack '{"command":"betterstack-mcp"}'
+openclaw mcp set betterstack '{"command":"betterstack-mcp","env":{"BETTERSTACK_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

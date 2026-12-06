@@ -667,6 +667,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "watchguard": {
         "command": "watchguard-mcp",
         "env": {
+          "WATCHGUARD_MCP_READ_ONLY": "1",
           "WATCHGUARD_HOME": "/srv/watchguard"
         }
       }

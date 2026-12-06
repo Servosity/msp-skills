@@ -202,10 +202,10 @@ the token like a password** - whoever holds it can call every tool with your Con
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectsecure -- connectsecure-mcp
+hermes mcp add connectsecure --env CONNECTSECURE_MCP_READ_ONLY=1 -- connectsecure-mcp
 
 # OpenClaw
-openclaw mcp set connectsecure '{"command":"connectsecure-mcp"}'
+openclaw mcp set connectsecure '{"command":"connectsecure-mcp","env":{"CONNECTSECURE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `CONNECTSECURE_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

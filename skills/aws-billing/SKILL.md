@@ -265,6 +265,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "aws-billing": {
         "command": "aws-billing-mcp",
         "env": {
+          "AWS_BILLING_MCP_READ_ONLY": "1",
           "AWS_BILLING_HOME": "/srv/aws-billing"
         }
       }

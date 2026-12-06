@@ -188,10 +188,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add netsapiens -- netsapiens-mcp
+hermes mcp add netsapiens --env NETSAPIENS_MCP_READ_ONLY=1 -- netsapiens-mcp
 
 # OpenClaw
-openclaw mcp set netsapiens '{"command":"netsapiens-mcp"}'
+openclaw mcp set netsapiens '{"command":"netsapiens-mcp","env":{"NETSAPIENS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

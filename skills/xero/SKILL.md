@@ -335,6 +335,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "xero": {
         "command": "xero-mcp",
         "env": {
+          "XERO_MCP_READ_ONLY": "1",
           "XERO_HOME": "/srv/xero"
         }
       }

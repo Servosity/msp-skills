@@ -204,10 +204,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add zoom-phone -- zoom-phone-mcp
+hermes mcp add zoom-phone --env ZOOM_PHONE_MCP_READ_ONLY=1 -- zoom-phone-mcp
 
 # OpenClaw
-openclaw mcp set zoom-phone '{"command":"zoom-phone-mcp"}'
+openclaw mcp set zoom-phone '{"command":"zoom-phone-mcp","env":{"ZOOM_PHONE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

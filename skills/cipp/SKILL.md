@@ -2587,6 +2587,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cipp": {
         "command": "cipp-mcp",
         "env": {
+          "CIPP_MCP_READ_ONLY": "1",
           "CIPP_HOME": "/srv/cipp"
         }
       }

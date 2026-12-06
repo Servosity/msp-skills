@@ -482,6 +482,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "netsapiens": {
         "command": "netsapiens-mcp",
         "env": {
+          "NETSAPIENS_MCP_READ_ONLY": "1",
           "NETSAPIENS_HOME": "/srv/netsapiens"
         }
       }

@@ -171,10 +171,10 @@ Servosity credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add servosity -- servosity-mcp
+hermes mcp add servosity --env SERVOSITY_MSP_MCP_READ_ONLY=1 -- servosity-mcp
 
 # OpenClaw
-openclaw mcp set servosity '{"command":"servosity-mcp"}'
+openclaw mcp set servosity '{"command":"servosity-mcp","env":{"SERVOSITY_MSP_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

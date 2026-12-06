@@ -292,6 +292,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "warranty": {
         "command": "warranty-mcp",
         "env": {
+          "WARRANTY_MCP_READ_ONLY": "1",
           "WARRANTY_HOME": "/srv/warranty"
         }
       }

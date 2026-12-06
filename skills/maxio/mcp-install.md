@@ -177,10 +177,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add maxio -- maxio-mcp
+hermes mcp add maxio --env MAXIO_MCP_READ_ONLY=1 -- maxio-mcp
 
 # OpenClaw
-openclaw mcp set maxio '{"command":"maxio-mcp"}'
+openclaw mcp set maxio '{"command":"maxio-mcp","env":{"MAXIO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

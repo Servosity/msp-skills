@@ -393,6 +393,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "datto-rmm": {
         "command": "datto-rmm-mcp",
         "env": {
+          "DATTO_RMM_MCP_READ_ONLY": "1",
           "DATTO_RMM_HOME": "/srv/datto-rmm"
         }
       }

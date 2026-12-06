@@ -300,6 +300,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "gradient": {
         "command": "gradient-mcp",
         "env": {
+          "GRADIENT_MCP_READ_ONLY": "1",
           "GRADIENT_HOME": "/srv/gradient"
         }
       }

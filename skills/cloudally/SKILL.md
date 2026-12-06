@@ -507,6 +507,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cloudally": {
         "command": "cloudally-mcp",
         "env": {
+          "CLOUDALLY_MCP_READ_ONLY": "1",
           "CLOUDALLY_HOME": "/srv/cloudally"
         }
       }

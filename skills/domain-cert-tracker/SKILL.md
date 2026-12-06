@@ -323,6 +323,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "domain-cert-tracker": {
         "command": "domain-cert-tracker-mcp",
         "env": {
+          "DOMAIN_CERT_TRACKER_MCP_READ_ONLY": "1",
           "DOMAIN_CERT_TRACKER_HOME": "/srv/domain-cert-tracker"
         }
       }

@@ -396,6 +396,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "sonicwall": {
         "command": "sonicwall-mcp",
         "env": {
+          "SONICWALL_MCP_READ_ONLY": "1",
           "SONICWALL_HOME": "/srv/sonicwall"
         }
       }

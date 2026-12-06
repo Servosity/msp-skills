@@ -183,10 +183,10 @@ NinjaOne credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add ninjaone -- ninjaone-mcp
+hermes mcp add ninjaone --env NINJAONE_MCP_READ_ONLY=1 -- ninjaone-mcp
 
 # OpenClaw
-openclaw mcp set ninjaone '{"command":"ninjaone-mcp"}'
+openclaw mcp set ninjaone '{"command":"ninjaone-mcp","env":{"NINJAONE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

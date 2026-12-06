@@ -171,10 +171,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add pagerduty -- pagerduty-mcp
+hermes mcp add pagerduty --env PAGERDUTY_MCP_READ_ONLY=1 -- pagerduty-mcp
 
 # OpenClaw
-openclaw mcp set pagerduty '{"command":"pagerduty-mcp"}'
+openclaw mcp set pagerduty '{"command":"pagerduty-mcp","env":{"PAGERDUTY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

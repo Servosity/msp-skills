@@ -170,10 +170,10 @@ The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add veeam -- veeam-mcp
+hermes mcp add veeam --env VEEAM_MCP_READ_ONLY=1 -- veeam-mcp
 
 # OpenClaw
-openclaw mcp set veeam '{"command":"veeam-mcp"}'
+openclaw mcp set veeam '{"command":"veeam-mcp","env":{"VEEAM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

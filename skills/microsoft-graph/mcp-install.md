@@ -177,10 +177,10 @@ Microsoft Graph credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add microsoft-graph -- microsoft-graph-mcp
+hermes mcp add microsoft-graph --env MICROSOFT_GRAPH_MCP_READ_ONLY=1 -- microsoft-graph-mcp
 
 # OpenClaw
-openclaw mcp set microsoft-graph '{"command":"microsoft-graph-mcp"}'
+openclaw mcp set microsoft-graph '{"command":"microsoft-graph-mcp","env":{"MICROSOFT_GRAPH_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

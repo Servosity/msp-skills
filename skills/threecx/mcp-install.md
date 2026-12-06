@@ -197,10 +197,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add threecx -- threecx-mcp
+hermes mcp add threecx --env THREECX_MCP_READ_ONLY=1 -- threecx-mcp
 
 # OpenClaw
-openclaw mcp set threecx '{"command":"threecx-mcp"}'
+openclaw mcp set threecx '{"command":"threecx-mcp","env":{"THREECX_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

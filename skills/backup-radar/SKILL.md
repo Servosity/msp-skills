@@ -317,6 +317,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "backup-radar": {
         "command": "backup-radar-mcp",
         "env": {
+          "BACKUP_RADAR_MCP_READ_ONLY": "1",
           "BACKUP_RADAR_HOME": "/srv/backup-radar"
         }
       }

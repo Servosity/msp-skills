@@ -154,10 +154,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add levelio -- levelio-mcp
+hermes mcp add levelio --env LEVELIO_MCP_READ_ONLY=1 -- levelio-mcp
 
 # OpenClaw
-openclaw mcp set levelio '{"command":"levelio-mcp"}'
+openclaw mcp set levelio '{"command":"levelio-mcp","env":{"LEVELIO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

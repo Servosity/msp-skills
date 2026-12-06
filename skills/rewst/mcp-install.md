@@ -168,10 +168,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add rewst -- rewst-mcp
+hermes mcp add rewst --env REWST_MCP_READ_ONLY=1 -- rewst-mcp
 
 # OpenClaw
-openclaw mcp set rewst '{"command":"rewst-mcp"}'
+openclaw mcp set rewst '{"command":"rewst-mcp","env":{"REWST_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -168,10 +168,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add hudu -- hudu-mcp
+hermes mcp add hudu --env HUDU_MCP_READ_ONLY=1 -- hudu-mcp
 
 # OpenClaw
-openclaw mcp set hudu '{"command":"hudu-mcp"}'
+openclaw mcp set hudu '{"command":"hudu-mcp","env":{"HUDU_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

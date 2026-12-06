@@ -169,10 +169,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectwise-manage -- connectwise-manage-mcp
+hermes mcp add connectwise-manage --env CONNECTWISE_MANAGE_MCP_READ_ONLY=1 -- connectwise-manage-mcp
 
 # OpenClaw
-openclaw mcp set connectwise-manage '{"command":"connectwise-manage-mcp"}'
+openclaw mcp set connectwise-manage '{"command":"connectwise-manage-mcp","env":{"CONNECTWISE_MANAGE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

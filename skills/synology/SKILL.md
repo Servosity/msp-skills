@@ -376,6 +376,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "synology": {
         "command": "synology-mcp",
         "env": {
+          "SYNOLOGY_MCP_READ_ONLY": "1",
           "SYNOLOGY_HOME": "/srv/synology"
         }
       }

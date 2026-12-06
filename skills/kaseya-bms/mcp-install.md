@@ -170,10 +170,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add kaseya-bms -- kaseya-bms-mcp
+hermes mcp add kaseya-bms --env KASEYA_BMS_MCP_READ_ONLY=1 -- kaseya-bms-mcp
 
 # OpenClaw
-openclaw mcp set kaseya-bms '{"command":"kaseya-bms-mcp"}'
+openclaw mcp set kaseya-bms '{"command":"kaseya-bms-mcp","env":{"KASEYA_BMS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

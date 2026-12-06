@@ -512,6 +512,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "saas-alerts": {
         "command": "saas-alerts-mcp",
         "env": {
+          "SAAS_ALERTS_MCP_READ_ONLY": "1",
           "SAAS_ALERTS_HOME": "/srv/saas-alerts"
         }
       }

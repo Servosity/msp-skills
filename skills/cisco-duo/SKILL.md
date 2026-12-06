@@ -477,6 +477,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cisco-duo": {
         "command": "cisco-duo-mcp",
         "env": {
+          "CISCO_DUO_MCP_READ_ONLY": "1",
           "CISCO_DUO_HOME": "/srv/cisco-duo"
         }
       }

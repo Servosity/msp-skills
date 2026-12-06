@@ -196,10 +196,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add rocketcyber -- rocketcyber-mcp
+hermes mcp add rocketcyber --env ROCKETCYBER_MCP_READ_ONLY=1 -- rocketcyber-mcp
 
 # OpenClaw
-openclaw mcp set rocketcyber '{"command":"rocketcyber-mcp"}'
+openclaw mcp set rocketcyber '{"command":"rocketcyber-mcp","env":{"ROCKETCYBER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

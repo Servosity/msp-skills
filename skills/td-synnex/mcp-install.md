@@ -192,10 +192,10 @@ whoever holds it can call every tool with your StreamOne ION token.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add td-synnex -- td-synnex-mcp
+hermes mcp add td-synnex --env TD_SYNNEX_MCP_READ_ONLY=1 -- td-synnex-mcp
 
 # OpenClaw
-openclaw mcp set td-synnex '{"command":"td-synnex-mcp"}'
+openclaw mcp set td-synnex '{"command":"td-synnex-mcp","env":{"TD_SYNNEX_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `TD_SYNNEX_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

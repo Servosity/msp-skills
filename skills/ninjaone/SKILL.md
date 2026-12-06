@@ -605,6 +605,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "ninjaone": {
         "command": "ninjaone-mcp",
         "env": {
+          "NINJAONE_MCP_READ_ONLY": "1",
           "NINJAONE_HOME": "/srv/ninjaone"
         }
       }

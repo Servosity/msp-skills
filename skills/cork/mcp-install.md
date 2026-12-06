@@ -168,10 +168,10 @@ Cork credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cork -- cork-mcp
+hermes mcp add cork --env CORK_MCP_READ_ONLY=1 -- cork-mcp
 
 # OpenClaw
-openclaw mcp set cork '{"command":"cork-mcp"}'
+openclaw mcp set cork '{"command":"cork-mcp","env":{"CORK_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

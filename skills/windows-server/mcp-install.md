@@ -185,10 +185,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add windows-server -- windows-server-mcp
+hermes mcp add windows-server --env WINDOWS_SERVER_MCP_READ_ONLY=1 -- windows-server-mcp
 
 # OpenClaw
-openclaw mcp set windows-server '{"command":"windows-server-mcp"}'
+openclaw mcp set windows-server '{"command":"windows-server-mcp","env":{"WINDOWS_SERVER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

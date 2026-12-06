@@ -394,6 +394,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "salesbuildr": {
         "command": "salesbuildr-mcp",
         "env": {
+          "SALESBUILDR_MCP_READ_ONLY": "1",
           "SALESBUILDR_HOME": "/srv/salesbuildr"
         }
       }

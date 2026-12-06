@@ -416,6 +416,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "domotz": {
         "command": "domotz-mcp",
         "env": {
+          "DOMOTZ_MCP_READ_ONLY": "1",
           "DOMOTZ_HOME": "/srv/domotz"
         }
       }

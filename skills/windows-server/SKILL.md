@@ -309,6 +309,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "windows-server": {
         "command": "windows-server-mcp",
         "env": {
+          "WINDOWS_SERVER_MCP_READ_ONLY": "1",
           "WINDOWS_SERVER_HOME": "/srv/windows-server"
         }
       }

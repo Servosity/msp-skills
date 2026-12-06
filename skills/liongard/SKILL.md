@@ -426,6 +426,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "liongard": {
         "command": "liongard-mcp",
         "env": {
+          "LIONGARD_MCP_READ_ONLY": "1",
           "LIONGARD_HOME": "/srv/liongard"
         }
       }

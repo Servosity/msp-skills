@@ -732,6 +732,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "proxmox": {
         "command": "proxmox-mcp",
         "env": {
+          "PROXMOX_MCP_READ_ONLY": "1",
           "PROXMOX_HOME": "/srv/proxmox"
         }
       }

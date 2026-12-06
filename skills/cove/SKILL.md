@@ -325,6 +325,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cove": {
         "command": "cove-mcp",
         "env": {
+          "COVE_MCP_READ_ONLY": "1",
           "COVE_HOME": "/srv/cove"
         }
       }

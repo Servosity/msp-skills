@@ -1592,6 +1592,50 @@ def read_only_preset_cases(m, expect) -> None:
         expect(apply("xj4") == 1, "a JSON config that does not parse is named for a person")
         expect(apply("xj3") == 0 and '"%s": "1"' % var in (xj3 / "mcp-install.md").read_text().split("```json")[-1],
                "an extra JSON config setting the variable to 0 is set to 1 and passes")
+        # Hermes and OpenClaw registrations, and SKILL.md's JSON server configs, get the preset.
+        hosts = launch_g + ("\n```bash\nhermes mcp add acme -- acme-mcp\n\n"
+                            "openclaw mcp set acme '{\"command\":\"acme-mcp\"}'\n```\n")
+        paths = RP_SKILL.replace("## Direct Use", '## Paths and state\n\n```json\n{\n  "mcpServers": {\n    "acme": {\n'
+                                 '      "command": "acme-mcp",\n      "env": {\n        "ACME_HOME": "/srv/acme"\n      }\n'
+                                 '    }\n  }\n}\n```\n\n## Direct Use')
+        hs = connector("hosts", hosts, skill_md=paths)
+        g_h = (hs / "mcp-install.md").read_text() if apply("hosts") == 0 else ""
+        sk_h = (hs / "SKILL.md").read_text()
+        expect(f"hermes mcp add acme --env {var}=1 -- acme-mcp" in g_h
+               and 'openclaw mcp set acme \'{"command":"acme-mcp","env":{"%s":"1"}}\'' % var in g_h
+               and '"env": {\n        "%s": "1",\n        "ACME_HOME": "/srv/acme"' % var in sk_h,
+               "Hermes, OpenClaw and SKILL.md JSON server configs get the preset")
+        expect(apply("hosts") == 0 and (hs / "SKILL.md").read_text() == sk_h, "a re-run leaves them alone")
+        w(hs / "mcp-install.md", g_h.replace(f" --env {var}=1", ""))
+        expect(not ledger_ok("hosts"), "a Hermes line that loses the preset fails check_handfixes")
+        w(hs / "mcp-install.md", g_h)
+        w(hs / "SKILL.md", sk_h.replace('"%s": "1",\n' % var, ""))
+        expect(not ledger_ok("hosts"), "a SKILL.md JSON config that loses the preset fails check_handfixes")
+        noenv_md = paths.replace('"acme-mcp",\n      "env": {\n        "ACME_HOME": "/srv/acme"\n      }\n', '"acme-mcp"\n')
+        noenv = connector("noenv", fresh, skill_md=noenv_md)
+        expect(noenv_md != paths and apply("noenv") == 1 and (noenv / "SKILL.md").read_text() == noenv_md
+               and any("configures a server without" in x for x in sink),
+               "a SKILL.md JSON server with no env object is named for a person")
+        dbl = connector("dbl", hosts.replace("hermes mcp add acme --", f"hermes mcp add acme --env {var}=1 --env A=b --"))
+        expect(apply("dbl") == 1 and any("needs exactly one --env" in x for x in sink),
+               "a Hermes line whose second --env would replace the preset is named for a person")
+        empty = connector("empty", fresh, skill_md=paths.replace('{\n        "ACME_HOME": "/srv/acme"\n      }', "{}"))
+        expect(apply("empty") == 0 and '"env": {"%s": "1"}' % var in (empty / "SKILL.md").read_text(),
+               "an empty env object gets the preset")
+        for ln, ok in [
+            (f"hermes mcp add acme --env {var}=1 -- acme-mcp", True),
+            (f"hermes mcp add acme --env A=b {var}=1 -- acme-mcp", True),
+            (f"hermes mcp add acme --env {var}=1 --env A=b -- acme-mcp", False),
+            (f"hermes mcp add acme --env {var}=0 -- acme-mcp", False),
+            (f"hermes mcp add acme -- acme-mcp # --env {var}=1", False),
+            (f"hermes mcp add acme --env {var}=1 -- acme-mcp; hermes mcp add b -- acme-mcp", False),
+            ("openclaw mcp set acme '{\"command\":\"acme-mcp\",\"env\":{\"%s\":\"1\"}}'" % var, True),
+            ("openclaw mcp set acme '{\"command\":\"acme-mcp\",\"env\":{\"%s\":\"0\"}}'" % var, False),
+            ("openclaw mcp set acme '{\"command\":\"acme-mcp\"}'", False),
+            (f"codex mcp add acme --env {var}=1 -- acme-mcp", False),
+            (f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
+        ]:
+            expect((m.mrp_host_registration_problem("bash", ln, var) is None) is ok, f"host registration {ok}: {ln}")
         unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
         expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
                "a launch line for an unrecognised binary is named for a person")

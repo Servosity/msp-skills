@@ -603,6 +603,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "sophos-central": {
         "command": "sophos-central-mcp",
         "env": {
+          "SOPHOS_CENTRAL_MCP_READ_ONLY": "1",
           "SOPHOS_CENTRAL_HOME": "/srv/sophos-central"
         }
       }

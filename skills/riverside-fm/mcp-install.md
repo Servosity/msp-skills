@@ -187,10 +187,10 @@ whoever holds it can call every tool with your Riverside session.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add riverside-fm -- riverside-fm-mcp
+hermes mcp add riverside-fm --env RIVERSIDE_FM_MCP_READ_ONLY=1 -- riverside-fm-mcp
 
 # OpenClaw
-openclaw mcp set riverside-fm '{"command":"riverside-fm-mcp"}'
+openclaw mcp set riverside-fm '{"command":"riverside-fm-mcp","env":{"RIVERSIDE_FM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

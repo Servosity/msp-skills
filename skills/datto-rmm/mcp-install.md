@@ -177,10 +177,10 @@ Datto RMM credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add datto-rmm -- datto-rmm-mcp
+hermes mcp add datto-rmm --env DATTO_RMM_MCP_READ_ONLY=1 -- datto-rmm-mcp
 
 # OpenClaw
-openclaw mcp set datto-rmm '{"command":"datto-rmm-mcp"}'
+openclaw mcp set datto-rmm '{"command":"datto-rmm-mcp","env":{"DATTO_RMM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -576,6 +576,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cisco-umbrella": {
         "command": "cisco-umbrella-mcp",
         "env": {
+          "CISCO_UMBRELLA_MCP_READ_ONLY": "1",
           "CISCO_UMBRELLA_HOME": "/srv/cisco-umbrella"
         }
       }

@@ -1304,6 +1304,30 @@
      "contains": "KEEPER_MCP_READ_ONLY=1 ",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "KEEPER_MCP_READ_ONLY=1 ",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "--env KEEPER_MCP_READ_ONLY=1",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "\"KEEPER_MCP_READ_ONLY\":\"1\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "SKILL.md",
+     "contains": "\"KEEPER_MCP_READ_ONLY\": \"1\"",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

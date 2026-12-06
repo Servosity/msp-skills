@@ -650,6 +650,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "appdirect": {
         "command": "appdirect-mcp",
         "env": {
+          "APPDIRECT_MCP_READ_ONLY": "1",
           "APPDIRECT_HOME": "/srv/appdirect"
         }
       }

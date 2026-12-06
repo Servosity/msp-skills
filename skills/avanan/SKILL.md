@@ -362,6 +362,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "avanan": {
         "command": "avanan-mcp",
         "env": {
+          "AVANAN_MCP_READ_ONLY": "1",
           "AVANAN_HOME": "/srv/avanan"
         }
       }

@@ -380,6 +380,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "riverside-fm": {
         "command": "riverside-fm-mcp",
         "env": {
+          "RIVERSIDE_FM_MCP_READ_ONLY": "1",
           "RIVERSIDE_FM_HOME": "/srv/riverside-fm"
         }
       }

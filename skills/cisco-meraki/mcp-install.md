@@ -178,10 +178,10 @@ Meraki credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cisco-meraki -- cisco-meraki-mcp
+hermes mcp add cisco-meraki --env CISCO_MERAKI_MCP_READ_ONLY=1 -- cisco-meraki-mcp
 
 # OpenClaw
-openclaw mcp set cisco-meraki '{"command":"cisco-meraki-mcp"}'
+openclaw mcp set cisco-meraki '{"command":"cisco-meraki-mcp","env":{"CISCO_MERAKI_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `CISCO_MERAKI_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

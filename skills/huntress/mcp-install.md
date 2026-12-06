@@ -174,10 +174,10 @@ Huntress credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add huntress -- huntress-mcp
+hermes mcp add huntress --env HUNTRESS_MCP_READ_ONLY=1 -- huntress-mcp
 
 # OpenClaw
-openclaw mcp set huntress '{"command":"huntress-mcp"}'
+openclaw mcp set huntress '{"command":"huntress-mcp","env":{"HUNTRESS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

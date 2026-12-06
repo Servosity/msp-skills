@@ -172,10 +172,10 @@ ConnectWise credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectwise-control -- connectwise-control-mcp
+hermes mcp add connectwise-control --env CONNECTWISE_CONTROL_MCP_READ_ONLY=1 -- connectwise-control-mcp
 
 # OpenClaw
-openclaw mcp set connectwise-control '{"command":"connectwise-control-mcp"}'
+openclaw mcp set connectwise-control '{"command":"connectwise-control-mcp","env":{"CONNECTWISE_CONTROL_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

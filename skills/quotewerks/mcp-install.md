@@ -169,10 +169,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add quotewerks -- quotewerks-mcp
+hermes mcp add quotewerks --env QUOTEWERKS_MCP_READ_ONLY=1 -- quotewerks-mcp
 
 # OpenClaw
-openclaw mcp set quotewerks '{"command":"quotewerks-mcp"}'
+openclaw mcp set quotewerks '{"command":"quotewerks-mcp","env":{"QUOTEWERKS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `QUOTEWERKS_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

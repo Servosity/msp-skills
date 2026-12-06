@@ -181,10 +181,10 @@ Acronis credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add acronis -- acronis-mcp
+hermes mcp add acronis --env ACRONIS_MCP_READ_ONLY=1 -- acronis-mcp
 
 # OpenClaw
-openclaw mcp set acronis '{"command":"acronis-mcp"}'
+openclaw mcp set acronis '{"command":"acronis-mcp","env":{"ACRONIS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

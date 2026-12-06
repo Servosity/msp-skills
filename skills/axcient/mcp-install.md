@@ -153,10 +153,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add axcient -- axcient-mcp
+hermes mcp add axcient --env AXCIENT_MCP_READ_ONLY=1 -- axcient-mcp
 
 # OpenClaw
-openclaw mcp set axcient '{"command":"axcient-mcp"}'
+openclaw mcp set axcient '{"command":"axcient-mcp","env":{"AXCIENT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

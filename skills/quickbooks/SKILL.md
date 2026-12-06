@@ -467,6 +467,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "quickbooks": {
         "command": "quickbooks-mcp",
         "env": {
+          "QUICKBOOKS_MCP_READ_ONLY": "1",
           "QUICKBOOKS_HOME": "/srv/quickbooks"
         }
       }

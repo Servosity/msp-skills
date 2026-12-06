@@ -192,10 +192,10 @@ Fortinet credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add fortinet -- fortinet-mcp
+hermes mcp add fortinet --env FORTINET_MCP_READ_ONLY=1 -- fortinet-mcp
 
 # OpenClaw
-openclaw mcp set fortinet '{"command":"fortinet-mcp"}'
+openclaw mcp set fortinet '{"command":"fortinet-mcp","env":{"FORTINET_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `FORTINET_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

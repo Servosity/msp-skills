@@ -465,6 +465,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "action1": {
         "command": "action1-mcp",
         "env": {
+          "ACTION1_MCP_READ_ONLY": "1",
           "ACTION1_HOME": "/srv/action1"
         }
       }

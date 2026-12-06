@@ -455,6 +455,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "prtg": {
         "command": "prtg-mcp",
         "env": {
+          "PRTG_MCP_READ_ONLY": "1",
           "PRTG_HOME": "/srv/prtg"
         }
       }

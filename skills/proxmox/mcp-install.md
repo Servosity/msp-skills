@@ -201,10 +201,10 @@ Proxmox credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add proxmox -- proxmox-mcp
+hermes mcp add proxmox --env PROXMOX_MCP_READ_ONLY=1 -- proxmox-mcp
 
 # OpenClaw
-openclaw mcp set proxmox '{"command":"proxmox-mcp"}'
+openclaw mcp set proxmox '{"command":"proxmox-mcp","env":{"PROXMOX_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `PROXMOX_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

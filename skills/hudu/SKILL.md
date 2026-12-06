@@ -546,6 +546,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "hudu": {
         "command": "hudu-mcp",
         "env": {
+          "HUDU_MCP_READ_ONLY": "1",
           "HUDU_HOME": "/srv/hudu"
         }
       }

@@ -306,6 +306,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "datto-bcdr": {
         "command": "datto-bcdr-mcp",
         "env": {
+          "DATTO_BCDR_MCP_READ_ONLY": "1",
           "DATTO_BCDR_HOME": "/srv/datto-bcdr"
         }
       }

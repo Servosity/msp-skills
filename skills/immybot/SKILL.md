@@ -921,6 +921,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "immybot": {
         "command": "immybot-mcp",
         "env": {
+          "IMMYBOT_MCP_READ_ONLY": "1",
           "IMMYBOT_HOME": "/srv/immybot"
         }
       }

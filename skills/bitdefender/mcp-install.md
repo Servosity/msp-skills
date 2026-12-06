@@ -189,10 +189,10 @@ whoever holds it can call every tool with your GravityZone API key.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add bitdefender -- bitdefender-mcp
+hermes mcp add bitdefender --env BITDEFENDER_MCP_READ_ONLY=1 -- bitdefender-mcp
 
 # OpenClaw
-openclaw mcp set bitdefender '{"command":"bitdefender-mcp"}'
+openclaw mcp set bitdefender '{"command":"bitdefender-mcp","env":{"BITDEFENDER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `BITDEFENDER_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

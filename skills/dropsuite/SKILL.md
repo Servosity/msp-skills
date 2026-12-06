@@ -381,6 +381,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "dropsuite": {
         "command": "dropsuite-mcp",
         "env": {
+          "DROPSUITE_MCP_READ_ONLY": "1",
           "DROPSUITE_HOME": "/srv/dropsuite"
         }
       }

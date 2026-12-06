@@ -171,10 +171,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add zammad -- zammad-mcp
+hermes mcp add zammad --env ZAMMAD_MCP_READ_ONLY=1 -- zammad-mcp
 
 # OpenClaw
-openclaw mcp set zammad '{"command":"zammad-mcp"}'
+openclaw mcp set zammad '{"command":"zammad-mcp","env":{"ZAMMAD_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

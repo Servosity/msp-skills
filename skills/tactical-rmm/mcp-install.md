@@ -168,10 +168,10 @@ RMM credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add tactical-rmm -- tactical-rmm-mcp
+hermes mcp add tactical-rmm --env TACTICAL_RMM_MCP_READ_ONLY=1 -- tactical-rmm-mcp
 
 # OpenClaw
-openclaw mcp set tactical-rmm '{"command":"tactical-rmm-mcp"}'
+openclaw mcp set tactical-rmm '{"command":"tactical-rmm-mcp","env":{"TACTICAL_RMM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -632,6 +632,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "google-workspace": {
         "command": "google-workspace-mcp",
         "env": {
+          "GOOGLE_WORKSPACE_MCP_READ_ONLY": "1",
           "GOOGLE_WORKSPACE_HOME": "/srv/google-workspace"
         }
       }

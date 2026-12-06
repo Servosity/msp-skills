@@ -171,10 +171,10 @@ ThreatLocker credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add threatlocker -- threatlocker-mcp
+hermes mcp add threatlocker --env THREATLOCKER_MCP_READ_ONLY=1 -- threatlocker-mcp
 
 # OpenClaw
-openclaw mcp set threatlocker '{"command":"threatlocker-mcp"}'
+openclaw mcp set threatlocker '{"command":"threatlocker-mcp","env":{"THREATLOCKER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

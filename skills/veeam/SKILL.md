@@ -1261,6 +1261,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "veeam": {
         "command": "veeam-mcp",
         "env": {
+          "VEEAM_MCP_READ_ONLY": "1",
           "VEEAM_HOME": "/srv/veeam"
         }
       }

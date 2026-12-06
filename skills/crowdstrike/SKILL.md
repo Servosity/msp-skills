@@ -372,6 +372,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "crowdstrike": {
         "command": "crowdstrike-mcp",
         "env": {
+          "CROWDSTRIKE_MCP_READ_ONLY": "1",
           "CROWDSTRIKE_HOME": "/srv/crowdstrike"
         }
       }

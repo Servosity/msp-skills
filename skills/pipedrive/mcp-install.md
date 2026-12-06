@@ -153,10 +153,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add pipedrive -- pipedrive-mcp
+hermes mcp add pipedrive --env PIPEDRIVE_MCP_READ_ONLY=1 -- pipedrive-mcp
 
 # OpenClaw
-openclaw mcp set pipedrive '{"command":"pipedrive-mcp"}'
+openclaw mcp set pipedrive '{"command":"pipedrive-mcp","env":{"PIPEDRIVE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

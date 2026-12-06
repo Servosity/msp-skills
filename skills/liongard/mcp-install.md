@@ -209,10 +209,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add liongard -- liongard-mcp
+hermes mcp add liongard --env LIONGARD_MCP_READ_ONLY=1 -- liongard-mcp
 
 # OpenClaw
-openclaw mcp set liongard '{"command":"liongard-mcp"}'
+openclaw mcp set liongard '{"command":"liongard-mcp","env":{"LIONGARD_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

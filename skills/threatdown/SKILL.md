@@ -821,6 +821,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "threatdown": {
         "command": "threatdown-mcp",
         "env": {
+          "THREATDOWN_MCP_READ_ONLY": "1",
           "THREATDOWN_HOME": "/srv/threatdown"
         }
       }

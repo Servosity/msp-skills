@@ -187,10 +187,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add hook-security -- hook-security-mcp
+hermes mcp add hook-security --env HOOK_SECURITY_MCP_READ_ONLY=1 -- hook-security-mcp
 
 # OpenClaw
-openclaw mcp set hook-security '{"command":"hook-security-mcp"}'
+openclaw mcp set hook-security '{"command":"hook-security-mcp","env":{"HOOK_SECURITY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

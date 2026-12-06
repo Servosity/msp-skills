@@ -169,10 +169,10 @@ it can call every tool with your CIPP credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cipp -- cipp-mcp
+hermes mcp add cipp --env CIPP_MCP_READ_ONLY=1 -- cipp-mcp
 
 # OpenClaw
-openclaw mcp set cipp '{"command":"cipp-mcp"}'
+openclaw mcp set cipp '{"command":"cipp-mcp","env":{"CIPP_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

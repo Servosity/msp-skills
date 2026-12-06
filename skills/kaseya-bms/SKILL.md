@@ -736,6 +736,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "kaseya-bms": {
         "command": "kaseya-bms-mcp",
         "env": {
+          "KASEYA_BMS_MCP_READ_ONLY": "1",
           "KASEYA_BMS_HOME": "/srv/kaseya-bms"
         }
       }

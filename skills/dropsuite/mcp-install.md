@@ -194,10 +194,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add dropsuite -- dropsuite-mcp
+hermes mcp add dropsuite --env DROPSUITE_MCP_READ_ONLY=1 -- dropsuite-mcp
 
 # OpenClaw
-openclaw mcp set dropsuite '{"command":"dropsuite-mcp"}'
+openclaw mcp set dropsuite '{"command":"dropsuite-mcp","env":{"DROPSUITE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

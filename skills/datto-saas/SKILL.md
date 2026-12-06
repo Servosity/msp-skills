@@ -287,6 +287,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "datto-saas": {
         "command": "datto-saas-mcp",
         "env": {
+          "DATTO_SAAS_MCP_READ_ONLY": "1",
           "DATTO_SAAS_HOME": "/srv/datto-saas"
         }
       }

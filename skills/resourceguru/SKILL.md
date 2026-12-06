@@ -446,6 +446,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "resourceguru": {
         "command": "resourceguru-mcp",
         "env": {
+          "RESOURCEGURU_MCP_READ_ONLY": "1",
           "RESOURCEGURU_HOME": "/srv/resourceguru"
         }
       }

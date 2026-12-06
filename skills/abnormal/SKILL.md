@@ -381,6 +381,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "abnormal": {
         "command": "abnormal-mcp",
         "env": {
+          "ABNORMAL_MCP_READ_ONLY": "1",
           "ABNORMAL_HOME": "/srv/abnormal"
         }
       }

@@ -413,6 +413,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "auvik": {
         "command": "auvik-mcp",
         "env": {
+          "AUVIK_MCP_READ_ONLY": "1",
           "AUVIK_HOME": "/srv/auvik"
         }
       }

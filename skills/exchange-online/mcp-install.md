@@ -185,10 +185,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add exchange-online -- exchange-online-mcp
+hermes mcp add exchange-online --env EXCHANGE_ONLINE_MCP_READ_ONLY=1 -- exchange-online-mcp
 
 # OpenClaw
-openclaw mcp set exchange-online '{"command":"exchange-online-mcp"}'
+openclaw mcp set exchange-online '{"command":"exchange-online-mcp","env":{"EXCHANGE_ONLINE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

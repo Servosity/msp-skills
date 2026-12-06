@@ -184,10 +184,10 @@ Backup Radar credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add backup-radar -- backup-radar-mcp
+hermes mcp add backup-radar --env BACKUP_RADAR_MCP_READ_ONLY=1 -- backup-radar-mcp
 
 # OpenClaw
-openclaw mcp set backup-radar '{"command":"backup-radar-mcp"}'
+openclaw mcp set backup-radar '{"command":"backup-radar-mcp","env":{"BACKUP_RADAR_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `BACKUP_RADAR_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

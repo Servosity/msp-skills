@@ -183,10 +183,10 @@ Pax8 credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add pax8 -- pax8-mcp
+hermes mcp add pax8 --env PAX8_MCP_READ_ONLY=1 -- pax8-mcp
 
 # OpenClaw
-openclaw mcp set pax8 '{"command":"pax8-mcp"}'
+openclaw mcp set pax8 '{"command":"pax8-mcp","env":{"PAX8_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

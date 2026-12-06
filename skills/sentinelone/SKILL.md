@@ -798,6 +798,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "sentinelone": {
         "command": "sentinelone-mcp",
         "env": {
+          "SENTINELONE_MCP_READ_ONLY": "1",
           "SENTINELONE_HOME": "/srv/sentinelone"
         }
       }

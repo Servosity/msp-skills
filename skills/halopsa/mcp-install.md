@@ -177,10 +177,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add halopsa -- halopsa-mcp
+hermes mcp add halopsa --env HALOPSA_MCP_READ_ONLY=1 -- halopsa-mcp
 
 # OpenClaw
-openclaw mcp set halopsa '{"command":"halopsa-mcp"}'
+openclaw mcp set halopsa '{"command":"halopsa-mcp","env":{"HALOPSA_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

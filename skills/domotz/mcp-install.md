@@ -175,10 +175,10 @@ Domotz credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add domotz -- domotz-mcp
+hermes mcp add domotz --env DOMOTZ_MCP_READ_ONLY=1 -- domotz-mcp
 
 # OpenClaw
-openclaw mcp set domotz '{"command":"domotz-mcp"}'
+openclaw mcp set domotz '{"command":"domotz-mcp","env":{"DOMOTZ_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

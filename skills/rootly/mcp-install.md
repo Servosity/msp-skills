@@ -156,10 +156,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add rootly -- rootly-mcp
+hermes mcp add rootly --env ROOTLY_MCP_READ_ONLY=1 -- rootly-mcp
 
 # OpenClaw
-openclaw mcp set rootly '{"command":"rootly-mcp"}'
+openclaw mcp set rootly '{"command":"rootly-mcp","env":{"ROOTLY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

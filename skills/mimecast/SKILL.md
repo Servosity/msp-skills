@@ -402,6 +402,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "mimecast": {
         "command": "mimecast-mcp",
         "env": {
+          "MIMECAST_MCP_READ_ONLY": "1",
           "MIMECAST_HOME": "/srv/mimecast"
         }
       }

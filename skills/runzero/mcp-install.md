@@ -165,10 +165,10 @@ RUNZERO_API_KEY=<value> RUNZERO_BASE_URL=<value> RUNZERO_MCP_READ_ONLY=1 RUNZERO
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add runzero -- runzero-mcp
+hermes mcp add runzero --env RUNZERO_MCP_READ_ONLY=1 -- runzero-mcp
 
 # OpenClaw
-openclaw mcp set runzero '{"command":"runzero-mcp"}'
+openclaw mcp set runzero '{"command":"runzero-mcp","env":{"RUNZERO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

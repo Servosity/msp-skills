@@ -939,6 +939,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "autotask": {
         "command": "autotask-mcp",
         "env": {
+          "AUTOTASK_MCP_READ_ONLY": "1",
           "AUTOTASK_HOME": "/srv/autotask"
         }
       }

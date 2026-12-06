@@ -153,10 +153,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add pandadoc -- pandadoc-mcp
+hermes mcp add pandadoc --env PANDADOC_MCP_READ_ONLY=1 -- pandadoc-mcp
 
 # OpenClaw
-openclaw mcp set pandadoc '{"command":"pandadoc-mcp"}'
+openclaw mcp set pandadoc '{"command":"pandadoc-mcp","env":{"PANDADOC_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

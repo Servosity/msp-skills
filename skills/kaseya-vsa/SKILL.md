@@ -406,6 +406,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "kaseya-vsa": {
         "command": "kaseya-vsa-mcp",
         "env": {
+          "KASEYA_VSA_MCP_READ_ONLY": "1",
           "KASEYA_VSA_HOME": "/srv/kaseya-vsa"
         }
       }

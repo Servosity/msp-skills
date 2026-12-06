@@ -208,10 +208,10 @@ holds it can call every tool with your clients' Google Workspace delegation.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add google-workspace -- google-workspace-mcp
+hermes mcp add google-workspace --env GOOGLE_WORKSPACE_MCP_READ_ONLY=1 -- google-workspace-mcp
 
 # OpenClaw
-openclaw mcp set google-workspace '{"command":"google-workspace-mcp"}'
+openclaw mcp set google-workspace '{"command":"google-workspace-mcp","env":{"GOOGLE_WORKSPACE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `GOOGLE_WORKSPACE_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

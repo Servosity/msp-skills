@@ -156,10 +156,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add resourceguru -- resourceguru-mcp
+hermes mcp add resourceguru --env RESOURCEGURU_MCP_READ_ONLY=1 -- resourceguru-mcp
 
 # OpenClaw
-openclaw mcp set resourceguru '{"command":"resourceguru-mcp"}'
+openclaw mcp set resourceguru '{"command":"resourceguru-mcp","env":{"RESOURCEGURU_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

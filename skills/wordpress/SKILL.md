@@ -168,6 +168,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "wordpress": {
         "command": "wordpress-mcp",
         "env": {
+          "WORDPRESS_MCP_READ_ONLY": "1",
           "WORDPRESS_HOME": "/srv/wordpress"
         }
       }

@@ -197,10 +197,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cisco-umbrella -- cisco-umbrella-mcp
+hermes mcp add cisco-umbrella --env CISCO_UMBRELLA_MCP_READ_ONLY=1 -- cisco-umbrella-mcp
 
 # OpenClaw
-openclaw mcp set cisco-umbrella '{"command":"cisco-umbrella-mcp"}'
+openclaw mcp set cisco-umbrella '{"command":"cisco-umbrella-mcp","env":{"CISCO_UMBRELLA_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -174,10 +174,10 @@ THREATDOWN_MCP_READ_ONLY=1 THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add threatdown -- threatdown-mcp
+hermes mcp add threatdown --env THREATDOWN_MCP_READ_ONLY=1 -- threatdown-mcp
 
 # OpenClaw
-openclaw mcp set threatdown '{"command":"threatdown-mcp"}'
+openclaw mcp set threatdown '{"command":"threatdown-mcp","env":{"THREATDOWN_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `THREATDOWN_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

@@ -732,6 +732,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "rewst": {
         "command": "rewst-mcp",
         "env": {
+          "REWST_MCP_READ_ONLY": "1",
           "REWST_HOME": "/srv/rewst"
         }
       }

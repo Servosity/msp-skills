@@ -202,6 +202,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "connectwise-control": {
         "command": "connectwise-control-mcp",
         "env": {
+          "CONNECTWISE_CONTROL_MCP_READ_ONLY": "1",
           "CONNECTWISE_CONTROL_HOME": "/srv/connectwise-control"
         }
       }

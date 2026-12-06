@@ -417,6 +417,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "zammad": {
         "command": "zammad-mcp",
         "env": {
+          "ZAMMAD_MCP_READ_ONLY": "1",
           "ZAMMAD_HOME": "/srv/zammad"
         }
       }

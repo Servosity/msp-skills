@@ -370,6 +370,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "connectwise-rmm": {
         "command": "connectwise-rmm-mcp",
         "env": {
+          "CONNECTWISE_RMM_MCP_READ_ONLY": "1",
           "CONNECTWISE_RMM_HOME": "/srv/connectwise-rmm"
         }
       }

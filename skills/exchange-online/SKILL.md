@@ -468,6 +468,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "exchange-online": {
         "command": "exchange-online-mcp",
         "env": {
+          "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
           "EXCHANGE_ONLINE_HOME": "/srv/exchange-online"
         }
       }

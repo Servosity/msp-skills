@@ -604,6 +604,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "maxio": {
         "command": "maxio-mcp",
         "env": {
+          "MAXIO_MCP_READ_ONLY": "1",
           "MAXIO_HOME": "/srv/maxio"
         }
       }

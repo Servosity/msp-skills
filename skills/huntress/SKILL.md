@@ -493,6 +493,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "huntress": {
         "command": "huntress-mcp",
         "env": {
+          "HUNTRESS_MCP_READ_ONLY": "1",
           "HUNTRESS_HOME": "/srv/huntress"
         }
       }

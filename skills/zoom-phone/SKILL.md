@@ -929,6 +929,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "zoom-phone": {
         "command": "zoom-phone-mcp",
         "env": {
+          "ZOOM_PHONE_MCP_READ_ONLY": "1",
           "ZOOM_PHONE_HOME": "/srv/zoom-phone"
         }
       }

@@ -175,10 +175,10 @@ ConnectWise credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectwise-automate -- connectwise-automate-mcp
+hermes mcp add connectwise-automate --env CONNECTWISE_AUTOMATE_MCP_READ_ONLY=1 -- connectwise-automate-mcp
 
 # OpenClaw
-openclaw mcp set connectwise-automate '{"command":"connectwise-automate-mcp"}'
+openclaw mcp set connectwise-automate '{"command":"connectwise-automate-mcp","env":{"CONNECTWISE_AUTOMATE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

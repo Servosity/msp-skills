@@ -378,6 +378,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "comet-backup": {
         "command": "comet-backup-mcp",
         "env": {
+          "COMET_BACKUP_MCP_READ_ONLY": "1",
           "COMET_BACKUP_HOME": "/srv/comet-backup"
         }
       }

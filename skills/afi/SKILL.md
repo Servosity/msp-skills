@@ -305,6 +305,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "afi": {
         "command": "afi-mcp",
         "env": {
+          "AFI_MCP_READ_ONLY": "1",
           "AFI_HOME": "/srv/afi"
         }
       }

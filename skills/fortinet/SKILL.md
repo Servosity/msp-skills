@@ -421,6 +421,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "fortinet": {
         "command": "fortinet-mcp",
         "env": {
+          "FORTINET_MCP_READ_ONLY": "1",
           "FORTINET_HOME": "/srv/fortinet"
         }
       }

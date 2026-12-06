@@ -179,10 +179,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add domain-cert-tracker -- domain-cert-tracker-mcp
+hermes mcp add domain-cert-tracker --env DOMAIN_CERT_TRACKER_MCP_READ_ONLY=1 -- domain-cert-tracker-mcp
 
 # OpenClaw
-openclaw mcp set domain-cert-tracker '{"command":"domain-cert-tracker-mcp"}'
+openclaw mcp set domain-cert-tracker '{"command":"domain-cert-tracker-mcp","env":{"DOMAIN_CERT_TRACKER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

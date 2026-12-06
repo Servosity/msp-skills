@@ -566,6 +566,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "tactical-rmm": {
         "command": "tactical-rmm-mcp",
         "env": {
+          "TACTICAL_RMM_MCP_READ_ONLY": "1",
           "TACTICAL_RMM_HOME": "/srv/tactical-rmm"
         }
       }

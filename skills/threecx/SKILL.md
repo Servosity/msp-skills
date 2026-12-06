@@ -1446,6 +1446,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "threecx": {
         "command": "threecx-mcp",
         "env": {
+          "THREECX_MCP_READ_ONLY": "1",
           "THREECX_HOME": "/srv/threecx"
         }
       }

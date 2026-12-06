@@ -509,6 +509,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "bitdefender": {
         "command": "bitdefender-mcp",
         "env": {
+          "BITDEFENDER_MCP_READ_ONLY": "1",
           "BITDEFENDER_HOME": "/srv/bitdefender"
         }
       }

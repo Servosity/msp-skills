@@ -797,6 +797,24 @@
      "contains": "claude mcp add levelio-mcp -e LEVELIO_MCP_READ_ONLY=1 -- levelio-mcp\n",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "LEVELIO_MCP_READ_ONLY=1 ",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "--env LEVELIO_MCP_READ_ONLY=1",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "\"LEVELIO_MCP_READ_ONLY\":\"1\"",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

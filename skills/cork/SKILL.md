@@ -336,6 +336,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "cork": {
         "command": "cork-mcp",
         "env": {
+          "CORK_MCP_READ_ONLY": "1",
           "CORK_HOME": "/srv/cork"
         }
       }

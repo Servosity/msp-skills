@@ -185,10 +185,10 @@ it can call every tool with your QuickBooks Online credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add quickbooks -- quickbooks-mcp
+hermes mcp add quickbooks --env QUICKBOOKS_MCP_READ_ONLY=1 -- quickbooks-mcp
 
 # OpenClaw
-openclaw mcp set quickbooks '{"command":"quickbooks-mcp"}'
+openclaw mcp set quickbooks '{"command":"quickbooks-mcp","env":{"QUICKBOOKS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

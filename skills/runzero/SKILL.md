@@ -496,6 +496,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "runzero": {
         "command": "runzero-mcp",
         "env": {
+          "RUNZERO_MCP_READ_ONLY": "1",
           "RUNZERO_HOME": "/srv/runzero"
         }
       }

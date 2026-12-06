@@ -208,10 +208,10 @@ Gemini's connector at the proxy's HTTPS URL. For a local, no-hosting path on Goo
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cloudally -- cloudally-mcp
+hermes mcp add cloudally --env CLOUDALLY_MCP_READ_ONLY=1 -- cloudally-mcp
 
 # OpenClaw
-openclaw mcp set cloudally '{"command":"cloudally-mcp"}'
+openclaw mcp set cloudally '{"command":"cloudally-mcp","env":{"CLOUDALLY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -401,6 +401,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "threatlocker": {
         "command": "threatlocker-mcp",
         "env": {
+          "THREATLOCKER_MCP_READ_ONLY": "1",
           "THREATLOCKER_HOME": "/srv/threatlocker"
         }
       }

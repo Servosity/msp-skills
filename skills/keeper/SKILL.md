@@ -448,6 +448,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "keeper": {
         "command": "keeper-mcp",
         "env": {
+          "KEEPER_MCP_READ_ONLY": "1",
           "KEEPER_HOME": "/srv/keeper"
         }
       }

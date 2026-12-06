@@ -348,6 +348,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "connectwise-automate": {
         "command": "connectwise-automate-mcp",
         "env": {
+          "CONNECTWISE_AUTOMATE_MCP_READ_ONLY": "1",
           "CONNECTWISE_AUTOMATE_HOME": "/srv/connectwise-automate"
         }
       }

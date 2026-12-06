@@ -324,6 +324,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "rocketcyber": {
         "command": "rocketcyber-mcp",
         "env": {
+          "ROCKETCYBER_MCP_READ_ONLY": "1",
           "ROCKETCYBER_HOME": "/srv/rocketcyber"
         }
       }

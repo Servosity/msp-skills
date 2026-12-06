@@ -713,6 +713,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "jamf-pro": {
         "command": "jamf-pro-mcp",
         "env": {
+          "JAMF_PRO_MCP_READ_ONLY": "1",
           "JAMF_PRO_HOME": "/srv/jamf-pro"
         }
       }

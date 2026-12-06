@@ -180,10 +180,10 @@ ConnectWise RMM credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectwise-rmm -- connectwise-rmm-mcp
+hermes mcp add connectwise-rmm --env CONNECTWISE_RMM_MCP_READ_ONLY=1 -- connectwise-rmm-mcp
 
 # OpenClaw
-openclaw mcp set connectwise-rmm '{"command":"connectwise-rmm-mcp"}'
+openclaw mcp set connectwise-rmm '{"command":"connectwise-rmm-mcp","env":{"CONNECTWISE_RMM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `CONNECTWISE_RMM_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

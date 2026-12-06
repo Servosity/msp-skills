@@ -613,6 +613,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "servosity": {
         "command": "servosity-mcp",
         "env": {
+          "SERVOSITY_MSP_MCP_READ_ONLY": "1",
           "SERVOSITY_MSP_HOME": "/srv/servosity"
         }
       }

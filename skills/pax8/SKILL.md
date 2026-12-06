@@ -297,6 +297,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "pax8": {
         "command": "pax8-mcp",
         "env": {
+          "PAX8_MCP_READ_ONLY": "1",
           "PAX8_HOME": "/srv/pax8"
         }
       }

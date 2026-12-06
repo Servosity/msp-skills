@@ -174,10 +174,10 @@ Data Protection credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cove -- cove-mcp
+hermes mcp add cove --env COVE_MCP_READ_ONLY=1 -- cove-mcp
 
 # OpenClaw
-openclaw mcp set cove '{"command":"cove-mcp"}'
+openclaw mcp set cove '{"command":"cove-mcp","env":{"COVE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

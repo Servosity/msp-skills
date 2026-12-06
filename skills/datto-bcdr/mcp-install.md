@@ -164,10 +164,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add datto-bcdr -- datto-bcdr-mcp
+hermes mcp add datto-bcdr --env DATTO_BCDR_MCP_READ_ONLY=1 -- datto-bcdr-mcp
 
 # OpenClaw
-openclaw mcp set datto-bcdr '{"command":"datto-bcdr-mcp"}'
+openclaw mcp set datto-bcdr '{"command":"datto-bcdr-mcp","env":{"DATTO_BCDR_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

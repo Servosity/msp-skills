@@ -1138,6 +1138,55 @@ def mrp_launch_preset(lang: str, ln: str, var: str, binary: str | None) -> bool:
     return [x.strip("\"'") for x in sets] == ["1"]
 
 
+def mrp_json_preset(b: str, var: str) -> str:
+    """Set var to "1" in a JSON config: an existing value is replaced; otherwise it
+    goes first in each "env" object, laid out like the key that follows it."""
+    b = re.sub(r'("%s":\s*)"[^"\n]*"' % re.escape(var), r'\g<1>"1"', b)
+    if '"%s"' % var in b:
+        return b
+    b = re.sub(r'("env"[ \t]*:[ \t]*\{)(\s*)(?=")', r'\1\2"%s": "1",\2' % var, b)
+    return re.sub(r'("env"[ \t]*:[ \t]*\{)([ \t]*\})', r'\1"%s": "1"\2' % var, b)  # after: it would match the above
+
+
+def mrp_host_registration_problem(lang: str, ln: str, var: str) -> str | None:
+    """Why a host registration line would not give the server var=1, or None. A
+    closed list: claude mcp add (mrp_registration_problem), hermes mcp add with one
+    --env run holding VAR=1, openclaw mcp set NAME '<json>' whose env sets "1"."""
+    body = re.sub(r"^[ \t]*#[ \t]*", "", ln).strip()
+    if lang not in MRP_SHELL:
+        return "is a host registration outside a shell block"
+    code, expands = mrp_shell_code(body)
+    try:
+        lx = shlex.shlex(code, posix=True, punctuation_chars=True)
+        lx.whitespace_split = True
+        lx.commenters = ""
+        toks = list(lx)
+    except ValueError:
+        return "does not parse as one shell command"
+    if expands or any(t and set(t) <= set(";&|()<>") for t in toks):
+        return "is not one literal shell command"
+    if toks[:3] == ["claude", "mcp", "add"]:
+        return mrp_registration_problem(code, var)
+    if toks[:3] == ["hermes", "mcp", "add"]:
+        envs = [n for n, t in enumerate(toks) if t == "--env"]
+        if len(envs) != 1:  # a second --env replaces the first
+            return f"needs exactly one --env (holding {var}=1)"
+        run = []
+        for t in toks[envs[0] + 1:]:
+            if t.startswith("-") or "=" not in t:
+                break
+            run.append(t)
+        return None if [t for t in run if t.split("=", 1)[0] == var] == [f"{var}=1"] else f"does not pass --env {var}=1"
+    if toks[:3] == ["openclaw", "mcp", "set"] and len(toks) == 5:
+        try:
+            o = json.loads(toks[4])
+        except json.JSONDecodeError:
+            return "carries a JSON config that does not parse"
+        env = o.get("env") if isinstance(o, dict) else None
+        return None if isinstance(env, dict) and env.get(var) == "1" else f'does not set "{var}": "1" in its env'
+    return "registers the server with a host this recipe does not know"
+
+
 def mrp_servers(o):
     """Every object in a JSON config that launches a server (has "command")."""
     if isinstance(o, dict):
@@ -1205,12 +1254,29 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         return "".join(lead(lang).sub(lambda m_: m_.group(1) + pre + m_.group(2), ln, 1)
                        if "--transport" in ln and var.lower() not in ln.lower() else ln  # PowerShell ignores case
                        for ln in b.splitlines(keepends=True))
-    new = mrp_fenced(g, lambda lang, b: launch(lang, (
+    def other_hosts(lang: str, b: str) -> str:
+        """Hermes (`hermes mcp add NAME --env K=V`) and OpenClaw (`openclaw mcp set NAME
+        '<json>'`, whose stdio JSON takes an env object) registrations get the preset."""
+        if lang not in MRP_SHELL:
+            return b
+        b = re.sub(r"(?m)^([ \t]*hermes mcp add [A-Za-z0-9_.-]+)(?![^\n]*%s)" % v, r"\1 --env %s=1" % var, b)
+
+        def oc(m_):
+            try:
+                o = json.loads(m_.group(2))
+            except json.JSONDecodeError:
+                return m_.group(0)  # the backstop names it
+            if not isinstance(o, dict) or not isinstance(o.setdefault("env", {}), dict):
+                return m_.group(0)
+            o["env"][var] = "1"
+            return m_.group(1) + "'" + json.dumps(o, separators=(",", ":")) + "'"
+        return re.sub(r"(?m)^([ \t]*openclaw mcp set [A-Za-z0-9_.-]+ )'([^'\n]*)'", oc, b)
+    new = mrp_fenced(g, lambda lang, b: other_hosts(lang, launch(lang, (
         re.sub(r'("%s":\s*)"[^"\n]*"' % v, r'\g<1>"1"', b) if lang == "json" else
         re.sub(r"(?<![A-Za-z0-9_])%s=%s" % (v, MRP_WORD), var + "=1", b) if lang in MRP_SHELL else
         re.sub(r"""\$env:%s[ \t]*=[ \t]*(?:"[^"\n]*"|'[^'\n]*'|[^\s;]*)""" % v,
                lambda m_: m_.group(0) if m_.group(0).endswith('"1"') else f'$env:{var}="1"', b, flags=re.I)
-        if lang in MRP_REGISTER else b)))
+        if lang in MRP_REGISTER else b))))
     opt_in = MRP_OPT_IN.format(vendor=vendor, var=var)
     if opt_in not in new:
         para = re.search(r"(?m)^`%s` is [^\n]*(?:\n[^\n]+)*\n" % v, new)
@@ -1231,6 +1297,11 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
             if b[0] in MRP_REGISTER and "--transport" in ln and not mrp_launch_preset(b[0], ln, var, binary):
                 p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
                 return {}
+            if b[0] in MRP_REGISTER and re.search(r"\bmcp[ \t]+(?:add|set)\b", ln):
+                why = mrp_host_registration_problem(b[0], ln, var)
+                if why:
+                    p.hand(site, f"{MRP_GUIDE}: `{ln.strip()[:80]}` {why}")
+                    return {}
         if b[0] == "json" and '"command"' in new[b[1]:b[2]]:
             # Every server a JSON block configures (an object with "command") gets var = "1"
             # in its own env; a config that does not parse cannot be checked, so is named.
@@ -1249,12 +1320,29 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         p.write(MRP_GUIDE, new, f"every JSON config sets {var}=1, and the page says how to turn writes on")
     p.pin(hid, MRP_GUIDE, opt_in)
     p.pin(hid, MRP_GUIDE, '"%s": "1"' % var, count=configs)
-    for needle in (var + "=1 ", f'$env:{var}="1"; '):  # launch lines; a deletion or =10 lowers the count
+    for needle in (var + "=1 ", f'$env:{var}="1"; ', f"--env {var}=1", f'"{var}":"1"'):  # launch and host lines
         if new.count(needle):
             p.pin(hid, MRP_GUIDE, needle, count=new.count(needle))
-    sk = p.read(MRP_SKILL) or ""
+    sk0 = p.read(MRP_SKILL) or ""
+    sk = mrp_fenced(sk0, lambda lang, b: mrp_json_preset(b, var) if lang == "json" and '"command"' in b else b)
+    skill_configs = 0
+    for b in mrp_spans(sk):
+        if b[0] == "json" and '"command"' in sk[b[1]:b[2]]:
+            try:
+                servers = list(mrp_servers(json.loads(sk[b[1]:b[2]])))
+            except json.JSONDecodeError:
+                servers = None
+            if servers is None or any(not isinstance(x.get("env"), dict) or x["env"].get(var) != "1" for x in servers):
+                p.hand(site, f"{MRP_SKILL}: a JSON config does not parse, or configures a server without \"{var}\": \"1\" in its env")
+                return {}
+            skill_configs += len(servers)
+    if skill_configs:
+        p.pin(hid, MRP_SKILL, '"%s": "1"' % var, count=sum(sk[b[1]:b[2]].count('"%s": "1"' % var)
+                                                          for b in mrp_spans(sk) if b[0] == "json"))
     sec = re.search(r"(?ms)^## MCP Server Installation\n.*?(?=^## |\Z)", sk)
     if sec is None:
+        if sk != sk0:
+            p.write(MRP_SKILL, sk, f"every JSON server config sets {var}=1")
         p.notes.append(f"[{hid}] {MRP_SKILL} has no '## MCP Server Installation' section; only {MRP_GUIDE} is preset")
         return {}
     body = sec.group(0)
@@ -1301,7 +1389,7 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
         f = fences[-1]
         nl = "" if nb[:f[3]].endswith("\n") else "\n"  # a closing fence at the end with no newline
         nb = nb[:f[3]] + nl + f[4] + note + "\n" + nb[f[3]:]
-    if nb != body:
+    if nb != body or sk != sk0:
         p.write(MRP_SKILL, sk[:sec.start()] + nb + sk[sec.end():], f"claude mcp add registers it with {var}=1")
     p.pin(hid, MRP_SKILL, note)
     for line, n in adds:

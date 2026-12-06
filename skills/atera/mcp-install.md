@@ -156,10 +156,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add atera -- atera-mcp
+hermes mcp add atera --env ATERA_MCP_READ_ONLY=1 -- atera-mcp
 
 # OpenClaw
-openclaw mcp set atera '{"command":"atera-mcp"}'
+openclaw mcp set atera '{"command":"atera-mcp","env":{"ATERA_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

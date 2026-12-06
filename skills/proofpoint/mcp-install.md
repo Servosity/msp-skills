@@ -156,10 +156,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add proofpoint -- proofpoint-mcp
+hermes mcp add proofpoint --env PROOFPOINT_MCP_READ_ONLY=1 -- proofpoint-mcp
 
 # OpenClaw
-openclaw mcp set proofpoint '{"command":"proofpoint-mcp"}'
+openclaw mcp set proofpoint '{"command":"proofpoint-mcp","env":{"PROOFPOINT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

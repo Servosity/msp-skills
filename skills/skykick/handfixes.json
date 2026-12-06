@@ -1108,6 +1108,24 @@
      "contains": "SKYKICK_MCP_READ_ONLY=1 ",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "SKYKICK_MCP_READ_ONLY=1 ",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "--env SKYKICK_MCP_READ_ONLY=1",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "mcp-install.md",
+     "contains": "\"SKYKICK_MCP_READ_ONLY\":\"1\"",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }

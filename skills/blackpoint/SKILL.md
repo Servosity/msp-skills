@@ -402,6 +402,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "blackpoint": {
         "command": "blackpoint-mcp",
         "env": {
+          "BLACKPOINT_MCP_READ_ONLY": "1",
           "BLACKPOINT_HOME": "/srv/blackpoint"
         }
       }

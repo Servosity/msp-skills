@@ -284,6 +284,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "mspbots": {
         "command": "mspbots-mcp",
         "env": {
+          "MSPBOTS_MCP_READ_ONLY": "1",
           "MSPBOTS_HOME": "/srv/mspbots"
         }
       }

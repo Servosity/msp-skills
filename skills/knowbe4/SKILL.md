@@ -389,6 +389,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "knowbe4": {
         "command": "knowbe4-mcp",
         "env": {
+          "KNOWBE4_MCP_READ_ONLY": "1",
           "KNOWBE4_HOME": "/srv/knowbe4"
         }
       }

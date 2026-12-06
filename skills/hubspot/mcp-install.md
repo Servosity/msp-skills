@@ -174,10 +174,10 @@ HubSpot credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add hubspot -- hubspot-mcp
+hermes mcp add hubspot --env HUBSPOT_MCP_READ_ONLY=1 -- hubspot-mcp
 
 # OpenClaw
-openclaw mcp set hubspot '{"command":"hubspot-mcp"}'
+openclaw mcp set hubspot '{"command":"hubspot-mcp","env":{"HUBSPOT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

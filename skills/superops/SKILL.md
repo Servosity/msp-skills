@@ -321,6 +321,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "superops": {
         "command": "superops-mcp",
         "env": {
+          "SUPEROPS_MCP_READ_ONLY": "1",
           "SUPEROPS_HOME": "/srv/superops"
         }
       }

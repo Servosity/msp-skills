@@ -173,10 +173,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cisco-duo -- cisco-duo-mcp
+hermes mcp add cisco-duo --env CISCO_DUO_MCP_READ_ONLY=1 -- cisco-duo-mcp
 
 # OpenClaw
-openclaw mcp set cisco-duo '{"command":"cisco-duo-mcp"}'
+openclaw mcp set cisco-duo '{"command":"cisco-duo-mcp","env":{"CISCO_DUO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `CISCO_DUO_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

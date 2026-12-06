@@ -409,6 +409,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "blumira": {
         "command": "blumira-mcp",
         "env": {
+          "BLUMIRA_MCP_READ_ONLY": "1",
           "BLUMIRA_HOME": "/srv/blumira"
         }
       }

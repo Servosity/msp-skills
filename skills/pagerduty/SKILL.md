@@ -685,6 +685,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "pagerduty": {
         "command": "pagerduty-mcp",
         "env": {
+          "PAGERDUTY_MCP_READ_ONLY": "1",
           "PAGERDUTY_HOME": "/srv/pagerduty"
         }
       }

@@ -199,10 +199,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add salesbuildr -- salesbuildr-mcp
+hermes mcp add salesbuildr --env SALESBUILDR_MCP_READ_ONLY=1 -- salesbuildr-mcp
 
 # OpenClaw
-openclaw mcp set salesbuildr '{"command":"salesbuildr-mcp"}'
+openclaw mcp set salesbuildr '{"command":"salesbuildr-mcp","env":{"SALESBUILDR_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

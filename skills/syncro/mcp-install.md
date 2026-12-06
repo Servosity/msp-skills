@@ -156,10 +156,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add syncro -- syncro-mcp
+hermes mcp add syncro --env SYNCRO_MCP_READ_ONLY=1 -- syncro-mcp
 
 # OpenClaw
-openclaw mcp set syncro '{"command":"syncro-mcp"}'
+openclaw mcp set syncro '{"command":"syncro-mcp","env":{"SYNCRO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

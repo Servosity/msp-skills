@@ -161,10 +161,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add wordpress -- wordpress-mcp
+hermes mcp add wordpress --env WORDPRESS_MCP_READ_ONLY=1 -- wordpress-mcp
 
 # OpenClaw
-openclaw mcp set wordpress '{"command":"wordpress-mcp"}'
+openclaw mcp set wordpress '{"command":"wordpress-mcp","env":{"WORDPRESS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

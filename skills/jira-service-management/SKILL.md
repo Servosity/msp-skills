@@ -410,6 +410,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "jira-service-management": {
         "command": "jira-service-management-mcp",
         "env": {
+          "JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY": "1",
           "JIRA_SERVICE_MANAGEMENT_HOME": "/srv/jira-service-management"
         }
       }

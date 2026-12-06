@@ -185,10 +185,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add datto-saas -- datto-saas-mcp
+hermes mcp add datto-saas --env DATTO_SAAS_MCP_READ_ONLY=1 -- datto-saas-mcp
 
 # OpenClaw
-openclaw mcp set datto-saas '{"command":"datto-saas-mcp"}'
+openclaw mcp set datto-saas '{"command":"datto-saas-mcp","env":{"DATTO_SAAS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

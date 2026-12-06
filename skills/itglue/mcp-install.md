@@ -153,10 +153,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add itglue -- itglue-mcp
+hermes mcp add itglue --env ITGLUE_MCP_READ_ONLY=1 -- itglue-mcp
 
 # OpenClaw
-openclaw mcp set itglue '{"command":"itglue-mcp"}'
+openclaw mcp set itglue '{"command":"itglue-mcp","env":{"ITGLUE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

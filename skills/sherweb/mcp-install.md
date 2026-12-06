@@ -168,10 +168,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add sherweb -- sherweb-mcp
+hermes mcp add sherweb --env SHERWEB_MCP_READ_ONLY=1 -- sherweb-mcp
 
 # OpenClaw
-openclaw mcp set sherweb '{"command":"sherweb-mcp"}'
+openclaw mcp set sherweb '{"command":"sherweb-mcp","env":{"SHERWEB_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -386,6 +386,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "quotewerks": {
         "command": "quotewerks-mcp",
         "env": {
+          "QUOTEWERKS_MCP_READ_ONLY": "1",
           "QUOTEWERKS_HOME": "/srv/quotewerks"
         }
       }

@@ -179,10 +179,10 @@ SonicWall credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add sonicwall -- sonicwall-mcp
+hermes mcp add sonicwall --env SONICWALL_MCP_READ_ONLY=1 -- sonicwall-mcp
 
 # OpenClaw
-openclaw mcp set sonicwall '{"command":"sonicwall-mcp"}'
+openclaw mcp set sonicwall '{"command":"sonicwall-mcp","env":{"SONICWALL_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `SONICWALL_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

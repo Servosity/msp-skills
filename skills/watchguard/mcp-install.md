@@ -191,10 +191,10 @@ WatchGuard credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add watchguard -- watchguard-mcp
+hermes mcp add watchguard --env WATCHGUARD_MCP_READ_ONLY=1 -- watchguard-mcp
 
 # OpenClaw
-openclaw mcp set watchguard '{"command":"watchguard-mcp"}'
+openclaw mcp set watchguard '{"command":"watchguard-mcp","env":{"WATCHGUARD_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `WATCHGUARD_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

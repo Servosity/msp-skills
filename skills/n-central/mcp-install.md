@@ -157,10 +157,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add n-central -- n-central-mcp
+hermes mcp add n-central --env N_CENTRAL_MCP_READ_ONLY=1 -- n-central-mcp
 
 # OpenClaw
-openclaw mcp set n-central '{"command":"n-central-mcp"}'
+openclaw mcp set n-central '{"command":"n-central-mcp","env":{"N_CENTRAL_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

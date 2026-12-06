@@ -180,10 +180,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add action1 -- action1-mcp
+hermes mcp add action1 --env ACTION1_MCP_READ_ONLY=1 -- action1-mcp
 
 # OpenClaw
-openclaw mcp set action1 '{"command":"action1-mcp"}'
+openclaw mcp set action1 '{"command":"action1-mcp","env":{"ACTION1_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

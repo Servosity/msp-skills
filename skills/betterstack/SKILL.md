@@ -421,6 +421,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "betterstack": {
         "command": "betterstack-mcp",
         "env": {
+          "BETTERSTACK_MCP_READ_ONLY": "1",
           "BETTERSTACK_HOME": "/srv/betterstack"
         }
       }

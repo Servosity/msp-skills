@@ -186,10 +186,13 @@ one once against a press release, and `replay_handfixes.py --slug <slug>` applie
     `mcp-install.md` (onboard.py renders a `<your-...>` placeholder there), writes the sentence on turning
     writes on (set it to `0`), presets every remote launch line (`<bin> ... --transport`) that never named
     the variable (`VAR=1` in a shell block, `$env:VAR="1";` in PowerShell, ahead of the line's leading
-    assignments), and adds `-e <PREFIX>_MCP_READ_ONLY=1` and a note to SKILL.md's `claude mcp
-    add` step. The `.mcpb` default is left alone, so an existing Claude Desktop install is not turned
+    assignments), adds `--env <PREFIX>_MCP_READ_ONLY=1` to the Hermes line and `"env"` to the OpenClaw
+    JSON, sets it in every JSON server config in SKILL.md, and adds `-e <PREFIX>_MCP_READ_ONLY=1` and a
+    note to SKILL.md's `claude mcp add` step. The `.mcpb` default is left alone, so an existing Claude Desktop install is not turned
     read-only by an upgrade. A manifest without the switch, or a page with no JSON config that sets it, is
-    named for a person.
+    named for a person, as is any launch line, host registration or JSON server config that would not
+    give the server the variable as `1` (a closed list: one literal command, the variable in its own
+    assignments or env).
   - `mcp-search-desc-resources` (#629) appends `+codeOrchSearchResources("<api>", codeOrchEndpoints)` to
     the one `<api>_search` description in `RegisterCodeOrchestrationTools` and writes `search_desc.go`
     and `search_desc_test.go` from `handfix_replay/`, so the description names the API's resource

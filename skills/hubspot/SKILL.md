@@ -702,6 +702,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "hubspot": {
         "command": "hubspot-mcp",
         "env": {
+          "HUBSPOT_MCP_READ_ONLY": "1",
           "HUBSPOT_HOME": "/srv/hubspot"
         }
       }

@@ -406,6 +406,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "td-synnex": {
         "command": "td-synnex-mcp",
         "env": {
+          "TD_SYNNEX_MCP_READ_ONLY": "1",
           "TD_SYNNEX_HOME": "/srv/td-synnex"
         }
       }

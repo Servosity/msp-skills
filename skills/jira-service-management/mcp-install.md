@@ -189,10 +189,10 @@ Jira Service Management credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add jira-service-management -- jira-service-management-mcp
+hermes mcp add jira-service-management --env JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1 -- jira-service-management-mcp
 
 # OpenClaw
-openclaw mcp set jira-service-management '{"command":"jira-service-management-mcp"}'
+openclaw mcp set jira-service-management '{"command":"jira-service-management-mcp","env":{"JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

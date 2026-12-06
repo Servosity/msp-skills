@@ -484,6 +484,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "nerdio": {
         "command": "nerdio-mcp",
         "env": {
+          "NERDIO_MCP_READ_ONLY": "1",
           "NERDIO_HOME": "/srv/nerdio"
         }
       }

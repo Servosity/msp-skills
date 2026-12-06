@@ -181,10 +181,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add saas-alerts -- saas-alerts-mcp
+hermes mcp add saas-alerts --env SAAS_ALERTS_MCP_READ_ONLY=1 -- saas-alerts-mcp
 
 # OpenClaw
-openclaw mcp set saas-alerts '{"command":"saas-alerts-mcp"}'
+openclaw mcp set saas-alerts '{"command":"saas-alerts-mcp","env":{"SAAS_ALERTS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `SAAS_ALERTS_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

@@ -172,10 +172,10 @@ bearer token in its authentication settings.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add vsphere -- vsphere-mcp
+hermes mcp add vsphere --env VSPHERE_MCP_READ_ONLY=1 -- vsphere-mcp
 
 # OpenClaw
-openclaw mcp set vsphere '{"command":"vsphere-mcp"}'
+openclaw mcp set vsphere '{"command":"vsphere-mcp","env":{"VSPHERE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

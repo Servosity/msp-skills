@@ -666,6 +666,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "dnsfilter": {
         "command": "dnsfilter-mcp",
         "env": {
+          "DNSFILTER_MCP_READ_ONLY": "1",
           "DNSFILTER_HOME": "/srv/dnsfilter"
         }
       }

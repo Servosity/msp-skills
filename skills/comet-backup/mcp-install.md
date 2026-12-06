@@ -191,10 +191,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add comet-backup -- comet-backup-mcp
+hermes mcp add comet-backup --env COMET_BACKUP_MCP_READ_ONLY=1 -- comet-backup-mcp
 
 # OpenClaw
-openclaw mcp set comet-backup '{"command":"comet-backup-mcp"}'
+openclaw mcp set comet-backup '{"command":"comet-backup-mcp","env":{"COMET_BACKUP_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

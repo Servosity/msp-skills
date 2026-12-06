@@ -209,10 +209,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add sophos-central -- sophos-central-mcp
+hermes mcp add sophos-central --env SOPHOS_CENTRAL_MCP_READ_ONLY=1 -- sophos-central-mcp
 
 # OpenClaw
-openclaw mcp set sophos-central '{"command":"sophos-central-mcp"}'
+openclaw mcp set sophos-central '{"command":"sophos-central-mcp","env":{"SOPHOS_CENTRAL_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

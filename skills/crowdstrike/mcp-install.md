@@ -193,10 +193,10 @@ CrowdStrike credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add crowdstrike -- crowdstrike-mcp
+hermes mcp add crowdstrike --env CROWDSTRIKE_MCP_READ_ONLY=1 -- crowdstrike-mcp
 
 # OpenClaw
-openclaw mcp set crowdstrike '{"command":"crowdstrike-mcp"}'
+openclaw mcp set crowdstrike '{"command":"crowdstrike-mcp","env":{"CROWDSTRIKE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

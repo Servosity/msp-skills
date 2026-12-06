@@ -199,10 +199,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add eset-protect -- eset-protect-mcp
+hermes mcp add eset-protect --env ESET_PROTECT_MCP_READ_ONLY=1 -- eset-protect-mcp
 
 # OpenClaw
-openclaw mcp set eset-protect '{"command":"eset-protect-mcp"}'
+openclaw mcp set eset-protect '{"command":"eset-protect-mcp","env":{"ESET_PROTECT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

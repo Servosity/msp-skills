@@ -376,6 +376,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "acronis": {
         "command": "acronis-mcp",
         "env": {
+          "ACRONIS_MCP_READ_ONLY": "1",
           "ACRONIS_HOME": "/srv/acronis"
         }
       }

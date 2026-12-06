@@ -384,6 +384,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "microsoft-graph": {
         "command": "microsoft-graph-mcp",
         "env": {
+          "MICROSOFT_GRAPH_MCP_READ_ONLY": "1",
           "MICROSOFT_GRAPH_HOME": "/srv/microsoft-graph"
         }
       }

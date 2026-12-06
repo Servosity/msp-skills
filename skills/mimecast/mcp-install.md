@@ -202,10 +202,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add mimecast -- mimecast-mcp
+hermes mcp add mimecast --env MIMECAST_MCP_READ_ONLY=1 -- mimecast-mcp
 
 # OpenClaw
-openclaw mcp set mimecast '{"command":"mimecast-mcp"}'
+openclaw mcp set mimecast '{"command":"mimecast-mcp","env":{"MIMECAST_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

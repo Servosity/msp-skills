@@ -386,6 +386,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "apple-business": {
         "command": "apple-business-mcp",
         "env": {
+          "APPLE_BUSINESS_MCP_READ_ONLY": "1",
           "APPLE_BUSINESS_HOME": "/srv/apple-business"
         }
       }
