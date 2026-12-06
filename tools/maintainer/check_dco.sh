@@ -46,13 +46,17 @@ fi
 # assertion about human contributions, not a security control, so exempting the bot
 # costs nothing and stops us failing people for our own commits.
 BOT_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+# Dependabot (.github/dependabot.yml keeps the SHA-pinned actions current) cannot
+# add a sign-off, and its version-bump commits are not a human contribution either.
+DEPENDABOT_EMAIL="49699333+dependabot[bot]@users.noreply.github.com"
 
 for c in ${commits}; do
   # Skip merge commits (two-or-more parents).
   if [ "$(git rev-list --parents -n 1 "$c" | wc -w)" -gt 2 ]; then
     continue
   fi
-  if [ "$(git log -1 --format='%ae' "$c")" = "${BOT_EMAIL}" ]; then
+  ae="$(git log -1 --format='%ae' "$c")"
+  if [ "$ae" = "${BOT_EMAIL}" ] || [ "$ae" = "${DEPENDABOT_EMAIL}" ]; then
     continue
   fi
   if ! git log -1 --format='%B' "$c" | grep -qiE '^Signed-off-by: .+ <.+@.+>'; then
