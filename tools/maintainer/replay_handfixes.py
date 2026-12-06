@@ -1069,13 +1069,15 @@ def read_only_var(p: Plan) -> str | None:
 
 
 def mrp_binary(p: Plan) -> str | None:
-    """The MCP server's executable name, from the manifest's launch command."""
+    """The MCP server's executable name, from the manifest's launch command, without a
+    platform suffix (connectwise-manage ships bin/connectwise-manage-mcp-darwin-arm64)."""
     try:
         cmd = ((json.loads(p.read("manifest.json") or "{}").get("server") or {}).get("mcp_config") or {}).get("command")
     except json.JSONDecodeError:
         return None
     name = os.path.basename(cmd) if isinstance(cmd, str) else ""
-    return name if re.fullmatch(r"[A-Za-z0-9_.-]+-mcp", name) else None
+    m = re.fullmatch(r"([A-Za-z0-9_.-]+?-mcp)(?:-[A-Za-z0-9_]+)*", name)
+    return m.group(1) if m else None
 
 
 def skill_vendor(p: Plan) -> str | None:
@@ -1134,6 +1136,12 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
                 p.hand(site, f"{MRP_GUIDE}: no JSON config sets {var}, so the read-only paragraph has no place")
                 return {}
             new = new[:block[3]] + "\n" + MRP_PARA.format(vendor=vendor, var=var) + "\n" + new[block[3]:]
+    # Backstop: a launch line the rewrite could not reach (an unrecognised binary) is named, never kept.
+    for b in mrp_spans(new):
+        for ln in new[b[1]:b[2]].splitlines():
+            if b[0] in MRP_REGISTER and "--transport" in ln and var not in ln and re.search(r"-mcp(?:\.exe)?[ \t]", ln):
+                p.hand(site, f"{MRP_GUIDE}: launch line `{ln.strip()[:80]}` does not set {var}")
+                return {}
     configs = sum(new[b[1]:b[2]].count('"%s":' % var) for b in mrp_spans(new) if b[0] == "json")
     if configs == 0:
         p.hand(site, f"{MRP_GUIDE}: no JSON config sets {var}")

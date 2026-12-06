@@ -157,7 +157,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# CONNECTWISE_MANAGE_BASE_URL=<value> CW_API_VERSION=<value> CW_CLIENT_ID=<value> CW_COMPANY_ID=<value> CW_PRIVATE_KEY=<value> CW_PUBLIC_KEY=<value> CW_SITE=<value> connectwise-manage-mcp --transport http
+# CONNECTWISE_MANAGE_MCP_READ_ONLY=1 CONNECTWISE_MANAGE_BASE_URL=<value> CW_API_VERSION=<value> CW_CLIENT_ID=<value> CW_COMPANY_ID=<value> CW_PRIVATE_KEY=<value> CW_PUBLIC_KEY=<value> CW_SITE=<value> connectwise-manage-mcp --transport http
 ```
 
 ---

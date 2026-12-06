@@ -1512,6 +1512,18 @@ def read_only_preset_cases(m, expect) -> None:
         w(lg / "mcp-install.md", got.replace(f'$env:{var}="1"; ', ""))
         expect(not ledger_ok("launch"), "a PowerShell launch line that loses the preset fails check_handfixes")
 
+        # A platform-suffixed manifest command (bin/acme-mcp-darwin-arm64) still names acme-mcp;
+        # a launch line for a binary the recipe cannot recognise is named for a person.
+        sfx = connector("sfx", launch_g)
+        mj = json.loads((sfx / "manifest.json").read_text())
+        mj["server"]["mcp_config"]["command"] = "${__dirname}/bin/acme-mcp-darwin-arm64"
+        w(sfx / "manifest.json", json.dumps(mj, indent=2) + "\n")
+        expect(apply("sfx") == 0 and f"{var}=1 ACME_TOKEN=<value>" in (sfx / "mcp-install.md").read_text(),
+               "a platform-suffixed manifest command still presets the launch line")
+        unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
+        expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
+               "a launch line for an unrecognised binary is named for a person")
+
         # A launch line that loses its preset fails the ledger and is named, not silently kept.
         g_ok = (skill / "mcp-install.md").read_text()
         w(skill / "mcp-install.md", g_ok.replace(f"# {var}=1 acme-mcp", "# acme-mcp", 1))
