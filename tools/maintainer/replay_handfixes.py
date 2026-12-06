@@ -1142,7 +1142,21 @@ def mrp_is_binary(word: str, binary: str) -> bool:
 def mrp_logical_lines(lang: str, text: str) -> list[str]:
     """A block's commands as its shell joins them: bash drops backslash-newline,
     PowerShell drops backtick-newline (so abnormal-\\<newline>mcp is one word)."""
-    return text.replace("\r", "").replace("`\n" if lang not in MRP_SHELL else "\\\n", "").splitlines()
+    out, cur = [], ""
+    for ln in text.replace("\r", "").splitlines():
+        cur += ln
+        if lang in MRP_SHELL:
+            # A live backslash: an odd run at the end of the code, not inside a comment.
+            code = mrp_shell_code(cur)[0]
+            go = code == cur and (len(cur) - len(cur.rstrip("\\"))) % 2 == 1
+        else:  # PowerShell: a backtick at the end, not inside a # comment
+            go = cur.endswith("`") and not re.search(r"(?:^|[ \t;])#", cur)
+        if go:
+            cur = cur[:-1]
+            continue
+        out.append(cur)
+        cur = ""
+    return out + ([cur] if cur else [])
 
 
 def mrp_json_problem(text: str, var: str, binary: str | None) -> str | None:
@@ -1448,6 +1462,11 @@ def r_mcp_read_only_preset(p: Plan, hid: str, entry: dict) -> dict:
     if sec is None:
         if sk != sk0:
             p.write(MRP_SKILL, sk, f"every JSON server config sets {var}=1")
+        for b in mrp_spans(sk):  # its launch lines are still checked
+            why = mrp_block_problem(b[0], sk[b[1]:b[2]], var, binary)
+            if why:
+                p.hand(site, f"{MRP_SKILL}: {why}")
+                return {}
         p.notes.append(f"[{hid}] {MRP_SKILL} has no '## MCP Server Installation' section; only {MRP_GUIDE} is preset")
         return {}
     body = sec.group(0)

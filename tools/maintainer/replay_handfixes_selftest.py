@@ -1499,9 +1499,19 @@ def read_only_preset_cases(m, expect) -> None:
             expect(m.mrp_block_problem(lang, text, var, "acme-mcp") is not None, f"a binary split by a continuation is checked ({lang})")
         expect(m.mrp_block_problem("bash", f"{var}=1 \\\n  acme-mcp \\\n  --transport stdio\n", var, "acme-mcp") is None,
                "a preset launch continued over lines passes")
+        # Round 23: a backslash inside a comment continues nothing.
+        expect(m.mrp_block_problem("bash", "acme-mcp --help # flags \\\nacme-mcp\n", var, "acme-mcp") is not None,
+               "a launch after a comment ending in a backslash is checked")
+        expect(m.mrp_block_problem("powershell", "acme-mcp --help # flags `\nacme-mcp\n", var, "acme-mcp") is not None,
+               "a PowerShell launch after a comment ending in a backtick is checked")
+        expect(m.mrp_logical_lines("bash", "a \\\\\nb\n") == ["a \\\\", "b"], "an escaped backslash at the end continues nothing")
         for text, ok in [('{"mcpServers":{"a":{"comm\\u0061nd":"acme-mcp"}}}', False), ('{"note": "no server", ...}', True),
                          ('{"a": {"command": "acme-mcp", ...}}', False), ('{"x": 1}', True)]:
             expect((m.mrp_json_problem(text, var, "acme-mcp") is None) is ok, f"JSON {text!r} is {'fine' if ok else 'named'}")
+        nosec_md = RP_SKILL.replace("## MCP Server Installation", "## Start MCP").replace("claude mcp add acme-mcp -- acme-mcp", "acme-mcp")
+        nosec = connector("nosec", fresh, skill_md=nosec_md)
+        expect(nosec_md != RP_SKILL and apply("nosec") == 1 and (nosec / "SKILL.md").read_text() == nosec_md,
+               "a launch in a SKILL.md with no MCP Server Installation section is named for a person")
         esc = connector("esc", fresh + '\n```json\n{"mcpServers": {"acme": {"comm\\u0061nd": "acme-mcp"}}}\n```\n')
         expect(apply("esc") == 1 and any("without" in x and "in its env" in x for x in sink),
                "a JSON server whose key is escaped (comm\\u0061nd) is still checked")
