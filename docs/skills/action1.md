@@ -25,7 +25,7 @@ faqs:
     a: "No. The console stays your place to configure automations and approve patches interactively. This skill answers the cross-organization questions the console shows one org at a time - fleet patch posture, CVE blast-radius, per-client scorecards - and lets your AI agent run them."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/action1/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/action1/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/action1-v0.1.17/skills/action1/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Action1 credentials once, then run action1-cli doctor to check the install."
   - name: "Ask your first question"
@@ -114,13 +114,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.17/skills/action1/install.ps1 | iex
 ```
 
 After install, authenticate once with your Action1 credentials, then verify with `action1-cli --version`.

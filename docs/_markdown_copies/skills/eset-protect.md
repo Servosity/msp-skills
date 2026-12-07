@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/eset-protect/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/eset-protect/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.ps1 | iex
 ```
 
 After install, authenticate once with your ESET PROTECT credentials, then verify with `eset-protect-cli --version`.

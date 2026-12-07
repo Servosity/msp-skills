@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [zoom-phone-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1
 ---
 
 # Zoom Phone - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `zoom-phone-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex
    ```
 3. Verify: `zoom-phone-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -42,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import registry  # noqa: E402  (local tools/ module)
+import install_refs  # noqa: E402  (local tools/ module)
 import render_docs_page  # noqa: E402  (local tools/ module)
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -68,9 +69,12 @@ _TAG_RE = re.compile(r"^(?P<slug>[a-z0-9][a-z0-9.-]*)-v(?P<version>\d+\.\d+\.\d+
 
 
 def install_url(skill: str, script: str) -> str:
+    # The ref is the connector's newest complete published release tag (or main
+    # before its first one); see install_refs.py.
+    ref = install_refs.ref_for(registry.slug_for_dir(skill))
     return (
         f"bash <(curl -fsSL https://raw.githubusercontent.com/{OWNER}/"
-        f"{REPO}/main/skills/{skill}/{script})"
+        f"{REPO}/{ref}/skills/{skill}/{script})"
     )
 
 
@@ -358,13 +362,14 @@ def _install_prompt(slug: str, meta: dict) -> str:
     dir_name = meta.get("source_dir", slug)
     cli = meta.get("cli_binary", f"{slug}-cli")
     auth = meta.get("install_auth_hint", f"Then run `{cli} --help`")
+    ref = install_refs.ref_for(slug)
     return (
         f"> Install the {display} Skill and MCP server from {OWNER.capitalize()}/{REPO} "
         "in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, "
         "WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/"
-        f"{OWNER.capitalize()}/{REPO}/main/skills/{dir_name}/install.sh)`. If it uses "
+        f"{OWNER.capitalize()}/{REPO}/{ref}/skills/{dir_name}/install.sh)`. If it uses "
         "Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/"
-        f"{OWNER.capitalize()}/{REPO}/main/skills/{dir_name}/install.ps1 | iex`. "
+        f"{OWNER.capitalize()}/{REPO}/{ref}/skills/{dir_name}/install.ps1 | iex`. "
         f"{auth} and run `{cli} --help` to explore."
     )
 
@@ -395,8 +400,10 @@ def render_install_featured() -> str:
         )
         parts += [lead, "", _install_prompt(slug, meta), ""]
     parts.append(
-        "The same prompt works for **every connector in the table above** - swap the "
-        "skill name and slug. If your agent can't run shell, use Path B below."
+        "The same prompt works for **every connector in the table above** - use the "
+        "install line on that connector's page, which points at its current release "
+        "(swapping only the name breaks the link). If your agent can't run shell, use "
+        "Path B below."
     )
     return "\n".join(parts)
 
@@ -635,6 +642,12 @@ def main(argv: list[str] | None = None) -> int:
     # Read (and refuse a bad) release list BEFORE the first write, so a failed
     # fetch leaves the tree exactly as it was.
     released_list = load_released_tags(released_file) if released_file else None
+    # The installer ref per connector moves ONLY on the published-release list
+    # (catalog.yml), never on local `git tag`: a local tag can front a stranded
+    # draft. Written first, because every renderer below reads it.
+    if released_list is not None:
+        install_refs.write(install_refs.newest(
+            released_list, {slug for slug, _m in _connector_meta()}))
     skill_dirs = sorted(p for p in SKILLS_DIR.iterdir() if p.is_dir())
     skills = [build_entry(d) for d in skill_dirs]
 
@@ -715,10 +728,16 @@ def main(argv: list[str] | None = None) -> int:
     for slug, _meta in _connector_meta():
         render_docs_page.render_page(slug)
 
+    # Every installer URL anywhere in the tree (skill READMEs, SKILL.md,
+    # guide.md, the docs site) follows docs/_data/install_refs.json. Last, so
+    # it also covers what was just rendered.
+    refs_synced = install_refs.sync_tree(install_refs.load())
+
     print(f"Regenerated catalog.json + docs/_data/catalog.json ({len(skills)} "
           f"skills, {connector_count} connectors), README generated blocks + "
           f"count badge, {connector_count} docs skill pages, and "
-          f"{mcpb_synced} skill-README .mcpb link(s).")
+          f"{mcpb_synced} skill-README .mcpb link(s), and installer refs in "
+          f"{len(refs_synced)} file(s).")
     return 0
 
 

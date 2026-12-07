@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.ps1 | iex
 ```
 
 After install, authenticate once with your ConnectWise Control credentials, then verify with `connectwise-control-cli --version`.

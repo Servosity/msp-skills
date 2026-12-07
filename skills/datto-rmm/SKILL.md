@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [datto-rmm-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-rmm/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-rmm/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.ps1
 ---
 
 # Datto RMM - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `datto-rmm-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-rmm/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-rmm/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.ps1 | iex
    ```
 3. Verify: `datto-rmm-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

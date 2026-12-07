@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/netsapiens/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/netsapiens/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.ps1 | iex
 ```
 
 After install, authenticate once with your NetSapiens credentials, then verify with `netsapiens-cli --version`.

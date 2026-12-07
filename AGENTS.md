@@ -191,7 +191,10 @@ publishes last. Three consequences an agent has to hold:
    --released-tags`. A tag whose release is a stranded draft, or sealed with a
    build target missing, therefore reads as `version-pending` there, and the
    README keeps its last complete published link, until a complete release
-   for that version exists.
+   for that version exists. The same list moves `docs/_data/install_refs.json`,
+   the tag every `curl | bash` / `iwr | iex` installer URL is fetched at (one
+   per connector, `main` only before its first complete release); never
+   hand-edit those URLs, `check_pinned_artifacts.py` holds them to that file.
 
 ## General
 

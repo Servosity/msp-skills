@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [google-workspace-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/google-workspace/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/google-workspace/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.ps1
 ---
 
 # Google Workspace Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `google-workspace-cli` binary. **You must verify the CLI i
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/google-workspace/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/google-workspace/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.ps1 | iex
    ```
 3. Verify: `google-workspace-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

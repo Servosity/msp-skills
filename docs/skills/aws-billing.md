@@ -29,7 +29,7 @@ faqs:
     a: "No. Every command is read-only against the AWS billing & Cost Explorer API - it never stops, deletes, modifies, or buys anything. 'waste gp2-gp3' even prints the 'aws ec2 modify-volume' command you would run rather than running it. The opt-in outbound network actions are 'report --post-slack' (Slack), 'feedback --send' (upstream note, only if you set an endpoint), and '--deliver webhook:<url>' (POSTs output to a URL you name) - none of them changes anything in AWS, and even the generic 'import' command can't, because the billing API exposes no write endpoint."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/aws-billing/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/aws-billing/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your AWS credentials once, then run aws-billing-cli doctor to check the install."
   - name: "Ask your first question"
@@ -116,13 +116,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.ps1 | iex
 ```
 
 After install, authenticate once with your AWS credentials, then verify with `aws-billing-cli --version`.

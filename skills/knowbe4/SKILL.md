@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [knowbe4-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/knowbe4/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/knowbe4/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.ps1
 ---
 
 # KnowBe4 - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `knowbe4-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/knowbe4/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/knowbe4/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.ps1 | iex
    ```
 3. Verify: `knowbe4-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

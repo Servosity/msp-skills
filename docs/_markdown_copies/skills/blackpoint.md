@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blackpoint/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blackpoint-v0.1.6/skills/blackpoint/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blackpoint/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/blackpoint-v0.1.6/skills/blackpoint/install.ps1 | iex
 ```
 
 After install, authenticate once with your Blackpoint Cyber credentials, then verify with `blackpoint-cli --version`.

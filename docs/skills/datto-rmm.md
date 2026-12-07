@@ -25,7 +25,7 @@ faqs:
     a: "You need an API key and secret key from Setup > Users in your Datto RMM portal (the OAuth API user). The skill can only do what that API user is allowed to do, so scope the user to the access your workflow actually needs."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-rmm/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/datto-rmm/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Datto RMM credentials once, then run datto-rmm-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-rmm/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-rmm/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.ps1 | iex
 ```
 
 After install, authenticate once with your Datto RMM credentials, then verify with `datto-rmm-cli --version`.

@@ -25,7 +25,7 @@ faqs:
     a: "It is built to stay inside them. VSA 10 limits each API token per hour, so the skill syncs once and then answers fleet questions from the local mirror without new API calls. The CLI paces itself to the server's rate-limit headers, and kaseya-vsa-cli rate-limits shows what is left in the current window."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-vsa/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/kaseya-vsa/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Kaseya VSA 10 credentials once, then run kaseya-vsa-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-vsa/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-vsa/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.ps1 | iex
 ```
 
 After install, authenticate once with your Kaseya VSA 10 credentials, then verify with `kaseya-vsa-cli --version`.

@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.17/skills/action1/install.ps1 | iex
 ```
 
 After install, authenticate once with your Action1 credentials, then verify with `action1-cli --version`.

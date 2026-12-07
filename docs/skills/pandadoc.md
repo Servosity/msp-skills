@@ -27,7 +27,7 @@ faqs:
     a: "No. You still create, send, and sign documents in PandaDoc. This adds the cross-document reporting and follow-up rollups the portal doesn't surface, so you can ask your AI instead of exporting spreadsheets."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pandadoc/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pandadoc/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/pandadoc-v0.1.11/skills/pandadoc/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/pandadoc-v0.1.11/skills/pandadoc/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your PandaDoc credentials once, then run pandadoc-cli doctor to check the install."
   - name: "Ask your first question"
@@ -117,13 +117,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pandadoc/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pandadoc-v0.1.11/skills/pandadoc/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pandadoc/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/pandadoc-v0.1.11/skills/pandadoc/install.ps1 | iex
 ```
 
 After install, authenticate once with your PandaDoc credentials, then verify with `pandadoc-cli --version`.

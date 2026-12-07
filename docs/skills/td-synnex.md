@@ -33,7 +33,7 @@ faqs:
     a: "No. Ordering, provisioning and invoicing stay in StreamOne ION. This skill answers the questions that span every customer, from your terminal or agent."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/td-synnex/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/td-synnex/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your TD SYNNEX StreamOne ION credentials once, then run td-synnex-cli doctor to check the install."
   - name: "Ask your first question"
@@ -122,13 +122,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/td-synnex/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/td-synnex/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.ps1 | iex
 ```
 
 After install, authenticate once with your TD SYNNEX StreamOne ION credentials, then verify with `td-synnex-cli --version`.

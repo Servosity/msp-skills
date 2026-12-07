@@ -25,7 +25,7 @@ faqs:
     a: "No. This skill speaks the Cove management API: fleet health, billing, storage trends, and enumeration. Restores and per-session file browsing run through the Backup Manager client and the storage-node Reporting Service, which this CLI does not cover."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cove/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cove/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cove-v0.1.14/skills/cove/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cove-v0.1.14/skills/cove/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Cove Data Protection credentials once, then run cove-cli doctor to check the install."
   - name: "Ask your first question"
@@ -116,13 +116,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cove/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.14/skills/cove/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cove/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.14/skills/cove/install.ps1 | iex
 ```
 
 After install, authenticate once with your Cove Data Protection credentials, then verify with `cove-cli --version`.

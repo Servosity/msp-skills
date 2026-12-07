@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/avanan/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/avanan/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.ps1 | iex
 ```
 
 After install, authenticate once with your Avanan credentials, then verify with `avanan-cli --version`.

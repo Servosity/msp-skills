@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/wordpress/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/wordpress/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.ps1 | iex
 ```
 
 After install, authenticate once with your WordPress credentials, then verify with `wordpress-cli --version`.

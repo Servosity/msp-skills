@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [connectwise-control-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-control/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-control/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.ps1
 ---
 
 # ConnectWise Control Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `connectwise-control-cli` binary. **You must verify the CL
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-control/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-control/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.ps1 | iex
    ```
 3. Verify: `connectwise-control-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

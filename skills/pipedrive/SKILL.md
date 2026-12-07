@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [pipedrive-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pipedrive/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pipedrive/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.ps1
 ---
 
 # Pipedrive - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `pipedrive-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pipedrive/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pipedrive/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.ps1 | iex
    ```
 3. Verify: `pipedrive-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

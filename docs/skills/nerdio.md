@@ -27,7 +27,7 @@ faqs:
     a: "Every NMM mutation (provisioning, scripted actions, backup, host power) is async and returns a job ID. Run nerdio-cli job wait <job_id> to poll it to a terminal state and exit non-zero if it failed - so your agent never reports \"done\" on a job that actually errored."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/nerdio/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/nerdio/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Nerdio Manager credentials once, then run nerdio-cli doctor to check the install."
   - name: "Ask your first question"
@@ -117,13 +117,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nerdio/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nerdio/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.ps1 | iex
 ```
 
 After install, authenticate once with your Nerdio Manager credentials, then verify with `nerdio-cli --version`.

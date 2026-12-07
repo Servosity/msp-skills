@@ -23,7 +23,7 @@ faqs:
     a: "The cross-account commands (triage, overview, coverage across every client) read Blumira's MSP sub-account API, so they need partner API credentials with sub-account access. A single-org account still gets every direct-org command, findings, evidence search, and agent and detection rollups, plus offline sync. Generate credentials under Settings > Organization > Generate API Credentials, then run `blumira-cli auth login`."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/blumira/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/blumira/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Blumira credentials once, then run blumira-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blumira/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blumira/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.ps1 | iex
 ```
 
 After install, authenticate once with your Blumira credentials, then verify with `blumira-cli --version`.

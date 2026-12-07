@@ -37,8 +37,8 @@ Codex reads each SKILL.md, runs the installer (drops the CLI + MCP binary on you
 If you prefer explicit config:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/halopsa/install.sh)
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
 ```
 
 Then edit `~/.codex/config.toml` (global) or `.codex/config.toml` (project) to register the MCP servers:

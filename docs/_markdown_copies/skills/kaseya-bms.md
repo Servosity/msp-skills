@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-bms/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-bms/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.ps1 | iex
 ```
 
 After install, authenticate once with your Kaseya BMS credentials, then verify with `kaseya-bms-cli --version`.

@@ -89,16 +89,16 @@ These are the 19 connectors we recommend today, because each one has been confir
 Each connector's page has setup steps for your AI app. Or run the installer yourself. On macOS or Linux:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/halopsa/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)
 ```
 
 On Windows (PowerShell):
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/halopsa/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.ps1 | iex
 ```
 
-Swap `halopsa` for the connector you want. Before you connect, create the API key in your own tenant with just the permissions you want the AI to have. Ran one of the other 65 against your tenant? [Tell us it worked](https://github.com/Servosity/msp-skills/issues/new?template=it-works.yml) and the badge flips.
+For another connector, copy the install line from its page: each one points at that connector's current release, so swapping only the name breaks the link. Before you connect, create the API key in your own tenant with just the permissions you want the AI to have. Ran one of the other 65 against your tenant? [Tell us it worked](https://github.com/Servosity/msp-skills/issues/new?template=it-works.yml) and the badge flips.
 
 ## FAQ
 

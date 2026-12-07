@@ -11,6 +11,7 @@ on:
       - "tools/maintainer/backup_vendor_note.json"
       - "tools/maintainer/skills.json"
       - "tools/maintainer/release_state.py"
+      - "tools/maintainer/install_refs.py"
       - "tools/maintainer/check_marketplace_sync.py"
       - ".claude-plugin/marketplace.json"
       - ".github/workflows/catalog.yml"
@@ -155,6 +156,23 @@ jobs:
                    docs/_data/pending.json
                    tools/maintainer/skills.json ':(glob)skills/*/CHANGELOG.md'
                    .github/ISSUE_TEMPLATE/it-works.yml .github/ISSUE_TEMPLATE/bug-report.yml)
+          # Plus every file carrying a one-line installer URL: build-catalog.py
+          # repoints those URLs at docs/_data/install_refs.json, which it
+          # rewrites from the published-release list (install_refs.py). That
+          # set depends on the tree, so it is recomputed after every
+          # regenerate, including on top of a peer's commit in the retry loop.
+          owned=("${derived[@]}")
+          refresh_derived() {
+            local listed install_ref_files
+            # Not `< <(...)`: a failure there is silent, and a short list would
+            # commit some rewritten files and leave others behind.
+            if ! listed=$(python3 tools/maintainer/install_refs.py --list-files); then
+              echo "::error::could not list the files carrying installer URLs; not committing"
+              exit 1
+            fi
+            mapfile -t install_ref_files <<< "$listed"
+            derived=("${owned[@]}" "${install_ref_files[@]}")
+          }
           listing="$RUNNER_TEMP/releases.ndjson"
           released="$RUNNER_TEMP/released-tags.txt"
 
@@ -226,6 +244,7 @@ jobs:
 
           fetch_released
           regenerate
+          refresh_derived
           if [ -z "$(git status --porcelain -- "${derived[@]}")" ]; then
             echo "derived files already in sync - nothing to commit"
             exit 0
@@ -252,6 +271,7 @@ jobs:
             git reset --hard origin/main
             fetch_released
             regenerate
+            refresh_derived
             if [ -z "$(git status --porcelain -- "${derived[@]}")" ]; then
               echo "now in sync after peer commit - nothing left to push"
               exit 0

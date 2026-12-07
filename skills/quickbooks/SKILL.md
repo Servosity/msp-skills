@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [quickbooks-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quickbooks/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quickbooks/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/quickbooks-v0.1.20/skills/quickbooks/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/quickbooks-v0.1.20/skills/quickbooks/install.ps1
 ---
 
 # QuickBooks Online - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `quickbooks-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quickbooks/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/quickbooks-v0.1.20/skills/quickbooks/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/quickbooks/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/quickbooks-v0.1.20/skills/quickbooks/install.ps1 | iex
    ```
 3. Verify: `quickbooks-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

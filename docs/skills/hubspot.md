@@ -27,7 +27,7 @@ faqs:
     a: "It works against any portal that issues a Private App access token with the read scopes you grant. Which objects, properties, and history depth are available is governed by your HubSpot plan and the scopes on the token, not by this skill."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hubspot/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hubspot/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your HubSpot credentials once, then run hubspot-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hubspot/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hubspot/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.ps1 | iex
 ```
 
 After install, authenticate once with your HubSpot credentials, then verify with `hubspot-cli --version`.

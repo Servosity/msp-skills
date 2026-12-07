@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [proofpoint-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proofpoint/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proofpoint/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/proofpoint-v0.1.11/skills/proofpoint/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/proofpoint-v0.1.11/skills/proofpoint/install.ps1
 ---
 
 # Proofpoint TAP - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `proofpoint-cli` binary. **You must verify the CLI is inst
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proofpoint/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/proofpoint-v0.1.11/skills/proofpoint/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/proofpoint/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/proofpoint-v0.1.11/skills/proofpoint/install.ps1 | iex
    ```
 3. Verify: `proofpoint-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

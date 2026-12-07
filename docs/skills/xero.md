@@ -27,7 +27,7 @@ faqs:
     a: "One organisation per XERO_TENANT_ID. The local mirror holds a single tenant; for a multi-entity portfolio, point the tenant id at each organisation in turn and loop."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/xero/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/xero/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/xero-v0.1.14/skills/xero/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/xero-v0.1.14/skills/xero/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Xero credentials once, then run xero-cli doctor to check the install."
   - name: "Ask your first question"
@@ -117,13 +117,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/xero/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.14/skills/xero/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/xero/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.14/skills/xero/install.ps1 | iex
 ```
 
 After install, authenticate once with your Xero credentials, then verify with `xero-cli --version`.

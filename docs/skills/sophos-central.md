@@ -35,7 +35,7 @@ faqs:
     a: "No. The dashboard stays best for policy authoring, investigations and day-to-day console work. This skill answers the across-every-customer questions and runs scripted actions from your AI agent."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sophos-central/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/sophos-central/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Sophos Central credentials once, then run sophos-central-cli doctor to check the install."
   - name: "Ask your first question"
@@ -124,13 +124,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sophos-central/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sophos-central/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.ps1 | iex
 ```
 
 After install, authenticate once with your Sophos Central credentials, then verify with `sophos-central-cli --version`.
