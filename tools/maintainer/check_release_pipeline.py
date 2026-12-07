@@ -217,6 +217,40 @@ ATTEST_PERMISSIONS = ("id-token", "attestations")
 _STATUS_FN = re.compile(r"\b(?:always|failure|cancelled|success)\s*\(", re.IGNORECASE)
 
 
+def _top_level_conjuncts(expr: str) -> list[str]:
+    """Split an expression at the && outside any parentheses or 'string'.
+
+    A success() inside a group (`!(a && success())`) stays part of that group,
+    so it is never mistaken for a standalone conjunct. Unbalanced parentheses
+    or an unclosed string return the whole expression, which nothing exempts.
+    """
+    out, depth, quote, start, i = [], 0, False, 0, 0
+    while i < len(expr):
+        ch = expr[i]
+        if quote:
+            if ch == "'":
+                if expr[i + 1:i + 2] == "'":
+                    i += 1  # '' is an escaped quote inside a string literal
+                else:
+                    quote = False
+        elif ch == "'":
+            quote = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return [expr]
+        elif depth == 0 and expr.startswith("&&", i):
+            out.append(expr[start:i].strip())
+            start = i + 2
+            i += 1
+        i += 1
+    if quote or depth:
+        return [expr]
+    return out + [expr[start:].strip()]
+
+
 # GitHub's skip instructions. A push whose head commit carries one runs no
 # `on: push` workflow, and a tag push is a push: the catalog bot marks its
 # derived-files commits [skip ci], so a tag on one may never run release.yml.
@@ -785,7 +819,7 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
             in_if = False
     # Any status function replaces GitHub's implicit success() guard, and
     # `!success()` is as bad as always(), so none is accepted, except a plain
-    # standalone success() conjunct of an &&-only expression, which only
+    # standalone top-level success() conjunct of an &&-only expression, which only
     # restates the implicit guard. Anything else that mentions success() stays
     # refused: `success() == false`, `! success()`, `!(success() && x)`, and
     # any `||` (`success() && a || b` runs b after a failure).
@@ -798,7 +832,7 @@ def evaluate(text: str, smoke_text: str | None = None) -> list[tuple[str, str]]:
     # decodes nothing, and 'x' inside it is an expression string literal.)
     quoted = (seal_if.split(":", 1)[1] if ":" in seal_if else "").lstrip()[:1] in ("\"", "'")
     if "||" not in seal_expr and not quoted:
-        restated = " && ".join(c for c in (c.strip() for c in seal_expr.split("&&"))
+        restated = " && ".join(c for c in _top_level_conjuncts(seal_expr)
                                if not re.fullmatch(r"success\s*\(\s*\)", c, re.IGNORECASE))
     if _STATUS_FN.search(restated):
         attest_misses.append(f"the sealing job's `if:` ({' '.join(seal_if.split())}) can run it "
@@ -1613,6 +1647,14 @@ jobs:
             ("a spaced ! success() on the seal is refused", "${{ ! success() }}", {"ATTEST-BEFORE-SEAL"}),
             ("!(success() && x) on the seal is refused", "${{ !(success() && true) }}",
              {"ATTEST-BEFORE-SEAL"}),
+            ("a success() nested in a negated group is refused", "${{ !(true && success() && true) }}",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("a success() nested in a group under && is refused",
+             "needs.prepare.outputs.any == 'true' && !(true && success())", {"ATTEST-BEFORE-SEAL"}),
+            ("an && inside a string literal does not split", "success() && 'a && success()' == 'x' && always()",
+             {"ATTEST-BEFORE-SEAL"}),
+            ("a grouped positive success() conjunct passes",
+             "success() && (needs.prepare.outputs.any == 'true')", set()),
             ("success() && always() on the seal is refused", "success() && always()",
              {"ATTEST-BEFORE-SEAL"}),
             ("success() == false on the seal is refused", "${{ success() == false }}",
