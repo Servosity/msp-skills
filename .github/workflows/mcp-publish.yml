@@ -63,7 +63,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    if: ${{ github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'refs/tags/') == false }}
+    # workflow_run matches the triggering workflow by NAME, so a fork PR that adds
+    # its own workflow named "Release" would fire this too, with its own head_sha,
+    # and the publish job runs tools from that checkout with id-token: write. Only
+    # a tag-push run of this repository's Release may proceed.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository && startsWith(github.event.workflow_run.head_branch, 'refs/tags/') == false }}
     outputs:
       skill: ${{ steps.parse.outputs.skill }}
       version: ${{ steps.parse.outputs.version }}

@@ -7,6 +7,10 @@ useDefault = true
 
 [allowlist]
 description = "The synthetic RS256 JWT header in the vendored cliutil/jwtshape_test.go fixtures (not a credential; the payload/signature are strings.Repeat, see the test comments)."
+# Every entry below is an EXACT test-fixture literal, anchored, matched against
+# the detected secret. The security gate runs gitleaks with --ignore-gitleaks-allow,
+# so an inline gitleaks:allow comment (which any PR can add) suppresses nothing:
+# a fixture that trips a rule gets its literal here, and this file is gate logic.
 # Content match, not a path match: gitleaks reports platform-native paths on
 # --no-git scans, so a path pattern either breaks on Windows ('/'-only, #235) or,
 # with [/\\], can be spoofed on Linux by a filename containing literal
@@ -14,4 +18,44 @@ description = "The synthetic RS256 JWT header in the vendored cliutil/jwtshape_t
 regexTarget = "secret"
 regexes = [
   '''^eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImFvNi1PYzAyQlZHTF9GbnBDeE5JMiJ9\.$''',
+  # knowbe4: test-fixture literals (were inline gitleaks:allow comments).
+  '''^creds\.Knowbe4ApiKey$''',
+  # pax8: test-fixture literals (were inline gitleaks:allow comments).
+  '''^csecret\-1234567$''',
+  '''^Zq7f3a9c0e5b1d42xJhW$''',
+  '''^qzSECRET7fb3189bQ6u3sZxW4o1n7R8v52$''',
+  '''^qzCliRef\-3e9a7c1d5b2f8a46$''',
+  '''^qzMhTkn\-0123456789abcdefABCDEF0123$''',
+  '''^StandaloneBearer\-123abc$''',
+  '''^EnvPassw0rd2x$''',
+  '''^ABCDEFGHabcdefgh12345678$''',
+  # runzero: test-fixture literals (were inline gitleaks:allow comments).
+  '''^e77602e0\-3fb8\-4734\-aef9\-fbc6fdcb0fa8$''',
+  '''^CT0lyurIer8NpgQjFrecCy0ArZsoJGyx$''',
+  '''^CT42PmbJgxQkBga07AsFHNcoVZ3dqe$''',
+  '''^cqNtfXlTEZAe3TGca7k2Li6auH0M$''',
+  '''^wBoIFpg9YLzVxopyW3mFzo3OjNVEGIQPqq$''',
+  '''^CTxUoCDrIGEwgor2EA3OuFXVBgZCa8fC$''',
+  '''^CTPT2rsXGgDSecSJsEyyRUW3mFoSK8$''',
+  '''^OTRoFhd7qbWhqTXlltvOJwMMheH3PZ$''',
+  '''^CT5tUWh9FzrDWN8sy9Fd0Qxjba6BqOkR$''',
+  '''^xkPANEpwdfDFMesBrnkeO7uo6L3jn6J0$''',
+  '''^CSavpHGOYn9GLv4QO7foksC18E3EiiuhkE$''',
+  '''^adc1d2c2\-3d09\-4f8b\-a1df\-a09729aee686$''',
+  '''^9890b67c\-d365\-4373\-a735\-d94df9e6774b$''',
+  '''^b8aca517\-8dbf\-495d\-b341\-1a4d8dc86b2a$''',
+  '''^ETAltHeaderKey\-4d2f8a6c1e$''',
+  '''^OTStandaloneKey\-123abc$''',
+  '''^CTEnvKey2x\-6a1c9e3b$''',
+  '''^CTQXJ7429RPZN81KLCafedcb00$''',
+  '''^CTIocKeyR1\-7e2c90b4d1a3f5$''',
+  '''^ABCDEFGH12345678$''',
+  # synology: test-fixture literals (were inline gitleaks:allow comments).
+  '''^CfgPw\-4mN8vB2c$''',
+  '''^CredPw\-9tR5wL1e$''',
+  '''^FleetPw\-2Wq7Ys4u$''',
+  '''^pw\-wrong\-Mv2c9R$''',
+  # vsphere: test-fixture literals (were inline gitleaks:allow comments).
+  '''^vcPassw0rd\-7fb3189bQ6u3sZxW4o1n$''',
+  '''^apiSess1on\-5c1e9a7d3b4f8e21a6c$''',
 ]

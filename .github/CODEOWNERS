@@ -25,3 +25,5 @@
 /.semgrep.yml                                  @Servosity
 /.github/workflows/security-gate.yml           @Servosity
 /.github/workflows/release.yml                 @Servosity
+/.github/zizmor.yml                            @Servosity
+/.gitleaks.toml                                @Servosity

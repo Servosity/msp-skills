@@ -39,6 +39,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # full history so the DCO range check works on PRs
+          persist-credentials: false
 
       - name: Repo hygiene guards (placeholder, em-dash, personal paths)
         # Decides on each guard's OUTPUT, so a tracked file missing from disk
@@ -422,15 +423,8 @@ jobs:
             shellcheck "${scripts[@]}"
           fi
 
-      - name: Secret scan (gitleaks)
-        env:
-          GL_VERSION: "8.18.4"
-        run: |
-          set -euo pipefail
-          url="https://github.com/gitleaks/gitleaks/releases/download/v${GL_VERSION}/gitleaks_${GL_VERSION}_linux_x64.tar.gz"
-          curl -fsSL "$url" -o /tmp/gitleaks.tar.gz
-          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-          /tmp/gitleaks detect --no-git --source . --config .gitleaks.toml --redact --no-banner
+      # The gitleaks secret scan moved to security-gate.yml (its own job, feeding
+      # the required security-gate check), with the tarball pinned by sha256.
 
       - name: Plugin manifest validation (claude plugin validate --strict)
         env:
@@ -459,6 +453,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
@@ -488,6 +484,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
@@ -506,7 +504,7 @@ jobs:
   # in-flight window (PINS_INFLIGHT_HOURS, default 24) with no tag, every run
   # fails until the tag is cut. While it was a
   # step inside `guards`, that red skipped every step after it - env schema,
-  # MCP registry, install docs, DCO, ShellCheck, gitleaks, plugin validate: a
+  # MCP registry, install docs, DCO, ShellCheck, plugin validate: a
   # dozen unrelated gates silently not run on exactly the commits that most
   # need them. Here it can only ever fail itself.
   pins:
@@ -516,6 +514,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # every tag local, BASE resolvable, no network call
+          persist-credentials: false
 
       - name: Pins gate self-test (every rule, both directions)
         # Throwaway git repos: the rename, cross-file-move, one-uncut-bump and
@@ -596,6 +595,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # need history for the merge-base (PRs) and `before` (pushes)
+          persist-credentials: false
       - name: Compute skill matrix
         id: gen
         env:
@@ -667,6 +667,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Hand-fix ledger intact (every connector)
         run: python3 tools/maintainer/check_handfixes.py
@@ -678,9 +680,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    # The matrix reaches every run: script through these variables, never as
+    # ${{ }} text spliced into the script, so a value can only ever be data.
+    env:
+      SKILL_DIR: ${{ matrix.skill.dir }}
+      SKILL_NAME: ${{ matrix.skill.name }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
@@ -702,7 +711,7 @@ jobs:
 
       - name: Build and vet
         run: |
-          cd ${{ matrix.skill.dir }}
+          cd "$SKILL_DIR"
           go build ./...
           go vet ./...
 
@@ -722,7 +731,7 @@ jobs:
       # compile for the targets we ship", and it adds a few seconds per row.
       - name: Cross-compile every released target
         run: |
-          cd ${{ matrix.skill.dir }}
+          cd "$SKILL_DIR"
           fail=0
           for pair in windows/amd64 windows/arm64 darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
             os="${pair%/*}"; arch="${pair#*/}"
@@ -746,7 +755,7 @@ jobs:
         # green. The fleet has been clean since: a hard-mode run over all 65
         # connectors on 2026-09-07 returned 0 findings, so a finding here is a
         # new defect and blocks.
-        run: python3 tools/maintainer/check_cli_claims.py --slug ${{ matrix.skill.name }}
+        run: python3 tools/maintainer/check_cli_claims.py --slug "$SKILL_NAME"
 
       - name: Hand-fix ledger intact (this skill)
         # Hard gate: if this skill carries a skills/<slug>/handfixes.json ledger,
@@ -754,7 +763,7 @@ jobs:
         # cli-printing-press reprint can silently clobber edits to generated
         # files (go test stays green); this turns that into a loud failure.
         # No-op for skills without a ledger. See docs/reprint-survival.md.
-        run: python3 tools/maintainer/check_handfixes.py --slug ${{ matrix.skill.name }}
+        run: python3 tools/maintainer/check_handfixes.py --slug "$SKILL_NAME"
 
       - name: No default-denied MCP tool (this skill)
         # Hard gate: boot this skill's MCP server over stdio and call the tools
@@ -763,7 +772,7 @@ jobs:
         # were dead while build, vet, go test, the security gate and tools/list
         # were all green - only tools/call could see it. Needs no credentials
         # and runs in about a second on a warm build cache.
-        run: python3 tools/maintainer/check_mcp_gate.py --slug ${{ matrix.skill.name }}
+        run: python3 tools/maintainer/check_mcp_gate.py --slug "$SKILL_NAME"
 
       - name: No MCP tool call can name a local path (this skill)
         # Hard gate. The MCP server runs this skill's CLI as the account that
@@ -786,7 +795,7 @@ jobs:
         # that an ordinary flag still reaches the CLI, and that no in-process
         # tool hands request data to a filesystem call. Needs no credentials.
         timeout-minutes: 20
-        run: python3 tools/maintainer/check_mcp_file_flags.py --slug ${{ matrix.skill.name }}
+        run: python3 tools/maintainer/check_mcp_file_flags.py --slug "$SKILL_NAME"
 
       - name: Credential kit wired completely (this skill)
         # ADVISORY for now (loop ruling 17): continue-on-error keeps a finding
@@ -807,7 +816,7 @@ jobs:
         # an allowed origin for every credential. It never guesses: a site it
         # cannot classify fails with the site named. Needs no credentials.
         continue-on-error: true
-        run: go -C tools/maintainer/credkit_verify run . --slug ${{ matrix.skill.name }}
+        run: go -C tools/maintainer/credkit_verify run . --slug "$SKILL_NAME"
 
       - name: Doctor reports a verdict that tracks reality (this skill)
         # Hard gate: build this skill's CLI and run `doctor --json` against a
@@ -830,7 +839,7 @@ jobs:
         # https with a certificate generated for the run, which the CLI trusts
         # through SSL_CERT_FILE (a credential-kit adopter refuses to send a
         # credential over plain http, as a real install would).
-        run: python3 tools/maintainer/check_doctor_truth.py --slug ${{ matrix.skill.name }}
+        run: python3 tools/maintainer/check_doctor_truth.py --slug "$SKILL_NAME"
 
       - name: Recurring bug-class tests (this skill, black box)
         # Build this connector's CLI + MCP and drive them against a local fake
@@ -843,7 +852,7 @@ jobs:
         # whole fleet. Runs even if a build step above failed, so one row reports
         # everything. See tools/maintainer/README.md "Class tests".
         if: ${{ !cancelled() }}
-        run: python3 tools/maintainer/class_harness.py --slug ${{ matrix.skill.name }}
+        run: python3 tools/maintainer/class_harness.py --slug "$SKILL_NAME"
 
       - name: User path drives as designed (verify-msp-skills, this skill)
         # .claude/skills/verify-msp-skills drives the BUILT connector the way a
@@ -912,7 +921,7 @@ jobs:
         # on Linux (Go 1.26.9, non-root), with no exclusions.
         if: ${{ !cancelled() }}
         run: |
-          cd ${{ matrix.skill.dir }}
+          cd "$SKILL_DIR"
           go test -count=1 ./...
 
   # Windows is where most MSPs run these connectors, and until this job no
