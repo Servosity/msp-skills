@@ -79,6 +79,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import check_handfixes as chf  # noqa: E402  the ledger's own semantics
+import check_skill_contract as csc  # noqa: E402  where SKILL.md must carry the untrusted-data line
 import registry  # noqa: E402  the release targets (TARGETS)
 
 ROOT = HERE.parent.parent
@@ -1726,6 +1727,38 @@ def manifest_env_union(p: Plan) -> None:
                 f"declares {', '.join(added) or 'no new env'} again" + (f" (user_config {', '.join(uc_added)})" if uc_added else ""))
 
 
+# The press's SKILL.md never tells the agent that what the vendor API returns
+# (ticket and alert text, notes, names) is data a third party can write; the
+# recipe puts the line back as the first line under the H1, where
+# check_skill_contract.py demands it on every skill (one placement rule,
+# csc.untrusted_line_placed, for the gate and the recipe). It is shape-checked:
+# the ledger's substring can hold while the line sits elsewhere.
+SKILL_MD_REL = "SKILL.md"
+UNTRUSTED_LINE = csc.UNTRUSTED_LINE
+
+
+def r_skill_md_untrusted(p: Plan, hid: str, entry: dict) -> dict:
+    site = "skill-md-untrusted-data"
+    s = p.read(SKILL_MD_REL)
+    if s is None:
+        p.hand(site, f"{SKILL_MD_REL}: missing, so the untrusted-data line cannot be added")
+        return {}
+    if not csc.untrusted_line_placed(s):
+        head, body = csc.split_frontmatter(s)
+        lines = body.split("\n")
+        i = csc.h1_index(lines)
+        if i is None:
+            p.hand(site, f"{SKILL_MD_REL}: the body does not open with an H1, so the untrusted-data line has no "
+                         f"place; move the H1 to the top of the body")
+            return {}
+        rest = lines[i + 1:]
+        add = ["", UNTRUSTED_LINE] if rest and not rest[0].strip() else ["", UNTRUSTED_LINE, ""]
+        p.write(SKILL_MD_REL, head + "\n".join(lines[:i + 1] + add + rest),
+                "the agent is told vendor data is untrusted")
+    p.pin(hid, SKILL_MD_REL, UNTRUSTED_LINE)
+    return {}
+
+
 def detect_format(raw: str, data) -> tuple[int | None, bool]:
     for ind in (1, 2, 4):
         for ea in (True, False):
@@ -2811,6 +2844,53 @@ def r_search_desc(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+# The press marks some write tools destructiveHint=false (POST creates, orders,
+# local learning-store writes), and a host that gates on annotations may run
+# those unasked. The recipe writes markWriteToolsDestructive, which lists every
+# tool not declared readOnlyHint=true as readOnlyHint=false and
+# destructiveHint=true, and calls it once at the end of RegisterTools: before
+# the read-only switch's drop when that is the last statement (the drop must
+# stay last, see mcp-read-only-switch's adopt), otherwise as the last statement.
+WTD_REL = "cli/internal/mcp/tools.go"
+WTD_HELPER = "cli/internal/mcp/write_tools_destructive.go"
+WTD_TEST = "cli/internal/mcp/write_tools_destructive_test.go"
+WTD_CALL = "markWriteToolsDestructive(s)"
+WTD_DROP = "\tif cliutil.IsMCPReadOnlyEnv() {\n\t\tdropNonReadOnlyTools(s)\n\t}\n}\n"
+
+
+def r_write_tools_destructive(p: Plan, hid: str, entry: dict) -> dict:
+    site = "mcp-write-tools-destructive"
+    s = p.read(WTD_REL)
+    if s is None:
+        p.hand(site, f"{WTD_REL}: missing, so the write tools cannot be marked destructive")
+        return {}
+    spans = func_spans(s, "RegisterTools")
+    if len(spans) != 1:
+        p.hand(site, f"{WTD_REL}: RegisterTools is not one top-level function ({len(spans)} found)")
+        return {}
+    if not p.module:
+        p.hand(site, "cli/go.mod: no module path, so the regression test cannot import cliutil")
+        return {}
+    if not write_template(p, site, WTD_HELPER, render("write_tools_destructive.go.tmpl"),
+                          "write_tools_destructive.go.tmpl", "write tools are listed destructive") \
+            or not write_template(p, site, WTD_TEST, render("write_tools_destructive_test.go.tmpl", MODULE=p.module),
+                                  "write_tools_destructive_test.go.tmpl", "the write tool annotation test"):
+        return {}
+    if not p.present(WTD_REL, WTD_CALL, "RegisterTools"):
+        a, b = spans[0]
+        # The drop and the comment lines right above it stay together, after the call.
+        last = re.search(r"\n((?:\t//[^\n]*\n)*)" + re.escape(WTD_DROP) + r"\Z", s[a:b])
+        before = last.group(1) + WTD_DROP if last else "\n}\n"
+        after = f"\t// {tag(hid)}.\n\t{WTD_CALL}\n" + before if last else f"\n\t// {tag(hid)}.\n\t{WTD_CALL}\n}}\n"
+        p.edit(site, WTD_REL, "RegisterTools marks every write tool destructive", before, after, WTD_CALL,
+               scope="RegisterTools")
+    p.add_tests_from(WTD_TEST)
+    p.pin(hid, WTD_REL, WTD_CALL)
+    p.pin(hid, WTD_HELPER, "func markWriteToolsDestructive(s *server.MCPServer) {")
+    p.pin(hid, WTD_TEST, "func TestWriteToolsAskBeforeRunning(t *testing.T) {")
+    return {}
+
+
 # A run profile sets root flags (--ca-cert, --tls-server-name, --deliver, ...),
 # and the generated profile store reads profiles.json with no permission check,
 # so a store other local users can change was applied. The recipe reads it
@@ -2917,6 +2997,7 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
 
 RECIPES = {
     "derive-lock-canonical": r_derive_lock,
+    "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,
     "token-host-compare": r_token_host,
     "auth-dry-run": r_auth_dry_run,
@@ -2932,12 +3013,14 @@ RECIPES = {
     "sync-forbidden": r_sync_forbidden,
     "sync-progress-throttled": r_sync_progress_throttled,
     "mcp-search-desc-resources": r_search_desc,
+    "mcp-write-tools-destructive": r_write_tools_destructive,
     "mcp-read-only-switch": r_mcp_read_only_switch,
 }
 
 # Recipes that are run even when their entry's markers all hold: they check
 # the shape around the markers and change nothing where it is right.
 SHAPE_CHECKED = {"sync-event-writer-serialized": r_sync_event_writer,
+                 "skill-md-untrusted-data": r_skill_md_untrusted,
                  "sync-forbidden": r_sync_forbidden_dependent}
 
 # Runs on every apply so a partly reverted guide (one config back to "0", a

@@ -1,0 +1,67 @@
+name: scorecard
+
+# OpenSSF Scorecard: scores this repository's supply-chain practices, publishes the
+# result to api.scorecard.dev (the README badge) and uploads SARIF to code scanning.
+# Advisory: nothing gates on it.
+#
+# publish_results: true makes the Scorecard API enforce rules on THIS workflow, and a
+# result that breaks one is rejected:
+#   - no top-level env or defaults, and no write permission at the workflow level;
+#   - only the analysis job holds id-token: write, and it has no env, defaults,
+#     container or services, runs on an Ubuntu hosted runner, and uses only
+#     actions/checkout, actions/upload-artifact, github/codeql-action/upload-sarif and
+#     ossf/scorecard-action.
+# Keep it that way: add no other step here. Source:
+# https://github.com/ossf/scorecard-action#workflow-restrictions
+
+on:
+  # The Branch-Protection check re-scores when a protection rule changes.
+  branch_protection_rule:
+  # Keeps the Maintained check current.
+  schedule:
+    - cron: "15 14 * * 0"
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Scorecard supports the default branch only.
+    if: ${{ github.event.repository.default_branch == github.ref_name }}
+    permissions:
+      security-events: write # upload SARIF to code scanning
+      id-token: write # sign the results published to api.scorecard.dev
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Run analysis
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+
+      - name: Upload artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SARIF file
+          path: results.sarif
+          retention-days: 5
+
+      - name: Upload to code scanning
+        if: ${{ always() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: results.sarif

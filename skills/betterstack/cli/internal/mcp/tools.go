@@ -555,6 +555,8 @@ func RegisterTools(s *server.MCPServer) {
 	// betterstack handfix: mcp-endpoint-write-confirm
 	RequireConfirmForEndpointWrites(s)
 
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 	// The read-only switch covers every tool, so this runs after all
 	// registrations. Tools without readOnlyHint, including local-store
 	// writers, are removed.

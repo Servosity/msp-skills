@@ -13,6 +13,7 @@ Free, open source, runs on your laptop. A local SQLite mirror lets your agent an
 [![MCP](https://img.shields.io/badge/MCP-compatible-1f6feb.svg)](https://modelcontextprotocol.io)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-spec-2E7D32.svg)](https://agentskills.io)
 ![Status](https://img.shields.io/badge/status-beta-yellow.svg)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Servosity/msp-skills/badge)](https://scorecard.dev/viewer/?uri=github.com/Servosity/msp-skills)
 
 [![Run your MSP tools by asking - 14-second demo](./docs/assets/video/hero-14s.gif)](https://msp-skills.compoundingteams.com/)
 

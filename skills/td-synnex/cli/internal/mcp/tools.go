@@ -837,6 +837,8 @@ func RegisterTools(s *server.MCPServer) {
 	// Hand-wired (handfixes.json: ion-mcp-write-confirm): every write tool previews until confirm is boolean true.
 	RequireConfirmForWrites(s)
 
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 	// The read-only switch covers every tool, so this runs after all
 	// registrations. Tools without readOnlyHint, including local-store
 	// writers, are removed.

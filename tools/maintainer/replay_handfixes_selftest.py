@@ -526,11 +526,13 @@ def run(m) -> int:  # m: the replay_handfixes module
         finally:
             m.resolved_version, m.raise_floor = real
 
+    skill_md_cases(m, expect)
     sync_writer_cases(m, expect)
     loose_profile_cases(m, expect)
     read_only_preset_cases(m, expect)
     sync_honesty_cases(m, expect)
     search_desc_cases(m, expect)
+    write_tools_destructive_cases(m, expect)
     read_only_switch_cases(m, expect)
 
     print("PASS: replay_handfixes self-test" if ok else "FAIL: replay_handfixes self-test")
@@ -895,6 +897,100 @@ def search_desc_cases(m, expect) -> None:
         expect(apply() == 1 and any("differs from tools/maintainer/handfix_replay" in x for x in sink)
                and "codeOrchSearchResources" not in (skill / m.CODE_ORCH_REL).read_text(),
                "search desc: a helper that drifted from its template is named, and code_orch.go is left as it was")
+
+
+# --------------------------------------------------------------------------- #
+# mcp-write-tools-destructive: adoption, both RegisterTools shapes,
+# idempotence, a reprint, fail-closed.
+# --------------------------------------------------------------------------- #
+
+WTD_REGISTER = ("package mcp\n\nfunc RegisterTools(s *server.MCPServer) {\n\ts.AddTool(tool, handler)\n"
+                "\t// The read-only switch covers every tool, so this runs after all\n\t// registrations.\n"
+                "\tif cliutil.IsMCPReadOnlyEnv() {\n\t\tdropNonReadOnlyTools(s)\n\t}\n}\n")
+WTD_REGISTER_OTHER = ("package mcp\n\nfunc RegisterTools(s *server.MCPServer) {\n\tif cliutil.IsMCPReadOnlyEnv() {\n"
+                      "\t\tdropNonReadOnlyTools(s)\n\t}\n\tcobratree.RegisterAll(s)\n}\n")
+
+
+def write_tools_destructive_cases(m, expect) -> None:
+    hid = "mcp-write-tools-destructive"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    call = "\tmarkWriteToolsDestructive(s)\n"
+    with tempfile.TemporaryDirectory(prefix="replay-write-tools-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+
+        def prove(r, slug, full, p, pkgs):
+            return m.run_proofs(r, slug, False, p, pkgs)  # the REAL ledger check
+
+        def connector(register: str | None) -> Path:
+            skill = root / "skills" / "acme"
+            if skill.exists():
+                shutil.rmtree(skill)
+            if register is not None:
+                w(skill / m.WTD_REL, GEN + register)
+            w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.24\n")
+            return skill
+
+        def apply(check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, "acme", check=check, out=sink.append, prove=prove, registry=reg)
+
+        def snap(skill: Path) -> dict:
+            return {q: q.read_bytes() for q in skill.rglob("*") if q.is_file()}
+
+        skill = connector(WTD_REGISTER)
+        expect(apply(check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and "markWriteToolsDestructive" not in (skill / m.WTD_REL).read_text(),
+               "write tools: --check names the adoption and writes nothing")
+        rc = apply()
+        text = (skill / m.WTD_REL).read_text()
+        expect(rc == 0 and text.count("markWriteToolsDestructive(s)") == 1
+               and (call + "\t// The read-only switch covers every tool") in text
+               and text.endswith("\t\tdropNonReadOnlyTools(s)\n\t}\n}\n")
+               and (skill / m.WTD_HELPER).read_text() == m.render("write_tools_destructive.go.tmpl")
+               and (skill / m.WTD_TEST).read_text() == m.render("write_tools_destructive_test.go.tmpl",
+                                                                 MODULE="acme-pp-cli"),
+               "write tools: the call sits above the read-only drop and its comment, the drop stays last, and "
+               "both templates are written: " + " | ".join(x for x in sink if "NEEDS" in x or "FAIL" in x)[:400])
+        led = json.loads((skill / "handfixes.json").read_text())
+        entry = next((e for e in led["handfixes"] if e["id"] == hid), None)
+        expect(entry is not None and entry["asserts"] == real["adopt"]["entry"]["asserts"],
+               "write tools: the ledger gains the registry's entry")
+        before = snap(skill)
+        expect(apply() == 0 and snap(skill) == before, "write tools: a second run changes nothing")
+
+        # A reprint regenerates tools.go and drops the helper: the recorded entry re-wires both.
+        w(skill / m.WTD_REL, GEN + WTD_REGISTER)
+        (skill / m.WTD_HELPER).unlink()
+        expect(apply() == 0 and call in (skill / m.WTD_REL).read_text() and (skill / m.WTD_HELPER).is_file(),
+               "write tools: after a reprint the recorded entry re-wires the call and rewrites the helper")
+
+        # A RegisterTools that does not end with the drop gets the call as its last statement.
+        skill = connector(WTD_REGISTER_OTHER)
+        text = (skill / m.WTD_REL).read_text() if apply() == 0 else ""
+        expect(text.endswith("\tcobratree.RegisterAll(s)\n\t// Hand-fix (handfixes.json " + hid + ").\n" + call + "}\n"),
+               "write tools: the call ends a RegisterTools whose last statement is not the drop")
+
+        # Not adopted: no tools.go.
+        skill = connector(None)
+        before = snap(skill)
+        expect(apply() == 0 and snap(skill) == before, "write tools: a connector without MCP tools is not touched")
+
+        # Fail closed: two RegisterTools, or a helper that drifted from its template.
+        skill = connector(WTD_REGISTER + WTD_REGISTER[len("package mcp\n\n"):])
+        expect(apply() == 1 and any("NEEDS HAND WIRING [mcp-write-tools-destructive]" in x for x in sink)
+               and "markWriteToolsDestructive" not in (skill / m.WTD_REL).read_text(),
+               "write tools: an ambiguous RegisterTools is named, not edited")
+        skill = connector(WTD_REGISTER)
+        w(skill / m.WTD_HELPER, m.render("write_tools_destructive.go.tmpl").replace("ToBoolPtr(true)", "ToBoolPtr(false)"))
+        expect(apply() == 1 and any("differs from tools/maintainer/handfix_replay" in x for x in sink)
+               and "markWriteToolsDestructive(s)" not in (skill / m.WTD_REL).read_text(),
+               "write tools: a helper that drifted from its template is named, and tools.go is left as it was")
 
 
 # --------------------------------------------------------------------------- #
@@ -1362,6 +1458,110 @@ def read_only_switch_cases(m, expect) -> None:
 # --------------------------------------------------------------------------- #
 # Fixture connector.
 # --------------------------------------------------------------------------- #
+
+# --------------------------------------------------------------------------- #
+# skill-md-untrusted-data: adoption, placement, idempotence, a reprint.
+# --------------------------------------------------------------------------- #
+
+SKILL_PRESS = ("---\nname: acme\ndescription: \"x\"\n---\n\n# Acme - Claude Code Skill\n\n"
+               "## Prerequisites\n\nInstall it.\n")
+
+
+def skill_md_cases(m, expect) -> None:
+    hid = "skill-md-untrusted-data"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    want = ("---\nname: acme\ndescription: \"x\"\n---\n\n# Acme - Claude Code Skill\n\n" + m.UNTRUSTED_LINE
+            + "\n\n## Prerequisites\n\nInstall it.\n")
+    with tempfile.TemporaryDirectory(prefix="replay-skill-md-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+        skill = root / "skills" / "acme"
+
+        def apply(check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, "acme", check=check, out=sink.append,
+                              prove=lambda r, slug, full, p, pkgs: m.run_proofs(r, slug, False, p, pkgs), registry=reg)
+
+        w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.24\n")
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply(check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and (skill / "SKILL.md").read_text() == SKILL_PRESS,
+               "skill md: --check names the adoption and writes nothing")
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want,
+               "skill md: the line is added under the H1, not in the frontmatter")
+        led = json.loads((skill / "handfixes.json").read_text())
+        expect(any(e["id"] == hid and e["asserts"] == real["adopt"]["entry"]["asserts"] for e in led["handfixes"]),
+               "skill md: the ledger gains the registry's entry")
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want, "skill md: a second run changes nothing")
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want,
+               "skill md: after a reprint the recorded entry puts the line back")
+        w(skill / "SKILL.md", SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Acme\n"))
+        expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink),
+               "skill md: a SKILL.md with no H1 is named, not edited")
+        # A `---example` line inside a multi-line YAML value does not close the frontmatter, so an
+        # example heading and line in that value do not pass for the body's.
+        fake = SKILL_PRESS.replace('description: "x"', 'description: "Example\n---example\n# Example heading\n'
+                                   + m.UNTRUSTED_LINE + '\n"')
+        expect(not m.csc.untrusted_line_placed(fake), "skill md: a --- prefix inside a YAML value is not the closing delimiter")
+        w(skill / "SKILL.md", fake)
+        expect(apply() == 0 and m.csc.untrusted_line_placed((skill / "SKILL.md").read_text())
+               and "# Acme - Claude Code Skill\n\n" + m.UNTRUSTED_LINE in (skill / "SKILL.md").read_text(),
+               "skill md: the replay puts the line under the real H1 when the YAML holds a fake one")
+        fk = root / "fk.md"
+        w(fk, fake)
+        expect({"name", "description"} <= m.csc.frontmatter_keys(fk), "skill md: frontmatter keys read past a --- prefix")
+        # Shape-checked: the ledger's substring holds in the frontmatter, the body still gets the line.
+        fm_only = SKILL_PRESS.replace('description: "x"', 'description: "' + m.UNTRUSTED_LINE + '"')
+        w(skill / "SKILL.md", fm_only)
+        expect(apply() == 0 and m.csc.untrusted_line_placed((skill / "SKILL.md").read_text()),
+               "skill md: a line only in the frontmatter does not count; the body gets it")
+        # A '# ' line inside a fenced example is not the H1.
+        fenced = SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "```sh\n# Install the CLI\necho install\n```\n")
+        w(skill / "SKILL.md", fenced)
+        expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink)
+               and (skill / "SKILL.md").read_text() == fenced,
+               "skill md: a fenced example's '# ' line is not taken for the H1")
+        nested = SKILL_PRESS.replace("# Acme - Claude Code Skill\n",
+                                     "````markdown\n```sh\n# Install the CLI\necho install\n```\n````\n")
+        w(skill / "SKILL.md", nested)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == nested,
+               "skill md: a shorter fence inside a longer one does not close it, so its '# ' line is not the H1")
+        indented = SKILL_PRESS.replace("# Acme - Claude Code Skill\n",
+                                       "```markdown\n    ```\n# Install the CLI\necho install\n```\n")
+        w(skill / "SKILL.md", indented)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == indented,
+               "skill md: a '# ' line after any code block is not the H1 (the H1 must open the body)")
+        late = SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Intro.\n\n# Acme - Claude Code Skill\n")
+        w(skill / "SKILL.md", late)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == late,
+               "skill md: an H1 after other text is named, not edited")
+        w(skill / "SKILL.md", SKILL_PRESS.rstrip("\n").split("\n\n## ")[0])
+        expect(apply() == 0 and (skill / "SKILL.md").read_text().endswith("# Acme - Claude Code Skill\n\n"
+                                                                          + m.UNTRUSTED_LINE + "\n"),
+               "skill md: an H1 at the end of the file without a newline gets the line")
+        # The gate's placement rule (check_skill_contract.py): only prose right under the H1 counts.
+        placed = m.csc.untrusted_line_placed
+        expect(placed(want) and not placed(SKILL_PRESS) and not placed(fm_only)
+               and not placed(want.replace(m.UNTRUSTED_LINE, "```\n" + m.UNTRUSTED_LINE + "\n```"))
+               and not placed(want.replace(m.UNTRUSTED_LINE, "    " + m.UNTRUSTED_LINE))
+               and not placed(want.replace(m.UNTRUSTED_LINE, "<!--\n" + m.UNTRUSTED_LINE + "\n-->"))
+               and not placed(want.replace("\n\n## Prerequisites\n\nInstall it.\n", "").replace(
+                   m.UNTRUSTED_LINE, "") + "\n## Later\n\n" + m.UNTRUSTED_LINE + "\n")
+               and not placed(fenced) and not placed(nested.replace("echo install", "echo install\n\n"
+                                                                            + m.UNTRUSTED_LINE)),
+               "skill md: the gate counts the line only as the first prose line under a real H1")
+        (skill / "cli/go.mod").unlink()
+        (skill / "handfixes.json").unlink()
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == SKILL_PRESS,
+               "skill md: a skill with no CLI (no cli/go.mod) is not adopted")
+
 
 # --------------------------------------------------------------------------- #
 # mcp-read-only-preset: every install guide sets <PREFIX>_MCP_READ_ONLY=1 and
