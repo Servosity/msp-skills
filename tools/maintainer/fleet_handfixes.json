@@ -626,6 +626,45 @@
    "proof": "TestLooseRunProfileStoreIsRefused (owner-only store applies; 0666 and 0620 stores are refused) fails on the press code and passes after the recipe on every connector it was replayed on; see the PR that added this record. kaseya-vsa carried the same fix by hand (loose-config-no-tls-or-server).",
    "gates": [],
    "upstream": "cli-printing-press: the profile store should be read and judged like the config file (drafted 2026-11-28, not filed)"
+  },
+  "mcp-write-tools-destructive": {
+   "verdict": "replay",
+   "recipe": "mcp-write-tools-destructive",
+   "reason": "Press 4.24 to 4.35.5 lists the code-orchestration <api>_execute tool readOnlyHint=false, destructiveHint=true (explicitly, or by mcp-go's NewTool default), but marks typed POST tools and the local learning-store writers destructiveHint=false. Measured over tools/list of all 108 built MCP binaries on main 5494126: 30 connectors list write tools with destructiveHint=false, vendor writes among them (sherweb service-provider_place-order and service-provider_cancel-subscriptions, itglue passwords_create, wordpress posts_update, acronis tenants_create). A host that asks only before destructive calls (Codex apps destructive_enabled, Claude Desktop's write-tool approval) can run those unasked, and vendor ticket or alert text an agent reads can ask for exactly that call. The recipe writes markWriteToolsDestructive (every tool not declared readOnlyHint=true is listed readOnlyHint=false, destructiveHint=true) and calls it at the end of RegisterTools.",
+   "proof": "TestWriteToolsAskBeforeRunning registers every tool and reads the marshaled tools/list annotations: every tool without readOnlyHint=true must carry readOnlyHint=false and destructiveHint=true, no *_execute tool may be readOnlyHint=true, and at least one write tool must exist (else the test cannot tell). It fails on the 30 connectors above before the recipe and passes on all 108 after; tools/list over stdio on the rebuilt binaries lists no write tool with destructiveHint=false (see the PR that added this record).",
+   "adopt": {
+    "file": "cli/internal/mcp/tools.go",
+    "contains": "func RegisterTools(s *server.MCPServer) {",
+    "entry": {
+     "class": "mcp-write-confirmation",
+     "summary": "Every MCP tool that can write, <api>_execute included, is listed readOnlyHint=false and destructiveHint=true (markWriteToolsDestructive in internal/mcp/write_tools_destructive.go, called at the end of RegisterTools).",
+     "why": "The press marks some write tools destructiveHint=false, so an MCP host that asks only before destructive calls ran them unasked, and vendor data an agent reads (ticket or alert text) can ask for exactly that call. A reprint regenerates tools.go without the call; tools/maintainer/replay_handfixes.py re-applies it (fleet_handfixes.json mcp-write-tools-destructive).",
+     "status": "active",
+     "spec_encode_followup": "Press-side (drafted, not filed): the tool templates should emit destructiveHint=true on every tool that is not readOnlyHint=true.",
+     "asserts": [
+      {
+       "file": "cli/internal/mcp/tools.go",
+       "contains": "markWriteToolsDestructive(s)",
+       "min_count": 1,
+       "code_only": true
+      },
+      {
+       "file": "cli/internal/mcp/write_tools_destructive.go",
+       "contains": "func markWriteToolsDestructive(s *server.MCPServer) {",
+       "min_count": 1,
+       "code_only": true
+      },
+      {
+       "file": "cli/internal/mcp/write_tools_destructive_test.go",
+       "contains": "func TestWriteToolsAskBeforeRunning(t *testing.T) {",
+       "min_count": 1,
+       "code_only": true
+      }
+     ]
+    }
+   },
+   "gates": [],
+   "upstream": "cli-printing-press: emit destructiveHint=true on every tool not annotated readOnlyHint=true (drafted in the PR that added this record, not filed: upstream reports need the owner's approval)."
   }
  },
  "floors": [

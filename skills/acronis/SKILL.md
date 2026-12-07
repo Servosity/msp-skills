@@ -678,7 +678,7 @@ claude mcp add acronis-mcp -- acronis-mcp
 
 Verify: `claude mcp list`
 
-For a remote host, `acronis-mcp --transport http` requires `ACRONIS_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Typed endpoint tools that delete or replace (DELETE, PUT) carry the MCP `destructiveHint` annotation, and those that create or trigger (POST, such as `agent-manager_force-agent-update` and `idp_revoke-token`) are marked not read-only but not destructive. The server asks for no confirmation on either: that step is your MCP host's. `ACRONIS_MCP_READ_ONLY=1` removes every tool not marked read-only.
+For a remote host, `acronis-mcp --transport http` requires `ACRONIS_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Typed endpoint tools that delete or replace (DELETE, PUT) carry the MCP `destructiveHint` annotation, and so do those that create or trigger (POST, such as `agent-manager_force-agent-update` and `idp_revoke-token`): every tool not marked read-only is marked destructive. The server asks for no confirmation on either: that step is your MCP host's. `ACRONIS_MCP_READ_ONLY=1` removes every tool not marked read-only.
 
 ## Direct Use
 
