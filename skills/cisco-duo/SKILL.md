@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [cisco-duo-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-duo/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-duo/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/cisco-duo-v0.1.8/skills/cisco-duo/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/cisco-duo-v0.1.8/skills/cisco-duo/install.ps1
 ---
 
 # Cisco Duo - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `cisco-duo-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-duo/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cisco-duo-v0.1.8/skills/cisco-duo/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-duo/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cisco-duo-v0.1.8/skills/cisco-duo/install.ps1 | iex
    ```
 3. Verify: `cisco-duo-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

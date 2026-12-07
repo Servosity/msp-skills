@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [windows-server-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/windows-server/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/windows-server/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.ps1
 ---
 
 # Windows Server Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `windows-server-cli` binary. **You must verify the CLI is 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/windows-server/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/windows-server/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.ps1 | iex
    ```
 3. Verify: `windows-server-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

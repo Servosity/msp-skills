@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/jira-service-management/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/jira-service-management/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex
 ```
 
 After install, authenticate once with your Jira Service Management credentials, then verify with `jira-service-management-cli --version`.
@@ -120,7 +120,7 @@ This is a free, open source MCP server for Jira Service Management Cloud. It run
 1. Create an Atlassian API token at id.atlassian.com/manage-profile/security/api-tokens, signed in as an agent on your JSM site.
 2. **Claude Desktop:** download the Jira Service Management `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=jira-service-management), open **Claude Desktop > Settings > Extensions**, select the file, and enter your site subdomain, email and API token.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install jira-service-management@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.ps1 | iex` in Windows PowerShell. Set `JIRA_SERVICE_MANAGEMENT_SITE` (acme for acme.atlassian.net), `JIRA_SERVICE_MANAGEMENT_EMAIL` and `JIRA_SERVICE_MANAGEMENT_API_TOKEN`, then run `jira-service-management-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/jira-service-management/mcp-install.md).
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex` in Windows PowerShell. Set `JIRA_SERVICE_MANAGEMENT_SITE` (acme for acme.atlassian.net), `JIRA_SERVICE_MANAGEMENT_EMAIL` and `JIRA_SERVICE_MANAGEMENT_API_TOKEN`, then run `jira-service-management-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/jira-service-management/mcp-install.md).
 5. Ask your agent: "Which tickets breach SLA in the next two hours?" That reads live from your queues, so no sync is needed first.
 
 Atlassian also runs an official, hosted Rovo MCP Server (its JSM request tools are listed in the [developer docs](https://developer.atlassian.com/cloud/rovo-mcp/guides/supported-tools/), its Assets tools in the [support docs](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/)), and the community [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) server covers Jira and Confluence broadly, including service desk queues and internal comments. This one runs locally, ranks open tickets across every queue by JSM's own SLA timers, keeps a local copy of your requests for period SLA reports and per-client views, and joins Assets (CMDB) objects to their tickets.

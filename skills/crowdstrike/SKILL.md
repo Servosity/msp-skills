@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [crowdstrike-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/crowdstrike/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/crowdstrike/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.ps1
 ---
 
 # CrowdStrike Falcon - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `crowdstrike-cli` binary. **You must verify the CLI is ins
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/crowdstrike/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/crowdstrike/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.ps1 | iex
    ```
 3. Verify: `crowdstrike-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

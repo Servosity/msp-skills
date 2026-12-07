@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [domain-cert-tracker-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/domain-cert-tracker/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/domain-cert-tracker/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.ps1
 ---
 
 # Domain and Certificate Tracker - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `domain-cert-tracker-cli` binary. **You must verify the CL
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/domain-cert-tracker/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/domain-cert-tracker/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.ps1 | iex
    ```
 3. Verify: `domain-cert-tracker-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

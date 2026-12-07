@@ -103,13 +103,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cloudally/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cloudally/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.ps1 | iex
 ```
 
 Create an API application in the CloudAlly partner portal (Integrations > REST API), set CLOUDALLY_CLIENT_ID and CLOUDALLY_CLIENT_SECRET, set CLOUDALLY_PARTNER_EMAIL and CLOUDALLY_PARTNER_PASSWORD, then run `cloudally-cli auth login --partner` and `cloudally-cli doctor`: it makes one authenticated read to confirm the token works. For a single company, set CLOUDALLY_EMAIL and CLOUDALLY_PASSWORD and run `cloudally-cli auth login` instead.

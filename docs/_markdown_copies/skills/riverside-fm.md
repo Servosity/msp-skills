@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/riverside-fm/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/riverside-fm/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.ps1 | iex
 ```
 
 After install, authenticate once with your Riverside.fm credentials, then verify with `riverside-fm-cli --version`.

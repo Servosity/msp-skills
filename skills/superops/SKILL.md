@@ -23,11 +23,11 @@ This skill drives the `superops-cli` binary. **You must verify the CLI is instal
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/superops/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/superops-v0.1.19/skills/superops/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/superops/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/superops-v0.1.19/skills/superops/install.ps1 | iex
    ```
 3. Verify: `superops-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

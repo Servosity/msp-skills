@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [cloudally-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cloudally/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cloudally/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.ps1
 ---
 
 # CloudAlly - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `cloudally-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cloudally/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cloudally/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.ps1 | iex
    ```
 3. Verify: `cloudally-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

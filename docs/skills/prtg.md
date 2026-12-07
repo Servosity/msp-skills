@@ -27,7 +27,7 @@ faqs:
     a: "In environment variables. For one core set PRTG_SERVER and PRTG_API_KEY; for many, core add records each core's server and PRTG_FLEET_KEYS holds every core's key as name=key pairs (acme=KEY1,globex=KEY2); the keys are never written to disk. Create keys in PRTG under Account Settings > My Account > API Keys, with the lowest access level your workflow needs."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/prtg/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/prtg/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your PRTG Network Monitor credentials once, then run prtg-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/prtg/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/prtg/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.ps1 | iex
 ```
 
 After install, authenticate once with your PRTG Network Monitor credentials, then verify with `prtg-cli --version`.

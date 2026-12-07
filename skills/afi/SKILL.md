@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [afi-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/afi/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/afi/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/afi-v0.1.13/skills/afi/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/afi-v0.1.13/skills/afi/install.ps1
 ---
 
 # Afi - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `afi-cli` binary. **You must verify the CLI is installed b
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/afi/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/afi-v0.1.13/skills/afi/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/afi/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/afi-v0.1.13/skills/afi/install.ps1 | iex
    ```
 3. Verify: `afi-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [apple-business-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/apple-business/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/apple-business/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/apple-business-v0.1.6/skills/apple-business/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/apple-business-v0.1.6/skills/apple-business/install.ps1
 ---
 
 # Apple Business Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `apple-business-cli` binary. **You must verify the CLI is 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/apple-business/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/apple-business-v0.1.6/skills/apple-business/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/apple-business/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/apple-business-v0.1.6/skills/apple-business/install.ps1 | iex
    ```
 3. Verify: `apple-business-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

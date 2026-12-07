@@ -25,7 +25,7 @@ faqs:
     a: "Day-to-day questions answer from the local mirror after a `sync`, so they make zero API calls. `sync` itself paginates politely - tune `--rate-limit` and `--concurrency`, and use `--since 24h` to refresh only what changed - and live calls only happen when local data is missing or stale."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pipedrive/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pipedrive/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Pipedrive credentials once, then run pipedrive-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pipedrive/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pipedrive/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.ps1 | iex
 ```
 
 After install, authenticate once with your Pipedrive credentials, then verify with `pipedrive-cli --version`.

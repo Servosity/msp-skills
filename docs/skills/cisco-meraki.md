@@ -29,7 +29,7 @@ faqs:
     a: "From the CLI, writes send immediately when called, with no confirmation prompt. Over MCP, every write tool returns a preview and sends nothing until it is called again with confirm set to boolean true. Keep autonomous agents to reads and --dry-run previews. The bulk tool, fleet push, previews a per-network diff by default and sends nothing unless you add --apply. See the safety model for which commands to keep behind a human. Set CISCO_MERAKI_MCP_READ_ONLY=1 on the MCP server and it refuses every write outright."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-meraki/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cisco-meraki/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Cisco Meraki credentials once, then run cisco-meraki-cli doctor to check the install."
   - name: "Ask your first question"
@@ -119,13 +119,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-meraki/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-meraki/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.ps1 | iex
 ```
 
 After install, authenticate once with your Cisco Meraki credentials, then verify with `cisco-meraki-cli --version`.

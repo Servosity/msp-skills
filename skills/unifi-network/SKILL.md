@@ -27,11 +27,11 @@ This skill drives the `unifi-network-cli` binary. **You must verify the CLI is i
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/unifi-network/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/unifi-network/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.ps1 | iex
    ```
 3. Verify: `unifi-network-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.
@@ -605,7 +605,7 @@ The short version an agent must honor:
 1. Install the MCP server (the same installer that ships the CLI also drops
    `unifi-network-mcp` on `$PATH`):
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/unifi-network/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.sh)
    ```
 2. Register with Claude Code:
    ```bash

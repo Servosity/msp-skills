@@ -38,7 +38,7 @@ The vision is simple: one install pattern, every MSP tool. HaloPSA and Servosity
 
 Page: [Abnormal Security](https://msp-skills.compoundingteams.com/skills/abnormal.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/abnormal/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/abnormal-v0.1.13/skills/abnormal/install.sh)
 
 Abnormal Security plus your AI answers the SOC questions the portal makes you click for: what new email threats are still unremediated right now, what numbers go in this quarter's client security report, and an employee's full account-takeover risk picture - each in one command. It syncs your tenant to a local store, ranks the threat queue, and confirms remediations actually completed.
 
@@ -76,7 +76,7 @@ Governance: The skill authenticates with a single ABNORMAL_API_TOKEN scoped to y
 
 Page: [Acronis Cyber Protect Cloud](https://msp-skills.compoundingteams.com/skills/acronis.md)
 Verification: Live-verified by @asterisk79 (MSP) (2026-09-11)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/acronis/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.sh)
 
 MSPs run Acronis Cyber Protect Cloud across dozens of customer tenants, but its partner dashboards report one tenant at a time. Ask your AI "whose backups failed last night," "which agents went offline," or "where am I billing for protection that isn't running," and get the cross-tenant answer in one table - computed offline from a local mirror, not six console drill-downs or a month-end CSV export.
 
@@ -118,7 +118,7 @@ Governance: The skill drives the acronis-cli and acronis-mcp binaries, authentic
 
 Page: [Action1](https://msp-skills.compoundingteams.com/skills/action1.md)
 Verification: Live-verified by @jomplox (MSP) (2026-11-14)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh)
 
 Ask "which endpoints across all my clients are missing the most patches?" and get one ranked list - no clicking org by org. Action1's API and console are siloed per client organization; this skill syncs every org into a local mirror so patch posture, CVE blast-radius, stale agents, and a per-client scorecard become single fleet-wide commands your AI agent runs from the terminal.
 
@@ -154,7 +154,7 @@ Governance: The skill reads freely - fleet rollups, lists, reports, search, expo
 
 Page: [Afi](https://msp-skills.compoundingteams.com/skills/afi.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/afi/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/afi-v0.1.13/skills/afi/install.sh)
 
 Ask your AI 'which mailboxes aren't backed up in Afi?' and get the answer across every tenant at once. This skill walks your whole Afi fleet into a local store, then answers coverage gaps, stale backups, license drift, and per-tenant posture offline - no per-tenant portal clicking, no tripping Afi's rate limits - and runs a verified archive-then-release when someone leaves.
 
@@ -189,7 +189,7 @@ Governance: The skill reads your Afi fleet (installations, orgs, tenants, resour
 
 Page: [AppDirect](https://msp-skills.compoundingteams.com/skills/appdirect.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/appdirect/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/appdirect-v0.1.15/skills/appdirect/install.sh)
 
 Ask 'which AppDirect payments failed this week?' or 'reconcile billing before month-close' and get an answer across every reseller company in one call. The skill syncs your whole AppDirect marketplace - subscriptions, invoices, payments, companies, pipeline - into a local mirror, so cross-company billing questions that take hundreds of console clicks return instantly, offline, from your terminal or your AI agent.
 
@@ -223,7 +223,7 @@ Governance: The skill reads marketplace data - companies, users, subscriptions, 
 
 Page: [Apple Business](https://msp-skills.compoundingteams.com/skills/apple-business.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/apple-business/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/apple-business-v0.1.6/skills/apple-business/install.sh)
 
 Ask which devices across every client never reached an MDM server, which lose AppleCare in the next 90 days, or which returned Macs are still Activation Locked, and get the list. Apple Business plus your AI agent reads a local store per customer org, so questions the portal answers one org and one serial at a time become one answer. It also moves serials between MDM servers, with a --dry-run preview.
 
@@ -265,7 +265,7 @@ Governance: It reads your Apple Business inventory, MDM servers, AppleCare cover
 
 Page: [Atera](https://msp-skills.compoundingteams.com/skills/atera.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/atera/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/atera-v0.1.12/skills/atera/install.sh)
 
 Ask plain-English questions about your whole Atera estate and get answers the portal can't assemble in one view: which agents went dark, which tickets are about to breach SLA, which customers are under-contracted, and what contracts expire next quarter. `atera-cli` syncs Atera into a local SQLite mirror, then answers cross-client rollups instantly and offline - from the terminal or any AI agent.
 
@@ -303,7 +303,7 @@ Governance: The skill reads everything - agents, tickets, customers, contracts, 
 
 Page: [Autotask PSA](https://msp-skills.compoundingteams.com/skills/autotask.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/autotask/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.sh)
 
 MSPs run Autotask PSA as the system of record - tickets, time, contracts, billing. Ask your AI "what's gone stale on the service desk," "which approved time hasn't been invoiced," or "how burned is that block-hours contract," and get answers the portal can't compose: cross-entity rollups across tickets, time, contracts, and resources, computed offline from a local mirror in one query instead of a LiveReport and an Excel export.
 
@@ -344,7 +344,7 @@ Governance: The skill drives the autotask-cli and autotask-mcp binaries, authent
 
 Page: [Auvik](https://msp-skills.compoundingteams.com/skills/auvik.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/auvik/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.sh)
 
 Ask your AI what is going end-of-life, what is unbacked-up, or why a client's billable device count moved, and get the device rows behind the answer across every client at once. Auvik holds the richest network truth an MSP has, but its API answers one client, right now, and reports no deletions at all. This mirrors Auvik into local SQLite so the cross-client and change-over-time questions become one query.
 
@@ -378,7 +378,7 @@ Governance: Auvik's API is read-only in practice and this CLI reflects that: the
 
 Page: [Avanan](https://msp-skills.compoundingteams.com/skills/avanan.md)
 Verification: Live-verified by @geekbrownbear (Bearium Networks, MSP) (2026-08-23)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/avanan/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.sh)
 
 Ask your AI what Avanan caught this morning and get a bucketed digest across every tenant you manage, not a page of raw detections you have to re-query. It reads the whole book of business at once: which sender domains are driving the volume, whether forty detections are one phishing campaign or forty separate problems, what the local mirror recorded happening to the message a user is disputing, and whether the domain somebody wants allowlisted is already excepted in one of the seven engines nobody remembers to check.
 
@@ -419,7 +419,7 @@ Governance: The skill reads your Avanan detections, scanned messages and files, 
 
 Page: [AWS](https://msp-skills.compoundingteams.com/skills/aws-billing.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh)
 
 Ask "why did my AWS bill go up?" and get a plain-English answer: the service that moved, the linked account driving it, and the idle instances and orphaned volumes bleeding dollars - without learning Cost Explorer's dimension grammar. It syncs your bill into a local cache once, so every follow-up question is instant and free instead of $0.01 per Cost Explorer call.
 
@@ -457,7 +457,7 @@ Governance: Every command is read-only against the AWS billing & Cost Explorer A
 
 Page: [Axcient x360Recover](https://msp-skills.compoundingteams.com/skills/axcient.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-06-25)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/axcient/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/axcient-v0.2.22/skills/axcient/install.sh)
 
 MSPs run Axcient x360Recover across dozens of clients, but the portal answers one entity at a time and the public API famously won't tell you which client a device belongs to. Ask your AI "whose backups failed last night," "who's breaching RPO," or "what do I bill each client this month," and get the fleet-wide answer in one table - computed offline from a local mirror that joins the device, job, restore-point, and client data the raw API leaves unconnected.
 
@@ -497,7 +497,7 @@ Governance: The skill drives the axcient-cli and axcient-mcp binaries, authentic
 
 Page: [Backup Radar](https://msp-skills.compoundingteams.com/skills/backup-radar.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/backup-radar/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.sh)
 
 Ask which backups are failing, silent or unwatched across every client and get one ranked answer. Backup Radar already collects every backup result; this skill syncs its v3 and v2 APIs into a local SQLite mirror so your AI can rank today's failures, list the backups nobody acts on, score client compliance for a QBR and plan retirements without paging the portal.
 
@@ -535,7 +535,7 @@ Governance: The skill reads client health, devices and backup lists with whichev
 
 Page: [Better Stack](https://msp-skills.compoundingteams.com/skills/betterstack.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/betterstack/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.sh)
 
 Ask your AI "what's down and is anyone actually paged?" and get a straight answer across your whole Better Stack account: every client's monitors, heartbeats, open incidents, and on-call rotation in one view. It surfaces the silent monitors that page nobody, the noisy ones waking techs at 3am, your real MTTA/MTTR, and status pages showing green while a monitor is down.
 
@@ -573,7 +573,7 @@ Governance: The skill reads your Better Stack monitors, heartbeats, incidents, o
 
 Page: [Bitdefender GravityZone](https://msp-skills.compoundingteams.com/skills/bitdefender.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/bitdefender/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/bitdefender-v0.1.10/skills/bitdefender/install.sh)
 
 Running Bitdefender GravityZone for a book of customers? Ask your AI "which customers have unmanaged or outdated machines," "what open incidents are high or critical across every client," or "which company is LAPTOP-7 in" and get one answer instead of opening each company in Control Center. The fleet commands walk your whole partner tree, so health ranking, incident triage, threat spread and monthly seat usage cover every child company.
 
@@ -619,7 +619,7 @@ Governance: The skill authenticates with a GravityZone Control Center API key yo
 
 Page: [Blackpoint Cyber](https://msp-skills.compoundingteams.com/skills/blackpoint.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blackpoint/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blackpoint-v0.1.6/skills/blackpoint/install.sh)
 
 Ask "which open Blackpoint detections are oldest across all my clients?" and get one queue spanning every CompassOne tenant. fleet-sync pulls each tenant's detections, devices, vulnerabilities, scans, posture and Cloud Response settings into a local mirror, so your AI can rank stale agents, coverage gaps, CVE spread and posture across the whole book of customers in plain English.
 
@@ -655,7 +655,7 @@ Governance: The connector authenticates with your CompassOne API token and is re
 
 Page: [Blumira](https://msp-skills.compoundingteams.com/skills/blumira.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blumira/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.sh)
 
 Running Blumira across a book of client accounts? Ask your AI "what are the worst open findings everywhere," "which detections fell out of coverage this week," or "which domain controllers went dark," and get one cross-account answer the Blumira portal can't compose. Every sub-account is mirrored into a local store, so one ranked triage queue, one MTTR rollup, and one coverage-drift report replace dozens of one-account-at-a-time portal logins.
 
@@ -692,7 +692,7 @@ Governance: The skill reads findings, detections, agents, and evidence through y
 
 Page: [CIPP + Microsoft 365](https://msp-skills.compoundingteams.com/skills/cipp.md)
 Verification: Live-verified by Abhi Saini, Bearium Networks (MSP) (2026-08-13)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cipp/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cipp-v0.1.15/skills/cipp/install.sh)
 
 This is the MCP server for CIPP, and through CIPP for the Microsoft 365 it manages: Entra ID, Intune, Exchange Online, Defender and GDAP, across every client tenant. It is local-first: one fan-out saves what CIPP returns for each tenant into a SQLite store on your machine, so your AI can search, join and compare that copy offline - per-tenant MFA and Conditional Access tables, the policy one tenant lacks, what changed since your last snapshot - and, from cipp 0.1.13, drive CIPP's writes behind a preview it must confirm.
 
@@ -738,7 +738,7 @@ Governance: The skill drives the cipp-cli and cipp-mcp binaries against your sel
 
 Page: [Cisco Duo](https://msp-skills.compoundingteams.com/skills/cisco-duo.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-duo/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-duo-v0.1.8/skills/cisco-duo/install.sh)
 
 Ask your AI why a user is locked out of Duo and get the cause and the one fix that applies, then let it unlock them, issue a single-use bypass code, or move them to a new phone after you approve the plan. For an MSP it reads every customer subaccount at once: who can skip MFA, who never enrolled, and which customers are near their user limit.
 
@@ -779,7 +779,7 @@ Governance: The skill reads Duo users, phones, groups, bypass codes, hardware to
 
 Page: [Cisco Meraki](https://msp-skills.compoundingteams.com/skills/cisco-meraki.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-meraki/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.sh)
 
 Cisco Meraki plus your AI answers the questions that span every client org at once: what is down right now and since when, which licenses and hardware hit their end date this quarter, who changed what across all orgs this week, and which change landed just before a site dropped. One API key, every org it can reach, every page of every org read by the fleet views, and an org that fails to answer is named instead of silently counted as zero.
 
@@ -819,7 +819,7 @@ Governance: Reads - the fleet views, every GET, sync and search - change nothing
 
 Page: [Cisco Umbrella](https://msp-skills.compoundingteams.com/skills/cisco-umbrella.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-umbrella/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.sh)
 
 Ask which customers have roaming computers off, uninstalled or not checking in, and get one row per customer. Cisco Umbrella plus your AI agent mints a token for each child org in your MSP console and rolls up deployment health, instead of switching into one customer at a time. It also gives one verdict for a suspicious domain and reconciles a block list against your own file.
 
@@ -853,7 +853,7 @@ Governance: The skill reads Umbrella deployments, policies, destination lists, r
 
 Page: [CloudAlly](https://msp-skills.compoundingteams.com/skills/cloudally.md)
 Verification: Live-verified by @sonofskywalker3 (Servosity) (2026-11-05)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cloudally/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cloudally-v0.2.5/skills/cloudally/install.sh)
 
 Ask your AI to restore or download every CloudAlly mailbox as it stood on a past date, list a mailbox's past backups, or find every customer whose backups are stale or failing, alongside the everyday Management API v2 work: backup tasks and their entities, running or pausing backups, users and billing. It plans before it acts, records every restore and download in a local ledger, and reads the past backup dates CloudAlly's documented API cannot reach from the customer portal, the same way the partner portal does.
 
@@ -898,7 +898,7 @@ Governance: This connector can restore into live customer mailboxes, create down
 
 Page: [Comet Backup](https://msp-skills.compoundingteams.com/skills/comet-backup.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/comet-backup/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/comet-backup-v0.1.4/skills/comet-backup/install.sh)
 
 Ask which Comet backups failed or went quiet last night and get every protected item across every tenant on your Comet Server in one list, with the error lines that explain each failure. Comet's console and emailed reports answer one customer at a time; this skill reads the whole server, reports per-tenant storage against quota, and keeps a local snapshot history so you can see what changed since yesterday.
 
@@ -951,7 +951,7 @@ A: It runs on Windows and macOS from one codebase, with the credential going to 
 
 Page: [ConnectSecure](https://msp-skills.compoundingteams.com/skills/connectsecure.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectsecure/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectsecure-v0.1.10/skills/connectsecure/install.sh)
 
 Ask your AI which open vulnerabilities across every client are most likely to be exploited, and get one ranked list naming the client and the machine behind every finding. It also tells you which clients a new CVE hits and what fixes exist, whose scan data you cannot trust, which suppressions are quietly hiding risk, and what goes in a client's QBR risk slide.
 
@@ -988,7 +988,7 @@ Governance: Read commands - the seven analysis commands, sync, search, and every
 
 Page: [ConnectWise Automate](https://msp-skills.compoundingteams.com/skills/connectwise-automate.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-automate/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-automate-v0.1.12/skills/connectwise-automate/install.sh)
 
 Ask your AI "which clients are behind on patches?" or "where are my offline agents?" and get a fleet-wide answer in one shot. ConnectWise Automate's console is per-server and built for one endpoint at a time. This skill syncs your whole fleet - computers, clients, alerts, patch history - into a local SQLite mirror, then answers the cross-client questions the web UI can't.
 
@@ -1023,7 +1023,7 @@ Governance: The skill is read-first: fleet roll-ups, stale-agent sweeps, patch p
 
 Page: [ConnectWise Control](https://msp-skills.compoundingteams.com/skills/connectwise-control.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh)
 
 Drive ConnectWise Control (ScreenConnect) from the terminal or your AI agent instead of clicking the web console: list and search remote-support and access sessions, inspect a machine's session detail, run an approved command on a guest, rename and tag sessions, manage users, and read the audit log - scriptable, with an offline SQLite mirror so session lookups are fast and local.
 
@@ -1058,7 +1058,7 @@ Governance: The skill is read-first: listing and inspecting sessions, session gr
 
 Page: [ConnectWise PSA (Manage)](https://msp-skills.compoundingteams.com/skills/connectwise-manage.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-manage/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh)
 
 MSPs run ConnectWise PSA (Manage) as the system of record - tickets, time, agreements, billing. Ask your AI "what's rotting on the board," "which closed tickets have no time logged," or "how burned is that block-hours agreement," and get answers the portal can't compose: cross-entity joins across tickets, time, agreements, and configurations, computed offline from a local mirror in one query instead of five portal screens and an Excel export.
 
@@ -1079,7 +1079,7 @@ A: Yes. This is a free, open source MCP server for ConnectWise Manage (now calle
 1. In Manage, create an API Member with public and private keys (**System > Members > API Members**), and get a clientId from the [ConnectWise developer portal](https://developer.connectwise.com).
 2. **Claude Desktop:** download the ConnectWise Manage `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=connectwise-manage), open **Claude Desktop > Settings > Extensions**, select the file, and enter the values it asks for.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install connectwise-manage@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.ps1 | iex` in Windows PowerShell. Set `CW_COMPANY_ID`, `CW_PUBLIC_KEY`, `CW_PRIVATE_KEY`, `CW_CLIENT_ID`, and `CW_SITE` (your region host, such as api-na.myconnectwise.net, or your on-premises host), then run `connectwise-manage-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/connectwise-manage/mcp-install.md).
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.ps1 | iex` in Windows PowerShell. Set `CW_COMPANY_ID`, `CW_PUBLIC_KEY`, `CW_PRIVATE_KEY`, `CW_CLIENT_ID`, and `CW_SITE` (your region host, such as api-na.myconnectwise.net, or your on-premises host), then run `connectwise-manage-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/connectwise-manage/mcp-install.md).
 5. Sync the two things the first question joins, tickets and time entries: run `connectwise-manage-cli sync --resources service-tickets,time-entries` (or ask your agent to sync them). Sync both together, because a ticket whose time entries are missing from the local copy shows as having no time logged. Then ask your agent: "Which tickets did we touch this week with no time logged?"
 
 Other community MCP servers for ConnectWise Manage include [WYRE's connectwise-manage-mcp](https://github.com/WYRE-AI/connectwise-manage-mcp) and [MSPStack's mcp-connectwise-psa](https://github.com/mspstack/mcp-connectwise-psa). This one keeps a local SQLite copy of your PSA, so questions that join tickets, time, and agreements (unbilled work, agreement burn, a full client view) are answered from the local copy without calling the API again, on cloud or on-premises Manage. MSPStack's server can also answer cross-table questions, with read-only SQL against the Manage database, which its README documents for on-premises installs; this one needs only API access, not a database login. This one also has a `condition build` command that writes valid ConnectWise conditions filters, so one wrong quote does not come back as a silently empty result.
@@ -1108,7 +1108,7 @@ Governance: The skill drives the connectwise-manage-cli and connectwise-manage-m
 
 Page: [ConnectWise RMM](https://msp-skills.compoundingteams.com/skills/connectwise-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.9/skills/connectwise-rmm/install.sh)
 
 Ask your AI "which agents went offline overnight?" or "which clients are behind on patches?" and get one answer across every company. The ConnectWise RMM (Asio) partner API returns per-endpoint rows keyed by IDs and never rolls them up per client. This skill syncs companies, sites and endpoints into a local SQLite mirror, joins live availability and cached patch summaries to it, and previews script runs before anything is scheduled.
 
@@ -1139,7 +1139,7 @@ Governance: The skill is read-first: fleet roll-ups, patch posture, user lookup,
 
 Page: [Cork](https://msp-skills.compoundingteams.com/skills/cork.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cork/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cork-v0.1.13/skills/cork/install.sh)
 
 Ask your AI why a client's Cork risk score moved and get the component that actually drove it, not just the number. It reads your whole book of business at once: which clients slipped this week, what to patch first by what is genuinely being exploited, which compliance events have blown their remediation window, and which connector is reporting healthy while its data quietly went stale.
 
@@ -1175,7 +1175,7 @@ Governance: The skill reads your Cork clients, devices, risk scores, compliance 
 
 Page: [Cove Data Protection](https://msp-skills.compoundingteams.com/skills/cove.md)
 Verification: Live-verified by @AvlCompCo (MSP) (2026-06-18)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cove/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.14/skills/cove/install.sh)
 
 Ask which Cove backups failed last night and get every failed, aborted, or never-started device across all your customers in one sweep, the status codes decoded to plain names. Cove's console scopes to one partner at a time and forgets yesterday; this skill speaks the whole JSON-RPC API and keeps a local snapshot history, so storage-growth and what-changed-since-Friday trends exist at all.
 
@@ -1208,7 +1208,7 @@ Governance: The skill is read-first: every command that touches Cove reads (fail
 
 Page: [CrowdStrike Falcon](https://msp-skills.compoundingteams.com/skills/crowdstrike.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/crowdstrike/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.sh)
 
 Running CrowdStrike Falcon across a book of client tenants? Ask your AI "what should I triage first across every CID," "which sensors went silent," or "where are the critical vulnerabilities," and get one cross-tenant answer the Falcon console can't compose. Every child CID is mirrored into one local store keyed by CID, so a single scorecard, vuln ranking, and stale-sensor sweep replace flipping Flight Control tenant by tenant.
 
@@ -1248,7 +1248,7 @@ Governance: The skill drives the crowdstrike-cli and crowdstrike-mcp binaries, a
 
 Page: [DataGate](https://msp-skills.compoundingteams.com/skills/datagate.md)
 Verification: Live-verified by a real MSP (2026-09-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datagate/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.sh)
 
 MSPs and telecom resellers who bill through DataGate normally work through its web portal one customer at a time. Ask your AI "pull this month's invoices" or "which agreements belong to which customer," and get an answer without clicking through the portal - a local SQLite mirror means repeated lookups don't re-spend DataGate's per-account rate limit either.
 
@@ -1262,7 +1262,7 @@ Outcomes (question -> command your AI agent runs):
 
 Page: [Datto BCDR](https://msp-skills.compoundingteams.com/skills/datto-bcdr.md)
 Verification: Live-verified by Abhi Saini, Bearium Networks (MSP) (2026-08-13)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-bcdr/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-bcdr-v0.1.14/skills/datto-bcdr/install.sh)
 
 Ask in plain English which Datto backups failed their last screenshot verification, which clients are most at risk, and which appliance fills up first - and get the answer across your whole fleet in seconds. The Datto BCDR API answers one appliance at a time; this skill mirrors every device, agent, and alert locally, so the fleet-wide question the Partner Portal can't answer becomes one instant command.
 
@@ -1301,7 +1301,7 @@ Governance: The datto-bcdr skill is read-only against Datto: it reads your Datto
 
 Page: [Datto RMM](https://msp-skills.compoundingteams.com/skills/datto-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh)
 
 Ask in plain English which endpoints across every client have gone dark, lost antivirus, fallen behind on patches, or are about to drop out of warranty - and get the list in seconds. Datto RMM plus your AI agent reads a local mirror of your whole multi-site fleet, so the cross-customer questions the portal makes you click through site by site become one instant, reproducible answer.
 
@@ -1335,7 +1335,7 @@ Governance: The skill reads your Datto RMM fleet and writes only when you ask it
 
 Page: [Datto SaaS Protection](https://msp-skills.compoundingteams.com/skills/datto-saas.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-saas/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh)
 
 Ask which users across every client are not backed up, which clients' backups are slipping, and where Datto's seat count disagrees with what you bill, and get one answer for the whole fleet. Datto SaaS Protection reports client by client; this skill mirrors every client's domains and seats locally, so the fleet-wide seat audit becomes one command, and seat changes are planned before anything is sent.
 
@@ -1368,7 +1368,7 @@ Governance: The datto-saas skill reads your Datto SaaS Protection domains, seats
 
 Page: [DNSFilter](https://msp-skills.compoundingteams.com/skills/dnsfilter.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/dnsfilter/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dnsfilter-v0.1.6/skills/dnsfilter/install.sh)
 
 Running DNSFilter for a book of clients? Ask your AI "why is this site blocked for Acme Dental," "which unblock requests are waiting across my clients," or "who is still on the roaming client build that got pulled" and get one answer instead of clicking through each organization. why-blocked names the policy and rule that decided it, allow previews the fix on the policies that actually blocked it, and the fleet views cover every client org.
 
@@ -1408,7 +1408,7 @@ Governance: The skill authenticates with a DNSFilter API token you create, and i
 
 Page: [Domain and Certificate Tracker](https://msp-skills.compoundingteams.com/skills/domain-cert-tracker.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domain-cert-tracker/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.sh)
 
 Ask your AI "what expires, lost its lock or changed across my clients' domains this month?" and get one answer per client: registration expiry and transfer lock from RDAP, every unexpired certificate logged in Certificate Transparency, the certificate each host really serves, and DNS drift. It needs no account or credential: every source is public, and the inventory and history stay on your machine.
 
@@ -1441,7 +1441,7 @@ Governance: It reads public RDAP, Certificate Transparency, DNS and TLS and neve
 
 Page: [Domotz](https://msp-skills.compoundingteams.com/skills/domotz.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domotz/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domotz-v0.1.13/skills/domotz/install.sh)
 
 Ask your AI "which client sites have devices down right now?" and get one answer instead of clicking through the Domotz portal Collector by Collector. domotz-cli syncs every Collector into a local mirror, so cross-site rollups - fleet health, every offline device, overnight new-device sweeps, one unified asset inventory - come back as single offline queries your agent can run in seconds.
 
@@ -1476,7 +1476,7 @@ Governance: The skill reads your Domotz fleet - Collectors, devices, variables, 
 
 Page: [Dropsuite](https://msp-skills.compoundingteams.com/skills/dropsuite.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/dropsuite/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.sh)
 
 Selling Dropsuite backup to a book of clients? Ask your AI "what is failing or stale across my clients," "which users are not backed up yet," or "do my seat counts match what I invoice" and get one answer instead of opening each organization in the partner portal. One reseller credential resolves every client's token, and health snapshots plus a restore-test ledger build dated evidence the API does not keep.
 
@@ -1510,7 +1510,7 @@ Governance: The skill reads backup status, coverage, seats and organization sett
 
 Page: [ESET PROTECT](https://msp-skills.compoundingteams.com/skills/eset-protect.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/eset-protect/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/eset-protect-v0.1.5/skills/eset-protect/install.sh)
 
 Ask your AI which customers have ESET devices that need attention, which machines stopped checking in, who is exposed to a new CVE, and what the morning detection queue looks like, across every customer at once. The CLI syncs your ESET PROTECT tree into a local SQLite mirror, rolls it up per customer, and shows the exact scan, isolate or release task before it is sent.
 
@@ -1552,7 +1552,7 @@ Governance: The skill signs in as the ESET Connect API user you create, so that 
 
 Page: [Exchange Online](https://msp-skills.compoundingteams.com/skills/exchange-online.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/exchange-online/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.sh)
 
 Ask your AI "is mail leaving this client's tenant?" or "which mailboxes still use EWS?" and get the answer from Exchange Online's REST admin endpoints, one customer tenant per call, with no PowerShell session to open. Forwarding audits, inbox-rule sweeps, compromise triage, offboarding with a per-step receipt and a cross-tenant quarantine queue, from one local binary and MCP server.
 
@@ -1588,7 +1588,7 @@ Governance: It reads mailboxes, permissions, inbox rules, mail flow, policies, m
 
 Page: [Fortinet](https://msp-skills.compoundingteams.com/skills/fortinet.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/fortinet/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh)
 
 Ask your AI which client FortiGates are below the fixed firmware, which have SSL-VPN open to the internet, and which licenses lapse this quarter, and get one graded row per firewall. FortiOS answers one box at a time through its GUI or REST API. This reads every FortiGate in a devices file in one pass, read-only, and adds FortiManager and FortiGate Cloud inventory alongside.
 
@@ -1626,7 +1626,7 @@ Governance: This connector is read-only against FortiOS, FortiManager and FortiG
 
 Page: [Google Workspace](https://msp-skills.compoundingteams.com/skills/google-workspace.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/google-workspace/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.sh)
 
 Google gives MSPs no cross-client admin console: every client is its own Admin console login. Register each client once (a service account with domain-wide delegation), then ask your AI "who still has no 2-Step Verification across all my clients," "which paid licenses can I reclaim," or "were our suspended leavers fully offboarded," and get one ranked answer across every tenant, read live and in parallel.
 
@@ -1682,7 +1682,7 @@ A: Partly, and the part that is proven is the storage layer. The skill is verifi
 
 Page: [Gradient MSP](https://msp-skills.compoundingteams.com/skills/gradient.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/gradient/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/gradient-v0.1.13/skills/gradient/install.sh)
 
 Ask your AI to push tonight's usage counts, tell you which accounts' billing changed since the last push, and confirm an alert actually became a PSA ticket - and it runs the real Gradient MSP Synthesize commands and shows you the receipts. The full vendor API from your terminal, plus a local push ledger and offline mirror that Gradient's PowerShell SDK cannot give you.
 
@@ -1716,7 +1716,7 @@ Governance: The skill reads your Synthesize accounts, services, mappings, integr
 
 Page: [HaloPSA](https://msp-skills.compoundingteams.com/skills/halopsa.md)
 Verification: Live-verified by Servosity (maintainer) (2026-06-05)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/halopsa/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)
 
 MSPs run HaloPSA as the service desk - tickets, SLAs, contracts, and the queue that never stops. Ask your AI "what's about to breach SLA," "who's overloaded," or "what's the whole story for this client," and get an answer the portal can't compose in one shot: cross-entity rollups across tickets, clients, contracts, time, and assets, joined offline in one query instead of clicking through five tabs. A local SQLite mirror means QBR-time questions don't hit rate limits.
 
@@ -1752,7 +1752,7 @@ Governance: The skill drives the halopsa-cli and halopsa-mcp binaries, authentic
 
 Page: [Hook Security](https://msp-skills.compoundingteams.com/skills/hook-security.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hook-security/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hook-security-v0.1.1/skills/hook-security/install.sh)
 
 Running Hook Security for a book of clients? Ask your AI "which clients click the most," "who clicked and still has not finished training," or "draft this client's QBR" and get one answer instead of opening each client. An MSP key covers every client, and each answer says when a client could not be counted.
 
@@ -1790,7 +1790,7 @@ Governance: Every Hook command only reads, because Hook's API is read-only, so a
 
 Page: [HubSpot](https://msp-skills.compoundingteams.com/skills/hubspot.md)
 Verification: Live-verified by Servosity (maintainer) (2026-06-05)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hubspot/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.sh)
 
 MSPs run HubSpot as the sales CRM - pipeline, deals, quote-chasing. Ask your AI "which deals went cold," "what's my pipeline health," or "who do I call today," and get an answer the portal can't compose: cross-object rollups across deals, contacts, owners, and engagements, computed offline in one query instead of a dozen exports and saved views.
 
@@ -1826,7 +1826,7 @@ Governance: The skill drives the hubspot-cli and hubspot-mcp binaries, authentic
 
 Page: [Hudu](https://msp-skills.compoundingteams.com/skills/hudu.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-07-17)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hudu/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hudu-v0.1.21/skills/hudu/install.sh)
 
 Ask in plain English which clients have the worst documentation, which vault passwords are overdue for rotation, and what SSL certs, domains, or warranties expire next - across every company at once. Hudu plus your AI agent reads a local mirror of your whole instance, so the hygiene questions the portal makes you click through company by company become one instant, reproducible answer.
 
@@ -1860,7 +1860,7 @@ Governance: The skill reads everything over a local mirror - audits, search, res
 
 Page: [Huntress](https://msp-skills.compoundingteams.com/skills/huntress.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-06-26)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/huntress/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh)
 
 Ask "which Huntress incidents are oldest across all my clients?" and get one age-sorted queue spanning every organization - the cross-tenant view the per-org portal never shows. Triage incidents fleet-wide, find coverage gaps and dark agents, reconcile invoiced seats against deployed agents, and trace an indicator's blast radius across your whole account, in plain English, from one local mirror.
 
@@ -1896,7 +1896,7 @@ Governance: The skill authenticates with your Huntress API key and secret and is
 
 Page: [ImmyBot](https://msp-skills.compoundingteams.com/skills/immybot.md)
 Verification: Live-verified by @geekbrownbear (MSP) (2026-08-22)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.sh)
 
 Ask "what failed in last night's maintenance window?" and get back a handful of distinct root causes instead of the same error read off forty machines. ImmyBot's API is entirely per-tenant, so the questions that matter most span calls the web UI never joins. This skill types every endpoint, mirrors the fleet into local SQLite with full-text search, and adds the joins on top: which deployment rule actually won on a given machine, how one software title is spread across every tenant, what changed since last night, and which computers silently never finished onboarding.
 
@@ -1934,7 +1934,7 @@ Governance: The skill authenticates with a Microsoft Entra ID app registration y
 
 Page: [IT Glue](https://msp-skills.compoundingteams.com/skills/itglue.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/itglue/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/itglue-v0.1.11/skills/itglue/install.sh)
 
 MSPs keep their whole client world in IT Glue - organizations, contacts, passwords, configurations, documents - but the API answers one record at a time under a 3000-request rate ceiling. Ask your AI "which clients are under-documented," "which credentials haven't rotated in a year," or "which client owns this serial number," and get fleet-wide answers from a local mirror in one query - no portal clicking, no rate-limit math.
 
@@ -1972,7 +1972,7 @@ Governance: The skill drives the itglue-cli and itglue-mcp binaries, authenticat
 
 Page: [Jamf Pro](https://msp-skills.compoundingteams.com/skills/jamf-pro.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/jamf-pro/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jamf-pro-v0.1.5/skills/jamf-pro/install.sh)
 
 Ask which client has this Mac, or which clients have FileVault off and patches behind, and get one answer across every client's Jamf Pro. Jamf Pro plus your AI agent reads each client's own server in parallel, with that client's own API client, so a question that means logging in to every console one at a time becomes one reply.
 
@@ -2010,7 +2010,7 @@ Governance: It reads inventory, policies, patch status and enrollment health fro
 
 Page: [Jira Service Management](https://msp-skills.compoundingteams.com/skills/jira-service-management.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/jira-service-management/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)
 
 If you run your service desk on Jira Service Management, ask your AI "which tickets breach SLA in the next two hours across every queue," "what happened on SD-123, internal notes included," or "which laptops in our RMM are missing from Assets," and get the answer in one step. It reads JSM's own SLA timers, keeps internal notes internal, and joins Assets (CMDB) objects to the tickets that touch them.
 
@@ -2031,7 +2031,7 @@ A: This is a free, open source MCP server for Jira Service Management Cloud. It 
 1. Create an Atlassian API token at id.atlassian.com/manage-profile/security/api-tokens, signed in as an agent on your JSM site.
 2. **Claude Desktop:** download the Jira Service Management `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=jira-service-management), open **Claude Desktop > Settings > Extensions**, select the file, and enter your site subdomain, email and API token.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install jira-service-management@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/jira-service-management/install.ps1 | iex` in Windows PowerShell. Set `JIRA_SERVICE_MANAGEMENT_SITE` (acme for acme.atlassian.net), `JIRA_SERVICE_MANAGEMENT_EMAIL` and `JIRA_SERVICE_MANAGEMENT_API_TOKEN`, then run `jira-service-management-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/jira-service-management/mcp-install.md).
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex` in Windows PowerShell. Set `JIRA_SERVICE_MANAGEMENT_SITE` (acme for acme.atlassian.net), `JIRA_SERVICE_MANAGEMENT_EMAIL` and `JIRA_SERVICE_MANAGEMENT_API_TOKEN`, then run `jira-service-management-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/jira-service-management/mcp-install.md).
 5. Ask your agent: "Which tickets breach SLA in the next two hours?" That reads live from your queues, so no sync is needed first.
 
 Atlassian also runs an official, hosted Rovo MCP Server (its JSM request tools are listed in the [developer docs](https://developer.atlassian.com/cloud/rovo-mcp/guides/supported-tools/), its Assets tools in the [support docs](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/)), and the community [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) server covers Jira and Confluence broadly, including service desk queues and internal comments. This one runs locally, ranks open tickets across every queue by JSM's own SLA timers, keeps a local copy of your requests for period SLA reports and per-client views, and joins Assets (CMDB) objects to their tickets.
@@ -2060,7 +2060,7 @@ Governance: The skill drives jira-service-management-cli and jira-service-manage
 
 Page: [Kaseya BMS](https://msp-skills.compoundingteams.com/skills/kaseya-bms.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-bms/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.sh)
 
 Run the Kaseya BMS service desk, contracts, and billing from your terminal - or let your AI agent do it. Ask in plain English which queues are underwater, which tickets are going stale, who's overloaded, how much of each contract you've burned, and what billable time is sitting unbilled - and get the answer instantly from a local mirror, without exporting a single report.
 
@@ -2096,7 +2096,7 @@ Governance: The skill reads everything - tickets, CRM, contracts, finance, proje
 
 Page: [Kaseya VSA 10](https://msp-skills.compoundingteams.com/skills/kaseya-vsa.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-vsa/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.sh)
 
 Ask which devices across every client are offline, unprotected or missing a critical patch, and get the list. Kaseya VSA 10 plus your AI agent reads a local mirror of your whole fleet, so the cross-client questions the portal answers one policy or one device at a time become one reproducible answer. It also runs a VSA script on a device and hands back the output in one call.
 
@@ -2130,7 +2130,7 @@ Governance: The skill reads devices, assets, organizations, policies, scripts, t
 
 Page: [Keeper Admin and MSP Console](https://msp-skills.compoundingteams.com/skills/keeper.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/keeper/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/keeper-v0.1.3/skills/keeper/install.sh)
 
 See every client's Keeper 2FA coverage, weak and reused passwords, BreachWatch exposure, inactive users and seats in one run, then ask what changed since last quarter. Keeper Security + your AI reads through your own Commander Service Mode host and stores each run locally. It is read-only, and it has no path to a vault record.
 
@@ -2164,7 +2164,7 @@ Governance: The skill reads Keeper admin and MSP reports: companies, seats, user
 
 Page: [KnowBe4](https://msp-skills.compoundingteams.com/skills/knowbe4.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/knowbe4/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh)
 
 KnowBe4's console reports one tenant, one phishing test, one chart at a time. This skill syncs your KMSAT data into a local SQLite mirror and answers the questions the portal can't: which users clicked the bait in multiple phishing tests, whose risk score is deteriorating this quarter, and who clicked a phish but finished zero training - across every client, in seconds, from your terminal.
 
@@ -2198,7 +2198,7 @@ Governance: The skill reads your KnowBe4 reporting data - accounts, users, group
 
 Page: [Level](https://msp-skills.compoundingteams.com/skills/levelio.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/levelio/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.sh)
 
 Ask "which Level endpoints are most at risk right now?" and get one ranked list across active alerts, missing patches, low security scores, and dark devices - not four portal tabs. levelio-cli syncs your whole Level fleet into a local mirror, then answers portfolio-wide questions the portal shows one device at a time: patch exposure, stale agents, alert clusters, and per-client QBR scorecards. Offline, instant, and read-only-safe.
 
@@ -2234,7 +2234,7 @@ Governance: The skill reads everything - reports, rollups, search, and a sync to
 
 Page: [Liongard](https://msp-skills.compoundingteams.com/skills/liongard.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/liongard/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/liongard-v0.1.13/skills/liongard/install.sh)
 
 Ask "what changed across all my clients this week," "which Liongard collectors went stale," or "which agents are offline," and get the answer in one command instead of clicking through the portal environment by environment. The skill syncs your whole Liongard estate into a local mirror, then drift-checks, searches, and rolls it up across every environment - so the visibility you already pay for finally reaches you.
 
@@ -2269,7 +2269,7 @@ Governance: Read commands (drift, health, coverage, the stale/offline/failure ro
 
 Page: [Maxio](https://msp-skills.compoundingteams.com/skills/maxio.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/maxio/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.sh)
 
 Ask 'what's our MRR, and how did it move last quarter?' and get the New / Expansion / Contraction / Churn / Reactivation waterfall, net and gross revenue retention, per-customer revenue history, and a ranked list of accounts that need attention - in one command, computed offline from a local mirror of your Maxio Advanced Billing data. It is the revenue math the dashboard buries and the live, point-in-time API can't reconstruct after the fact.
 
@@ -2304,7 +2304,7 @@ Governance: Read commands - every MRR, retention, cohort, triage, and reconcile 
 
 Page: [Microsoft Graph](https://msp-skills.compoundingteams.com/skills/microsoft-graph.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/microsoft-graph/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.sh)
 
 Microsoft retires the Graph CLI (mgc) on August 28, 2026 and points admins at the heavier PowerShell SDK. This is the lightweight successor: one cross-platform binary, no .NET or PowerShell runtime. Ask your AI "which M365 licenses are we wasting," "who holds privileged admin right now," or "what's new in Defender since yesterday," and get cross-tenant answers computed offline from a local SQLite mirror - one query instead of CSV exports and portal tab-hopping.
 
@@ -2347,7 +2347,7 @@ Governance: The skill drives the microsoft-graph-cli and microsoft-graph-mcp bin
 
 Page: [Mimecast](https://msp-skills.compoundingteams.com/skills/mimecast.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/mimecast/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.sh)
 
 Mimecast plus your AI answers the questions your service desk gets every day: why a message never arrived, what is in the hold queue and which of it is safe to release, who clicked a phishing link and who else that sender reached, and whether mail is flowing. Each answer is one command that joins message tracking, the hold queue, the release and rejection logs and the click logs.
 
@@ -2392,7 +2392,7 @@ Verification: Awaiting live verification
 
 Page: [MSPbots](https://msp-skills.compoundingteams.com/skills/mspbots.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/mspbots/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mspbots-v0.1.11/skills/mspbots/install.sh)
 
 MSPbots aggregates your PSA, RMM, and finance data into KPI dashboards - then keeps it there. Ask your AI "is our ticket backlog up or down this week" and get the answer the dashboard can't give: point-in-time snapshots, week-over-week deltas, row-level diffs, and full CSV exports - through readable aliases and filters instead of 19-digit resource IDs and a comma-encoded query DSL.
 
@@ -2432,7 +2432,7 @@ Governance: The skill drives the mspbots-cli and mspbots-mcp binaries, authentic
 
 Page: [N-able N-central](https://msp-skills.compoundingteams.com/skills/n-central.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/n-central/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.sh)
 
 N-central knows every device you manage - and answering "where is that machine" still means walking the console's org tree. Ask your AI "what's red right now", "where is EXCHANGE01", or "which devices have no maintenance window before Saturday's patch wave" and get rollups the console can't compose: cross-tenant search from an offline mirror, severity-ranked triage, coverage audits, and a guardian that catches the JWT before it silently dies.
 
@@ -2472,7 +2472,7 @@ Governance: The skill drives the n-central-cli and n-central-mcp binaries, authe
 
 Page: [Nerdio Manager](https://msp-skills.compoundingteams.com/skills/nerdio.md)
 Verification: Live-verified by @mcjon3z (MSP) (2026-11-10)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nerdio/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.sh)
 
 Ask "which host pools have autoscale off across all my customers?" and get one table - not 30 portal logins. Every MSP runs its own Nerdio Manager (NMM) install, so each answer normally means clicking through one tenant at a time. This skill pulls your whole NMM fleet into a local mirror and answers cross-account autoscale, power-state, billing, and Intune questions in a single command.
 
@@ -2510,7 +2510,7 @@ Governance: The skill reads your whole NMM fleet - accounts, host pools, session
 
 Page: [NetSapiens](https://msp-skills.compoundingteams.com/skills/netsapiens.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/netsapiens/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.sh)
 
 Ask which clients are over their seat limit, which phones went offline, which numbers route nowhere and where E911 data is missing, and get one answer across every client domain on your NetSapiens platform. The reseller portal shows one domain at a time; this skill syncs your whole reseller into a local mirror, so each fleet-wide audit is one command.
 
@@ -2544,7 +2544,7 @@ Governance: Most of what an MSP asks is read-only: the fleet audits, trace and s
 
 Page: [NinjaOne](https://msp-skills.compoundingteams.com/skills/ninjaone.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-06-29)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/ninjaone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/ninjaone-v0.1.27/skills/ninjaone/install.sh)
 
 NinjaOne is built for real-time, per-device RMM, but its reporting answers one organization at a time. Ask your AI "which clients are below 95% patched," "which endpoints across the fleet have no backup," or "how far did this threat spread" and get fleet-wide rollups computed offline from a local SQLite mirror of your estate - one query instead of a per-org report re-totaled in a spreadsheet or a third-party BI overlay.
 
@@ -2567,7 +2567,7 @@ A: Install this free NinjaOne MCP server, give it the client ID and secret of a 
 1. In NinjaOne, create an API app (OAuth2 client credentials) under **Administration > Apps > API** and copy its client ID and client secret. If you sign in to NinjaOne somewhere other than `app.ninjarmm.com`, also set `NINJAONE_BASE_URL` and `NINJAONE_TOKEN_URL` (in Claude Desktop, the API base URL and OAuth2 token URL fields) to your region, for example `https://eu.ninjarmm.com` and `https://eu.ninjarmm.com/ws/oauth/token`.
 2. **Claude Desktop:** download the NinjaOne `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=ninjaone), open **Claude Desktop > Settings > Extensions**, select the file, and enter the values it asks for.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install ninjaone@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/ninjaone/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/ninjaone/install.ps1 | iex` in Windows PowerShell, then wire it into your agent with the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/ninjaone/mcp-install.md). Check the credentials on macOS or Linux with `NINJAONE_CLIENT_ID=<value> NINJAONE_CLIENT_SECRET=<value> NINJAONE_OAUTH_SCOPE=<value> ninjaone-cli doctor`, or in Windows PowerShell with `$env:NINJAONE_CLIENT_ID="<value>"; $env:NINJAONE_CLIENT_SECRET="<value>"; $env:NINJAONE_OAUTH_SCOPE="<value>"; ninjaone-cli doctor`.
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/ninjaone-v0.1.27/skills/ninjaone/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/ninjaone-v0.1.27/skills/ninjaone/install.ps1 | iex` in Windows PowerShell, then wire it into your agent with the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/ninjaone/mcp-install.md). Check the credentials on macOS or Linux with `NINJAONE_CLIENT_ID=<value> NINJAONE_CLIENT_SECRET=<value> NINJAONE_OAUTH_SCOPE=<value> ninjaone-cli doctor`, or in Windows PowerShell with `$env:NINJAONE_CLIENT_ID="<value>"; $env:NINJAONE_CLIENT_SECRET="<value>"; $env:NINJAONE_OAUTH_SCOPE="<value>"; ninjaone-cli doctor`.
 5. Run `ninjaone-cli sync` once (or ask Claude to sync NinjaOne) so the local copy has your data, then ask Claude: "Which clients are below 95% patch compliance right now?"
 
 Other ways to connect the two include community MCP servers such as [WYRE's ninjaone-mcp](https://github.com/WYRE-AI/ninjaone-mcp) and [Lungshot's NinjaOneMCP](https://github.com/Lungshot/NinjaOneMCP), and hosted connector services such as [Truto](https://truto.one/integrations/detail/ninjaone) and [MCPBundles](https://www.mcpbundles.com/skills/ninjaone-rmm). This one differs in two ways: it keeps a local SQLite copy of your estate, so fleet-wide questions (patch compliance by client, endpoints with no backup) are answered from the local copy without calling the API again; and it ships as prebuilt binaries (the MCP server and its companion CLI) for macOS, Linux, and Windows, so running it outside Claude Desktop needs no Node.js or Docker. An MSP has also confirmed it against a production NinjaOne tenant ([receipt](https://github.com/Servosity/msp-skills/issues/145)).
@@ -2594,7 +2594,7 @@ Governance: The skill drives the ninjaone-cli and ninjaone-mcp binaries, authent
 
 Page: [PagerDuty](https://msp-skills.compoundingteams.com/skills/pagerduty.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pagerduty/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pagerduty-v0.1.13/skills/pagerduty/install.sh)
 
 Ask "who's on call for the payments service right now, and when do they hand off?" or "what's our MTTR by service this month?" and get the answer in one command. PagerDuty syncs to a local SQLite mirror, so post-incident analytics, on-call coverage audits, and escalation-gap checks run instantly and offline: no Analytics add-on, no portal clicking, no per-question API call.
 
@@ -2630,7 +2630,7 @@ Governance: The skill reads everything through your PagerDuty REST API key and w
 
 Page: [PandaDoc](https://msp-skills.compoundingteams.com/skills/pandadoc.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pandadoc/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pandadoc-v0.1.11/skills/pandadoc/install.sh)
 
 Ask your AI "which proposals are stalled?" or "what's our open quote value?" and get the answer in seconds. PandaDoc's portal shows one document at a time and has no rollup for these. This skill syncs your documents, templates, and contacts into a local mirror, so cross-document questions - stalled deals, aging quotes, recipient engagement, dollars in-flight - become one instant query instead of a manual export-and-pivot.
 
@@ -2668,7 +2668,7 @@ Governance: Reads (pipeline, stalled, aging, value, search, list commands) are a
 
 Page: [Pax8](https://msp-skills.compoundingteams.com/skills/pax8.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pax8/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pax8-v0.1.13/skills/pax8/install.sh)
 
 MSPs resell Microsoft, security, and backup through Pax8, then lose days each month reconciling its invoices against subscriptions and their PSA. Ask your AI "where is billing leaking this month," "what's my MRR and margin," or "which usage is about to overage," and get answers the Pax8 portal can't compose: invoices joined to subscriptions joined to usage, computed offline from a local mirror in one query instead of a CSV export and a spreadsheet.
 
@@ -2704,7 +2704,7 @@ Governance: The skill drives the pax8-cli and pax8-mcp binaries, authenticating 
 
 Page: [Pipedrive](https://msp-skills.compoundingteams.com/skills/pipedrive.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pipedrive/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.sh)
 
 Ask your AI "which deals are dying and who do I call today," and get a ranked answer in seconds. The Pipedrive skill keeps a local copy of your pipeline so it can join deals, people, activities, and notes the portal shows on separate screens - surfacing stale deals by dollar at risk, a weighted forecast, stage bottlenecks, and rep leaderboards without exporting a single CSV.
 
@@ -2740,7 +2740,7 @@ Governance: The skill can read your whole pipeline and can create, update, and d
 
 Page: [Proofpoint TAP](https://msp-skills.compoundingteams.com/skills/proofpoint.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/proofpoint/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proofpoint-v0.1.11/skills/proofpoint/install.sh)
 
 Proofpoint TAP's dashboard answers one threat, one clicker, one campaign at a time, and every SIEM pull spends against a hard daily quota. This skill backfills clicks, messages, campaigns, Very Attacked People, and clickers into a local SQLite store, then answers the questions the console can't: who is both heavily attacked and clicking, every event that touched one user, and a full incident brief from a single threatId - offline, in seconds.
 
@@ -2776,7 +2776,7 @@ Governance: The skill reads your Proofpoint TAP threat data - SIEM click and mes
 
 Page: [Proxmox](https://msp-skills.compoundingteams.com/skills/proxmox.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/proxmox/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh)
 
 Ask your AI "which client VMs don't have a good, recent, verified backup right now?" and get one row per guest across every client's Proxmox cluster: is it in an enabled job, how old is its newest real restore point, did Proxmox Backup Server verify it. Every request this skill sends to Proxmox is a read; it never starts, stops, restores or deletes anything.
 
@@ -2813,7 +2813,7 @@ Governance: Every request this skill sends to Proxmox VE or Proxmox Backup Serve
 
 Page: [PRTG Network Monitor](https://msp-skills.compoundingteams.com/skills/prtg.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/prtg/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.sh)
 
 PRTG plus your AI answers the questions that span every client's PRTG core at once: what is down right now and since when, what changed overnight, what someone paused or acknowledged and forgot, and which cores are behind on version, license or maintenance. Register each core once; every fleet command asks all of them in one run and names a core that fails instead of counting it as healthy.
 
@@ -2849,7 +2849,7 @@ Governance: The connector reads PRTG monitoring data freely, and changes PRTG on
 
 Page: [QuickBooks Online](https://msp-skills.compoundingteams.com/skills/quickbooks.md)
 Verification: Live-verified by a real MSP (2026-06-15)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/quickbooks/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quickbooks-v0.1.20/skills/quickbooks/install.sh)
 
 Ask your books a question and get the answer, not a CSV export. The skill syncs your QuickBooks Online company into a local SQLite mirror, then answers who owes you (ar-aging), what you owe (ap-aging), where the cash is (balances), which invoices to chase first (invoices stale), and whether the books are clean to close (reconcile) - instantly, offline, across the whole book. No portal clicking, no per-question API call.
 
@@ -2887,7 +2887,7 @@ Governance: The skill reads everything - aging, balances, DSO, cash forecast, re
 
 Page: [QuoteWerks](https://msp-skills.compoundingteams.com/skills/quotewerks.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/quotewerks/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.sh)
 
 Ask your AI where a quote stands, what is on it, and whether any line sells below cost, then have it build or reprice the quote for you to review before anything is written. quotewerks-cli works against QuoteWerks Web using the real column names, previews every typed write, and keeps a local copy of your documents so margin, win-rate, pipeline and cost-drift questions are one command each.
 
@@ -2923,7 +2923,7 @@ Governance: The skill reads your QuoteWerks Web quotes, orders, invoices, line i
 
 Page: [Resource Guru](https://msp-skills.compoundingteams.com/skills/resourceguru.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/resourceguru/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/resourceguru-v0.1.11/skills/resourceguru/install.sh)
 
 Ask your AI 'who is overbooked next week?' or 'who has capacity for this project?' and get an answer Resource Guru's reports never show: booked-vs-available utilization for every resource on every day. The skill syncs your whole schedule into a local mirror, then computes per-day utilization, fleet-wide overbooking, who is on the bench, and remaining capacity offline - no report export, no pivot table.
 
@@ -2958,7 +2958,7 @@ Governance: The skill reads your schedule and computes analytics locally, and it
 
 Page: [Rewst](https://msp-skills.compoundingteams.com/skills/rewst.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rewst/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.sh)
 
 Ask your AI "is automation healthy for this client?" or "which workflows failed overnight?" and get an answer across every tenant. Rewst's only surface is a GraphQL gateway with no first-party CLI. This skill adds cross-org rollups - execution health, failure triage, ROI, dormant workflows, config drift, and pack coverage - the web app makes you assemble one client at a time.
 
@@ -2992,7 +2992,7 @@ Governance: The skill is read-first: the seven GraphQL rollups (orgs, health, fa
 
 Page: [Riverside.fm](https://msp-skills.compoundingteams.com/skills/riverside-fm.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/riverside-fm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.sh)
 
 Pull every transcript, audio track, and video out of your own Riverside.com account in one command - no Business plan, no API key, no clicking Studio then Project then Take for each file. Ask your agent to archive a whole studio, find a quote across every episode, or convert a transcript to WebVTT, and it runs the real command against the same internal API the web app already uses.
 
@@ -3028,7 +3028,7 @@ Governance: The Riverside data commands in this skill read: they download, searc
 
 Page: [RocketCyber](https://msp-skills.compoundingteams.com/skills/rocketcyber.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rocketcyber/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rocketcyber-v0.1.13/skills/rocketcyber/install.sh)
 
 Ask your AI "what broke across all my RocketCyber clients overnight?" and get one ranked board - open incidents, malicious event counts, and offline agents - instead of clicking through a per-client console. The same skill ranks devices at risk, computes incident MTTR for QBRs, trends Microsoft 365 secure scores, and flags stale suppression rules that quietly hide real detections. All from the terminal.
 
@@ -3059,7 +3059,7 @@ Governance: The skill reads your RocketCyber SOC data - incidents, agents, detec
 
 Page: [Rootly](https://msp-skills.compoundingteams.com/skills/rootly.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rootly/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.sh)
 
 Ask "who's on call for this service right now?" or "what's our MTTR by service this quarter?" and get the answer in one command. Rootly syncs to a local SQLite mirror, so incident-similarity, resolution mining, on-call coverage audits, and MTTA/MTTR analytics run instantly and offline - no portal clicking, no per-question API call.
 
@@ -3093,7 +3093,7 @@ Governance: The skill reads incidents, alerts, schedules, and on-call data, and 
 
 Page: [runZero](https://msp-skills.compoundingteams.com/skills/runzero.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/runzero/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/runzero-v0.1.13/skills/runzero/install.sh)
 
 runZero's API answers one entity at a time; it cannot join assets to services to vulnerabilities in a single call. This skill syncs your whole attack surface into a local SQLite copy, then ranks exposure, diffs what changed since the last sync, and traces any CVE to the exact assets it hits - offline, at zero API quota. Ask in plain language; your agent runs the command and reads back the answer.
 
@@ -3131,7 +3131,7 @@ Governance: The skill reads your runZero attack surface - assets, services, soft
 
 Page: [SaaS Alerts](https://msp-skills.compoundingteams.com/skills/saas-alerts.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/saas-alerts/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.sh)
 
 Running SaaS Alerts across a book of customers? Ask your AI "what fired overnight, critical first," "which Respond triggers expire next," or "is one IP hitting several clients" and get one answer instead of paging customer by customer. One partner key reaches all four SaaS Alerts APIs, including Respond, and contain and rule-triggers decide preview every change until you confirm it.
 
@@ -3177,7 +3177,7 @@ Governance: The skill authenticates with your SaaS Alerts partner API key, and t
 
 Page: [Salesbuildr](https://msp-skills.compoundingteams.com/skills/salesbuildr.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/salesbuildr/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/salesbuildr-v0.1.13/skills/salesbuildr/install.sh)
 
 Ask your AI which quotes are aging, which lines are bleeding margin, and where your pipeline is stalling - and get the answer from your own Salesbuildr data in seconds. salesbuildr-cli syncs your quotes, opportunities, products, and pricing books into a local mirror, so the cross-quote questions the portal can't answer in one click become a single command.
 
@@ -3211,7 +3211,7 @@ Governance: The skill reads your Salesbuildr quotes, opportunities, products, co
 
 Page: [SentinelOne](https://msp-skills.compoundingteams.com/skills/sentinelone.md)
 Verification: Live-verified by a real MSP (2026-06-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sentinelone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sentinelone-v0.2.10/skills/sentinelone/install.sh)
 
 Running SentinelOne across a book of customer sites? Ask your AI "what should I triage first across every client," "which endpoints went dark or dropped to detect-only," or "where did this malicious file spread," and get one cross-site answer the console can't compose. Every site is mirrored into a local store, so one triage worklist, one fleet-health rollup, and one posture scorecard replace the morning ritual of flipping the console scope selector tenant by tenant.
 
@@ -3251,7 +3251,7 @@ Governance: The skill drives the sentinelone-cli and sentinelone-mcp binaries, a
 
 Page: [Servosity](https://msp-skills.compoundingteams.com/skills/servosity.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/servosity/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
 
 MSPs run Servosity as the backup and DR platform - M365, DR Server, and DR Desktop protection across a whole book of clients. Ask your AI "where is my attention needed today", "which backups went stale this week", or "build Acme's QBR backup section" and get fleet-wide answers the per-client dashboard can't compose: ranked attention sweeps, day-over-day drift, ready-to-send stale-backup follow-ups, and the whole book's QBR reports in one pass.
 
@@ -3294,7 +3294,7 @@ Governance: First-party: published by Servosity for MSP partners. The skill driv
 
 Page: [Sherweb](https://msp-skills.compoundingteams.com/skills/sherweb.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sherweb/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sherweb-v0.1.12/skills/sherweb/install.sh)
 
 MSPs resell Microsoft 365, Azure, and security through Sherweb, then spend the monthly close reconciling what they owe Sherweb against what they bill customers. Ask your AI "what's my net margin per customer," "which subscriptions am I paying for but not billing," or "what will this seat change cost," and get answers the Sherweb portal cannot compose: payable charges joined to receivable charges and subscriptions, computed offline from a local mirror in one query instead of a CSV export and a spreadsheet.
 
@@ -3331,7 +3331,7 @@ Governance: The skill drives the sherweb-cli and sherweb-mcp binaries, authentic
 
 Page: [SkyKick](https://msp-skills.compoundingteams.com/skills/skykick.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/skykick/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/skykick-v0.1.12/skills/skykick/install.sh)
 
 Run one fleet-sync, then ask your AI which SkyKick customers have a backup gap right now. It reads every subscription's Exchange/SharePoint posture, snapshot recency, coverage, and retention from a local copy and answers across all your tenants at once - the cross-customer view the per-tenant SkyKick portal never rolls up.
 
@@ -3363,7 +3363,7 @@ Governance: The skill is read-first: every posture, staleness, coverage, retenti
 
 Page: [SonicWall](https://msp-skills.compoundingteams.com/skills/sonicwall.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sonicwall/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.sh)
 
 Ask your AI which client SonicWall firewalls are behind on firmware, hit by an advisory with SSL-VPN on WAN, or have SSL-VPN users without one-time passwords, and get one pass, warn, fail or unknown row per firewall. It reads every firewall in your NSM tenant plus your MySonicWall registrations, read-only, and keeps a local history so you can see what got worse since last week.
 
@@ -3399,7 +3399,7 @@ Governance: This connector is read-only against SonicWall: no command changes a 
 
 Page: [Sophos Central](https://msp-skills.compoundingteams.com/skills/sophos-central.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sophos-central/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.sh)
 
 Running Sophos Central for a book of customers? Ask your AI "what needs attention across every customer today," "which machines have tamper protection off," or "isolate WS-FIN-07" and get one answer instead of opening each tenant from the Partner Dashboard. One command refreshes every customer tenant into a local store, so triage, health ranking, gap checks and billing reconciliation run across the whole book at once.
 
@@ -3444,7 +3444,7 @@ Governance: The skill authenticates with a Sophos Central API credential you cre
 
 Page: [SuperOps](https://msp-skills.compoundingteams.com/skills/superops.md)
 Verification: Live-verified by @AvlCompCo (MSP) (2026-06-18)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/superops/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/superops-v0.1.19/skills/superops/install.sh)
 
 SuperOps unifies PSA and RMM on one database, but the console still answers one entity at a time. Ask your AI "who's about to breach SLA, and on whose queue," "what's the full picture on Acme before the QBR," or "which endpoints are unpatched and actively alerting," and get cross-entity answers computed offline from a local SQLite mirror of your tenant - one query instead of five console screens or a scheduled report.
 
@@ -3480,7 +3480,7 @@ Governance: The skill drives the superops-cli and superops-mcp binaries, authent
 
 Page: [Syncro](https://msp-skills.compoundingteams.com/skills/syncro.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/syncro/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/syncro-v0.1.11/skills/syncro/install.sh)
 
 Ask your AI "which customers have logged time we never invoiced?" and get the unbilled hours ranked by customer in seconds - no report exports, no portal clicking. Syncro plus your agent answers billing-leakage, AR-aging, SLA-breach, and patch-gap questions across every customer at once, from one local mirror of your Syncro PSA and RMM data. Free, open source, runs on your laptop.
 
@@ -3517,7 +3517,7 @@ Governance: The skill is read-first: reporting, rollups, and cross-entity views 
 
 Page: [Synology](https://msp-skills.compoundingteams.com/skills/synology.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/synology/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/synology-v0.1.5/skills/synology/install.sh)
 
 Ask your AI which client PCs and servers missed last night's Active Backup, which have not had a good backup in three days, and which NAS volumes are degraded or nearly full, and get one answer across every client NAS. DSM answers one NAS at a time in its own web UI. This logs in to each NAS you register, mirrors its Active Backup jobs and storage health into one local database, and answers from there.
 
@@ -3559,7 +3559,7 @@ Governance: Almost everything here reads: Active Backup for Business tasks, resu
 
 Page: [Tactical RMM](https://msp-skills.compoundingteams.com/skills/tactical-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/tactical-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.sh)
 
 Ask plain-English questions about your whole self-hosted Tactical RMM fleet and get answers the web UI can't assemble in one view: which agents went dark, where patches and reboots are pending across every client, what changed overnight, and which endpoints are unmonitored. `tactical-rmm-cli` mirrors your fleet into local SQLite, then answers cross-client rollups instantly and offline - and can fan a command across a filtered cohort, preview-first.
 
@@ -3600,7 +3600,7 @@ Governance: The skill reads everything across your fleet - agents, clients, site
 
 Page: [TD SYNNEX StreamOne ION](https://msp-skills.compoundingteams.com/skills/td-synnex.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/td-synnex/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.sh)
 
 MSPs buying Microsoft 365, Azure and security through TD SYNNEX StreamOne ION check renewals, margin and seat counts one customer at a time. Ask your AI "what renews in the next 30 days with auto-renew off," "which customers am I selling at a loss," or "do my TD SYNNEX and Pax8 seats match what I bill," and get the answer from a local copy of your ION book in one query.
 
@@ -3643,7 +3643,7 @@ Governance: The skill drives td-synnex-cli and td-synnex-mcp with an ION access 
 
 Page: [ThreatDown](https://msp-skills.compoundingteams.com/skills/threatdown.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threatdown/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threatdown-v0.1.9/skills/threatdown/install.sh)
 
 Ask your AI "which machines went dark this week?" or "which customer needs attention first?" and get one answer across every ThreatDown OneView site. OneView answers one site at a time, and its endpoint searches only take explicit account IDs. This skill resolves every site for you, ranks site health, reconciles seats, and its respond commands preview isolations, scans and reboots before any job is sent.
 
@@ -3683,7 +3683,7 @@ Governance: The skill is read-first: the fleet reports, seat reconciliation, thr
 
 Page: [ThreatLocker](https://msp-skills.compoundingteams.com/skills/threatlocker.md)
 Verification: Live-verified by @geekbrownbear (MSP) (2026-08-14)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threatlocker/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threatlocker-v0.3.17/skills/threatlocker/install.sh)
 
 Running ThreatLocker across a whole book of customer tenants? Ask your AI "what approvals are pending everywhere," "which agents went dark this week," or "which clients are about to lose audit evidence," and get one cross-tenant answer the Portal can't compose. Every tenant is mirrored into a local store, so one approval queue, one audit archive, and one health rollup replace dozens of one-tenant-at-a-time Portal logins.
 
@@ -3724,7 +3724,7 @@ Governance: The skill drives the threatlocker-cli and threatlocker-mcp binaries,
 
 Page: [3CX](https://msp-skills.compoundingteams.com/skills/threecx.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threecx/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.sh)
 
 Ask which client's 3CX phone system needs you today and get one ranked answer across every PBX you manage: trunks down, builds behind, licences and maintenance running out, backups gone stale. Each PBX keeps its own API credential, nothing is cached between runs, and the full 3CX Configuration API stays one command away on any single system.
 
@@ -3756,7 +3756,7 @@ Governance: The fleet commands and every GET command only read. Writes (setting 
 
 Page: [UniFi Network](https://msp-skills.compoundingteams.com/skills/unifi-network.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/unifi-network/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.sh)
 
 UniFi Network plus your AI answers the gateway questions the console makes you reconstruct by hand: what actually changed in this site's config since you last looked, what hardware joined the network this week, and whether there is PoE and port headroom before you hang another AP. It syncs the gateway to a local SQLite mirror, so change-over-time questions the integration API cannot answer become one offline command.
 
@@ -3792,7 +3792,7 @@ Governance: Most read commands - the local-mirror views, reports, and the non-mu
 
 Page: [Veeam](https://msp-skills.compoundingteams.com/skills/veeam.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/veeam/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/veeam-v0.1.13/skills/veeam/install.sh)
 
 Ask your AI "which customers have failing backups?" or "who's past their RPO?" and get a cross-tenant answer in one shot. Veeam Service Provider Console is built per-tenant. This skill syncs every company's jobs, agents, alarms, and license usage into a local mirror, then answers the multi-tenant backup questions the console makes you click through company by company.
 
@@ -3827,7 +3827,7 @@ Governance: The skill is read-first: cross-tenant health, stale-backup and at-ri
 
 Page: [VMware vSphere](https://msp-skills.compoundingteams.com/skills/vsphere.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/vsphere/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.sh)
 
 Ask your AI which client VMs can leave VMware today, which are blocked and why, how many cores Broadcom will bill for, and what each VM looks like on Proxmox. vsphere-cli reads vCenter with a Read-Only login and answers in seconds, as JSON your agent can act on. It never changes anything in vCenter.
 
@@ -3861,7 +3861,7 @@ Governance: Every command that talks to vCenter is a read: the skill cannot powe
 
 Page: [Device Warranty](https://msp-skills.compoundingteams.com/skills/warranty.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/warranty/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/warranty-v0.1.5/skills/warranty/install.sh)
 
 Ask which client devices go out of warranty this quarter and get the list, per client. Device Warranty plus your AI agent looks up Dell, Lenovo and Apple serials with whichever vendor credentials you have, keeps every answer in a local warranty mirror, and answers fleet questions offline: what expires soon, what to refresh next year, and which devices were never verified.
 
@@ -3896,7 +3896,7 @@ Governance: The skill reads warranty and coverage data from Dell, Lenovo and App
 
 Page: [WatchGuard Cloud](https://msp-skills.compoundingteams.com/skills/watchguard.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/watchguard/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)
 
 Ask your AI "which customer needs attention first?" and get one answer across Firebox, Endpoint Security, ThreatSync and license allocation for every account you manage in WatchGuard Cloud. Each product is a separate WatchGuard API, and Endpoint Security answers for a customer only with a token minted for that customer. This skill mints those tokens for you, fans out across your customers and ranks what needs you.
 
@@ -3938,7 +3938,7 @@ Governance: The skill is read-first: the cross-customer reports, sync, search an
 
 Page: [Windows Server](https://msp-skills.compoundingteams.com/skills/windows-server.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/windows-server/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.sh)
 
 Ask your AI "which of my Windows servers need attention today, and why?" and get one ok, warn, crit or unknown verdict per server: pending reboot, low disks, stopped automatic services, System log errors, patch age, pending updates, expiring certificates, Defender, time sync and failed scheduled tasks. It connects over WinRM with HTTPS, runs only fixed read scripts, and changes nothing except a service you confirm.
 
@@ -3973,7 +3973,7 @@ Governance: It reads server state over WinRM with fixed scripts and writes nothi
 
 Page: [WordPress](https://msp-skills.compoundingteams.com/skills/wordpress.md)
 Verification: Live-verified by Servosity (maintainer) (2026-08-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/wordpress/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh)
 
 Ask your AI to "publish this landing page as a draft" or "find every page still mentioning the old pricing" and it happens from the terminal - no wp-admin clicking, no SSH for WP-CLI. This skill drives the WordPress REST API to create, update, search, and delete pages, posts, and media, and syncs the whole site into a local mirror so cross-content questions become one instant offline query.
 
@@ -4008,7 +4008,7 @@ Governance: The skill reads pages, posts, media, categories, tags, users, and se
 
 Page: [Xero](https://msp-skills.compoundingteams.com/skills/xero.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/xero/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.14/skills/xero/install.sh)
 
 Ask in plain English who owes you and how overdue, which authorised invoices still have no payment applied, and whether the general ledger ties to outstanding invoices at close - for a Xero organisation, in one call. Xero plus your AI agent reads a local mirror of the org, so the aging, reconciliation, and tie-out questions the web reports make you export and pivot become one instant, offline answer.
 
@@ -4046,7 +4046,7 @@ Governance: Everything analytical reads from a local mirror - aging, exposure, r
 
 Page: [Zammad](https://msp-skills.compoundingteams.com/skills/zammad.md)
 Verification: Live-verified by Servosity (maintainer) (2026-08-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zammad/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.sh)
 
 Ask your AI who on the support team is overloaded, which customers are aging out, who sounds ready to churn, and what customers keep asking for - and get an answer built from every ticket at once. Zammad's portal shows one ticket at a time; this reads, searches, and changes tickets and the Knowledge Base, then answers the team-management questions the API can't return in a single call.
 
@@ -4087,7 +4087,7 @@ Governance: Read commands (agent-load, customer-health, escalate, churn-risk, fe
 
 Page: [Zoom Phone](https://msp-skills.compoundingteams.com/skills/zoom-phone.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
 
 Ask which client users have no verified 911 address, where the main number really rings after hours, or what a departing employee still holds, and get the answer from every client Zoom Phone account at once. The CLI mirrors each account locally for the audits, reads live data for routing and missed calls, and a change made through the MCP server runs only with confirm: true; in the CLI a change is sent at once, and --dry-run is the opt-in preview.
 

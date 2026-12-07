@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [saas-alerts-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/saas-alerts/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/saas-alerts/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.ps1
 ---
 
 # SaaS Alerts CLI
@@ -28,11 +28,11 @@ This skill drives the `saas-alerts-cli` binary. **You must verify the CLI is ins
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/saas-alerts/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/saas-alerts/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.ps1 | iex
    ```
 3. Verify: `saas-alerts-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

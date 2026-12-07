@@ -27,7 +27,7 @@ faqs:
     a: "No, it complements it. The portal is still where you configure integrations and watch a single client. This skill answers the cross-client questions the portal makes you click through - score attribution, regression ranking, exploitability triage, stale connectors, coverage gaps - from your AI."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cork/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cork/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cork-v0.1.13/skills/cork/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cork-v0.1.13/skills/cork/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Cork credentials once, then run cork-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cork/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cork-v0.1.13/skills/cork/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cork/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/cork-v0.1.13/skills/cork/install.ps1 | iex
 ```
 
 After install, authenticate once with your Cork credentials, then verify with `cork-cli --version`.

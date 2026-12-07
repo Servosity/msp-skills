@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [cork-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cork/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cork/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/cork-v0.1.13/skills/cork/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/cork-v0.1.13/skills/cork/install.ps1
 ---
 
 # Cork - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `cork-cli` binary. **You must verify the CLI is installed 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cork/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cork-v0.1.13/skills/cork/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cork/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cork-v0.1.13/skills/cork/install.ps1 | iex
    ```
 3. Verify: `cork-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

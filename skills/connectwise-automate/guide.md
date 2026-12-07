@@ -13,11 +13,11 @@ This CLI ships as a Claude Code Skill and MCP server in [Servosity/msp-skills](h
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-automate/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-automate-v0.1.12/skills/connectwise-automate/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-automate/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-automate-v0.1.12/skills/connectwise-automate/install.ps1 | iex
    ```
 3. Verify: `connectwise-automate-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

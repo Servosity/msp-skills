@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [microsoft-graph-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/microsoft-graph/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/microsoft-graph/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.ps1
 ---
 
 # Microsoft Graph - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `microsoft-graph-cli` binary. **You must verify the CLI is
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/microsoft-graph/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/microsoft-graph/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.ps1 | iex
    ```
 3. Verify: `microsoft-graph-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

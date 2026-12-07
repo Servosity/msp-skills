@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [nerdio-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/nerdio/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/nerdio/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.ps1
 ---
 
 # Nerdio Manager - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `nerdio-cli` binary. **You must verify the CLI is installe
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/nerdio/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/nerdio/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/nerdio-v0.1.16/skills/nerdio/install.ps1 | iex
    ```
 3. Verify: `nerdio-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

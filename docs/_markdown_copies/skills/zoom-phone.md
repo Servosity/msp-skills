@@ -79,13 +79,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.ps1 | iex
 ```
 
 After install, authenticate once with your Zoom Phone credentials, then verify with `zoom-phone-cli --version`.

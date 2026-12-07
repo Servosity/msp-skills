@@ -27,7 +27,7 @@ faqs:
     a: "Yes. The rollups (health, failures, drift, coverage) are multi-org by design and take an --org or --parent id; coverage scans a parent org's managed sub-orgs."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rewst/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/rewst/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Rewst credentials once, then run rewst-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rewst/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rewst/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.ps1 | iex
 ```
 
 After install, authenticate once with your Rewst credentials, then verify with `rewst-cli --version`.

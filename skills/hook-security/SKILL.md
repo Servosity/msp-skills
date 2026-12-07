@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [hook-security-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hook-security/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hook-security/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/hook-security-v0.1.1/skills/hook-security/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/hook-security-v0.1.1/skills/hook-security/install.ps1
 ---
 
 # Hook Security Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `hook-security-cli` binary. **You must verify the CLI is i
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hook-security/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/hook-security-v0.1.1/skills/hook-security/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/hook-security/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/hook-security-v0.1.1/skills/hook-security/install.ps1 | iex
    ```
 3. Verify: `hook-security-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

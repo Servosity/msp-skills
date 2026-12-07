@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [wordpress-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/wordpress/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/wordpress/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.ps1
 ---
 
 # WordPress CLI and MCP server
@@ -28,11 +28,11 @@ This skill drives the `wordpress-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/wordpress/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/wordpress/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.ps1 | iex
    ```
 3. Verify: `wordpress-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

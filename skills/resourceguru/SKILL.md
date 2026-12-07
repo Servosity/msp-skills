@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [resourceguru-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/resourceguru/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/resourceguru/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/resourceguru-v0.1.11/skills/resourceguru/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/resourceguru-v0.1.11/skills/resourceguru/install.ps1
 ---
 
 # Resource Guru - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `resourceguru-cli` binary. **You must verify the CLI is in
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/resourceguru/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/resourceguru-v0.1.11/skills/resourceguru/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/resourceguru/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/resourceguru-v0.1.11/skills/resourceguru/install.ps1 | iex
    ```
 3. Verify: `resourceguru-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

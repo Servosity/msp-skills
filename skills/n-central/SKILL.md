@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [n-central-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/n-central/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/n-central/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.ps1
 ---
 
 # N Central - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `n-central-cli` binary. **You must verify the CLI is insta
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/n-central/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/n-central/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.ps1 | iex
    ```
 3. Verify: `n-central-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

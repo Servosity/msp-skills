@@ -82,13 +82,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rootly/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rootly/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.ps1 | iex
 ```
 
 After install, authenticate once with your Rootly credentials, then verify with `rootly-cli --version`.

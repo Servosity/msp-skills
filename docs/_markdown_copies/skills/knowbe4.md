@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/knowbe4/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/knowbe4/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.ps1 | iex
 ```
 
 After install, authenticate once with your KnowBe4 credentials, then verify with `knowbe4-cli --version`.

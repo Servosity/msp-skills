@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [backup-radar-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/backup-radar/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/backup-radar/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.ps1
 ---
 
 # Backup Radar CLI and MCP server
@@ -28,11 +28,11 @@ This skill drives the `backup-radar-cli` binary. **You must verify the CLI is in
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/backup-radar/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/backup-radar/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/backup-radar-v0.1.8/skills/backup-radar/install.ps1 | iex
    ```
 3. Verify: `backup-radar-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

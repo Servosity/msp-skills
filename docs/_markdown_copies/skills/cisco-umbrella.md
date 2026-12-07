@@ -78,13 +78,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-umbrella/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-umbrella/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.ps1 | iex
 ```
 
 After install, authenticate once with your Cisco Umbrella credentials, then verify with `cisco-umbrella-cli --version`.

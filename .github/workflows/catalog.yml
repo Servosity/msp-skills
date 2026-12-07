@@ -11,6 +11,7 @@ on:
       - "tools/maintainer/backup_vendor_note.json"
       - "tools/maintainer/skills.json"
       - "tools/maintainer/release_state.py"
+      - "tools/maintainer/install_refs.py"
       - "tools/maintainer/check_marketplace_sync.py"
       - ".claude-plugin/marketplace.json"
       - ".github/workflows/catalog.yml"
@@ -67,14 +68,15 @@ permissions:
 # run survives produces the correct end state.
 #
 # ...which holds only for runs that WRITE. A workflow_run event from a FAILED
-# Release is skipped by the job gate below, so it must not enter the writer
+# Release (or from any run that is not this repository's tag-push Release) is
+# skipped by the job gate below, so it must not enter the writer
 # group: GitHub replaces the older pending run with the newer one, and a
 # skipped run replacing a queued writer (say, the run for release B, queued
 # behind an active run that listed releases before B sealed) would leave B
 # absent from the derived files until the next unrelated push. Each such
 # event gets a group of its own instead and displaces nothing.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('catalog-pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && format('catalog-skipped-{0}', github.run_id)) || 'main-autocommit' }}
+  group: ${{ github.event_name == 'pull_request' && format('catalog-pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.event != 'push' || github.event.workflow_run.head_repository.full_name != github.repository) && format('catalog-skipped-{0}', github.run_id)) || 'main-autocommit' }}
   cancel-in-progress: false
 
 jobs:
@@ -83,7 +85,9 @@ jobs:
     # A Release that failed (a stranded draft, a missing build target) must not
     # regenerate: the derived files on main already say "pending" for it, and
     # that is the truth until the release is re-run and seals.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # workflow_run matches by workflow NAME, so a fork PR's own "Release" workflow
+    # would fire it too: only a tag-push Release run of this repository counts.
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -152,6 +156,23 @@ jobs:
                    docs/_data/pending.json
                    tools/maintainer/skills.json ':(glob)skills/*/CHANGELOG.md'
                    .github/ISSUE_TEMPLATE/it-works.yml .github/ISSUE_TEMPLATE/bug-report.yml)
+          # Plus every file carrying a one-line installer URL: build-catalog.py
+          # repoints those URLs at docs/_data/install_refs.json, which it
+          # rewrites from the published-release list (install_refs.py). That
+          # set depends on the tree, so it is recomputed after every
+          # regenerate, including on top of a peer's commit in the retry loop.
+          owned=("${derived[@]}")
+          refresh_derived() {
+            local listed install_ref_files
+            # Not `< <(...)`: a failure there is silent, and a short list would
+            # commit some rewritten files and leave others behind.
+            if ! listed=$(python3 tools/maintainer/install_refs.py --list-files); then
+              echo "::error::could not list the files carrying installer URLs; not committing"
+              exit 1
+            fi
+            mapfile -t install_ref_files <<< "$listed"
+            derived=("${owned[@]}" "${install_ref_files[@]}")
+          }
           listing="$RUNNER_TEMP/releases.ndjson"
           released="$RUNNER_TEMP/released-tags.txt"
 
@@ -223,6 +244,7 @@ jobs:
 
           fetch_released
           regenerate
+          refresh_derived
           if [ -z "$(git status --porcelain -- "${derived[@]}")" ]; then
             echo "derived files already in sync - nothing to commit"
             exit 0
@@ -249,6 +271,7 @@ jobs:
             git reset --hard origin/main
             fetch_released
             regenerate
+            refresh_derived
             if [ -z "$(git status --porcelain -- "${derived[@]}")" ]; then
               echo "now in sync after peer commit - nothing left to push"
               exit 0

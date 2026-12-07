@@ -27,7 +27,7 @@ faqs:
     a: "No - it complements it. The portal stays your console for configuration and deep investigation; this skill answers the cross-tenant and historical questions the portal can only show one organization at a time."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/huntress/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/huntress/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Huntress credentials once, then run huntress-cli doctor to check the install."
   - name: "Ask your first question"
@@ -115,13 +115,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/huntress/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/huntress/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.ps1 | iex
 ```
 
 After install, authenticate once with your Huntress credentials, then verify with `huntress-cli --version`.

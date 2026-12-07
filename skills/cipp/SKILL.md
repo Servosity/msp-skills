@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [cipp-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cipp/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cipp/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/cipp-v0.1.15/skills/cipp/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/cipp-v0.1.15/skills/cipp/install.ps1
 ---
 
 # CIPP - Claude Code Skill
@@ -30,11 +30,11 @@ This skill drives the `cipp-cli` binary. **You must verify the CLI is installed 
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cipp/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/cipp-v0.1.15/skills/cipp/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/cipp/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/cipp-v0.1.15/skills/cipp/install.ps1 | iex
    ```
 3. Verify: `cipp-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

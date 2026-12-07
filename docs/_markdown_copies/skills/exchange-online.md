@@ -80,13 +80,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/exchange-online/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/exchange-online/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.ps1 | iex
 ```
 
 After install, authenticate once with your Exchange Online credentials, then verify with `exchange-online-cli --version`.

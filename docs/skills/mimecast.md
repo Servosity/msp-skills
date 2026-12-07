@@ -29,7 +29,7 @@ faqs:
     a: "Mimecast sets quotas per function and per API application. Read commands back off and retry on HTTP 429; writes (release, reject, permit or block) exit with code 7 instead of replaying, so rerun them after the wait. The workflow commands page the logs only up to --max-scan-pages pages (100 entries each) and say when a result was truncated."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/mimecast/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/mimecast/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Mimecast credentials once, then run mimecast-cli doctor to check the install."
   - name: "Ask your first question"
@@ -119,13 +119,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/mimecast/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/mimecast/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.ps1 | iex
 ```
 
 After install, authenticate once with your Mimecast credentials, then verify with `mimecast-cli --version`.

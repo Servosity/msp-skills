@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [connectwise-manage-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.ps1
 ---
 
 # ConnectWise PSA - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `connectwise-manage-cli` binary. **You must verify the CLI
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/connectwise-manage/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/connectwise-manage-v0.2.8/skills/connectwise-manage/install.ps1 | iex
    ```
 3. Verify: `connectwise-manage-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

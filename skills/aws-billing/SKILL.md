@@ -14,8 +14,8 @@ metadata:
     install:
       - kind: script
         bins: [aws-billing-cli]
-        sh: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/aws-billing/install.sh
-        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/aws-billing/install.ps1
+        sh: https://raw.githubusercontent.com/Servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh
+        ps1: https://raw.githubusercontent.com/Servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.ps1
 ---
 
 # AWS Billing Intelligence - Claude Code Skill
@@ -28,11 +28,11 @@ This skill drives the `aws-billing-cli` binary. **You must verify the CLI is ins
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/aws-billing/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/aws-billing/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.ps1 | iex
    ```
 3. Verify: `aws-billing-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.
