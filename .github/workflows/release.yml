@@ -649,6 +649,64 @@ jobs:
           # partially-failed release idempotent.
           gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber
 
+  # Build provenance for every asset the release ships, created while the
+  # release is still a DRAFT. A user verifies a download with
+  #   gh attestation verify <file> --repo Servosity/msp-skills
+  # which proves the file was built by this workflow, from this repository, at
+  # the tagged commit.
+  #
+  # It attests the bytes IN THE DRAFT, after every uploader has finished (its
+  # `needs:` carries build and mcpb), so the attested digests are exactly what
+  # an installer downloads, re-runs and --clobber included. It runs no connector
+  # code: it downloads, checks, and hands the files to the attest action.
+  #
+  # Inside the seal's `needs:` closure on purpose: if attestation fails, the
+  # release stays a DRAFT and the workflow is re-run, so no release is ever
+  # sealed without provenance. check_release_pipeline.py requires it
+  # (ATTEST-BEFORE-SEAL).
+  attest:
+    needs: [prepare, create-release, build, mcpb]
+    if: needs.prepare.outputs.any == 'true' && needs.create-release.outputs.sealed == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      # Drafts are readable only with push access, so reading the assets back
+      # needs write, the same as the mcpb job. Nothing here uploads.
+      contents: write
+      # The attest action signs with a short-lived Sigstore certificate bound to
+      # this workflow's OIDC identity, and stores the result in the repository's
+      # attestations API.
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download the complete draft asset set
+        run: |
+          set -euo pipefail
+          # The same completeness gate the seal runs: attest only a full set, so
+          # no shipped file can lack provenance.
+          gh release view "$TAG" --json assets \
+            | python3 tools/maintainer/check_release_assets.py --tag "$TAG" --with-mcpb
+          mkdir -p attest-subjects
+          gh release download "$TAG" --dir attest-subjects
+          cd attest-subjects
+          # Every binary matches the digest its build job recorded, so the
+          # attestation binds the bytes that were built, not a corrupted copy.
+          shasum -a 256 -c -- *.sha256
+          rm -f -- *.sha256
+          ls -la
+
+      - name: Attest build provenance (every CLI, MCP server and the .mcpb)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: attest-subjects/*
+
   # Run the Windows binaries on a real Windows machine BEFORE the seal. Most
   # MSPs run these connectors on Windows, and until this job nothing ever
   # executed a Windows binary: the build job cross-compiles windows/amd64 on
@@ -685,13 +743,13 @@ jobs:
   # complete against the shared source of truth.
   #
   # `needs` is the safety property: if ANY of the six build targets failed, or
-  # the bundle failed to build or validate, or the Windows binaries failed to
-  # run, this job never runs and the release stays a DRAFT - invisible to
+  # the bundle failed to build or validate, or attestation failed, or the
+  # Windows binaries failed to run, this job never runs and the release stays a DRAFT - invisible to
   # installers, invisible to the install one-liners, and still fixable by
   # re-running the workflow. The failure mode this replaces was a published,
   # permanently empty release.
   publish:
-    needs: [prepare, create-release, build, mcpb, windows_smoke]
+    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]
     if: needs.prepare.outputs.any == 'true' && needs.create-release.outputs.sealed == 'false'
     runs-on: ubuntu-latest
     permissions:
