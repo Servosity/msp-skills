@@ -57,6 +57,8 @@ Add (or merge with your existing `mcpServers` block):
 `CONNECTWISE_RMM_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove
 this line only when you want the agent to make changes.
 
+To let the agent change things in ConnectWise, set `CONNECTWISE_RMM_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -160,7 +162,7 @@ to start until `CONNECTWISE_RMM_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export CONNECTWISE_RMM_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-CONNECTWISE_RMM_CLIENT_ID=<value> CONNECTWISE_RMM_CLIENT_SECRET=<value> connectwise-rmm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+CONNECTWISE_RMM_MCP_READ_ONLY=1 CONNECTWISE_RMM_CLIENT_ID=<value> CONNECTWISE_RMM_CLIENT_SECRET=<value> connectwise-rmm-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -178,10 +180,10 @@ ConnectWise RMM credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectwise-rmm -- connectwise-rmm-mcp
+hermes mcp add connectwise-rmm --env CONNECTWISE_RMM_MCP_READ_ONLY=1 -- connectwise-rmm-mcp
 
 # OpenClaw
-openclaw mcp set connectwise-rmm '{"command":"connectwise-rmm-mcp"}'
+openclaw mcp set connectwise-rmm '{"command":"connectwise-rmm-mcp","env":{"CONNECTWISE_RMM_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `CONNECTWISE_RMM_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

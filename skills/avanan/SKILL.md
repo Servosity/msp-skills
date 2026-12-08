@@ -364,6 +364,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "avanan": {
         "command": "avanan-mcp",
         "env": {
+          "AVANAN_MCP_READ_ONLY": "1",
           "AVANAN_HOME": "/srv/avanan"
         }
       }
@@ -661,8 +662,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add avanan-mcp -- avanan-mcp
+   claude mcp add avanan-mcp -e AVANAN_MCP_READ_ONLY=1 -- avanan-mcp
    ```
+   This registers the server read-only (`AVANAN_MCP_READ_ONLY=1`). To let the agent change things in Avanan, register it with `-e AVANAN_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `avanan-mcp --transport http` requires `AVANAN_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. `AVANAN_MCP_READ_ONLY=1` drops mirrored write commands (every tool not marked read-only, including the local-write learn tools) and makes the raw execute tool refuse state-changing calls.

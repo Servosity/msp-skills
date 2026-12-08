@@ -47,16 +47,14 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "AXCIENT_API_KEY": "<your-axcient_api_key>",
         "AXCIENT_BASE_URL": "https://axapi.axcient.com/x360recover",
-        "AXCIENT_MCP_READ_ONLY": ""
+        "AXCIENT_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`AXCIENT_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`AXCIENT_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Axcient, set `AXCIENT_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -92,7 +90,7 @@ Configuration**) and add:
       "env": {
         "AXCIENT_API_KEY": "<your-axcient_api_key>",
         "AXCIENT_BASE_URL": "https://axapi.axcient.com/x360recover",
-        "AXCIENT_MCP_READ_ONLY": ""
+        "AXCIENT_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -115,7 +113,7 @@ Claude Desktop:
       "env": {
         "AXCIENT_API_KEY": "<your-axcient_api_key>",
         "AXCIENT_BASE_URL": "https://axapi.axcient.com/x360recover",
-        "AXCIENT_MCP_READ_ONLY": ""
+        "AXCIENT_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -143,7 +141,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# AXCIENT_API_KEY=<value> AXCIENT_BASE_URL=<value> axcient-mcp --transport http
+# AXCIENT_MCP_READ_ONLY=1 AXCIENT_API_KEY=<value> AXCIENT_BASE_URL=<value> axcient-mcp --transport http
 ```
 
 ---
@@ -155,10 +153,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add axcient -- axcient-mcp
+hermes mcp add axcient --env AXCIENT_MCP_READ_ONLY=1 -- axcient-mcp
 
 # OpenClaw
-openclaw mcp set axcient '{"command":"axcient-mcp"}'
+openclaw mcp set axcient '{"command":"axcient-mcp","env":{"AXCIENT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
 `SONICWALL_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in SonicWall, set `SONICWALL_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Leave `SONICWALL_NSM_TOKEN` empty: run `sonicwall-cli nsm-login` once (and again whenever NSM tools exit 4; the token lasts 8 hours, 15 minutes idle), which saves the token where the MCP server reads it. A pasted token expires and keeps overriding the saved one. Leave the other empty values empty unless you need them.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
@@ -159,7 +161,7 @@ to start until `SONICWALL_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export SONICWALL_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-SONICWALL_MSW_API_KEY=<value> SONICWALL_REGION=uswest sonicwall-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SONICWALL_MCP_READ_ONLY=1 SONICWALL_MSW_API_KEY=<value> SONICWALL_REGION=uswest sonicwall-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -177,10 +179,10 @@ SonicWall credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add sonicwall -- sonicwall-mcp
+hermes mcp add sonicwall --env SONICWALL_MCP_READ_ONLY=1 -- sonicwall-mcp
 
 # OpenClaw
-openclaw mcp set sonicwall '{"command":"sonicwall-mcp"}'
+openclaw mcp set sonicwall '{"command":"sonicwall-mcp","env":{"SONICWALL_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `SONICWALL_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

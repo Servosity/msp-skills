@@ -52,16 +52,14 @@ Add (or merge with your existing `mcpServers` block):
         "SHERWEB_SUBSCRIPTION_KEY": "<your-sherweb_subscription_key>",
         "SHERWEB_TOKEN_URL": "https://api.sherweb.com/auth/oidc/connect/token",
         "SHERWEB_NO_CONFIG_WRITE": "",
-        "SHERWEB_MCP_READ_ONLY": ""
+        "SHERWEB_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`SHERWEB_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`SHERWEB_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Sherweb, set `SHERWEB_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -102,7 +100,7 @@ Configuration**) and add:
         "SHERWEB_SUBSCRIPTION_KEY": "<your-sherweb_subscription_key>",
         "SHERWEB_TOKEN_URL": "https://api.sherweb.com/auth/oidc/connect/token",
         "SHERWEB_NO_CONFIG_WRITE": "",
-        "SHERWEB_MCP_READ_ONLY": ""
+        "SHERWEB_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -130,7 +128,7 @@ Claude Desktop:
         "SHERWEB_SUBSCRIPTION_KEY": "<your-sherweb_subscription_key>",
         "SHERWEB_TOKEN_URL": "https://api.sherweb.com/auth/oidc/connect/token",
         "SHERWEB_NO_CONFIG_WRITE": "",
-        "SHERWEB_MCP_READ_ONLY": ""
+        "SHERWEB_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -158,7 +156,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# SHERWEB_BASE_URL=<value> SHERWEB_CLIENT_ID=<value> SHERWEB_CLIENT_SECRET=<value> SHERWEB_OAUTH_SCOPE=<value> SHERWEB_SUBSCRIPTION_KEY=<value> SHERWEB_TOKEN_URL=<value> sherweb-mcp --transport http
+# SHERWEB_MCP_READ_ONLY=1 SHERWEB_BASE_URL=<value> SHERWEB_CLIENT_ID=<value> SHERWEB_CLIENT_SECRET=<value> SHERWEB_OAUTH_SCOPE=<value> SHERWEB_SUBSCRIPTION_KEY=<value> SHERWEB_TOKEN_URL=<value> sherweb-mcp --transport http
 ```
 
 ---
@@ -170,10 +168,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add sherweb -- sherweb-mcp
+hermes mcp add sherweb --env SHERWEB_MCP_READ_ONLY=1 -- sherweb-mcp
 
 # OpenClaw
-openclaw mcp set sherweb '{"command":"sherweb-mcp"}'
+openclaw mcp set sherweb '{"command":"sherweb-mcp","env":{"SHERWEB_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

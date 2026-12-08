@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "SYNOLOGY_OTP_CODE": "",
         "SYNOLOGY_TLS_FINGERPRINT": "",
         "SYNOLOGY_SKIP_TLS_VERIFY": "",
-        "SYNOLOGY_MCP_READ_ONLY": "",
+        "SYNOLOGY_MCP_READ_ONLY": "1",
         "SYNOLOGY_MCP_HTTP_TOKEN": "",
         "SYNOLOGY_NO_LOCAL_DATA": "",
         "SYNOLOGY_USER_AGENT": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`SYNOLOGY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Synology, set `SYNOLOGY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Replace the three `<...>` values; leave the optional ones blank unless you need
 them (`SYNOLOGY_TLS_FINGERPRINT` pins a self-signed certificate; a two-factor
@@ -89,7 +91,7 @@ the DSM password out of a committed file (VS Code's `inputs` with `"password": t
         "SYNOLOGY_OTP_CODE": "",
         "SYNOLOGY_TLS_FINGERPRINT": "",
         "SYNOLOGY_SKIP_TLS_VERIFY": "",
-        "SYNOLOGY_MCP_READ_ONLY": "",
+        "SYNOLOGY_MCP_READ_ONLY": "1",
         "SYNOLOGY_MCP_HTTP_TOKEN": "",
         "SYNOLOGY_NO_LOCAL_DATA": "",
         "SYNOLOGY_USER_AGENT": "",
@@ -121,7 +123,7 @@ Claude Desktop:
         "SYNOLOGY_OTP_CODE": "",
         "SYNOLOGY_TLS_FINGERPRINT": "",
         "SYNOLOGY_SKIP_TLS_VERIFY": "",
-        "SYNOLOGY_MCP_READ_ONLY": "",
+        "SYNOLOGY_MCP_READ_ONLY": "1",
         "SYNOLOGY_MCP_HTTP_TOKEN": "",
         "SYNOLOGY_NO_LOCAL_DATA": "",
         "SYNOLOGY_USER_AGENT": "",
@@ -149,13 +151,13 @@ macOS/Linux (`<a long random value>`: at least 32 characters, for example the
 output of `openssl rand -hex 32`):
 
 ```bash
-SYNOLOGY_BASE_URL=https://<nas>:5001 SYNOLOGY_ACCOUNT=<dsm-account> SYNOLOGY_PASSWORD=<dsm-password> SYNOLOGY_MCP_HTTP_TOKEN=<a long random value> synology-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SYNOLOGY_MCP_READ_ONLY=1 SYNOLOGY_BASE_URL=https://<nas>:5001 SYNOLOGY_ACCOUNT=<dsm-account> SYNOLOGY_PASSWORD=<dsm-password> SYNOLOGY_MCP_HTTP_TOKEN=<a long random value> synology-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:SYNOLOGY_BASE_URL="https://<nas>:5001"; $env:SYNOLOGY_ACCOUNT="<dsm-account>"; $env:SYNOLOGY_PASSWORD="<dsm-password>"; $env:SYNOLOGY_MCP_HTTP_TOKEN="<a long random value>"; synology-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:SYNOLOGY_MCP_READ_ONLY="1"; $env:SYNOLOGY_BASE_URL="https://<nas>:5001"; $env:SYNOLOGY_ACCOUNT="<dsm-account>"; $env:SYNOLOGY_PASSWORD="<dsm-password>"; $env:SYNOLOGY_MCP_HTTP_TOKEN="<a long random value>"; synology-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 Add `SYNOLOGY_TLS_FINGERPRINT` for a NAS with a self-signed certificate, and
@@ -217,10 +219,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add synology -- synology-mcp
+hermes mcp add synology --env SYNOLOGY_MCP_READ_ONLY=1 -- synology-mcp
 
 # OpenClaw
-openclaw mcp set synology '{"command":"synology-mcp"}'
+openclaw mcp set synology '{"command":"synology-mcp","env":{"SYNOLOGY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

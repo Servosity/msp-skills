@@ -323,6 +323,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "superops": {
         "command": "superops-mcp",
         "env": {
+          "SUPEROPS_MCP_READ_ONLY": "1",
           "SUPEROPS_HOME": "/srv/superops"
         }
       }
@@ -619,8 +620,9 @@ Parse `$ARGUMENTS`:
 Install the MCP binary from this CLI's published public-library entry or pre-built release, then register it:
 
 ```bash
-claude mcp add superops-mcp -- superops-mcp
+claude mcp add superops-mcp -e SUPEROPS_MCP_READ_ONLY=1 -- superops-mcp
 ```
+This registers the server read-only (`SUPEROPS_MCP_READ_ONLY=1`). To let the agent change things in SuperOps, register it with `-e SUPEROPS_MCP_READ_ONLY=0` instead.
 
 Verify: `claude mcp list`
 

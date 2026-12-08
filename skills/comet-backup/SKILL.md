@@ -380,6 +380,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "comet-backup": {
         "command": "comet-backup-mcp",
         "env": {
+          "COMET_BACKUP_MCP_READ_ONLY": "1",
           "COMET_BACKUP_HOME": "/srv/comet-backup"
         }
       }
@@ -676,8 +677,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add comet-backup-mcp --env COMET_BACKUP_SERVER=backup.example.com:8060 --env COMET_BACKUP_USERNAME=api-admin --env COMET_BACKUP_PASSWORD=<admin-password> -- comet-backup-mcp
+   claude mcp add comet-backup-mcp -e COMET_BACKUP_MCP_READ_ONLY=1 --env COMET_BACKUP_SERVER=backup.example.com:8060 --env COMET_BACKUP_USERNAME=api-admin --env COMET_BACKUP_PASSWORD=<admin-password> -- comet-backup-mcp
    ```
+   This registers the server read-only (`COMET_BACKUP_MCP_READ_ONLY=1`). To let the agent change things in Comet Backup, register it with `-e COMET_BACKUP_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `comet-backup-mcp --transport http` requires `COMET_BACKUP_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `COMET_BACKUP_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `COMET_BACKUP_MCP_READ_ONLY=1` drops every tool not marked read-only (the local-write tools `snapshot`, `teach` and the learnings and playbook writers too) and makes the raw execute tool refuse state-changing calls; reads stay available.

@@ -46,7 +46,7 @@ Add (or merge with your existing `mcpServers` block):
         "CLOUDALLY_PARTNER_PASSWORD": "",
         "CLOUDALLY_BASE_URL": "",
         "CLOUDALLY_PORTAL_URL": "",
-        "CLOUDALLY_MCP_READ_ONLY": "",
+        "CLOUDALLY_MCP_READ_ONLY": "1",
         "CLOUDALLY_NO_LOCAL_DATA": "",
         "CLOUDALLY_MCP_HTTP_TOKEN": "",
         "CLOUDALLY_USER_AGENT": "",
@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`CLOUDALLY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in CloudAlly, set `CLOUDALLY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Leave `CLOUDALLY_ACCESS_TOKEN` empty: run `cloudally-cli auth login --partner` (or `cloudally-cli auth login` for one company) once in a terminal, which saves the token where the MCP server reads it and refreshes it. A pasted token expires and keeps overriding the saved one. The login email and password fields are only needed if you want the server's environment to carry them; leave them and the other empty values empty unless you need them.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "CLOUDALLY_PARTNER_PASSWORD": "",
         "CLOUDALLY_BASE_URL": "",
         "CLOUDALLY_PORTAL_URL": "",
-        "CLOUDALLY_MCP_READ_ONLY": "",
+        "CLOUDALLY_MCP_READ_ONLY": "1",
         "CLOUDALLY_NO_LOCAL_DATA": "",
         "CLOUDALLY_MCP_HTTP_TOKEN": "",
         "CLOUDALLY_USER_AGENT": "",
@@ -120,7 +122,7 @@ Claude Desktop:
         "CLOUDALLY_PARTNER_PASSWORD": "",
         "CLOUDALLY_BASE_URL": "",
         "CLOUDALLY_PORTAL_URL": "",
-        "CLOUDALLY_MCP_READ_ONLY": "",
+        "CLOUDALLY_MCP_READ_ONLY": "1",
         "CLOUDALLY_NO_LOCAL_DATA": "",
         "CLOUDALLY_MCP_HTTP_TOKEN": "",
         "CLOUDALLY_USER_AGENT": "",
@@ -143,7 +145,7 @@ in HTTP mode with your credentials in the environment (it serves `http://127.0.0
 default and refuses to start until `CLOUDALLY_MCP_HTTP_TOKEN` is set; press 4.32+ refuses a non-loopback bind without TLS, so do not pass `--addr :7777`):
 
 ```bash
-CLOUDALLY_CLIENT_ID=<value> CLOUDALLY_CLIENT_SECRET=<value> CLOUDALLY_MCP_HTTP_TOKEN=<a long random value> cloudally-mcp --transport http
+CLOUDALLY_MCP_READ_ONLY=1 CLOUDALLY_CLIENT_ID=<value> CLOUDALLY_CLIENT_SECRET=<value> CLOUDALLY_MCP_HTTP_TOKEN=<a long random value> cloudally-mcp --transport http
 ```
 
 On Windows, set the same three variables in PowerShell first (`$env:CLOUDALLY_CLIENT_ID = "<value>"`, and likewise `CLOUDALLY_CLIENT_SECRET` and `CLOUDALLY_MCP_HTTP_TOKEN`), then start the server in HTTP mode the same way.
@@ -206,10 +208,10 @@ Gemini's connector at the proxy's HTTPS URL. For a local, no-hosting path on Goo
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cloudally -- cloudally-mcp
+hermes mcp add cloudally --env CLOUDALLY_MCP_READ_ONLY=1 -- cloudally-mcp
 
 # OpenClaw
-openclaw mcp set cloudally '{"command":"cloudally-mcp"}'
+openclaw mcp set cloudally '{"command":"cloudally-mcp","env":{"CLOUDALLY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

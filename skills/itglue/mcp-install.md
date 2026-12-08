@@ -47,16 +47,14 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "ITGLUE_API_KEY": "<your-itglue_api_key>",
         "ITGLUE_BASE_URL": "https://api.itglue.com",
-        "ITGLUE_MCP_READ_ONLY": ""
+        "ITGLUE_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`ITGLUE_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`ITGLUE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in IT Glue, set `ITGLUE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -92,7 +90,7 @@ Configuration**) and add:
       "env": {
         "ITGLUE_API_KEY": "<your-itglue_api_key>",
         "ITGLUE_BASE_URL": "https://api.itglue.com",
-        "ITGLUE_MCP_READ_ONLY": ""
+        "ITGLUE_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -115,7 +113,7 @@ Claude Desktop:
       "env": {
         "ITGLUE_API_KEY": "<your-itglue_api_key>",
         "ITGLUE_BASE_URL": "https://api.itglue.com",
-        "ITGLUE_MCP_READ_ONLY": ""
+        "ITGLUE_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -143,7 +141,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# ITGLUE_API_KEY=<value> ITGLUE_BASE_URL=<value> itglue-mcp --transport http
+# ITGLUE_MCP_READ_ONLY=1 ITGLUE_API_KEY=<value> ITGLUE_BASE_URL=<value> itglue-mcp --transport http
 ```
 
 ---
@@ -155,10 +153,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add itglue -- itglue-mcp
+hermes mcp add itglue --env ITGLUE_MCP_READ_ONLY=1 -- itglue-mcp
 
 # OpenClaw
-openclaw mcp set itglue '{"command":"itglue-mcp"}'
+openclaw mcp set itglue '{"command":"itglue-mcp","env":{"ITGLUE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -823,6 +823,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "threatdown": {
         "command": "threatdown-mcp",
         "env": {
+          "THREATDOWN_MCP_READ_ONLY": "1",
           "THREATDOWN_HOME": "/srv/threatdown"
         }
       }
@@ -1123,8 +1124,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add threatdown-mcp --env THREATDOWN_CLIENT_ID=<your-client-id> --env THREATDOWN_CLIENT_SECRET=<your-client-secret> -- threatdown-mcp
+   claude mcp add threatdown-mcp -e THREATDOWN_MCP_READ_ONLY=1 --env THREATDOWN_CLIENT_ID=<your-client-id> --env THREATDOWN_CLIENT_SECRET=<your-client-secret> -- threatdown-mcp
    ```
+   This registers the server read-only (`THREATDOWN_MCP_READ_ONLY=1`). To let the agent change things in ThreatDown, register it with `-e THREATDOWN_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `threatdown-mcp --transport http` requires `THREATDOWN_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `THREATDOWN_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `THREATDOWN_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

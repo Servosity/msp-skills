@@ -1448,6 +1448,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "threecx": {
         "command": "threecx-mcp",
         "env": {
+          "THREECX_MCP_READ_ONLY": "1",
           "THREECX_HOME": "/srv/threecx"
         }
       }
@@ -1731,8 +1732,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add threecx-mcp -- threecx-mcp
+   claude mcp add threecx-mcp -e THREECX_MCP_READ_ONLY=1 -- threecx-mcp
    ```
+   This registers the server read-only (`THREECX_MCP_READ_ONLY=1`). To let the agent change things in 3CX, register it with `-e THREECX_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `threecx-mcp --transport http` requires `THREECX_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `THREECX_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `THREECX_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

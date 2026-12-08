@@ -52,16 +52,14 @@ Add (or merge with your existing `mcpServers` block):
         "CW_PRIVATE_KEY": "<your-cw_private_key>",
         "CW_PUBLIC_KEY": "<your-cw_public_key>",
         "CW_SITE": "<your-cw_site>",
-        "CONNECTWISE_MANAGE_MCP_READ_ONLY": ""
+        "CONNECTWISE_MANAGE_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`CONNECTWISE_MANAGE_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`connectwise-manage_execute`, `sync` and `import` are not among them.
+`CONNECTWISE_MANAGE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in ConnectWise Manage, set `CONNECTWISE_MANAGE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -102,7 +100,7 @@ Configuration**) and add:
         "CW_PRIVATE_KEY": "<your-cw_private_key>",
         "CW_PUBLIC_KEY": "<your-cw_public_key>",
         "CW_SITE": "<your-cw_site>",
-        "CONNECTWISE_MANAGE_MCP_READ_ONLY": ""
+        "CONNECTWISE_MANAGE_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -130,7 +128,7 @@ Claude Desktop:
         "CW_PRIVATE_KEY": "<your-cw_private_key>",
         "CW_PUBLIC_KEY": "<your-cw_public_key>",
         "CW_SITE": "<your-cw_site>",
-        "CONNECTWISE_MANAGE_MCP_READ_ONLY": ""
+        "CONNECTWISE_MANAGE_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -159,7 +157,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# CONNECTWISE_MANAGE_BASE_URL=<value> CW_API_VERSION=<value> CW_CLIENT_ID=<value> CW_COMPANY_ID=<value> CW_PRIVATE_KEY=<value> CW_PUBLIC_KEY=<value> CW_SITE=<value> connectwise-manage-mcp --transport http
+# CONNECTWISE_MANAGE_MCP_READ_ONLY=1 CONNECTWISE_MANAGE_BASE_URL=<value> CW_API_VERSION=<value> CW_CLIENT_ID=<value> CW_COMPANY_ID=<value> CW_PRIVATE_KEY=<value> CW_PUBLIC_KEY=<value> CW_SITE=<value> connectwise-manage-mcp --transport http
 ```
 
 ---
@@ -171,10 +169,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add connectwise-manage -- connectwise-manage-mcp
+hermes mcp add connectwise-manage --env CONNECTWISE_MANAGE_MCP_READ_ONLY=1 -- connectwise-manage-mcp
 
 # OpenClaw
-openclaw mcp set connectwise-manage '{"command":"connectwise-manage-mcp"}'
+openclaw mcp set connectwise-manage '{"command":"connectwise-manage-mcp","env":{"CONNECTWISE_MANAGE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

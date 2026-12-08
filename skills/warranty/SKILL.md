@@ -294,6 +294,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "warranty": {
         "command": "warranty-mcp",
         "env": {
+          "WARRANTY_MCP_READ_ONLY": "1",
           "WARRANTY_HOME": "/srv/warranty"
         }
       }
@@ -576,8 +577,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add warranty-mcp --env WARRANTY_DELL_CLIENT_ID="$WARRANTY_DELL_CLIENT_ID" --env WARRANTY_DELL_CLIENT_SECRET="$WARRANTY_DELL_CLIENT_SECRET" --env WARRANTY_LENOVO_CLIENT_KEY="$WARRANTY_LENOVO_CLIENT_KEY" --env WARRANTY_APPLE_CLIENT_ID="$WARRANTY_APPLE_CLIENT_ID" --env WARRANTY_APPLE_KEY_ID="$WARRANTY_APPLE_KEY_ID" --env WARRANTY_APPLE_PRIVATE_KEY="$WARRANTY_APPLE_PRIVATE_KEY" -- warranty-mcp
+   claude mcp add warranty-mcp -e WARRANTY_MCP_READ_ONLY=1 --env WARRANTY_DELL_CLIENT_ID="$WARRANTY_DELL_CLIENT_ID" --env WARRANTY_DELL_CLIENT_SECRET="$WARRANTY_DELL_CLIENT_SECRET" --env WARRANTY_LENOVO_CLIENT_KEY="$WARRANTY_LENOVO_CLIENT_KEY" --env WARRANTY_APPLE_CLIENT_ID="$WARRANTY_APPLE_CLIENT_ID" --env WARRANTY_APPLE_KEY_ID="$WARRANTY_APPLE_KEY_ID" --env WARRANTY_APPLE_PRIVATE_KEY="$WARRANTY_APPLE_PRIVATE_KEY" -- warranty-mcp
    ```
+   This registers the server read-only (`WARRANTY_MCP_READ_ONLY=1`). To let the agent change things in Dell, Lenovo and Apple, register it with `-e WARRANTY_MCP_READ_ONLY=0` instead.
    Pass only the vendors you have; Lenovo and Apple credentials are read from the environment only.
 3. Verify: `claude mcp list`
 

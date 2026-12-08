@@ -395,6 +395,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "datto-rmm": {
         "command": "datto-rmm-mcp",
         "env": {
+          "DATTO_RMM_MCP_READ_ONLY": "1",
           "DATTO_RMM_HOME": "/srv/datto-rmm"
         }
       }
@@ -677,8 +678,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add datto-rmm-mcp -- datto-rmm-mcp
+   claude mcp add datto-rmm-mcp -e DATTO_RMM_MCP_READ_ONLY=1 -- datto-rmm-mcp
    ```
+   This registers the server read-only (`DATTO_RMM_MCP_READ_ONLY=1`). To let the agent change things in Datto RMM, register it with `-e DATTO_RMM_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `datto-rmm-mcp --transport http` requires `DATTO_RMM_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `DATTO_RMM_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `DATTO_RMM_MCP_READ_ONLY=1` drops mirrored write commands (local-write commands that only touch the CLI's own learn store stay) and makes the raw execute tool refuse state-changing calls.

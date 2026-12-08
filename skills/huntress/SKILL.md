@@ -495,6 +495,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "huntress": {
         "command": "huntress-mcp",
         "env": {
+          "HUNTRESS_MCP_READ_ONLY": "1",
           "HUNTRESS_HOME": "/srv/huntress"
         }
       }
@@ -777,8 +778,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add huntress-mcp -- huntress-mcp
+   claude mcp add huntress-mcp -e HUNTRESS_MCP_READ_ONLY=1 -- huntress-mcp
    ```
+   This registers the server read-only (`HUNTRESS_MCP_READ_ONLY=1`). To let the agent change things in Huntress, register it with `-e HUNTRESS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `huntress-mcp --transport http` requires `HUNTRESS_MCP_HTTP_TOKEN` (callers send `Authorization: Bearer <token>`), serves `http://127.0.0.1:7777/mcp` by default, needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`, and refuses a request body over 4 MiB or one that takes longer than 30 seconds to arrive. `HUNTRESS_MCP_READ_ONLY=1` lists only read-only tools: it removes `huntress_execute`, `sync`, `import`, `export`, `workflow_archive` and the learn-store writers (`teach`, `teach_lookup`, `teach_pattern`, `teach_playbook`, `playbook_amend`, `learnings_confirm`, `learnings_reject`, `learnings_forget`), 13 of the 42 tools, and `huntress_read` still refuses every state-changing endpoint.

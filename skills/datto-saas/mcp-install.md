@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "DATTO_SAAS_BASE_URL": "<your-datto_saas_base_url>",
         "DATTO_SAAS_PUBLIC_KEY": "<your-datto_saas_public_key>",
         "DATTO_SAAS_SECRET_KEY": "<your-datto_saas_secret_key>",
-        "DATTO_SAAS_MCP_READ_ONLY": "<your-datto_saas_mcp_read_only>",
+        "DATTO_SAAS_MCP_READ_ONLY": "1",
         "DATTO_SAAS_NO_LOCAL_DATA": "<your-datto_saas_no_local_data>",
         "DATTO_SAAS_USER_AGENT": "<your-datto_saas_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`DATTO_SAAS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Datto SaaS Protection, set `DATTO_SAAS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -72,7 +74,7 @@ Configuration**) and add:
         "DATTO_SAAS_BASE_URL": "<your-datto_saas_base_url>",
         "DATTO_SAAS_PUBLIC_KEY": "<your-datto_saas_public_key>",
         "DATTO_SAAS_SECRET_KEY": "<your-datto_saas_secret_key>",
-        "DATTO_SAAS_MCP_READ_ONLY": "<your-datto_saas_mcp_read_only>",
+        "DATTO_SAAS_MCP_READ_ONLY": "1",
         "DATTO_SAAS_NO_LOCAL_DATA": "<your-datto_saas_no_local_data>",
         "DATTO_SAAS_USER_AGENT": "<your-datto_saas_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -100,7 +102,7 @@ Claude Desktop:
         "DATTO_SAAS_BASE_URL": "<your-datto_saas_base_url>",
         "DATTO_SAAS_PUBLIC_KEY": "<your-datto_saas_public_key>",
         "DATTO_SAAS_SECRET_KEY": "<your-datto_saas_secret_key>",
-        "DATTO_SAAS_MCP_READ_ONLY": "<your-datto_saas_mcp_read_only>",
+        "DATTO_SAAS_MCP_READ_ONLY": "1",
         "DATTO_SAAS_NO_LOCAL_DATA": "<your-datto_saas_no_local_data>",
         "DATTO_SAAS_USER_AGENT": "<your-datto_saas_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
@@ -126,7 +128,7 @@ than loopback also needs TLS:
 
 ```bash
 export DATTO_SAAS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-DATTO_SAAS_BASE_URL=<value> DATTO_SAAS_PUBLIC_KEY=<value> DATTO_SAAS_SECRET_KEY=<value> DATTO_SAAS_MCP_READ_ONLY=<value> DATTO_SAAS_NO_LOCAL_DATA=<value> DATTO_SAAS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> DATTO_SAAS_MCP_HTTP_TOKEN=<value> datto-saas-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+DATTO_SAAS_BASE_URL=<value> DATTO_SAAS_PUBLIC_KEY=<value> DATTO_SAAS_SECRET_KEY=<value> DATTO_SAAS_MCP_READ_ONLY=1 DATTO_SAAS_NO_LOCAL_DATA=<value> DATTO_SAAS_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> DATTO_SAAS_MCP_HTTP_TOKEN=<value> datto-saas-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: point your connector at that URL. The server
@@ -183,10 +185,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add datto-saas -- datto-saas-mcp
+hermes mcp add datto-saas --env DATTO_SAAS_MCP_READ_ONLY=1 -- datto-saas-mcp
 
 # OpenClaw
-openclaw mcp set datto-saas '{"command":"datto-saas-mcp"}'
+openclaw mcp set datto-saas '{"command":"datto-saas-mcp","env":{"DATTO_SAAS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

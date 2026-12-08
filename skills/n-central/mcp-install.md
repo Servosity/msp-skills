@@ -48,16 +48,14 @@ Add (or merge with your existing `mcpServers` block):
         "NCENTRAL_JWT": "<your-ncentral_jwt>",
         "N_CENTRAL_BASE_URL": "https://ncod.n-able.com/api",
         "N_CENTRAL_NO_CONFIG_WRITE": "",
-        "N_CENTRAL_MCP_READ_ONLY": ""
+        "N_CENTRAL_MCP_READ_ONLY": "1"
       }
     }
   }
 }
 ```
 
-`N_CENTRAL_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`sync`, `import` and every write tool are not among them.
+`N_CENTRAL_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in N-able N-central, set `N_CENTRAL_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +92,7 @@ Configuration**) and add:
         "NCENTRAL_JWT": "<your-ncentral_jwt>",
         "N_CENTRAL_BASE_URL": "https://ncod.n-able.com/api",
         "N_CENTRAL_NO_CONFIG_WRITE": "",
-        "N_CENTRAL_MCP_READ_ONLY": ""
+        "N_CENTRAL_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -118,7 +116,7 @@ Claude Desktop:
         "NCENTRAL_JWT": "<your-ncentral_jwt>",
         "N_CENTRAL_BASE_URL": "https://ncod.n-able.com/api",
         "N_CENTRAL_NO_CONFIG_WRITE": "",
-        "N_CENTRAL_MCP_READ_ONLY": ""
+        "N_CENTRAL_MCP_READ_ONLY": "1"
       }
     }
   }
@@ -147,7 +145,7 @@ The bridge launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# NCENTRAL_JWT=<value> N_CENTRAL_BASE_URL=<value> npx -y supergateway --stdio "n-central-mcp" --port 7777
+# N_CENTRAL_MCP_READ_ONLY=1 NCENTRAL_JWT=<value> N_CENTRAL_BASE_URL=<value> npx -y supergateway --stdio "n-central-mcp" --port 7777
 ```
 
 ---
@@ -159,10 +157,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add n-central -- n-central-mcp
+hermes mcp add n-central --env N_CENTRAL_MCP_READ_ONLY=1 -- n-central-mcp
 
 # OpenClaw
-openclaw mcp set n-central '{"command":"n-central-mcp"}'
+openclaw mcp set n-central '{"command":"n-central-mcp","env":{"N_CENTRAL_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

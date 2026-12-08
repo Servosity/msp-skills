@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "REWST_BASE_URL": "<your-rewst_base_url>",
         "REWST_API_TOKEN": "<your-rewst_api_token>",
         "REWST_MCP_HTTP_TOKEN": "<your-rewst_mcp_http_token>",
-        "REWST_MCP_READ_ONLY": "<your-rewst_mcp_read_only>",
+        "REWST_MCP_READ_ONLY": "1",
         "REWST_NO_LOCAL_DATA": "<your-rewst_no_local_data>",
         "REWST_USER_AGENT": "<your-rewst_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>"
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`REWST_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Rewst, set `REWST_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "REWST_BASE_URL": "<your-rewst_base_url>",
         "REWST_API_TOKEN": "<your-rewst_api_token>",
         "REWST_MCP_HTTP_TOKEN": "<your-rewst_mcp_http_token>",
-        "REWST_MCP_READ_ONLY": "<your-rewst_mcp_read_only>",
+        "REWST_MCP_READ_ONLY": "1",
         "REWST_NO_LOCAL_DATA": "<your-rewst_no_local_data>",
         "REWST_USER_AGENT": "<your-rewst_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>"
@@ -113,7 +115,7 @@ Claude Desktop:
         "REWST_BASE_URL": "<your-rewst_base_url>",
         "REWST_API_TOKEN": "<your-rewst_api_token>",
         "REWST_MCP_HTTP_TOKEN": "<your-rewst_mcp_http_token>",
-        "REWST_MCP_READ_ONLY": "<your-rewst_mcp_read_only>",
+        "REWST_MCP_READ_ONLY": "1",
         "REWST_NO_LOCAL_DATA": "<your-rewst_no_local_data>",
         "REWST_USER_AGENT": "<your-rewst_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>"
@@ -148,7 +150,7 @@ to start until `REWST_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export REWST_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-REWST_BASE_URL=<value> REWST_API_TOKEN=<value> rewst-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+REWST_MCP_READ_ONLY=1 REWST_BASE_URL=<value> REWST_API_TOKEN=<value> rewst-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -166,10 +168,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add rewst -- rewst-mcp
+hermes mcp add rewst --env REWST_MCP_READ_ONLY=1 -- rewst-mcp
 
 # OpenClaw
-openclaw mcp set rewst '{"command":"rewst-mcp"}'
+openclaw mcp set rewst '{"command":"rewst-mcp","env":{"REWST_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

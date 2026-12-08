@@ -514,6 +514,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "saas-alerts": {
         "command": "saas-alerts-mcp",
         "env": {
+          "SAAS_ALERTS_MCP_READ_ONLY": "1",
           "SAAS_ALERTS_HOME": "/srv/saas-alerts"
         }
       }
@@ -794,8 +795,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add saas-alerts-mcp -- saas-alerts-mcp
+   claude mcp add saas-alerts-mcp -e SAAS_ALERTS_MCP_READ_ONLY=1 -- saas-alerts-mcp
    ```
+   This registers the server read-only (`SAAS_ALERTS_MCP_READ_ONLY=1`). To let the agent change things in SaaS Alerts, register it with `-e SAAS_ALERTS_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

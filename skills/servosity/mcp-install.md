@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "SERVOSITY_MSP_BASE_URL": "<your-servosity_msp_base_url>",
         "SERVOSITY_MSP_RESELLER_ID": "<your-servosity_msp_reseller_id>",
         "SERVOSITY_MSP_USER_AGENT": "<your-servosity_msp_user_agent>",
-        "SERVOSITY_MSP_MCP_READ_ONLY": "<your-servosity_msp_mcp_read_only>",
+        "SERVOSITY_MSP_MCP_READ_ONLY": "1",
         "SERVOSITY_MSP_NO_LOCAL_DATA": "<your-servosity_msp_no_local_data>",
         "SERVOSITY_MSP_MCP_HTTP_TOKEN": "<your-servosity_msp_mcp_http_token>"
       }
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`SERVOSITY_MSP_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Servosity, set `SERVOSITY_MSP_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -89,7 +91,7 @@ Configuration**) and add:
         "SERVOSITY_MSP_BASE_URL": "<your-servosity_msp_base_url>",
         "SERVOSITY_MSP_RESELLER_ID": "<your-servosity_msp_reseller_id>",
         "SERVOSITY_MSP_USER_AGENT": "<your-servosity_msp_user_agent>",
-        "SERVOSITY_MSP_MCP_READ_ONLY": "<your-servosity_msp_mcp_read_only>",
+        "SERVOSITY_MSP_MCP_READ_ONLY": "1",
         "SERVOSITY_MSP_NO_LOCAL_DATA": "<your-servosity_msp_no_local_data>",
         "SERVOSITY_MSP_MCP_HTTP_TOKEN": "<your-servosity_msp_mcp_http_token>"
       }
@@ -117,7 +119,7 @@ Claude Desktop:
         "SERVOSITY_MSP_BASE_URL": "<your-servosity_msp_base_url>",
         "SERVOSITY_MSP_RESELLER_ID": "<your-servosity_msp_reseller_id>",
         "SERVOSITY_MSP_USER_AGENT": "<your-servosity_msp_user_agent>",
-        "SERVOSITY_MSP_MCP_READ_ONLY": "<your-servosity_msp_mcp_read_only>",
+        "SERVOSITY_MSP_MCP_READ_ONLY": "1",
         "SERVOSITY_MSP_NO_LOCAL_DATA": "<your-servosity_msp_no_local_data>",
         "SERVOSITY_MSP_MCP_HTTP_TOKEN": "<your-servosity_msp_mcp_http_token>"
       }
@@ -151,7 +153,7 @@ to start until `SERVOSITY_MSP_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export SERVOSITY_MSP_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-SERVOSITY_MSP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> SERVOSITY_MSP_BASE_URL=<value> SERVOSITY_MSP_RESELLER_ID=<value> SERVOSITY_MSP_USER_AGENT=<value> SERVOSITY_MSP_MCP_READ_ONLY=<value> SERVOSITY_MSP_NO_LOCAL_DATA=<value> servosity-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SERVOSITY_MSP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> SERVOSITY_MSP_BASE_URL=<value> SERVOSITY_MSP_RESELLER_ID=<value> SERVOSITY_MSP_USER_AGENT=<value> SERVOSITY_MSP_MCP_READ_ONLY=1 SERVOSITY_MSP_NO_LOCAL_DATA=<value> servosity-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -169,10 +171,10 @@ Servosity credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add servosity -- servosity-mcp
+hermes mcp add servosity --env SERVOSITY_MSP_MCP_READ_ONLY=1 -- servosity-mcp
 
 # OpenClaw
-openclaw mcp set servosity '{"command":"servosity-mcp"}'
+openclaw mcp set servosity '{"command":"servosity-mcp","env":{"SERVOSITY_MSP_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

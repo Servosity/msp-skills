@@ -295,6 +295,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "unifi": {
         "command": "unifi-network-mcp",
         "env": {
+          "UNIFI_MCP_READ_ONLY": "1",
           "UNIFI_HOME": "/srv/unifi"
         }
       }
@@ -608,8 +609,9 @@ The short version an agent must honor:
    ```
 2. Register with Claude Code:
    ```bash
-   claude mcp add unifi-network-mcp -- unifi-network-mcp
+   claude mcp add unifi-network-mcp -e UNIFI_MCP_READ_ONLY=1 -- unifi-network-mcp
    ```
+   This registers the server read-only (`UNIFI_MCP_READ_ONLY=1`). To let the agent change things in UniFi, register it with `-e UNIFI_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use

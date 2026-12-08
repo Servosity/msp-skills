@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
 `BITDEFENDER_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove
 this line only when you want the agent to make changes.
 
+To let the agent change things in Bitdefender, set `BITDEFENDER_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 `BITDEFENDER_BASE_URL` is optional: leave it empty (or remove the line) for the cloud console
@@ -187,10 +189,10 @@ whoever holds it can call every tool with your GravityZone API key.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add bitdefender -- bitdefender-mcp
+hermes mcp add bitdefender --env BITDEFENDER_MCP_READ_ONLY=1 -- bitdefender-mcp
 
 # OpenClaw
-openclaw mcp set bitdefender '{"command":"bitdefender-mcp"}'
+openclaw mcp set bitdefender '{"command":"bitdefender-mcp","env":{"BITDEFENDER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `BITDEFENDER_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

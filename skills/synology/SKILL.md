@@ -378,6 +378,7 @@ Agents should treat the CLI's path resolver as part of the runtime contract:
       "synology": {
         "command": "synology-mcp",
         "env": {
+          "SYNOLOGY_MCP_READ_ONLY": "1",
           "SYNOLOGY_HOME": "/srv/synology"
         }
       }
@@ -659,8 +660,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add synology-mcp --env SYNOLOGY_BASE_URL=https://<nas>:5001 --env SYNOLOGY_ACCOUNT=<account> --env SYNOLOGY_PASSWORD=<password> -- synology-mcp
+   claude mcp add synology-mcp -e SYNOLOGY_MCP_READ_ONLY=1 --env SYNOLOGY_BASE_URL=https://<nas>:5001 --env SYNOLOGY_ACCOUNT=<account> --env SYNOLOGY_PASSWORD=<password> -- synology-mcp
    ```
+   This registers the server read-only (`SYNOLOGY_MCP_READ_ONLY=1`). To let the agent change things in Synology, register it with `-e SYNOLOGY_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 For a remote host, `synology-mcp --transport http` requires `SYNOLOGY_MCP_HTTP_TOKEN` set to at least 32 characters (callers send `Authorization: Bearer <token>`; `openssl rand -hex 32` prints 64 hex characters and meets that minimum), serves `http://127.0.0.1:7777/mcp` by default, and needs `--tls-cert`/`--tls-key` for any non-loopback `--addr`. Requests with no `Origin` header are accepted. Loopback origins are accepted; any other `Origin` is refused unless listed in `SYNOLOGY_MCP_HTTP_ALLOWED_ORIGINS` (comma-separated `scheme://host[:port]` values). `SYNOLOGY_MCP_READ_ONLY=1` drops every tool that is not read-only: the NAS writes (`abb_backup`, `abb_cancel`, `session_logout`) and the local writers (`sync`, `fleet_sync`, `export`, `teach`, learnings and playbook writes).

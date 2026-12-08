@@ -61,6 +61,8 @@ Add (or merge with your existing `mcpServers` block):
 `JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY` is `1` in every JSON config on this
 page. Remove this line only when you want the agent to make changes.
 
+To let the agent change things in Jira Service Management, set `JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -169,7 +171,7 @@ to start until `JIRA_SERVICE_MANAGEMENT_MCP_HTTP_TOKEN` is set; every request mu
 
 ```bash
 export JIRA_SERVICE_MANAGEMENT_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-JIRA_SERVICE_MANAGEMENT_API_TOKEN=<value> JIRA_SERVICE_MANAGEMENT_CLOUD_ID=<value> JIRA_SERVICE_MANAGEMENT_EMAIL=<value> JIRA_SERVICE_MANAGEMENT_SITE=<value> JIRA_SERVICE_MANAGEMENT_WORKSPACE_ID=<value> JIRA_SERVICE_MANAGEMENT_BASE_URL=<value> JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=<value> JIRA_SERVICE_MANAGEMENT_MCP_HTTP_TOKEN=<value> JIRA_SERVICE_MANAGEMENT_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> jira-service-management-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+JIRA_SERVICE_MANAGEMENT_API_TOKEN=<value> JIRA_SERVICE_MANAGEMENT_CLOUD_ID=<value> JIRA_SERVICE_MANAGEMENT_EMAIL=<value> JIRA_SERVICE_MANAGEMENT_SITE=<value> JIRA_SERVICE_MANAGEMENT_WORKSPACE_ID=<value> JIRA_SERVICE_MANAGEMENT_BASE_URL=<value> JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1 JIRA_SERVICE_MANAGEMENT_MCP_HTTP_TOKEN=<value> JIRA_SERVICE_MANAGEMENT_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> jira-service-management-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -187,10 +189,10 @@ Jira Service Management credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add jira-service-management -- jira-service-management-mcp
+hermes mcp add jira-service-management --env JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1 -- jira-service-management-mcp
 
 # OpenClaw
-openclaw mcp set jira-service-management '{"command":"jira-service-management-mcp"}'
+openclaw mcp set jira-service-management '{"command":"jira-service-management-mcp","env":{"JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `JIRA_SERVICE_MANAGEMENT_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

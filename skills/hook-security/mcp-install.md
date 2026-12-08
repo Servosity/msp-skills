@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
 }
 ```
 
+`HOOK_SECURITY_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Hook Security, set `HOOK_SECURITY_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## GitHub Copilot (VS Code)
@@ -185,10 +187,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add hook-security -- hook-security-mcp
+hermes mcp add hook-security --env HOOK_SECURITY_MCP_READ_ONLY=1 -- hook-security-mcp
 
 # OpenClaw
-openclaw mcp set hook-security '{"command":"hook-security-mcp"}'
+openclaw mcp set hook-security '{"command":"hook-security-mcp","env":{"HOOK_SECURITY_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

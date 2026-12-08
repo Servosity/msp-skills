@@ -477,8 +477,9 @@ Parse `$ARGUMENTS`:
 1. Install the MCP binary (run the install script from the Prerequisites section, or see [mcp-install.md](./mcp-install.md) for per-agent wire-up).
 2. Register with Claude Code:
    ```bash
-   claude mcp add atera-mcp -- atera-mcp
+   claude mcp add atera-mcp -e ATERA_MCP_READ_ONLY=1 -- atera-mcp
    ```
+   This registers the server read-only (`ATERA_MCP_READ_ONLY=1`). To let the agent change things in Atera, register it with `-e ATERA_MCP_READ_ONLY=0` instead.
 3. Verify: `claude mcp list`
 
 ## Direct Use
