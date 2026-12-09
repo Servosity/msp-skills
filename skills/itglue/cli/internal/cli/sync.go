@@ -164,6 +164,19 @@ Resource scoping:
 			// "filter to A, but apply param to B if it gets synced" still
 			// catch typos without false positives. A typo must fail before
 			// config, credentials, or a database are opened.
+			// Expand legacy grouped filters before validation and checkpoint scoping.
+			if userParams != nil {
+				for _, dep := range dependentResourceDefs() {
+					for key, value := range userParams.perResource[dep.SelectorAlias] {
+						if userParams.perResource[dep.Name] == nil {
+							userParams.perResource[dep.Name] = map[string]string{}
+						}
+						if _, ok := userParams.perResource[dep.Name][key]; !ok {
+							userParams.perResource[dep.Name][key] = value
+						}
+					}
+				}
+			}
 			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
 				return usageErr(err)
 			}
@@ -2434,6 +2447,7 @@ func defaultSyncResources() []string {
 // validation to reject misspellings before they become silent no-ops.
 func knownSyncResourceNames() []string {
 	names := []string{
+		"relationships",
 		"configurations",
 		"contacts",
 		"documents",
@@ -2577,7 +2591,7 @@ func flatSyncResources(resources []string) []string {
 	dependents := dependentSyncResourceNames()
 	kept := make([]string, 0, len(resources))
 	for _, resource := range resources {
-		if !dependents[resource] {
+		if resource != "relationships" && !dependents[resource] {
 			kept = append(kept, resource)
 		}
 	}
@@ -2600,6 +2614,7 @@ func dependentSyncResourceNames() map[string]bool {
 // parent-primary-key flow.
 type dependentResourceDef struct {
 	Name                 string
+	SelectorAlias        string
 	ParentTable          string
 	ParentIDParam        string
 	PathTemplate         string
@@ -2653,13 +2668,13 @@ func urlIDFieldName(field string) bool {
 
 func dependentResourceDefs() []dependentResourceDef {
 	return []dependentResourceDef{
-		{Name: "organizations_relationships_configurations", ParentTable: "organizations", ParentIDParam: "organization_id", PathTemplate: "/organizations/{organization_id}/relationships/configurations", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
+		{Name: "organizations_relationships_configurations", ParentTable: "organizations", ParentIDParam: "organization_id", PathTemplate: "/organizations/{organization_id}/relationships/configurations", SelectorAlias: "relationships", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "organization_id", Field: "id"},
 		}},
-		{Name: "organizations_relationships_contacts", ParentTable: "organizations", ParentIDParam: "organization_id", PathTemplate: "/organizations/{organization_id}/relationships/contacts", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
+		{Name: "organizations_relationships_contacts", ParentTable: "organizations", ParentIDParam: "organization_id", PathTemplate: "/organizations/{organization_id}/relationships/contacts", SelectorAlias: "relationships", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "organization_id", Field: "id"},
 		}},
-		{Name: "organizations_relationships_documents", ParentTable: "organizations", ParentIDParam: "organization_id", PathTemplate: "/organizations/{organization_id}/relationships/documents", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
+		{Name: "organizations_relationships_documents", ParentTable: "organizations", ParentIDParam: "organization_id", PathTemplate: "/organizations/{organization_id}/relationships/documents", SelectorAlias: "relationships", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "organization_id", Field: "id"},
 		}},
 	}
@@ -2678,7 +2693,7 @@ func syncDependentResources(ctx context.Context, c interface {
 	}
 	var results []syncResult
 	for _, dep := range dependentResourceDefs() {
-		if len(allow) > 0 && !allow[dep.ParentTable] && !allow[dep.Name] {
+		if len(allow) > 0 && !allow[dep.ParentTable] && !allow[dep.Name] && !allow[dep.SelectorAlias] {
 			continue
 		}
 		res := syncDependentResource(ctx, c, db, dep, sinceTS, full, maxPages, latestOnly, prune, userParams, syncEvents, concurrency)
