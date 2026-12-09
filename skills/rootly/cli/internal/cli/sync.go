@@ -1553,7 +1553,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "page[size]",
 			limit:          100,
 		}
-	case "communications":
+	case "communications-groups":
 		return paginationDefaults{
 			cursorParam:    "page[number]",
 			cursorType:     "page",
@@ -1580,7 +1580,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "page[size]",
 			limit:          100,
 		}
-	case "communications-types":
+	case "communications":
 		return paginationDefaults{
 			cursorParam:    "page[number]",
 			cursorType:     "page",
@@ -2372,13 +2372,13 @@ func resourceSupportsPagination(resource string) bool {
 		return true
 	case "causes-properties":
 		return true
-	case "communications":
+	case "communications-groups":
 		return true
 	case "communications-stages":
 		return true
 	case "communications-templates":
 		return true
-	case "communications-types":
+	case "communications":
 		return true
 	case "conditions":
 		return true
@@ -2548,10 +2548,10 @@ func resourceSupportsPagination(resource string) bool {
 // validation-error 400s on APIs that reject unknown query keys.
 func syncResourceSinceParam(resource string) string {
 	switch resource {
+	case "incidents":
+		return "filter[updated_at][gt]"
 	case "oncalls":
 		return "since"
-	case "shifts":
-		return "from"
 	}
 	return ""
 }
@@ -3637,9 +3637,9 @@ func defaultSyncResources() []string {
 		"causes",
 		"causes-properties",
 		"communications",
+		"communications-groups",
 		"communications-stages",
 		"communications-templates",
-		"communications-types",
 		"custom-fields",
 		"custom-forms",
 		"dashboards",
@@ -3710,10 +3710,10 @@ func knownSyncResourceNames() []string {
 		"catalogs",
 		"causes",
 		"causes-properties",
-		"communications",
+		"communications-groups",
 		"communications-stages",
 		"communications-templates",
-		"communications-types",
+		"communications",
 		"conditions",
 		"custom-fields",
 		"custom-forms",
@@ -3811,10 +3811,10 @@ func syncResourcePath(resource string) (string, error) {
 		"catalogs":                      "/v1/catalogs",
 		"causes":                        "/v1/causes",
 		"causes-properties":             "/v1/causes/properties",
-		"communications":                "/v1/communications/groups",
+		"communications-groups":         "/v1/communications/groups",
 		"communications-stages":         "/v1/communications/stages",
 		"communications-templates":      "/v1/communications/templates",
-		"communications-types":          "/v1/communications/types",
+		"communications":                "/v1/communications/types",
 		"conditions":                    "/v1/form_field_placements/{form_field_placement_id}/conditions",
 		"custom-fields":                 "/v1/custom_fields",
 		"custom-forms":                  "/v1/custom_forms",
@@ -5102,10 +5102,10 @@ var resourceIDFieldOverrides = map[string]string{
 	"catalogs":                              "id",
 	"causes":                                "id",
 	"causes-properties":                     "id",
-	"communications":                        "id",
+	"communications-groups":                 "id",
 	"communications-stages":                 "id",
 	"communications-templates":              "id",
-	"communications-types":                  "id",
+	"communications":                        "id",
 	"conditions":                            "id",
 	"custom-fields":                         "id",
 	"custom-forms":                          "id",
@@ -5319,10 +5319,10 @@ var flatReconcileModes = map[string]string{
 	"catalogs":                      "flat_global",
 	"causes":                        "flat_global",
 	"causes-properties":             "flat_global",
-	"communications":                "flat_global",
+	"communications-groups":         "flat_global",
 	"communications-stages":         "flat_global",
 	"communications-templates":      "flat_global",
-	"communications-types":          "flat_global",
+	"communications":                "flat_global",
 	"conditions":                    "flat_global",
 	"custom-fields":                 "flat_global",
 	"custom-forms":                  "flat_global",
