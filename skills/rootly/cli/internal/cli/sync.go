@@ -1886,7 +1886,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "page[size]",
 			limit:          100,
 		}
-	case "incidents/incidents_feedbacks":
+	case "alerts/alerts_events", "incidents/incidents_events", "incidents/incidents_feedbacks":
 		return paginationDefaults{
 			cursorParam:    "page[number]",
 			cursorType:     "page",
@@ -2442,7 +2442,7 @@ func resourceSupportsPagination(resource string) bool {
 		return true
 	case "incidents_custom_field_selections":
 		return true
-	case "incidents_feedbacks":
+	case "alerts_events", "incidents_events", "incidents_feedbacks":
 		return true
 	case "incidents_meeting_recordings":
 		return true
@@ -4047,6 +4047,8 @@ func urlIDFieldName(field string) bool {
 
 func dependentResourceDefs() []dependentResourceDef {
 	return []dependentResourceDef{
+		{Name: "alerts_events", ParentTable: "alerts", ParentIDParam: "alert_id", PathTemplate: "/v1/alerts/{alert_id}/events", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{{Param: "alert_id", Field: "id"}}},
+		{Name: "incidents_events", ParentTable: "incidents", ParentIDParam: "incident_id", PathTemplate: "/v1/incidents/{incident_id}/events", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{{Param: "incident_id", Field: "id"}}},
 		{Name: "booleans", ParentTable: "incident-permission-sets", ParentIDParam: "incident_permission_set_id", PathTemplate: "/v1/incident_permission_sets/{incident_permission_set_id}/booleans", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "incident_permission_set_id", Field: "id"},
 		}},
@@ -4509,7 +4511,7 @@ func syncOneParent(
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit) {
+		if !hasMore || (nextCursor == "" && shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit)) {
 			outcome.complete = true
 			break
 		}
