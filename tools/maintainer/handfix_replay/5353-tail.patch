@@ -21,10 +21,11 @@
 +				return printJSONFiltered(cmd.OutOrStdout(), json.RawMessage(data), flags)
 +			}
  			readConfig := resourceReadConfigFor(resource)
-@@ -97,4 +107,5 @@
+@@ -97,5 +107,6 @@
  			signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
 +			defer signal.Stop(sig)
  
 -			enc := json.NewEncoder(os.Stdout)
 +			enc := json.NewEncoder(cmd.OutOrStdout())
  
+ 			if follow {

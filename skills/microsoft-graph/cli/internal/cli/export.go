@@ -95,9 +95,10 @@ large datasets as it has no memory pressure.`,
 			if dryRunOK(flags) {
 				var params map[string]string
 				if !singleItem && config.paginationType != "" {
-					params = resourcePageParams(config, "", 0, limit)
+					params = resourcePageParams(config, "", 0, 0)
+					delete(params, config.cursorParam)
 				}
-				if _, err := c.Get(cmd.Context(), path, params); err != nil {
+				if _, err := GetCollection(cmd.Context(), c, path, params, nil); err != nil {
 					return classifyAPIError(cmd.OutOrStdout(), err, flags)
 				}
 				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)

@@ -1,6 +1,6 @@
 --- a/source
 +++ b/source
-@@ -42,44 +42,12 @@
+@@ -42,44 +42,14 @@
  
 -// looksLikeDoctorInterstitial reports whether the response body matches a known
 -// bot-detection challenge page (Cloudflare, Akamai, Vercel, AWS WAF, DataDome,
@@ -51,6 +51,8 @@
 +	detail := "blocked by " + vendor + " interstitial"
 +	if status != 0 {
 +		detail += fmt.Sprintf(" (HTTP %d)", status)
++	} else {
++		detail += ". Try a different network, wait for the IP-level rate limit to clear, or check that the browser-chrome transport is bound correctly."
 +	}
 +	return map[string]any{"status": "error", "detail": detail}
  }

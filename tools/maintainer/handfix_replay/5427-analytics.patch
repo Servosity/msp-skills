@@ -3,7 +3,7 @@
 @@ -44,6 +47,7 @@
  			}
 -
--			db, err := store.OpenWithContext(cmd.Context(), dbPath)
+-			db, err := {{PRIOR_OPEN}}
 +			flags := analyticsOutputFlags(cmd, flags)
 +
 +			db, err := openAnalyticsCommandStore(cmd.Context(), dbPath)

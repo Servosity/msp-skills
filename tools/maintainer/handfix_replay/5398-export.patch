@@ -9,9 +9,9 @@
 +			if dryRunOK(flags) {
 +				var params map[string]string
 +				if !singleItem && config.paginationType != "" {
-+					params = resourcePageParams(config, "", 0, limit)
-+				}
-+				if _, err := c.Get(cmd.Context(), path, params); err != nil {
++					params = resourcePageParams(config, "", 0, {{FIRST_LIMIT}})
+{{DROP_CURSOR}}+				}
++				if _, err := {{READ}}; err != nil {
 +					return classifyAPIError(cmd.OutOrStdout(), err, flags)
 +				}
 +				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)

@@ -162,7 +162,7 @@ large datasets as it has no memory pressure.`,
 				if !singleItem && config.paginationType != "" {
 					params = resourcePageParams(config, "", 0, limit)
 				}
-				if _, err := c.Get(cmd.Context(), path, params); err != nil {
+				if _, err := readResourcePage(cmd.Context(), c, path, params); err != nil {
 					return classifyAPIError(cmd.OutOrStdout(), err, flags)
 				}
 				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)

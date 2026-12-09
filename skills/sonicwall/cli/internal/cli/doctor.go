@@ -48,6 +48,8 @@ func doctorBlockedSection(vendor string, status int) map[string]any {
 	detail := "blocked by " + vendor + " interstitial"
 	if status != 0 {
 		detail += fmt.Sprintf(" (HTTP %d)", status)
+	} else {
+		detail += ". Try a different network, wait for the IP-level rate limit to clear, or check that the browser-chrome transport is bound correctly."
 	}
 	return map[string]any{"status": "error", "detail": detail}
 }

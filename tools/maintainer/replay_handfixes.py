@@ -3438,7 +3438,11 @@ def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
     if not hint:
         p.hand(hid, f"{rel}: cannot identify the existing sync instruction")
         return {}
-    if not apply_source_patch(p, hid, rel, "5427-analytics", SYNC_COMMAND=hint[0], TYPES=resource_names):
+    prior_open = "store.OpenWithContext(cmd.Context(), dbPath)"
+    if p.slug == "dnsfilter":
+        prior_open = "store.OpenReadOnlyContext(cmd.Context(), dbPath) // HAND-FIX(read-commands-open-store-read-only)"
+    if not apply_source_patch(p, hid, rel, "5427-analytics", SYNC_COMMAND=hint[0], TYPES=resource_names,
+                              PRIOR_OPEN=prior_open):
         return {}
     text = p.read(rel)
     for lib in ("context", "os", "slices", p.module + "/internal/cliutil"):
@@ -3680,7 +3684,20 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
             p.hand(hid, f"{rel}: reconcile the vendor's additional export parameters")
             return {}
         stdin = '"stdin": true, ' if '"stdin": true, "description": true' in (p.read(rel) or "") else ""
-        if not apply_source_patch(p, hid, rel, "5398-" + filename, STDIN=stdin):
+        substitutions = {"STDIN": stdin}
+        if filename == "export":
+            source = p.read(rel) or ""
+            live = re.search(r"data, err := (c\.Get|readResourcePage|GetCollection)\(cmd.Context\(\), ([^)]*)\)", source)
+            if not live:
+                p.hand(hid, f"{rel}: cannot identify the live export reader")
+                return {}
+            graph = live[1] == "GetCollection"
+            substitutions.update(
+                FIRST_LIMIT="0" if graph else "limit",
+                DROP_CURSOR="+\t\t\t\t\tdelete(params, config.cursorParam)\n" if graph else "",
+                READ=f"{live[1]}(cmd.Context(), {live[2]})",
+            )
+        if not apply_source_patch(p, hid, rel, "5398-" + filename, **substitutions):
             return {}
     search = folder + "search.go"
     if p.read(search) is not None:

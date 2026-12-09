@@ -60,3 +60,21 @@ func TestExportPreviewPreservesOutput(t *testing.T) {
 		t.Fatalf("preview made %d requests, output %q: %v", calls.Load(), saved, err)
 	}
 }
+
+func TestTailSingleJSONPoll(t *testing.T) {
+	withTempLearnHome(t)
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{"id":"first"},{"id":"second"}]`))
+	}))
+	defer srv.Close()
+	t.Setenv("AFI_BASE_URL", srv.URL)
+	t.Setenv("AFI_API_KEY", "")
+	out, _, err := runRootArgs(t, "tail", "applications", "--follow=false", "--json")
+	var rows []struct{ ID string }
+	if err != nil || json.Unmarshal([]byte(out), &rows) != nil || len(rows) != 2 || rows[0].ID != "first" || rows[1].ID != "second" || calls.Load() != 1 {
+		t.Fatalf("one poll returned %q with error %v after %d requests", out, err, calls.Load())
+	}
+}
