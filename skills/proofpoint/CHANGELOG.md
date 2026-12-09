@@ -7,6 +7,7 @@ All notable changes to this skill are documented here. Format follows
 ## [0.1.12] - unreleased
 
 ### Changed
+- Each SIEM sync request covers at most the preceding hour. When the saved checkpoint is older, sync warns about the gap and retains previously cached events. Use `backfill` to recover the earlier interval.
 - Default sync fetches both blocked and delivered message feeds. Use `sync --resources siem` for the aggregate feed. Forensics requires a threat or campaign ID and stays available through explicit sync and the `forensics` command.
 - Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
 
