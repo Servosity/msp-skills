@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"atera-pp-cli/internal/store"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -50,15 +51,24 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 			t.Errorf("%s used %s", r.URL.Path, r.Method)
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/tickets" {
+			if r.URL.Query().Get("page") == "2" {
+				fmt.Fprint(w, `{"items":[{"TicketID":302}],"page":2,"itemsInPage":10,"totalPages":2,"nextLink":null}`)
+			} else {
+				fmt.Fprint(w, `{"items":[{"TicketID":301}],"page":1,"itemsInPage":10,"totalPages":2,"nextLink":"/tickets?page=2"}`)
+			}
+			return
+		}
 		fmt.Fprint(w, `{"items":[],"totalPages":1,"page":1}`)
 	}))
 	defer server.Close()
 	t.Setenv("ATERA_BASE_URL", server.URL)
 	t.Setenv("ATERA_API_KEY", "local-fixture-token")
+	dbPath := filepath.Join(t.TempDir(), "data.db")
 	run := func(args ...string) {
 		t.Helper()
 		cmd := RootCmd()
-		args = append([]string{"sync", "--concurrency", "1", "--db", filepath.Join(t.TempDir(), "data.db")}, args...)
+		args = append([]string{"sync", "--concurrency", "1", "--db", dbPath}, args...)
 		cmd.SetArgs(args)
 		if err := cmd.Execute(); err != nil {
 			t.Fatalf("sync failed: %v", err)
@@ -76,6 +86,15 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 			t.Fatalf("ticket filters and page size: %q", qs)
 		}
 	}
+	if qs := requests["/tickets"]; len(qs) != 2 {
+		t.Fatalf("ticket requests = %v", qs)
+	} else {
+		v, _ := url.ParseQuery(qs[1])
+		if v.Get("page") != "2" || v.Get("customerId") != "37" {
+			t.Fatalf("ticket continuation = %s", qs[1])
+		}
+	}
+	assertSyncedRows(t, dbPath, "tickets", "301", "302")
 	for _, path := range []string{"/tickets/lastmodified", "/tickets/statusmodified"} {
 		for _, q := range requests[path] {
 			v, _ := url.ParseQuery(q)
@@ -85,6 +104,22 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 			if v.Has("customerId") {
 				t.Errorf("%s inherited the ticket list filter: %s", path, q)
 			}
+		}
+	}
+}
+
+func assertSyncedRows(t *testing.T, path, resource string, ids ...string) {
+	t.Helper()
+	db, err := store.OpenReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, id := range ids {
+		var count int
+		err := db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type = ? AND id = ?", resource, id).Scan(&count)
+		if err != nil || count != 1 {
+			t.Errorf("stored %s/%s count = %d, error %v", resource, id, count, err)
 		}
 	}
 }

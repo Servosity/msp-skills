@@ -914,7 +914,7 @@ func syncResource(ctx context.Context, c interface {
 		// sync_error output in the same stream.
 		if maxPages > 0 && pagesFetched >= maxPages {
 			truncatedByCap := resourceSupportsPagination(resource) && hasMore
-			truncatedByCap = truncatedByCap && !shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit)
+			truncatedByCap = truncatedByCap && (nextCursor != "" || !shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit))
 			capResumed := false
 			if truncatedByCap {
 				capExitCursor = nextCursor
@@ -992,7 +992,9 @@ func syncResource(ctx context.Context, c interface {
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit) {
+		// Atera may return a short page with an explicit nextLink. Its page number
+		// is authoritative even when a caller overrides itemsInPage.
+		if !hasMore || (nextCursor == "" && shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit)) {
 			outcome.complete = true
 			break
 		}

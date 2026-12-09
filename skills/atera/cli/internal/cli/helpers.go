@@ -2145,7 +2145,7 @@ func paginationLinkURL(raw json.RawMessage) string {
 // Top-level next/next_url strings use the same URL-to-token reduction so
 // a followable URL is not written into page/offset params.
 func nextCursorFromTopLevelURL(envelope map[string]json.RawMessage, cursorParam string) string {
-	for _, key := range []string{"next", "next_url"} {
+	for _, key := range []string{"next", "next_url", "nextLink"} {
 		rawNext, ok := envelope[key]
 		if !ok {
 			continue
