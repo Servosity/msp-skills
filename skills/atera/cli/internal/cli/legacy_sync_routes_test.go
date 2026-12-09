@@ -51,6 +51,17 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 			t.Errorf("%s used %s", r.URL.Path, r.Method)
 		}
 		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/customers":
+			fmt.Fprint(w, `{"items":[{"CustomerID":37}]}`)
+			return
+		case "/agents/customer/37":
+			fmt.Fprint(w, `{"items":[{"AgentID":71}]}`)
+			return
+		case "/contracts/customer/37":
+			fmt.Fprint(w, `{"items":[{"ContractID":72}]}`)
+			return
+		}
 		if r.URL.Path == "/tickets" {
 			if r.URL.Query().Get("page") == "2" {
 				fmt.Fprint(w, `{"items":[{"TicketID":302}],"page":2,"itemsInPage":10,"totalPages":2,"nextLink":null}`)
@@ -98,7 +109,7 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	for _, path := range []string{"/tickets/lastmodified", "/tickets/statusmodified"} {
 		for _, q := range requests[path] {
 			v, _ := url.ParseQuery(q)
-			if v.Get("itemsInPage") != "100" {
+			if v.Get("itemsInPage") != "50" {
 				t.Errorf("%s page size = %s", path, q)
 			}
 			if v.Has("customerId") {
@@ -106,6 +117,28 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 			}
 		}
 	}
+	requests = make(map[string][]string)
+	run("--resources", "customers")
+	for _, path := range []string{"/agents/customer/37", "/contracts/customer/37"} {
+		if len(requests[path]) != 1 {
+			t.Fatalf("customer walk %s: %v", path, requests)
+		}
+	}
+	assertSyncedRows(t, dbPath, "agents", "71")
+	assertSyncedRows(t, dbPath, "contracts", "72")
+	db, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Upsert("tickets-lastmodified", "41", []byte(`{"TicketID":41}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	run("--full", "--resources", "tickets-lastmodified")
+	assertSyncedRows(t, dbPath, "tickets-lastmodified", "41")
+
 }
 
 func assertSyncedRows(t *testing.T, path, resource string, ids ...string) {

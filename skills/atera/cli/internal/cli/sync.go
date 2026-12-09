@@ -1373,7 +1373,7 @@ func cursorPageHasContinuation(cursorType string, hasMore bool, nextCursor strin
 // Values are detected from the API spec by the profiler at generation time.
 func determinePaginationDefaults(resource string) paginationDefaults {
 	switch resource {
-	case "agents":
+	case "agents", "customers/customer-agents":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
@@ -1409,7 +1409,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "itemsInPage",
 			limit:          100,
 		}
-	case "contracts":
+	case "contracts", "customers/customer-contracts":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
@@ -1499,32 +1499,14 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "itemsInPage",
 			limit:          100,
 		}
-	case "tickets":
+	case "tickets", "tickets-lastmodified", "tickets-statusmodified":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
 			limitParam:     "itemsInPage",
-			limit:          100,
-		}
-	case "tickets-lastmodified":
-		return paginationDefaults{
-			cursorParam:    "page",
-			cursorType:     "page",
-			initialCursor:  "",
-			nextCursorPath: "",
-			limitParam:     "itemsInPage",
-			limit:          100,
-		}
-	case "tickets-statusmodified":
-		return paginationDefaults{
-			cursorParam:    "page",
-			cursorType:     "page",
-			initialCursor:  "",
-			nextCursorPath: "",
-			limitParam:     "itemsInPage",
-			limit:          100,
+			limit:          50,
 		}
 	case "tickets/comments":
 		return paginationDefaults{
@@ -1584,7 +1566,7 @@ func nextSyncPageNumber(cursor string) string {
 
 func resourceSupportsPagination(resource string) bool {
 	switch resource {
-	case "agents":
+	case "agents", "customer-agents":
 		return true
 	case "alerts":
 		return true
@@ -1594,7 +1576,7 @@ func resourceSupportsPagination(resource string) bool {
 		return true
 	case "contacts":
 		return true
-	case "contracts":
+	case "contracts", "customer-contracts":
 		return true
 	case "customers":
 		return true
@@ -2786,6 +2768,7 @@ func dependentSyncResourceNames() map[string]bool {
 // parent-primary-key flow.
 type dependentResourceDef struct {
 	Name                 string
+	StorageResource      string // Optional shared flat resource for a scoped list.
 	ParentTable          string
 	ParentIDParam        string
 	PathTemplate         string
@@ -2839,6 +2822,8 @@ func urlIDFieldName(field string) bool {
 
 func dependentResourceDefs() []dependentResourceDef {
 	return []dependentResourceDef{
+		{Name: "customer-agents", StorageResource: "agents", ParentTable: "customers", ParentIDParam: "customerId", PathTemplate: "/agents/customer/{customerId}", KeyField: "id", PathParams: []dependentPathParamDef{{Param: "customerId", Field: "id"}}},
+		{Name: "customer-contracts", StorageResource: "contracts", ParentTable: "customers", ParentIDParam: "customerId", PathTemplate: "/contracts/customer/{customerId}", KeyField: "id", PathParams: []dependentPathParamDef{{Param: "customerId", Field: "id"}}},
 		{Name: "comments", ParentTable: "tickets", ParentIDParam: "ticketId", PathTemplate: "/tickets/{ticketId}/comments", KeyField: "id", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "ticketId", Field: "id"},
 		}},
@@ -3110,7 +3095,11 @@ func syncOneParent(
 			}
 		}
 
-		stored, extractFailures, typedFailures, err := upsertResourceBatch(db, dep.Name, items)
+		storageResource := dep.Name
+		if dep.StorageResource != "" {
+			storageResource = dep.StorageResource
+		}
+		stored, extractFailures, typedFailures, err := upsertResourceBatch(db, storageResource, items)
 		if err != nil {
 			outcome.reason = "upsert_error"
 			rep.failure = fmt.Errorf("upserting batch for %s parent %s: %w", dep.Name, parentID, err)
@@ -3162,7 +3151,7 @@ func syncOneParent(
 		// dependents reconcile correctly without composite seen ids here.
 		for _, it := range items {
 			if o, derr := store.DecodeJSONObject(it); derr == nil {
-				if id := extractID(dep.Name, o); id != "" {
+				if id := extractID(storageResource, o); id != "" {
 					seenIDs = append(seenIDs, id)
 				}
 			}
@@ -3912,8 +3901,7 @@ func syncParamIsDateWindow(name string) bool {
 }
 
 func syncResourceHasDateWindow(resource string) bool {
-	_ = resource
-	return false
+	return resource == "tickets-lastmodified"
 }
 
 // flatReconcileModes maps a flat resource to its reconcile mode classification
