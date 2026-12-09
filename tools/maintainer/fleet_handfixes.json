@@ -1118,7 +1118,7 @@
    "verdict": "replay",
    "recipe": "preview-before-store",
    "reason": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
-   "proof": "Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory.",
+   "proof": "Validated previews avoid local store and output writes. Process tests on the older roots invoke the shipped Execute path and cover learning initialization, the post-run journal and flag correction derivation on success and early failure.",
    "gates": [],
    "upstream": "cli-printing-press #5398"
   },

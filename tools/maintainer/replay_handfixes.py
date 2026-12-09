@@ -3770,6 +3770,25 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
         p.edit(hid, search, "preview before opening the local search index", local,
                "if dryRunOK(flags) {\n\t\t\t\t" + preview + "\n\t\t\t}\n\n\t\t\t" + local,
                preview, scope="newSearchCmd")
+    root = folder + "root.go"
+    if "func dryRunActive(" not in (p.read(root) or ""):
+        root_edits = (
+            ("type rootFlags struct {", "type rootFlags struct {\n\tpreviewFlagsParsed bool\n"),
+            ("rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {",
+             "rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {\n\t\tflags.previewFlagsParsed = true"),
+            ("if !noLearnActive(flags) && !shouldSkipLearnHook(", "if !noLearnActive(flags) && !dryRunActive(flags, cmd.Root()) && !shouldSkipLearnHook("),
+            ("if noLearnActive(flags) || argsDisableLearn(os.Args[1:]) || isLocalDataInvocation(",
+             "if noLearnActive(flags) || dryRunActive(flags, rootCmd) || argsDisableLearn(os.Args[1:]) || isLocalDataInvocation("),
+            ("if noLearnActive(flags) || argsDisableLearn(os.Args[1:]) || learn.JournalCaptureDisabled()",
+             "if noLearnActive(flags) || dryRunActive(flags, rootCmd) || argsDisableLearn(os.Args[1:]) || learn.JournalCaptureDisabled()"),
+        )
+        for old, new in root_edits:
+            p.edit(hid, root, "suppress preview learning hooks", old, new, new)
+        anchor = "// argsDisableLearn reports"
+        p.edit(hid, root, "recognize previews before flag parsing", anchor, render("5398-preview-args.go.tmpl") + "\n" + anchor,
+               "func argsRequestDryRun(")
+    if any(a["file"].endswith("/preview_process_test.go") for a in entry["asserts"]):
+        replay_support_file(p, hid, "cli", "preview_process_test")
     replay_support_file(p, hid, "cli", "preview_store_test")
     return {}
 

@@ -2634,6 +2634,30 @@
      "contains": "func TestPreviewBeforeLocalStore(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "!dryRunActive(flags, cmd.Root())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "dryRunActive(flags, rootCmd) || argsDisableLearn",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "func dryRunActive(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/preview_process_test.go",
+     "contains": "func TestPreviewProcessLeavesHomeEmpty(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
