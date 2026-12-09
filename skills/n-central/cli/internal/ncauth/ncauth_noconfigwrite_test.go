@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"n-central-pp-cli/internal/cliutil"
 	"n-central-pp-cli/internal/config"
 )
 
@@ -36,6 +37,8 @@ func ncwExchange(t *testing.T, set bool) (*config.Config, string, bool) {
 
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("N_CENTRAL_HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "data"))
 	os.Unsetenv("PRINTING_PRESS_VERIFY")
 	if set {
 		t.Setenv(config.NoConfigWriteEnv, "1")
@@ -50,14 +53,27 @@ func ncwExchange(t *testing.T, set bool) (*config.Config, string, bool) {
 	if cfg.AccessToken != ncwAccess {
 		t.Fatalf("exchanged token not in memory: %q", cfg.AccessToken)
 	}
-	body, err := os.ReadFile(cfgPath)
+	creds, err := cliutil.CredentialsFilePath()
 	if err != nil {
-		if os.IsNotExist(err) {
-			return cfg, "", false
-		}
-		t.Fatalf("reading %s: %v", cfgPath, err)
+		t.Fatal(err)
 	}
-	return cfg, string(body), true
+	var persisted []byte
+	exists := false
+	for _, path := range []string{cfgPath, creds} {
+		body, err := os.ReadFile(path)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		exists = true
+		if path == cfgPath && strings.Contains(string(body), ncwAccess) {
+			t.Fatal("access token stored in ordinary config")
+		}
+		persisted = append(persisted, body...)
+	}
+	return cfg, string(persisted), exists
 }
 
 func TestNoConfigWriteGatesTheJWTExchange(t *testing.T) {

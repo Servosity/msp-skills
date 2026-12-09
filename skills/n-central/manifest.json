@@ -18,7 +18,10 @@
         "NCENTRAL_JWT": "${user_config.ncentral_jwt}",
         "N_CENTRAL_BASE_URL": "${user_config.n_central_base_url}",
         "N_CENTRAL_NO_CONFIG_WRITE": "${user_config.n_central_no_config_write}",
-        "N_CENTRAL_MCP_READ_ONLY": "${user_config.n_central_mcp_read_only}"
+        "N_CENTRAL_MCP_READ_ONLY": "${user_config.n_central_mcp_read_only}",
+        "N_CENTRAL_NO_LOCAL_DATA": "${user_config.n_central_no_local_data}",
+        "N_CENTRAL_USER_AGENT": "${user_config.n_central_user_agent}",
+        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}"
       }
     }
   },
@@ -50,6 +53,26 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: sync, import and every write tool are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
+    },
+    "n_central_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "n_central_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on N-central requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
+    },
+    "printing_press_client_profile": {
+      "type": "string",
+      "title": "Client profile (optional)",
+      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
+      "required": false,
+      "sensitive": true
     }
   },
   "compatibility": {
@@ -60,10 +83,10 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T03:59:00.699894Z",
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T21:47:06.343475Z",
     "spec_checksum": "sha256:eff724d99786e20e65150d2ff3ff266fbca09acd14cb3d424f330fdcaf619b9e",
     "spec_format": "internal"
   }

@@ -143,7 +143,9 @@ func postBearer(ctx context.Context, url, bearer string, body any) (*authRespons
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
-		authLimiter.Wait()
+		if err := authLimiter.Wait(ctx); err != nil {
+			return nil, err
+		}
 		hresp, err := httpClient().Do(req)
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
@@ -246,7 +248,9 @@ func Validate(ctx context.Context, cfg *config.Config) error {
 	}
 	req.Header.Set("Authorization", "Bearer "+cfg.AccessToken)
 	req.Header.Set("Accept", "application/json")
-	authLimiter.Wait()
+	if err := authLimiter.Wait(ctx); err != nil {
+		return err
+	}
 	hresp, err := httpClient().Do(req)
 	if err != nil {
 		return err
