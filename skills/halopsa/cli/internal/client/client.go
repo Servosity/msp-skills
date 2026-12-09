@@ -2993,7 +2993,9 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 	}
 	tokenURL = resolved
 	form := url.Values{
-		"grant_type": {"client_credentials"},
+		"grant_type":    {"client_credentials"},
+		"client_id":     {clientID},
+		"client_secret": {clientSecret},
 	}
 	if scope := resolveClientCredentialsScope(); scope != "" {
 		form.Set("scope", scope)
@@ -3004,7 +3006,7 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", resolveClientCredentialsUserAgent())
-	req.SetBasicAuth(clientID, clientSecret)
+	// Halo requires client_secret_post on the tenant token endpoint.
 	req, err = guardOutbound(req, nil, "", []byte(form.Encode()))
 	if err != nil {
 		return err

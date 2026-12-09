@@ -203,6 +203,8 @@ the "Install for Hermes" / "Install for OpenClaw" sections in [README.md](./READ
 
 For the simplest path overall, use Claude Desktop or the Claude Code / Codex Skill.
 
+The installed bundle starts read-only, including when its read-only field is blank. Set `HALOPSA_MCP_READ_ONLY=0` and restart to enable confirmed writes. A confirmed `attachment.create-image` request accepts inline base64 content. Set `HALOPSA_MCP_UPLOAD_ROOT` to allow file-backed uploads from a chosen directory. Leave `PRINTING_PRESS_CLIENT_PROFILE` blank until this connector supports tenant identity verification.
+
 ## Troubleshooting
 
 - `halopsa-mcp: command not found`: the install dir is not on your PATH (the

@@ -51,8 +51,19 @@ func registerPlatformSource(registration platformSourceRegistration) {
 	registeredPlatformSource = &registration
 }
 
+// A requested tenant binding can only be honored by a registered identity adapter.
+func unverifiedHaloProfile(explicit string) error {
+	if strings.TrimSpace(explicit) != "" || strings.TrimSpace(os.Getenv("PRINTING_PRESS_CLIENT_PROFILE")) != "" || strings.TrimSpace(os.Getenv(mcpBoundProfileEnv)) != "" {
+		return errors.New("HaloPSA cannot verify a Printing Press client profile: no tenant identity adapter is registered")
+	}
+	return nil
+}
+
 func preparePlatformSession(flags *rootFlags) error {
-	if registeredPlatformSource == nil || flags.platformSession != nil {
+	if registeredPlatformSource == nil {
+		return unverifiedHaloProfile(flags.clientProfileName)
+	}
+	if flags.platformSession != nil {
 		return nil
 	}
 	session, err := platform.PrepareProfileSource(flags.clientProfileName, "halopsa-cli", registeredPlatformSource.Source)
@@ -136,7 +147,7 @@ func platformCredentialResolver(source platform.SourceProfile) (platform.Credent
 
 func verifyPlatformSession(ctx context.Context, flags *rootFlags) error {
 	if registeredPlatformSource == nil {
-		return nil
+		return unverifiedHaloProfile(flags.clientProfileName)
 	}
 	if flags.platformSession == nil {
 		return errors.New("prepared client profile session is required")
@@ -258,7 +269,7 @@ func bindPlatformClient(c *client.Client, flags *rootFlags) error {
 // live identity gate.
 func BindMCPServerProfile() error {
 	if registeredPlatformSource == nil {
-		return nil
+		return unverifiedHaloProfile("")
 	}
 	session, err := platform.PrepareProfileSource("", "halopsa-cli", registeredPlatformSource.Source)
 	if err != nil {
@@ -274,7 +285,7 @@ func BindMCPServerProfile() error {
 // local-store MCP tool invocations.
 func VerifyMCPInvocation(ctx context.Context) (*platform.Session, error) {
 	if registeredPlatformSource == nil {
-		return nil, nil
+		return nil, unverifiedHaloProfile("")
 	}
 	bound := strings.TrimSpace(os.Getenv(mcpBoundProfileEnv))
 	if bound == "" {
@@ -307,6 +318,9 @@ func VerifyMCPInvocation(ctx context.Context) (*platform.Session, error) {
 // resulting tenant/cache namespace to that invocation's HTTP client.
 func BindMCPClient(ctx context.Context, c *client.Client) (*platform.Session, error) {
 	if registeredPlatformSource == nil {
+		if err := unverifiedHaloProfile(""); err != nil {
+			return nil, err
+		}
 		// A generated package has no provider identity adapter until the
 		// published CLI registers one. Still reuse an already verified internal
 		// middleware session so generated MCP conformance can prove the typed

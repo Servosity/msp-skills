@@ -10857,5 +10857,6 @@ func newReportCreateCreatepdfCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&bodyYaxiscaption, "yaxiscaption", "", "Yaxiscaption")
 	cmd.Flags().BoolVar(&stdinBody, "stdin", false, "Read request body as JSON from stdin")
 
+	registerHaloReportFields(cmd)
 	return cmd
 }

@@ -28,8 +28,10 @@ func TestLegacySyncResourceRoutes(t *testing.T) {
 			t.Errorf("%s in default sync = %v; want %v", tc.resource, got, tc.byDefault)
 		}
 	}
-	if _, err := syncResourcePath("lap-safe-cancel"); err == nil || slices.Contains(defaults, "lap-safe-cancel") {
-		t.Fatal("bulk sync must never call LapSafe/Cancel")
+	for _, key := range []string{"lap-safe-cancel", "lap-safe-complete"} {
+		if _, err := syncResourcePath(key); err == nil || slices.Contains(defaults, key) {
+			t.Errorf("locker action %s exposed to sync", key)
+		}
 	}
 }
 

@@ -16,22 +16,19 @@ func newLapSafeListCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "list",
-		Short:       "List",
+		Aliases:     []string{"list-lapsafe-2"},
+		Short:       "List LapSafe locker transactions",
 		Example:     "  halopsa-cli lap-safe list",
 		Args:        cobra.NoArgs,
-		Annotations: map[string]string{"pp:endpoint": "lap-safe.list", "pp:method": "GET", "pp:path": "/LapSafe/Cancel"},
+		Annotations: map[string]string{"pp:endpoint": "lap-safe.list", "pp:method": "GET", "pp:path": "/LapSafe/Get", "mcp:read-only": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			path := "/LapSafe/Cancel"
+			path := "/LapSafe/Get"
 			c, err := flags.newClient()
 			if err != nil {
 				return err
 			}
 			params := map[string]string{}
-			var prov DataProvenance
-			data, err := c.GetMutating(cmd.Context(), path, params)
-			if err == nil {
-				prov = attachFreshness(DataProvenance{Source: "live"}, flags)
-			}
+			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "auto", "lap-safe", true, path, params, nil, "", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}

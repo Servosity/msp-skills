@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-09T22:26:36.140601Z",
+  "generated_at": "2026-12-09T23:01:11.78314Z",
   "printing_press_version": "4.35.6",
   "api_name": "halopsa",
   "display_name": "HaloPSA",
@@ -15,8 +15,8 @@
   "spec_path": "spec.yaml",
   "spec_format": "internal",
   "spec_source": "official",
-  "spec_checksum": "sha256:6e0a8f249eaa72c59392c07e82ae1343d7b2ded0d4df206845e058f605d46b2c",
-  "run_id": "20261209-222636",
+  "spec_checksum": "sha256:c27e75ceaa7992325efb17fb8661506f57eb1fd45a3f54a5f9715da22f2b4210",
+  "run_id": "20261209-230111",
   "category": "project-management",
   "description": "Every HaloPSA, HaloITSM and HaloCRM feature, plus a local SQLite store and cross-entity views the API can't return.",
   "mcp_binary": "halopsa-pp-mcp",

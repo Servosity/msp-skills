@@ -25,10 +25,13 @@ func TestConcurrentClientCredentialsMint(t *testing.T) {
 	var mints atomic.Int32
 	var apiCalls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/token" {
+		if r.URL.Path == "/fixture/auth/token" {
 			if err := r.ParseForm(); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
+			}
+			if r.Method != http.MethodPost || r.Header.Get("Authorization") != "" || r.PostForm.Get("client_id") != "test-client-id" || r.PostForm.Get("client_secret") != "test-client-secret" || r.PostForm.Get("scope") != "all" {
+				t.Error("token endpoint did not receive the Halo client_secret_post form")
 			}
 			if got := r.PostForm.Get("grant_type"); got != "client_credentials" {
 				http.Error(w, "unexpected grant_type "+got, http.StatusInternalServerError)
@@ -64,7 +67,8 @@ func TestConcurrentClientCredentialsMint(t *testing.T) {
 
 	cfg := &config.Config{
 		BaseURL:      srv.URL,
-		TokenURL:     srv.URL + "/token",
+		TokenURL:     srv.URL + "/{tenant}/auth/token",
+		TemplateVars: map[string]string{"tenant": "fixture"},
 		ClientID:     "test-client-id",
 		ClientSecret: "test-client-secret",
 		AccessToken:  "stale-token",

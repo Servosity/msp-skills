@@ -31,7 +31,29 @@ func shortenFields(fields []spec.Param) {
 }
 
 func shortenResources(resources map[string]spec.Resource) {
-	for _, r := range resources {
+	for name, r := range resources {
+		if name == "lap-safe" {
+			// Halo exposes two locker transaction commands as HTTP GETs.
+			// Build a fresh map so renaming "list" cannot overwrite an action.
+			endpoints := make(map[string]spec.Endpoint, len(r.Endpoints))
+			for id, ep := range r.Endpoints {
+				switch ep.Path {
+				case "/LapSafe/Cancel", "/LapSafe/Complete":
+					id = strings.ToLower(strings.TrimPrefix(ep.Path, "/LapSafe/"))
+					ep.Description = strings.TrimPrefix(ep.Path, "/LapSafe/") + " a LapSafe locker transaction"
+					mutation := true
+					ep.Mutation = &mutation
+					ep.Syncable = false
+					ep.SyncableSet = true
+				case "/LapSafe/Get":
+					id = "list"
+					ep.Description = "List LapSafe locker transactions"
+				}
+				endpoints[id] = ep
+			}
+			r.Endpoints = endpoints
+			resources[name] = r
+		}
 		for id, ep := range r.Endpoints {
 			// Halo's /Lookup is a paginated reference table used by offline views.
 			if ep.Method == "GET" && ep.Path == "/Lookup" {

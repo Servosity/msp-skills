@@ -1703,6 +1703,146 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "halo-client-secret-post",
+   "status": "active",
+   "summary": "Send client_id and client_secret in the tenant OAuth form for login and automatic mint.",
+   "why": "The vendor specifies client_secret_post for its tenant token endpoint. The generic HTTP Basic default prevents token issuance on enforcing tenants.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "\"client_secret\": {clientSecret}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "\"client_secret\": {clientSecret}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_profile_oauth_test.go",
+     "contains": "func TestHaloLoginUsesTenantForm(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/token_race_test.go",
+     "contains": "r.PostForm.Get(\"client_secret\")",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "halo-explicit-profile-verification",
+   "status": "active",
+   "summary": "Reject an explicitly selected profile without a production tenant identity adapter.",
+   "why": "MCP startup, each invocation, bound client construction and CLI setup must report that the selected tenant cannot be verified.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "func unverifiedHaloProfile(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "return nil, unverifiedHaloProfile(\"\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "return unverifiedHaloProfile(flags.clientProfileName)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_profile_oauth_test.go",
+     "contains": "func TestHaloRejectsUnverifiableProfile(",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "halo-installed-blank-read-only",
+   "status": "active",
+   "summary": "Default an installed, blank MCP read-only field to read-only.",
+   "why": "Installers can emit an empty environment assignment for the optional bundle field. The explicit 0 value enables writes.",
+   "asserts": [
+    {
+     "file": "cli/internal/cliutil/verifyenv.go",
+     "contains": "os.LookupEnv(MCPReadOnlyEnvVar)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_profile_oauth_test.go",
+     "contains": "func TestInstalledHaloReadOnlySetting(",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "halo-lapsafe-locker-actions",
+   "status": "active",
+   "summary": "Treat locker cancellation and completion as live, confirmed actions and reserve list for the lookup.",
+   "why": "These vendor GETs change a locker transaction. Bulk sync and local reads can only use /LapSafe/Get.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/lap-safe_list.go",
+     "contains": "path := \"/LapSafe/Get\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/lap-safe_cancel.go",
+     "contains": "!flags.yes && !flags.dryRun",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/lap-safe_complete.go",
+     "contains": "flags.dataSource == \"local\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "\"lap-safe.complete\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/halo_lapsafe_test.go",
+     "contains": "func TestLapSafeMCPRespectsReadOnlyAndConfirmation(",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "halo-writable-report-field-flags",
+   "status": "active",
+   "summary": "Keep the individually addressable writable AnalyzerProfile fields on both report commands.",
+   "why": "The printer collapsed the report to one object. Scripts use the previous concrete flags, and operators can combine them with a JSON report object.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/report_create-bookmark.go",
+     "contains": "registerHaloReportFields(cmd)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/report_create-createpdf.go",
+     "contains": "registerHaloReportFields(cmd)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_report_fields.go",
+     "contains": "var haloReportFields = []haloReportField",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_compat_requests_test.go",
+     "contains": "func TestReportWritableLegacyFieldsReachVendor(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_flag_names.go",
+     "contains": "strings.HasPrefix(name, \"invoice-totals-\")",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

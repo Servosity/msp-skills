@@ -210,7 +210,7 @@ var resourceReadPaths = map[string]string{ // #nosec G101 -- endpoint paths, not
 	"kbarticle-anon":                     "/KBArticleAnon",
 	"key-vault":                          "/KeyVault",
 	"languages":                          "/Languages",
-	"lap-safe":                           "/LapSafe/Cancel",
+	"lap-safe":                           "/LapSafe/Get",
 	"ldapconnection":                     "/LDAPConnection",
 	"licence-change":                     "/LicenceChange",
 	"license-info":                       "/LicenseInfo",

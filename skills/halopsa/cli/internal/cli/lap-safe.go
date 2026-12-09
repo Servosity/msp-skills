@@ -11,13 +11,13 @@ import (
 func newLapSafeCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "lap-safe",
-		Short:       "Manage lap safe command groups",
+		Short:       "List and get lap safe",
 		Annotations: map[string]string{"mcp:read-only": "true", "pp:parent-group": "true", "pp:api-resource": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 
+	cmd.AddCommand(newLapSafeCancelCmd(flags))
+	cmd.AddCommand(newLapSafeCompleteCmd(flags))
 	cmd.AddCommand(newLapSafeListCmd(flags))
-	cmd.AddCommand(newLapSafeListLapsafeCmd(flags))
-	cmd.AddCommand(newLapSafeListLapsafe2Cmd(flags))
 	return cmd
 }

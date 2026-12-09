@@ -3130,7 +3130,7 @@ func handleContextResult(s *server.MCPServer, _ context.Context, _ mcplib.CallTo
 			{
 				"name":        "lap-safe",
 				"description": "Manage lap safe",
-				"endpoints":   []string{"list", "list-lapsafe", "list-lapsafe-2"},
+				"endpoints":   []string{"cancel", "complete", "list"},
 				"syncable":    true,
 				"writable":    true,
 			},

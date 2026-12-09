@@ -21,7 +21,7 @@ import (
 )
 
 // OAuth2 client_credentials grant: 2-legged server-to-server flow.
-// POST to TokenURL with HTTP Basic client authentication. No user
+// POST to TokenURL with form-based client authentication. No user
 // redirect, no refresh_token. The client re-mints when within 60s of expiry.
 
 func newAuthCmd(flags *rootFlags) *cobra.Command {
@@ -166,7 +166,9 @@ func resolveClientCredentialsUserAgent() string {
 // token endpoint and returns the parsed token response.
 func mintClientCredentialsToken(httpClient *http.Client, tokenURL, clientID, clientSecret string) (*tokenResponse, error) {
 	form := url.Values{
-		"grant_type": {"client_credentials"},
+		"grant_type":    {"client_credentials"},
+		"client_id":     {clientID},
+		"client_secret": {clientSecret},
 	}
 	if scope := resolveClientCredentialsScope(); scope != "" {
 		form.Set("scope", scope)
@@ -177,7 +179,7 @@ func mintClientCredentialsToken(httpClient *http.Client, tokenURL, clientID, cli
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", resolveClientCredentialsUserAgent())
-	req.SetBasicAuth(clientID, clientSecret)
+	// Halo requires client_secret_post on the tenant token endpoint.
 	req, err = client.GuardTokenRequest(httpClient, req, []byte(form.Encode()))
 	if err != nil {
 		return nil, err

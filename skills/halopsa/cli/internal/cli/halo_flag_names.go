@@ -17,7 +17,7 @@ func haloLegacyFlagName(_ *pflag.FlagSet, name string) pflag.NormalizedName {
 	if strings.HasPrefix(name, "supplierorder-totals-") || strings.HasPrefix(name, "source-po-supplierorder-totals-") {
 		name = strings.Replace(name, "supplierorder-totals-", "po-totals-", 1)
 	}
-	if strings.HasPrefix(name, "po-totals-") || strings.HasPrefix(name, "source-po-po-totals-") {
+	if strings.HasPrefix(name, "invoice-totals-") || strings.HasPrefix(name, "po-totals-") || strings.HasPrefix(name, "source-po-po-totals-") {
 		name = strings.Replace(name, "non-optional-non-recurring-sub-total-converted", "required-one-time-subtotal-converted", 1)
 		name = strings.Replace(name, "non-optional-non-recurring-tax-total-converted", "required-one-time-tax-converted", 1)
 	}

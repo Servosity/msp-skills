@@ -61516,22 +61516,22 @@
       ]
     },
     {
-      "name": "lap-safe_list",
-      "description": "List.",
+      "name": "lap-safe_cancel",
+      "description": "Cancel a LapSafe locker transaction.",
       "method": "GET",
       "path": "/LapSafe/Cancel",
       "params": []
     },
     {
-      "name": "lap-safe_list-lapsafe",
-      "description": "List lapsafe.",
+      "name": "lap-safe_complete",
+      "description": "Complete a LapSafe locker transaction.",
       "method": "GET",
       "path": "/LapSafe/Complete",
       "params": []
     },
     {
-      "name": "lap-safe_list-lapsafe-2",
-      "description": "List lapsafe 2.",
+      "name": "lap-safe_list",
+      "description": "List LapSafe locker transactions.",
       "method": "GET",
       "path": "/LapSafe/Get",
       "params": []

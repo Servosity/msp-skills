@@ -3752,7 +3752,7 @@ func defaultSyncResources() []string {
 		"key-vault",
 		"languages",
 		"lap-safe",
-		"lap-safe-complete",
+
 		"ldapconnection",
 		"licence-change",
 		"license-info",
@@ -4278,7 +4278,6 @@ func knownSyncResourceNames() []string {
 		"key-vault",
 		"languages",
 
-		"lap-safe-complete",
 		"lap-safe",
 		"ldapconnection",
 		"licence-change",
@@ -4823,7 +4822,6 @@ func syncResourcePath(resource string) (string, error) {
 		"key-vault":                                    "/KeyVault",
 		"languages":                                    "/Languages",
 
-		"lap-safe-complete":                   "/LapSafe/Complete",
 		"lap-safe":                            "/LapSafe/Get",
 		"ldapconnection":                      "/LDAPConnection",
 		"licence-change":                      "/LicenceChange",

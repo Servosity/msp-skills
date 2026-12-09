@@ -12,22 +12,33 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newLapSafeListLapsafe2Cmd(flags *rootFlags) *cobra.Command {
+func newLapSafeCompleteCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
-		Use:         "list-lapsafe-2",
-		Short:       "List lapsafe 2",
-		Example:     "  halopsa-cli lap-safe list-lapsafe-2",
+		Use:         "complete",
+		Short:       "Complete a LapSafe locker transaction",
+		Example:     "  halopsa-cli lap-safe complete",
 		Args:        cobra.NoArgs,
-		Annotations: map[string]string{"pp:endpoint": "lap-safe.list-lapsafe-2", "pp:method": "GET", "pp:path": "/LapSafe/Get", "mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:endpoint": "lap-safe.complete", "pp:method": "GET", "pp:path": "/LapSafe/Complete"},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			path := "/LapSafe/Get"
+			if flags.dataSource == "local" {
+				return usageErr(fmt.Errorf("locker actions require a live data source"))
+			}
+			if !flags.yes && !flags.dryRun {
+				return usageErr(fmt.Errorf("pass --yes to confirm this locker action"))
+			}
+
+			path := "/LapSafe/Complete"
 			c, err := flags.newClient()
 			if err != nil {
 				return err
 			}
 			params := map[string]string{}
-			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "auto", "lap-safe", false, path, params, nil, "", cmd.ErrOrStderr())
+			var prov DataProvenance
+			data, err := c.GetMutating(cmd.Context(), path, params)
+			if err == nil {
+				prov = attachFreshness(DataProvenance{Source: "live"}, flags)
+			}
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}

@@ -145,7 +145,9 @@ const MCPReadOnlyEnvVar = "HALOPSA_MCP_READ_ONLY"
 // IsMCPReadOnlyEnv reports whether the MCP server should expose only
 // read-only mirrored commands and refuse non-GET execute calls.
 func IsMCPReadOnlyEnv() bool {
-	return os.Getenv(MCPReadOnlyEnvVar) == "1"
+	value, installed := os.LookupEnv(MCPReadOnlyEnvVar)
+	// An installed bundle may expand an unanswered optional field to an empty string.
+	return value == "1" || (installed && strings.TrimSpace(value) == "")
 }
 
 // MCPChildEnvVar marks a process the MCP server spawned to run one CLI

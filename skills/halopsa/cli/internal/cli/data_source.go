@@ -985,8 +985,8 @@ var syncOwnedPartitions = map[string]struct{}{
 	"kbarticle-anon":                               {},
 	"key-vault":                                    {},
 	"languages":                                    {},
-	"lap-safe-cancel":                                     {},
-	"lap-safe-complete":                            {},
+
+
 	"lap-safe":                                 {},
 	"ldapconnection":                               {},
 	"licence-change":                               {},

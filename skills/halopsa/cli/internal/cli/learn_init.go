@@ -414,8 +414,8 @@ func learnResourceTypeFields() map[string][]string {
 		"kbarticle-anon":                               {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
 		"key-vault":                                    {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
 		"languages":                                    {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
-		"lap-safe-cancel":                                     {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
-		"lap-safe-complete":                            {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
+
+
 		"lap-safe":                                 {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
 		"ldapconnection":                               {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
 		"licence-change":                               {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
