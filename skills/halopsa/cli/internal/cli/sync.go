@@ -2462,10 +2462,18 @@ func resourceSupportsPagination(resource string) bool {
 // validation-error 400s on APIs that reject unknown query keys.
 func syncResourceSinceParam(resource string) string {
 	switch resource {
-	case "integration-data-get-it-glue":
-		return "updateddate"
-	case "integration-data-get-service-now-integration":
-		return "updateddate"
+	case "timesheet-event":
+		return "start_date"
+	case "recurring-invoice":
+		return "start_date"
+	case "invoice":
+		return "start_date"
+	case "holiday":
+		return "start_date"
+	case "appointment":
+		return "start_date"
+	case "agent-check-in":
+		return "start_date"
 	}
 	return ""
 }

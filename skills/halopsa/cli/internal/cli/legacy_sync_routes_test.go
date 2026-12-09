@@ -32,3 +32,20 @@ func TestLegacySyncResourceRoutes(t *testing.T) {
 		t.Fatal("bulk sync must never call LapSafe/Cancel")
 	}
 }
+
+func TestLegacyIncrementalFilters(t *testing.T) {
+	for _, tc := range []struct{ resource, param string }{
+		{"agent-check-in", "start_date"},
+		{"appointment", "start_date"},
+		{"holiday", "start_date"},
+		{"integration-data-get-it-glue", ""},
+		{"integration-data-get-service-now-integration", ""},
+		{"invoice", "start_date"},
+		{"recurring-invoice", "start_date"},
+		{"timesheet-event", "start_date"},
+	} {
+		if got := syncResourceSinceParam(tc.resource); got != tc.param {
+			t.Errorf("%s incremental filter = %q; want %q", tc.resource, got, tc.param)
+		}
+	}
+}
