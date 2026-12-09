@@ -273,3 +273,6 @@ a quick last-hour live check; use 'siem list-issues' instead.`, "\n"),
 	cmd.Flags().StringVar(&flagDB, "db", "", "Database path")
 	return cmd
 }
+
+// A partial Proofpoint report uses the established partial-failure exit code.
+func partialFailureErr(err error) error { return &cliError{code: 6, err: err} }

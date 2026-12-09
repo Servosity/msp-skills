@@ -211,11 +211,11 @@ joins the two People feeds on identity.`, "\n"),
 			}
 			vap, err := fetchVap(cmd.Context(), c, flagWindow, 1000)
 			if err != nil {
-				return classifyAPIError(err, flags)
+				return classifyAPIError(cmd.ErrOrStderr(), err, flags)
 			}
 			clickers, err := fetchTopClickers(cmd.Context(), c, flagWindow, 200)
 			if err != nil {
-				return classifyAPIError(err, flags)
+				return classifyAPIError(cmd.ErrOrStderr(), err, flags)
 			}
 			rows := joinRiskOverlap(vap.Users, clickers.Users)
 			view := riskOverlapView{
