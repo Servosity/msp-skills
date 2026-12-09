@@ -66,7 +66,7 @@ Framework 'sync' covers only the flat subscription/datacenter lists -
 				Skip:      skip,
 			})
 			if err != nil {
-				return classifyAPIError(err, flags)
+				return classifyAPIError(cmd.ErrOrStderr(), err, flags)
 			}
 
 			if len(res.FetchFailures) > 0 {

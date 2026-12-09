@@ -51,7 +51,11 @@ Add (or merge with your existing `mcpServers` block):
         "SKYKICK_OAUTH_SCOPE": "<your-skykick_oauth_scope>",
         "SKYKICK_TOKEN_URL": "https://apis.cloudservices.connectwise.com/auth/token",
         "SKYKICK_NO_CONFIG_WRITE": "",
-        "SKYKICK_MCP_READ_ONLY": "1"
+        "SKYKICK_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SKYKICK_MCP_HTTP_TOKEN": "",
+        "SKYKICK_NO_LOCAL_DATA": "",
+        "SKYKICK_USER_AGENT": ""
       }
     }
   }
@@ -98,7 +102,11 @@ Configuration**) and add:
         "SKYKICK_OAUTH_SCOPE": "<your-skykick_oauth_scope>",
         "SKYKICK_TOKEN_URL": "https://apis.cloudservices.connectwise.com/auth/token",
         "SKYKICK_NO_CONFIG_WRITE": "",
-        "SKYKICK_MCP_READ_ONLY": "1"
+        "SKYKICK_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SKYKICK_MCP_HTTP_TOKEN": "",
+        "SKYKICK_NO_LOCAL_DATA": "",
+        "SKYKICK_USER_AGENT": ""
       }
     }
   }
@@ -125,7 +133,11 @@ Claude Desktop:
         "SKYKICK_OAUTH_SCOPE": "<your-skykick_oauth_scope>",
         "SKYKICK_TOKEN_URL": "https://apis.cloudservices.connectwise.com/auth/token",
         "SKYKICK_NO_CONFIG_WRITE": "",
-        "SKYKICK_MCP_READ_ONLY": "1"
+        "SKYKICK_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SKYKICK_MCP_HTTP_TOKEN": "",
+        "SKYKICK_NO_LOCAL_DATA": "",
+        "SKYKICK_USER_AGENT": ""
       }
     }
   }

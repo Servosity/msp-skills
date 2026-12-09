@@ -313,5 +313,57 @@
       "path": "/workqueue",
       "params": []
     }
+  ],
+  "novel_features": [
+    {
+      "name": "Fleet sync",
+      "command": "fleet-sync",
+      "description": "One command pulls every subscription plus per-tenant settings, retention, autodiscover, snapshot stats, mailboxes, sites, and alerts into the local SQLite fleet store."
+    },
+    {
+      "name": "Fleet health posture",
+      "command": "fleet-health",
+      "description": "One cross-tenant protection posture table - every subscription's Exchange/SharePoint enablement, retention, autodiscover, and last-backup age with gap flags."
+    },
+    {
+      "name": "Stale snapshots",
+      "command": "stale-snapshots",
+      "description": "Every mailbox not snapshotted within N hours, fleet-wide."
+    },
+    {
+      "name": "Coverage gaps",
+      "command": "coverage-gaps",
+      "description": "Discovered-but-unprotected mailboxes and SharePoint sites per tenant."
+    },
+    {
+      "name": "Fleet alert sweep",
+      "command": "alert-sweep",
+      "description": "One ranked list of open alerts across the whole fleet, with optional bulk mark-complete."
+    },
+    {
+      "name": "Retention compliance audit",
+      "command": "retention-audit",
+      "description": "Grades each tenant's retention period against a compliance floor you set."
+    },
+    {
+      "name": "Autodiscover audit",
+      "command": "autodiscover-audit",
+      "description": "Fleet table of autodiscover on/off state per tenant."
+    },
+    {
+      "name": "Watch async operation",
+      "command": "watch-operation",
+      "description": "Polls an async operation to a terminal state with backoff in one command."
+    },
+    {
+      "name": "Protection drift",
+      "command": "drift",
+      "description": "Diffs two sync snapshots and reports protection-state changes since last sync."
+    },
+    {
+      "name": "Partner roll-up",
+      "command": "partner-rollup",
+      "description": "Protection posture aggregated by partner for distributor oversight."
+    }
   ]
 }
