@@ -12,6 +12,18 @@ import (
 )
 
 func TestLegacyChildWalkSelection(t *testing.T) {
+	// Executing the root command installs the fixture's credential scope.
+	// Restore the previous scope before another in-process command runs.
+	hash, legacy, label := currentDefaultDBScope()
+	suppressed := currentDefaultDBClaimSuppressed()
+	t.Cleanup(func() {
+		defaultDBScopeState.Lock()
+		defer defaultDBScopeState.Unlock()
+		defaultDBScopeState.hash = hash
+		defaultDBScopeState.legacyHash = legacy
+		defaultDBScopeState.label = label
+		defaultDBScopeState.claimSuppressed = suppressed
+	})
 	home := t.TempDir()
 	for _, key := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"} {
 		t.Setenv(key, home)
