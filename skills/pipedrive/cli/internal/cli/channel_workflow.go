@@ -93,7 +93,7 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 			}
 			defer s.Close()
 
-			resources := []string{"activities", "call-logs", "currencies", "deals", "deals-archived", "files", "filters", "lead-labels", "lead-sources", "leads", "leads-archived", "notes", "organizations", "persons", "pipelines", "product-fields", "products", "project-templates", "projects", "projects-boards", "stages", "tasks"}
+			resources := []string{"activities", "call-logs", "currencies", "deals", "deals-archived", "files", "filters", "filters-helpers", "lead-labels", "lead-sources", "leads", "leads-archived", "notes", "organizations", "persons", "pipelines", "product-fields", "products", "project-templates", "projects", "projects-boards", "stages", "tasks"}
 			if cliutil.IsDogfoodEnv() {
 				if len(resources) > 3 {
 					resources = resources[:3]

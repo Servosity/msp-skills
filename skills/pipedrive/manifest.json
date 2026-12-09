@@ -94,8 +94,8 @@
   "printing_press_version": "4.35.6",
   "press_provenance": {
     "printing_press_version": "4.35.6",
-    "generated_at": "2026-12-09T21:41:08.501319Z",
-    "spec_checksum": "sha256:48ce8e2393ecb45975d43b512b37a18b470428a79536a94871c2f6e836454b1e",
+    "generated_at": "2026-12-09T22:37:11.08864Z",
+    "spec_checksum": "sha256:1d560ade431b6b34820231f22ae1e7ba1a7761913a9066229d339b595ccf2ccd",
     "spec_format": "openapi3"
   }
 }

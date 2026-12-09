@@ -1980,9 +1980,9 @@ func resourceSupportsPagination(resource string) bool {
 // validation-error 400s on APIs that reject unknown query keys.
 func syncResourceSinceParam(resource string) string {
 	switch resource {
-	case "leads":
-		return "updated_since"
 	case "notes":
+		return "start_date"
+	case "leads":
 		return "updated_since"
 	case "recents":
 		return "since_timestamp"
@@ -2220,7 +2220,7 @@ func syncResourceSortField(resource string) string {
 func syncResourceSinceParamFormat(resource string) string {
 	switch resource {
 	case "notes":
-		return "date-time"
+		return "date"
 	case "recents":
 		return "date"
 	}
@@ -3287,7 +3287,7 @@ func defaultSyncResources() []string {
 		"deals",
 		"deals-archived",
 		"files",
-		"filters",
+		"filters-helpers",
 		"lead-labels",
 		"lead-sources",
 		"leads",
@@ -3322,6 +3322,7 @@ func knownSyncResourceNames() []string {
 		"deals-archived",
 		"files",
 		"filters",
+		"filters-helpers",
 		"lead-fields",
 		"lead-labels",
 		"lead-sources",
@@ -3388,7 +3389,8 @@ func syncResourcePath(resource string) (string, error) {
 		"deals":                      "/deals",
 		"deals-archived":             "/deals/archived",
 		"files":                      "/files",
-		"filters":                    "/filters/helpers",
+		"filters":                    "/filters",
+		"filters-helpers":            "/filters/helpers",
 		"lead-fields":                "/leadFields",
 		"lead-labels":                "/leadLabels",
 		"lead-sources":               "/leadSources",
@@ -4625,6 +4627,7 @@ var resourceIDFieldOverrides = map[string]string{
 	"deals":             "id",
 	"deals-archived":    "id",
 	"files":             "id",
+	"filters":           "id",
 	"lead-labels":       "id",
 	"lead-sources":      "name",
 	"leads":             "id",
@@ -4766,6 +4769,7 @@ var flatReconcileModes = map[string]string{
 	"deals":             "flat_global",
 	"deals-archived":    "flat_global",
 	"files":             "flat_global",
+	"filters":           "flat_global",
 	"lead-labels":       "flat_global",
 	"lead-sources":      "flat_global",
 	"leads":             "flat_global",

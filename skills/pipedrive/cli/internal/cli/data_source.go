@@ -691,6 +691,7 @@ var syncOwnedPartitions = map[string]struct{}{
 	"deals_mail_messages":         {},
 	"files":                       {},
 	"filters":                     {},
+	"filters-helpers":             {},
 	"lead-fields":                 {},
 	"lead-labels":                 {},
 	"lead-sources":                {},

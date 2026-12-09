@@ -159,6 +159,7 @@ func tailKnownResources() []string {
 		"deal-fields",
 		"deals",
 		"files",
+		"filters",
 		"lead-fields",
 		"lead-labels",
 		"lead-sources",
