@@ -93,7 +93,7 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 			}
 			defer s.Close()
 
-			resources := []string{"tickets"}
+			resources := []string{"agents", "alerts", "billing", "contacts", "contracts", "customers", "departments", "devices", "devices-httpdevices", "devices-snmpdevices", "devices-tcpdevices", "knowledgebases", "rates", "rates-products", "tickets", "tickets-lastmodified", "tickets-statusmodified"}
 			if cliutil.IsDogfoodEnv() {
 				if len(resources) > 3 {
 					resources = resources[:3]

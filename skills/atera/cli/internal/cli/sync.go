@@ -1377,7 +1377,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "alerts":
@@ -1386,7 +1386,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "billing":
@@ -1395,7 +1395,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "contacts":
@@ -1404,7 +1404,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "contracts":
@@ -1413,7 +1413,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "customers":
@@ -1422,7 +1422,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "departments":
@@ -1431,16 +1431,16 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
-	case "devices":
+	case "devices-genericdevices":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "devices-httpdevices":
@@ -1449,7 +1449,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "devices-snmpdevices":
@@ -1458,16 +1458,16 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
-	case "devices-tcpdevices":
+	case "devices":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "knowledgebases":
@@ -1476,7 +1476,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "rates":
@@ -1485,7 +1485,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "rates-products":
@@ -1494,7 +1494,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "tickets":
@@ -1503,7 +1503,16 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
+			limit:          100,
+		}
+	case "tickets-lastmodified":
+		return paginationDefaults{
+			cursorParam:    "page",
+			cursorType:     "page",
+			initialCursor:  "",
+			nextCursorPath: "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "tickets-statusmodified":
@@ -1512,7 +1521,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorType:     "page",
 			initialCursor:  "",
 			nextCursorPath: "",
-			limitParam:     "",
+			limitParam:     "itemsInPage",
 			limit:          100,
 		}
 	case "tickets/comments":
@@ -1589,13 +1598,13 @@ func resourceSupportsPagination(resource string) bool {
 		return true
 	case "departments":
 		return true
-	case "devices":
+	case "devices-genericdevices":
 		return true
 	case "devices-httpdevices":
 		return true
 	case "devices-snmpdevices":
 		return true
-	case "devices-tcpdevices":
+	case "devices":
 		return true
 	case "knowledgebases":
 		return true
@@ -1604,6 +1613,8 @@ func resourceSupportsPagination(resource string) bool {
 	case "rates-products":
 		return true
 	case "tickets":
+		return true
+	case "tickets-lastmodified":
 		return true
 	case "tickets-statusmodified":
 		return true
@@ -2559,7 +2570,20 @@ func parseRestSyncTimestamp(value string) (time.Time, bool) {
 
 func defaultSyncResources() []string {
 	return []string{
+		"agents",
+		"alerts",
+		"contracts",
+		"customers",
+		"departments",
+		"devices",
+		"devices-genericdevices",
+		"devices-httpdevices",
+		"devices-snmpdevices",
+		"rates",
+		"rates-products",
 		"tickets",
+		"tickets-lastmodified",
+		"tickets-statusmodified",
 	}
 }
 
@@ -2576,14 +2600,15 @@ func knownSyncResourceNames() []string {
 		"customers",
 		"customvalues",
 		"departments",
-		"devices",
+		"devices-genericdevices",
 		"devices-httpdevices",
 		"devices-snmpdevices",
-		"devices-tcpdevices",
+		"devices",
 		"knowledgebases",
 		"rates",
 		"rates-products",
 		"tickets",
+		"tickets-lastmodified",
 		"tickets-statusmodified",
 	}
 	for _, dep := range dependentResourceDefs() {
@@ -2622,14 +2647,15 @@ func syncResourcePath(resource string) (string, error) {
 		"customers":              "/customers",
 		"customvalues":           "/customvalues/customfields",
 		"departments":            "/departments",
-		"devices":                "/devices/genericdevices",
+		"devices-genericdevices": "/devices/genericdevices",
 		"devices-httpdevices":    "/devices/httpdevices",
 		"devices-snmpdevices":    "/devices/snmpdevices",
-		"devices-tcpdevices":     "/devices/tcpdevices",
+		"devices":                "/devices/tcpdevices",
 		"knowledgebases":         "/knowledgebases",
 		"rates":                  "/rates/expenses",
 		"rates-products":         "/rates/products",
-		"tickets":                "/tickets/lastmodified",
+		"tickets":                "/tickets",
+		"tickets-lastmodified":   "/tickets/lastmodified",
 		"tickets-statusmodified": "/tickets/statusmodified",
 	}
 	if p, ok := paths[resource]; ok {
@@ -2643,22 +2669,7 @@ type itemHydrationConfig struct {
 	idParam string
 }
 
-var itemHydrationPaths = map[string]itemHydrationConfig{
-	"agents":                 {path: "/agents/{agentId}", idParam: "agentId"},
-	"alerts":                 {path: "/alerts/{alertId}", idParam: "alertId"},
-	"billing":                {path: "/billing/invoice/{invoiceNumber}", idParam: "invoiceNumber"},
-	"contacts":               {path: "/contacts/{contactId}", idParam: "contactId"},
-	"contracts":              {path: "/contracts/{contractId}", idParam: "contractId"},
-	"customers":              {path: "/customers/{customerId}", idParam: "customerId"},
-	"departments":            {path: "/departments/{departmentId}", idParam: "departmentId"},
-	"devices":                {path: "/devices/genericdevice/{deviceId}", idParam: "deviceId"},
-	"devices-httpdevices":    {path: "/devices/genericdevice/{deviceId}", idParam: "deviceId"},
-	"devices-snmpdevices":    {path: "/devices/genericdevice/{deviceId}", idParam: "deviceId"},
-	"devices-tcpdevices":     {path: "/devices/genericdevice/{deviceId}", idParam: "deviceId"},
-	"rates":                  {path: "/rates/expenses/{expenseId}", idParam: "expenseId"},
-	"rates-products":         {path: "/rates/expenses/{expenseId}", idParam: "expenseId"},
-	"tickets-statusmodified": {path: "/tickets/{ticketId}", idParam: "ticketId"},
-}
+var itemHydrationPaths = map[string]itemHydrationConfig{}
 
 func hydrateScalarItems(ctx context.Context, c interface {
 	Get(context.Context, string, map[string]string) (json.RawMessage, error)
@@ -2826,10 +2837,10 @@ func urlIDFieldName(field string) bool {
 
 func dependentResourceDefs() []dependentResourceDef {
 	return []dependentResourceDef{
-		{Name: "comments", ParentTable: "tickets", ParentIDParam: "ticketId", PathTemplate: "/tickets/{ticketId}/comments", KeyField: "", ReconcileMode: "none", GenericScopeJSONPath: "", PathParams: []dependentPathParamDef{
+		{Name: "comments", ParentTable: "tickets", ParentIDParam: "ticketId", PathTemplate: "/tickets/{ticketId}/comments", KeyField: "id", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "ticketId", Field: "id"},
 		}},
-		{Name: "workhoursrecords", ParentTable: "tickets", ParentIDParam: "ticketId", PathTemplate: "/tickets/{ticketId}/workhoursrecords", KeyField: "", ReconcileMode: "none", GenericScopeJSONPath: "", PathParams: []dependentPathParamDef{
+		{Name: "workhoursrecords", ParentTable: "tickets", ParentIDParam: "ticketId", PathTemplate: "/tickets/{ticketId}/workhoursrecords", KeyField: "id", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "ticketId", Field: "id"},
 		}},
 	}
@@ -3776,7 +3787,27 @@ func dependentParentRows(db *store.Store, parentTable string, pathParams []depen
 // Includes both flat resources and dependent (parent-child) resources so
 // annotations on a child path-item are honored at runtime, not just on
 // flat paths.
-var resourceIDFieldOverrides = map[string]string{}
+var resourceIDFieldOverrides = map[string]string{
+	"agents":                 "AgentID",
+	"alerts":                 "AlertID",
+	"billing":                "InvoiceId",
+	"comments":               "Date+Comment+EndUserID+TechnicianContactID+IsInternal",
+	"contacts":               "EndUserID",
+	"contracts":              "ContractID",
+	"customers":              "CustomerID",
+	"departments":            "Id",
+	"devices-genericdevices": "DeviceID",
+	"devices-httpdevices":    "DeviceID",
+	"devices-snmpdevices":    "DeviceID",
+	"devices":                "DeviceID",
+	"knowledgebases":         "KBID",
+	"rates":                  "RateID",
+	"rates-products":         "RateID",
+	"tickets":                "TicketID",
+	"tickets-lastmodified":   "TicketID",
+	"tickets-statusmodified": "TicketID",
+	"workhoursrecords":       "WorkHoursID",
+}
 
 // partitionOutcome tracks whether a sync loop (flat tenant-scoped, single-tenant
 // whole-table, OR dependent per-parent) enumerated its partition.
@@ -3887,7 +3918,25 @@ func syncResourceHasDateWindow(resource string) bool {
 // (from SyncableResource.ReconcileMode). "flat" is a tenant-scoped partition;
 // "flat_global" is a single-tenant whole-table partition. resourceReconcileMode
 // returns "" for any resource absent here.
-var flatReconcileModes = map[string]string{}
+var flatReconcileModes = map[string]string{
+	"agents":                 "flat_global",
+	"alerts":                 "flat_global",
+	"billing":                "flat_global",
+	"contacts":               "flat_global",
+	"contracts":              "flat_global",
+	"customers":              "flat_global",
+	"departments":            "flat_global",
+	"devices-genericdevices": "flat_global",
+	"devices-httpdevices":    "flat_global",
+	"devices-snmpdevices":    "flat_global",
+	"devices":                "flat_global",
+	"knowledgebases":         "flat_global",
+	"rates":                  "flat_global",
+	"rates-products":         "flat_global",
+	"tickets":                "flat_global",
+	"tickets-lastmodified":   "flat_global",
+	"tickets-statusmodified": "flat_global",
+}
 
 // resourceReconcileMode returns the flat reconcile classification for a resource,
 // or "" when it is not a flat-reconcilable resource.

@@ -3508,7 +3508,27 @@ func (s *Store) UpsertWorkhoursrecords(data json.RawMessage) error {
 // Includes both flat resources and dependent (parent-child) resources so a
 // child path-item annotated with x-resource-id resolves the same as a flat
 // path-item.
-var resourceIDFieldOverrides = map[string]string{}
+var resourceIDFieldOverrides = map[string]string{
+	"agents":                 "AgentID",
+	"alerts":                 "AlertID",
+	"billing":                "InvoiceId",
+	"comments":               "Date+Comment+EndUserID+TechnicianContactID+IsInternal",
+	"contacts":               "EndUserID",
+	"contracts":              "ContractID",
+	"customers":              "CustomerID",
+	"departments":            "Id",
+	"devices-genericdevices":                "DeviceID",
+	"devices-httpdevices":    "DeviceID",
+	"devices-snmpdevices":    "DeviceID",
+	"devices":     "DeviceID",
+	"knowledgebases":         "KBID",
+	"rates":                  "RateID",
+	"rates-products":         "RateID",
+	"tickets":                "TicketID",
+	"tickets-lastmodified":   "TicketID",
+	"tickets-statusmodified": "TicketID",
+	"workhoursrecords":       "WorkHoursID",
+}
 
 // Only typed resources with no identity field may be stored under a
 // parameter fingerprint. Unlisted resources still increment extractFailures
@@ -3516,7 +3536,6 @@ var resourceIDFieldOverrides = map[string]string{}
 var parameterKeyedResources = map[string]bool{
 	"available_patches": true,
 	"installed_patches": true,
-	"contacts":          true,
 	"relations":         true,
 }
 
