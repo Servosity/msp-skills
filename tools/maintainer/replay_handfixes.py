@@ -3655,6 +3655,42 @@ def r_doctor_blocked(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def replay_custom_tail(p: Plan, hid: str, rel: str) -> bool:
+    # Single-poll JSON uses the existing reader so it retains paging, delivery,
+    # redaction and any terminal notice. Streaming keeps the same JSON encoder.
+    text = p.read(rel) or ""
+    call = re.search(r"if err := (fetchAndEmit\(cmd.Context\(\), [^\n]+, )enc\); err != nil", text)
+    if not call:
+        p.hand(hid, f"{rel}: identify the custom poll before wiring its JSON output")
+        return False
+    annotation = '"pp:no-error-path-probe": "true"'
+    p.edit(hid, rel, "mark tail as a live command", annotation, annotation + ', "pp:data-source": "live"',
+           '"pp:data-source": "live"', scope="newTailCmd")
+    client = "c, err := flags.newClient()"
+    preview = 'return writeDryRun(cmd.OutOrStdout(), flags, "tail "+resource)'
+    p.edit(hid, rel, "preview before polling", client, "if dryRunOK(flags) {\n\t\t\t\t" + preview
+           + "\n\t\t\t}\n\t\t\t" + client, preview, scope="newTailCmd")
+    p.edit(hid, rel, "write streamed events through Cobra", "json.NewEncoder(os.Stdout)",
+           "json.NewEncoder(cmd.OutOrStdout())", "json.NewEncoder(cmd.OutOrStdout())", scope="newTailCmd")
+    signal = "sig := make(chan os.Signal, 1)"
+    once = ("if !follow && flags.asJSON {\n\t\t\t\tevents := tailPollEvents{}"
+            "\n\t\t\t\tif err := " + call[1] + "&events); err != nil {"
+            "\n\t\t\t\t\treturn classifyAPIError(cmd.OutOrStdout(), err, flags)"
+            "\n\t\t\t\t}\n\t\t\t\treturn printJSONFiltered(cmd.OutOrStdout(), events, flags)"
+            "\n\t\t\t}\n\n\t\t\t")
+    p.edit(hid, rel, "collect one poll as one JSON array", signal, once + signal, "events := tailPollEvents{}",
+           scope="newTailCmd")
+    notify = "signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)"
+    p.edit(hid, rel, "release the follow signal subscription", notify, notify + "\n\t\t\tdefer signal.Stop(sig)",
+           "defer signal.Stop(sig)", scope="newTailCmd")
+    for target in [rel] + (["cli/internal/cli/ninja_paging.go"] if p.slug == "ninjaone" else []):
+        source = p.read(target) or ""
+        source = re.sub(r'(func (?:fetchAndEmit(?:Page|Rendered)?|emitTailPage)\([^{]*(?:interface \{[^}]+\}[^)]*)?)enc \*json.Encoder', r"\1enc tailEventWriter", source)
+        p.write(target, source, "allow the poll to write either streamed or collected events")
+    replay_support_file(p, hid, "cli", "tail_poll_events")
+    return True
+
+
 def r_learning_output(p: Plan, hid: str, entry: dict) -> dict:
     folder = "cli/internal/cli/"
     for filename, patch in (("teach", "5353-teach"), ("teach_playbook", "5353-playbook"), ("tail", "5353-tail")):
@@ -3665,6 +3701,10 @@ def r_learning_output(p: Plan, hid: str, entry: dict) -> dict:
                 continue
             # A vendor-specific poll may walk more pages or scrub fields before
             # emission. Never add a competing single GET around that logic.
+            if any(a.get("contains") == "events := tailPollEvents{}" for a in entry["asserts"]):
+                if not replay_custom_tail(p, hid, rel):
+                    return {}
+                continue
             if func_text(text, "fetchAndEmit").rstrip() != render("5353-tail-fetch.go.tmpl").rstrip():
                 p.hand(hid, f"{rel}: reconcile the custom tail reader before adding single-value JSON")
                 return {}

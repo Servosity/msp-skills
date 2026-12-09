@@ -29,7 +29,7 @@ func newTailCmd(flags *rootFlags) *cobra.Command {
 		// hand-fix (handfixes.json tail-redacts-secrets): a poll loop that never
 		// returns is not an MCP tool (follow:false is dropped by the MCP argv
 		// builder, so every MCP call hung).
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:no-error-path-probe": "true", "mcp:hidden": "true"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:no-error-path-probe": "true", "pp:data-source": "live", "mcp:hidden": "true"},
 		Long: `Tail streams live data changes by polling the API at configurable intervals.
 Changes are emitted as NDJSON to stdout for piping to other tools.
 Gracefully shuts down on SIGTERM/SIGINT.
@@ -84,6 +84,9 @@ native streaming instead of polling.`,
 				follow = false
 			}
 
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "tail "+resource)
+			}
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -96,10 +99,19 @@ native streaming instead of polling.`,
 			}
 			readConfig := resourceReadConfigFor(resource)
 
+			if !follow && flags.asJSON {
+				events := tailPollEvents{}
+				if err := fetchAndEmit(cmd.Context(), c, path, readConfig, &events); err != nil {
+					return classifyAPIError(cmd.OutOrStdout(), err, flags)
+				}
+				return printJSONFiltered(cmd.OutOrStdout(), events, flags)
+			}
+
 			sig := make(chan os.Signal, 1)
 			signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
+			defer signal.Stop(sig)
 
-			enc := json.NewEncoder(os.Stdout)
+			enc := json.NewEncoder(cmd.OutOrStdout())
 
 			if follow {
 				fmt.Fprintf(os.Stderr, "Tailing %s every %s (Ctrl+C to stop)\n", resource, interval)
@@ -157,7 +169,7 @@ func tailKnownResources() []string {
 
 func fetchAndEmit(ctx context.Context, c interface {
 	Get(context.Context, string, map[string]string) (json.RawMessage, error)
-}, path string, config resourceReadConfig, enc *json.Encoder) error {
+}, path string, config resourceReadConfig, enc tailEventWriter) error {
 	data, err := c.Get(ctx, path, nil)
 	if err != nil {
 		return err
