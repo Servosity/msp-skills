@@ -199,7 +199,7 @@ func TestProfileLogoutAndRefreshStayWithActiveLogin(t *testing.T) {
 	if err := cfg.ClearTokens(); err != nil {
 		t.Fatal(err)
 	}
-	if err := stale.SaveMintedToken("old-id", "old-value", "late-mint", time.Time{}); err == nil {
+	if err := stale.SaveMintedToken(stale.MintLogin(), "old-id", "old-value", "late-mint", time.Time{}); err == nil {
 		t.Fatal("late mint persisted after logout")
 	}
 	fresh, err := Load(path)
@@ -231,5 +231,81 @@ func TestProfileLogoutAndRefreshStayWithActiveLogin(t *testing.T) {
 	cfg.StageOAuthTokens("", "", "new-access", "new-refresh", time.Time{})
 	if got := cfg.StoreScopeCredential(); got != before {
 		t.Fatal("rotation changed store identity")
+	}
+}
+
+func TestMintLeavesReplacementLoginIntact(t *testing.T) {
+	isolateCredentials(t)
+	t.Setenv(NoConfigWriteEnv, "")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.toml")
+	other := filepath.Join(dir, "b.toml") // shares a sidecar with a.toml
+	load := func(p string) *Config {
+		t.Helper()
+		cfg, err := Load(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	first := load(path)
+	if err := first.SaveTokens("client-a", "fixture-a", "access-a", "", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	started := first.MintLogin()
+	old := load(path)
+	peer := load(other)
+	if err := first.ClearTokens(); err != nil {
+		t.Fatal(err)
+	}
+	afterLogout := load(path)
+	fresh := load(path)
+	if err := fresh.SaveTokens("client-b", "fixture-b", "access-b", "", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := fresh.SaveMintedToken(started, "client-a", "fixture-a", "late", time.Time{}); err == nil {
+		t.Fatal("a completed request was rebound to the replacement login in memory")
+	}
+	for _, stale := range []*Config{old, peer, afterLogout} {
+		if err := stale.SaveMintedToken(stale.MintLogin(), "client-a", "fixture-a", "stale", time.Time{}); err == nil {
+			t.Fatal("stale automatic mint accepted")
+		}
+	}
+	if got := load(path); got.ClientID != "client-b" || got.AccessToken != "access-b" {
+		t.Fatal("replacement login changed")
+	}
+	if err := fresh.SaveMintedToken(fresh.MintLogin(), "client-b", "fixture-b", "renewed-b", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := load(path); got.AccessToken != "renewed-b" || got.LoginGeneration != fresh.LoginGeneration {
+		t.Fatal("current login could not renew")
+	}
+}
+
+func TestAmbientClientPairDoesNotIdentifyOpaqueBearer(t *testing.T) {
+	isolateCredentials(t)
+	t.Setenv(NoConfigWriteEnv, "")
+	t.Setenv("HALOPSA_CLIENT_ID", "ambient-id")
+	t.Setenv("HALOPSA_CLIENT_SECRET", "ambient-fixture")
+	t.Setenv("HALOPSA_TENANT", "shared-tenant")
+	path := filepath.Join(t.TempDir(), "profile.toml")
+	previous := ""
+	for _, token := range []string{"saved-one", "saved-two"} {
+		cfg, err := Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cfg.SaveTokens("", "", token, "", time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+		current, err := Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		scope := current.StoreScopeCredential()
+		if scope == "" || scope == previous {
+			t.Fatal("ambient pair merged two opaque logins")
+		}
+		previous = scope
 	}
 }

@@ -2978,6 +2978,7 @@ func resolveClientCredentialsUserAgent() string {
 }
 
 func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecret string) error {
+	login := c.Config.MintLogin()
 	tokenURL := ""
 	if c.Config != nil {
 		tokenURL = c.Config.TokenURL
@@ -3045,8 +3046,7 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 	if tokenResp.ExpiresIn > 0 {
 		expiry = time.Now().Add(time.Duration(tokenResp.ExpiresIn) * time.Second)
 	}
-	c.Config.AuthHeaderVal = "" // force AuthHeader() to use the new AccessToken path
-	if err := c.Config.SaveMintedToken(clientID, clientSecret, tokenResp.AccessToken, expiry); err != nil {
+	if err := c.Config.SaveMintedToken(login, clientID, clientSecret, tokenResp.AccessToken, expiry); err != nil {
 		return fmt.Errorf("saving minted token: %w", err)
 	}
 	if c.ccMintedUnknownExpiry == nil {

@@ -7,7 +7,12 @@ Press v4.35.6 still produce the previous behavior.
 Credential storage must distinguish profile, global, and externally managed
 logins. Logout shares the refresh lock and prevents an old renewal from
 restoring the cleared login. A persisted refresh login ID survives rotation.
-Only a confirmed owner may open an existing unscoped database. Load and refresh
+A routing tuple cannot identify an opaque bearer. Select a bearer-specific
+store unless the login has a verified refresh identity or a client pair.
+Leave an unmarked historic database in place. Only a confirmed owner may
+open an existing unscoped database. Compare the login generation in settings
+and the destination credential sidecar under the mint save lock. Explicit login
+and logout start a new generation. Keep server URLs out of origin refusals. Load and refresh
 must judge credentials on the descriptor read, after rejecting special files.
 Untrusted settings cannot select host variables for a trusted credential.
 

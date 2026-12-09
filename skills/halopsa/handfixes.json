@@ -2111,12 +2111,12 @@
     },
     {
      "file": "cli/internal/config/config.go",
-     "contains": "if state.LoggedOut",
+     "contains": "if state.LoginGeneration != expected",
      "code_only": true
     },
     {
      "file": "cli/internal/cli/helpers.go",
-     "contains": "decided && owned",
+     "contains": "if owner == scopeHash {",
      "code_only": true
     },
     {
@@ -2182,6 +2182,61 @@
     {
      "file": "cli/internal/cliutil/darwin_acl.go",
      "contains": "os.OpenFile(path, os.O_RDONLY|NonblockingReadFlag",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "if generation != start.sidecar",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "c.LoginGeneration = rand.Text()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "global credentials belong to a different server",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "c.fileConfig.ClientID != c.ClientID || c.fileConfig.ClientSecret != c.ClientSecret",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_envsecret_test.go",
+     "contains": "TestMintLeavesReplacementLoginIntact",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/login_identity_test.go",
+     "contains": "TestOriginMismatchOmittedFromAuthStatusAndWarning",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/login_identity_test.go",
+     "contains": "TestOpaqueBearersDoNotAdoptUnknownStores",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials.go",
+     "contains": "LoginGeneration string",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_noconfigwrite_test.go",
+     "contains": "cryptotest.SetGlobalRandom(t, 1)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_envsecret_test.go",
+     "contains": "TestAmbientClientPairDoesNotIdentifyOpaqueBearer",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "login := c.Config.MintLogin()",
      "code_only": true
     }
    ]

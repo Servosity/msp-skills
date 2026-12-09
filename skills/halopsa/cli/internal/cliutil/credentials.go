@@ -29,6 +29,7 @@ var (
 )
 
 type Credentials struct {
+	LoginGeneration string `toml:"login_generation,omitempty"`
 	// BaseURL is the server this credential was saved for. Global fallback
 	// applies the credential only when the profile names that same server.
 	BaseURL       string `toml:"base_url,omitempty"`

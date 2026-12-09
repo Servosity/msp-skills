@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"testing/cryptotest"
 	"time"
 )
 
@@ -79,7 +80,8 @@ func ncwMint(t *testing.T, value string, set bool) map[string]string {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	// A fixed expiry keeps the byte comparison deterministic.
+	// Fix both the expiry and the login generation for the byte comparison.
+	cryptotest.SetGlobalRandom(t, 1)
 	expiry := time.Unix(1767225600, 0).UTC()
 	if err := cfg.SaveTokens("minted-cid", ncwSecret, ncwToken, ncwRefresh, expiry); err != nil {
 		t.Fatalf("SaveTokens must still succeed: %v", err)

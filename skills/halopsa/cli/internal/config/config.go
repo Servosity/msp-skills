@@ -5,6 +5,7 @@
 package config
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -22,6 +23,10 @@ import (
 )
 
 type Config struct {
+	// Explicit login and logout establish a new generation. Renewals retain it.
+	LoginGeneration string `toml:"login_generation,omitempty"`
+	// Different config paths can share the same credential sidecar.
+	sidecarGeneration  string
 	LoggedOut          bool                        `toml:"logged_out,omitempty"`
 	BaseURL            string                      `toml:"base_url"`
 	CACert             string                      `toml:"ca_cert,omitempty"`
@@ -439,6 +444,9 @@ func (c *Config) applyStoredCredentials(explicit bool, configPath string) error 
 			return err
 		}
 		ok = status.Loaded
+		if ok && creds != nil {
+			c.sidecarGeneration = creds.LoginGeneration
+		}
 		if status.Refusal != nil {
 			c.addCredentialRefusal(*status.Refusal)
 			credentialsRefused = status.Refusal.CredentialsPresent
@@ -452,6 +460,9 @@ func (c *Config) applyStoredCredentials(explicit bool, configPath string) error 
 			return err
 		}
 		ok = status.Loaded
+		if !explicit && ok && creds != nil {
+			c.sidecarGeneration = creds.LoginGeneration
+		}
 		if status.Refusal != nil {
 			c.addCredentialRefusal(*status.Refusal)
 		}
@@ -584,20 +595,12 @@ func (c *Config) credentialTargetURL() string {
 }
 
 func (c *Config) globalCredentialOriginError(creds *cliutil.Credentials) error {
-	target := c.credentialTargetURL()
-	issued := ""
-	if creds != nil {
-		issued = strings.TrimSpace(creds.BaseURL)
-	}
-	if issued == "" {
-		if raw, ok := c.trustedGlobalCredentialOrigin(); ok {
-			issued = raw
+	if creds == nil || strings.TrimSpace(creds.BaseURL) == "" {
+		if _, known := c.trustedGlobalCredentialOrigin(); !known {
+			return fmt.Errorf("global credentials have no recorded server; run auth login --config %s", c.Path)
 		}
 	}
-	if issued == "" {
-		return fmt.Errorf("global credentials have no recorded server, so they were not applied to %s; run auth login --config %s", target, c.Path)
-	}
-	return fmt.Errorf("global credentials for %s were not applied to %s; run auth login --config %s", issued, target, c.Path)
+	return fmt.Errorf("global credentials belong to a different server; run auth login --config %s", c.Path)
 }
 
 func (c *Config) trustedGlobalCredentialOrigin() (string, bool) {
@@ -735,6 +738,11 @@ func (c *Config) StoreScopeCredential() string {
 			return id
 		}
 	}
+	if header := c.AuthHeader(); header != "" {
+		// Bind an opaque bearer to its route without trusting the route as
+		// evidence of who holds the bearer.
+		return strings.Join([]string{"bearer", normalizeStoreScopeBaseURL(c.BaseURL), c.HalopsaTenant, c.HalopsaDomain, c.HalopsaScope, header}, "\n")
+	}
 	return legacy
 }
 
@@ -808,12 +816,19 @@ func (c *Config) stableStoreScopeCredential() string {
 }
 
 func (c *Config) storeScopeWithRefresh(refreshIdentity string) string {
-	if c == nil {
+	if c == nil || c.AuthHeaderVal != "" {
 		return ""
 	}
-	// Base URL alone is not an account. Without a client id, secret, refresh
-	// token, or other non-rotating field, keep the legacy key so two access
-	// tokens on one host do not share a database.
+	if c.RefreshToken == "" {
+		if c.ClientID == "" || c.ClientSecret == "" {
+			return ""
+		}
+		// Ambient flow inputs do not identify the issuer of a stored opaque
+		// bearer. Only a pair stored with that bearer is evidence of a login.
+		if c.AccessToken != "" && c.fileConfig != nil && (c.fileConfig.ClientID != c.ClientID || c.fileConfig.ClientSecret != c.ClientSecret) {
+			return ""
+		}
+	}
 	var identity []string
 	if c.ClientID != "" {
 		identity = append(identity, "client_id="+c.ClientID)
@@ -943,18 +958,19 @@ func (c *Config) clearCredentialFields() {
 
 func (c *Config) credentials() *cliutil.Credentials {
 	return &cliutil.Credentials{
-		BaseURL:        c.BaseURL,
-		AuthHeaderVal:  c.AuthHeaderVal,
-		AccessToken:    c.AccessToken,
-		RefreshToken:   c.RefreshToken,
-		RefreshLoginID: c.refreshLoginID,
-		TokenExpiry:    c.TokenExpiry,
-		ClientID:       c.ClientID,
-		ClientSecret:   c.ClientSecret,
-		HalopsaTenant:  c.HalopsaTenant,
-		HalopsaDomain:  c.HalopsaDomain,
-		HalopsaScope:   c.HalopsaScope,
-		HalopsaToken:   c.HalopsaToken,
+		LoginGeneration: c.LoginGeneration,
+		BaseURL:         c.BaseURL,
+		AuthHeaderVal:   c.AuthHeaderVal,
+		AccessToken:     c.AccessToken,
+		RefreshToken:    c.RefreshToken,
+		RefreshLoginID:  c.refreshLoginID,
+		TokenExpiry:     c.TokenExpiry,
+		ClientID:        c.ClientID,
+		ClientSecret:    c.ClientSecret,
+		HalopsaTenant:   c.HalopsaTenant,
+		HalopsaDomain:   c.HalopsaDomain,
+		HalopsaScope:    c.HalopsaScope,
+		HalopsaToken:    c.HalopsaToken,
 	}
 }
 
@@ -2030,6 +2046,9 @@ func (c *Config) MarkCredentialsExplicit(clientID, clientSecret bool) {
 }
 
 func (c *Config) SaveTokens(clientID, clientSecret, accessToken, refreshToken string, expiry time.Time) error {
+	if !c.refreshLoginKeep {
+		c.LoginGeneration = rand.Text()
+	}
 	c.setTokens(clientID, clientSecret, accessToken, refreshToken, expiry)
 	return c.saveCredentialMaterial()
 }
@@ -2061,42 +2080,89 @@ func (c *Config) SaveRefreshedOAuthTokens(clientID, clientSecret, accessToken, r
 	return c.SaveTokens(clientID, clientSecret, accessToken, refreshToken, expiry)
 }
 
-// checkStoredLogin runs under the credentials lock. A process holding an
-// older login must not restore credentials after another process logs out.
-func (c *Config) checkStoredLogin() error {
+// Compare the settings generation read at load time while the save lock is held.
+func (c *Config) checkStoredGeneration(expected string) (bool, error) {
 	opened, err := cliutil.ReadOpenedConfig(c.Path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
+	var state struct {
+		LoggedOut       bool   `toml:"logged_out"`
+		LoginGeneration string `toml:"login_generation"`
 	}
+	switch {
+	case err == nil:
+		if err := toml.Unmarshal(opened.Data, &state); err != nil {
+			return false, err
+		}
+	case !errors.Is(err, os.ErrNotExist):
+		return false, err
+	}
+	if state.LoginGeneration != expected {
+		return false, errors.New("stored login changed; reload credentials")
+	}
+	return state.LoggedOut, nil
+}
+
+func (c *Config) checkStoredLogin() error {
+	loggedOut, err := c.checkStoredGeneration(c.LoginGeneration)
 	if err != nil {
 		return err
 	}
-	var state struct {
-		LoggedOut bool `toml:"logged_out"`
-	}
-	if err := toml.Unmarshal(opened.Data, &state); err != nil {
-		return err
-	}
-	if state.LoggedOut {
+	if loggedOut {
 		return errors.New("stored login was cleared; log in again")
 	}
 	return nil
 }
 
+// MintLogin records the state that authorized one automatic token request.
+type MintLogin struct {
+	settings, sidecar string
+	loggedOut         bool
+}
+
+func (c *Config) MintLogin() MintLogin {
+	return MintLogin{settings: c.LoginGeneration, sidecar: c.sidecarGeneration, loggedOut: c.LoggedOut}
+}
+
 // SaveMintedToken persists an automatic client-credentials renewal. Explicit
 // login has its own SaveTokens entry point and may start a fresh login.
-func (c *Config) SaveMintedToken(clientID, clientSecret, accessToken string, expiry time.Time) error {
+func (c *Config) SaveMintedToken(start MintLogin, clientID, clientSecret, accessToken string, expiry time.Time) error {
+	if start != c.MintLogin() {
+		return errors.New("login changed during token request; reload credentials")
+	}
 	if NoConfigWrite() {
-		return c.SaveTokens(clientID, clientSecret, accessToken, "", expiry)
+		c.AuthHeaderVal = ""
+		c.setTokens(clientID, clientSecret, accessToken, "", expiry)
+		return nil
 	}
 	return c.withCredentialFileLock(func(path string) error {
-		// A fresh load after logout can still receive operator-supplied
-		// environment credentials. Only older in-flight mints are stale.
-		if !c.LoggedOut {
-			if err := c.checkStoredLogin(); err != nil {
+		loggedOut, err := c.checkStoredGeneration(start.settings)
+		if err != nil {
+			return err
+		}
+		if loggedOut != start.loggedOut {
+			return errors.New("stored login changed; reload credentials")
+		}
+		if !c.AgentcookieManagedByExternalStore() {
+			side, err := c.readStoredOAuthCredentials(c.explicitConfig, c.Path)
+			if err != nil {
 				return err
 			}
+			var generation string
+			if side != nil {
+				generation = side.LoginGeneration
+			}
+			if generation != start.sidecar {
+				return errors.New("stored credentials changed; reload credentials")
+			}
+			// Renew the login that supplied this sidecar, including when a
+			// second config in the directory has older settings.
+			if generation != "" {
+				c.LoginGeneration = generation
+			}
 		}
+		if c.LoginGeneration == "" || loggedOut {
+			c.LoginGeneration = rand.Text()
+		}
+		c.AuthHeaderVal = ""
 		c.setTokens(clientID, clientSecret, accessToken, "", expiry)
 		return c.saveCredentialsThenConfigLocked(path)
 	})
@@ -2108,6 +2174,7 @@ func (c *Config) ClearTokens() error {
 
 func (c *Config) clearTokensLocked(credsPath string) error {
 	c.LoggedOut = true
+	c.LoginGeneration = rand.Text()
 	// AuthHeader() falls back to the env-var-derived fields when AuthHeaderVal
 	// and AccessToken are empty, so dropping the working credential requires
 	// zeroing every emitted credential field, not just the OAuth trio.
@@ -2339,6 +2406,11 @@ func (c *Config) save() error {
 	if err := cliutil.AtomicWritePrivateFile(c.Path, data, 0o600, 0o700); err != nil {
 		return err
 	}
+	if c.LoggedOut {
+		c.sidecarGeneration = ""
+	} else {
+		c.sidecarGeneration = c.LoginGeneration
+	}
 	c.scrubLegacyCredentials()
 	// Keep the private sidecar snapshot available for subsequent env-filtered saves.
 	c.fileConfig = &persisted
@@ -2383,24 +2455,26 @@ func (c *Config) scrubLegacyCredentials() {
 }
 
 type persistedConfig struct {
-	LoggedOut     bool              `toml:"logged_out,omitempty"`
-	BaseURL       string            `toml:"base_url"`
-	CACert        string            `toml:"ca_cert,omitempty"`
-	TLSServerName string            `toml:"tls_server_name,omitempty"`
-	Headers       map[string]string `toml:"headers,omitempty"`
-	TokenURL      string            `toml:"token_url,omitempty"`
-	TemplateVars  map[string]string `toml:"template_vars,omitempty"`
+	LoginGeneration string            `toml:"login_generation,omitempty"`
+	LoggedOut       bool              `toml:"logged_out,omitempty"`
+	BaseURL         string            `toml:"base_url"`
+	CACert          string            `toml:"ca_cert,omitempty"`
+	TLSServerName   string            `toml:"tls_server_name,omitempty"`
+	Headers         map[string]string `toml:"headers,omitempty"`
+	TokenURL        string            `toml:"token_url,omitempty"`
+	TemplateVars    map[string]string `toml:"template_vars,omitempty"`
 }
 
 func (c *Config) persisted() persistedConfig {
 	return persistedConfig{
-		LoggedOut:     c.LoggedOut,
-		BaseURL:       c.BaseURL,
-		CACert:        c.CACert,
-		TLSServerName: c.TLSServerName,
-		Headers:       c.Headers,
-		TokenURL:      c.TokenURL,
-		TemplateVars:  c.TemplateVars,
+		LoginGeneration: c.LoginGeneration,
+		LoggedOut:       c.LoggedOut,
+		BaseURL:         c.BaseURL,
+		CACert:          c.CACert,
+		TLSServerName:   c.TLSServerName,
+		Headers:         c.Headers,
+		TokenURL:        c.TokenURL,
+		TemplateVars:    c.TemplateVars,
 	}
 }
 
