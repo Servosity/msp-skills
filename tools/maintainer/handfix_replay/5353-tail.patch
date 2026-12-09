@@ -1,0 +1,30 @@
+--- a/source
++++ b/source
+@@ -28,3 +28,3 @@
+ 		Args:        cobra.RangeArgs(0, 1),
+-		Annotations: map[string]string{"mcp:read-only": "true", "pp:no-error-path-probe": "true"},
++		Annotations: map[string]string{"mcp:read-only": "true", "pp:no-error-path-probe": "true", "pp:data-source": "live"},
+ 		Long: `Tail streams live data changes by polling the API at configurable intervals.
+@@ -83,2 +83,5 @@
+ 
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "tail "+resource)
++			}
+ 			c, err := flags.newClient()
+@@ -93,2 +96,9 @@
+ 			}
++			if !follow && flags.asJSON {
++				data, err := c.Get(cmd.Context(), path, nil)
++				if err != nil {
++					return classifyAPIError(cmd.OutOrStdout(), err, flags)
++				}
++				return printJSONFiltered(cmd.OutOrStdout(), json.RawMessage(data), flags)
++			}
+ 			readConfig := resourceReadConfigFor(resource)
+@@ -97,4 +107,5 @@
+ 			signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
++			defer signal.Stop(sig)
+ 
+-			enc := json.NewEncoder(os.Stdout)
++			enc := json.NewEncoder(cmd.OutOrStdout())
+ 

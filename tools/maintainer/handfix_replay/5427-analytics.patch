@@ -8,7 +8,7 @@
 +
 +			db, err := openAnalyticsCommandStore(cmd.Context(), dbPath)
  			if err != nil {
--				return fmt.Errorf("opening local database: %w\nRun '{{BIN}} sync' first.", err)
+-				return fmt.Errorf("opening local database: %w\nRun '{{SYNC_COMMAND}}' first.", err)
 +				return err
  			}
 @@ -51,2 +55,8 @@
@@ -57,13 +57,13 @@
 +		if _, statErr := os.Stat(dbPath); os.IsNotExist(statErr) {
 +			return nil, analyticsMissingStoreError()
 +		}
-+		return nil, fmt.Errorf("opening local database: %w\nRun '{{BIN}} sync' first.", err)
++		return nil, fmt.Errorf("opening local database: %w\nRun '{{SYNC_COMMAND}}' first.", err)
 +	}
 +	return db, nil
 +}
 +
 +func analyticsMissingStoreError() error {
-+	return fmt.Errorf("local store has not been synced yet. Run '%s' before trusting local results", "{{BIN}} sync")
++	return fmt.Errorf("local store has not been synced yet. Run '%s' before trusting local results", "{{SYNC_COMMAND}}")
 +}
 +
 +func validateAnalyticsResourceType(db *store.Store, resourceType string) error {

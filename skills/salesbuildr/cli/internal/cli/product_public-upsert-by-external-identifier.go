@@ -64,6 +64,9 @@ func newProductPublicUpsertByExternalIdentifierCmd(flags *rootFlags) *cobra.Comm
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <externalIdentifier>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && !cmd.Flags().Changed("external-identifier-2") {
+					bodyExternalIdentifier2 = args[0]
+				}
 			}
 			path := "/product/ext/{externalIdentifier}"
 			if len(args) < 1 || args[0] == "" {

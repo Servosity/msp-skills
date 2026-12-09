@@ -56,7 +56,7 @@ func newAccountUpdateScanTemplateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "update-scan-template",
 		Short:       "Update scan template",
-		Example:     "  runzero-cli account update-scan-template --acl '{\"e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8\":\"user\"}' --global false --id e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8 --organization-id e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8",
+		Example:     "  runzero-cli account update-scan-template --acl '{\"e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8\":\"user\"}' --global=false --id e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8 --organization-id e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "account.update-scan-template", "pp:method": "PUT", "pp:path": "/account/tasks/templates", "pp:requires-input": "true", "pp:happy-args": "--acl=s;--global=false;--id=e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8;--organization-id=e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8"},
 		RunE: func(cmd *cobra.Command, args []string) error {

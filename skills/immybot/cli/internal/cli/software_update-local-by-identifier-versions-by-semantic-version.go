@@ -95,6 +95,9 @@ func newSoftwareUpdateLocalByIdentifierVersionsBySemanticVersionCmd(flags *rootF
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <softwareIdentifier> <semanticVersion>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && !cmd.Flags().Changed("software-identifier-2") {
+					bodySoftwareIdentifier2 = args[0]
+				}
 			}
 			path := "/api/v1/software/local/{softwareIdentifier}/versions/{semanticVersion}"
 			if len(args) < 1 || args[0] == "" {

@@ -189,6 +189,9 @@ func (c *Client) RequestBaseURL() string {
 
 // APIError carries HTTP status information for structured exit codes.
 type APIError struct {
+	// InterstitialVendor contains only the fixed provider name recognized on an HTML probe.
+	InterstitialVendor string `json:"-"`
+
 	Method     string
 	Path       string
 	StatusCode int
@@ -2609,6 +2612,9 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			Path:       c.displayURL(path, authHeader),
 			StatusCode: resp.StatusCode,
 			Body:       c.maskCredentialText(bodyText, authHeader),
+		}
+		if htmlResponse && !binaryResponse {
+			apiErr.InterstitialVendor = cliutil.DoctorInterstitialVendor(respBody)
 		}
 		// Hand-wired (handfixes.json: redirect-never-forwards-credentials): a
 		// hop carries no key, so its 401/403 is not about the key.

@@ -24,7 +24,7 @@ func newEndpointsBulkIsolateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "bulk-isolate",
 		Short:       "Turn on or off endpoint isolation for multiple endpoints.",
-		Example:     "  sophos-central-cli endpoints bulk-isolate --comment 'Isolating endpoints with suspicious health' --enabled true --ids '[\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"9d5d6819-0238-43e6-ba03-815cae0d474d\",\"2da8b591-9164-4f7e-a367-ad9b9cb77736\",\"66046f6a-bff0-4b51-aa0b-ac18bd363207\"]'",
+		Example:     "  sophos-central-cli endpoints bulk-isolate --comment 'Isolating endpoints with suspicious health' --enabled=true --ids '[\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"9d5d6819-0238-43e6-ba03-815cae0d474d\",\"2da8b591-9164-4f7e-a367-ad9b9cb77736\",\"66046f6a-bff0-4b51-aa0b-ac18bd363207\"]'",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "endpoints.bulk-isolate", "pp:method": "POST", "pp:path": "/endpoint/v1/endpoints/isolation", "pp:requires-input": "true", "pp:happy-args": "--enabled=true;--ids=787f819b-6107-43f6-a027-2ec782121251"},
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -1,0 +1,29 @@
+--- a/source
++++ b/source
+@@ -50,4 +50,6 @@
+ // them unset so an existing GET response shape is unchanged.
+ type PageOptions struct {
++	hasPageTotal bool
++
+ 	Cursor               string
+ 	CursorParam          string
+@@ -380,6 +382,9 @@
+ 	// page comes from the page block, the same reading every other reader uses.
+ 	if opts.CursorParam == "page" && opts.NextCursorPath == "" {
+-		if block, ok := pax8page.Read(data); ok && block.More() {
+-			nextUpstream = strconv.Itoa(block.Number + 1)
++		if block, ok := pax8page.Read(data); ok {
++			opts.hasPageTotal = true
++			if block.More() {
++				nextUpstream = strconv.Itoa(block.Number + 1)
++			}
+ 		}
+ 	}
+@@ -453,4 +458,7 @@
+ 		}
+ 		nextCursor = presentedPageCursor(nextCursor, opts)
++		if opts.hasPageTotal {
++			out["has_more"] = nextCursor != ""
++		}
+ 		if nextCursor != "" {
+ 			out["truncated"] = true

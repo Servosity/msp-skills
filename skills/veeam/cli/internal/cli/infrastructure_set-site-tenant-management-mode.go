@@ -22,7 +22,7 @@ func newInfrastructureSetSiteTenantManagementModeCmd(flags *rootFlags) *cobra.Co
 	cmd := &cobra.Command{
 		Use:     "set-site-tenant-management-mode <siteUid>",
 		Short:   "Enables or disables tenant management on a Veeam Cloud Connect site with the specified UID.",
-		Example: "  veeam-cli infrastructure set-site-tenant-management-mode 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --tenant-management-mode false",
+		Example: "  veeam-cli infrastructure set-site-tenant-management-mode 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --tenant-management-mode=false",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

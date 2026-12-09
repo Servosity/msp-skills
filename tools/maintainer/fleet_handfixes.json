@@ -1097,6 +1097,62 @@
    "reason": "Validate each positional value, preserving JSON argument boundaries and the numeric precision of typed Go callers.",
    "proof": "TestPositionalInputRepresentations traverses wire JSON, typed slices, fixed arrays and invalid shapes.",
    "gates": []
+  },
+  "doctor-blocked-health": {
+   "verdict": "replay",
+   "recipe": "doctor-blocked-health",
+   "reason": "Doctor reports a recognized HTML challenge as an API error in human and JSON output.",
+   "proof": "The transport records only the fixed classifier result before error formatting. All fail-on levels consume the structured status.",
+   "gates": [],
+   "upstream": "cli-printing-press #5491"
+  },
+  "framework-json-output": {
+   "verdict": "replay",
+   "recipe": "framework-json-output",
+   "reason": "One-shot JSON tail and disabled learning commands produce a single JSON value.",
+   "proof": "Follow mode keeps its event stream. Quiet learning output respects explicit flags and all machine output uses the configured writer.",
+   "gates": [],
+   "upstream": "cli-printing-press #5353"
+  },
+  "preview-before-store": {
+   "verdict": "replay",
+   "recipe": "preview-before-store",
+   "reason": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
+   "proof": "Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory.",
+   "gates": [],
+   "upstream": "cli-printing-press #5398"
+  },
+  "pax8-page-total-continuation": {
+   "verdict": "replay",
+   "recipe": "pax8-page-total-continuation",
+   "reason": "Pax8 paginated MCP results report has_more from the cursor actually returned, including slices within the same API page.",
+   "proof": "All ten paginated endpoint registrations use the Pax8 page block. Existing cursor replay retains size and query. Tests exercise first, final, and empty pages.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
+  },
+  "promoted-delete-ignore-missing": {
+   "verdict": "replay",
+   "recipe": "promoted-delete-ignore-missing",
+   "reason": "Promoted DELETE commands honor --ignore-missing for an HTTP 404.",
+   "proof": "The client status routes only a missing target to the existing delete classifier. Other errors retain the normal API error path.",
+   "gates": [],
+   "upstream": "cli-printing-press #5244"
+  },
+  "cobra-boolean-examples": {
+   "verdict": "replay",
+   "recipe": "cobra-boolean-examples",
+   "reason": "Generated command examples use the registered Cobra boolean syntax.",
+   "proof": "The live command tree identifies candidate examples. Native boolean flags and string-backed booleans are distinguished by the actual flag registration, preserving the explicit value on strings.",
+   "gates": [],
+   "upstream": "cli-printing-press #5352"
+  },
+  "path-body-identity": {
+   "verdict": "replay",
+   "recipe": "path-body-identity",
+   "reason": "Use the positional identifier as the default for the matching request body field.",
+   "proof": "Only audited top-level entity identifiers are defaulted. An explicit body flag or stdin document retains control of the request.",
+   "gates": [],
+   "upstream": "cli-printing-press #5295"
   }
  },
  "floors": [

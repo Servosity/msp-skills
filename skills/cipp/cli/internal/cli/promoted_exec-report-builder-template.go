@@ -162,9 +162,12 @@ func newExecReportBuilderTemplatePromotedCmd(flags *rootFlags) *cobra.Command {
 					bodyMap["testSuite"] = nestedTestSuite
 				}
 			}
-			data, _, err := c.DeleteWithBody(cmd.Context(), path, body)
+			data, deleteStatus, err := c.DeleteWithBody(cmd.Context(), path, body)
 
 			if err != nil {
+				if deleteStatus == 404 {
+					return classifyDeleteError(cmd.OutOrStdout(), err, flags)
+				}
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
 			prov := attachFreshness(DataProvenance{Source: "live"}, flags)

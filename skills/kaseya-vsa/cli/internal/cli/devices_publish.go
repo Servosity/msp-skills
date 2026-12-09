@@ -26,7 +26,7 @@ func newDevicesPublishCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "publish",
 		Short:       "Publish registers or updates a VSA 10 Device instance.",
-		Example:     "  kaseya-vsa-cli devices publish --contents '[{\"Contents\":[{\"CallbackUrl\":\"https://admin.revoproject.com/api.php?action=reset_config\",\"Subtitle\":\"Reads configuration from file\",\"Title\":\"Reload Configuration\",\"Type\":\"webhook_command\"},{\"Icon\":\"information\",\"Subtitle\":\"Uptime\",\"Title\":\"5 hours, 39 minutes\",\"Type\":\"label\"}],\"Name\":\"Status\"}]' --description 'Running on ip.91.71.60.196.us-west-2.compute.internal' --group-id 123 --instance-id 00000000-0000-0000-0000-000000000000 --name 'Production Web Site' --next-refresh-interval-minutes 5 --notify-when-offline false",
+		Example:     "  kaseya-vsa-cli devices publish --contents '[{\"Contents\":[{\"CallbackUrl\":\"https://admin.revoproject.com/api.php?action=reset_config\",\"Subtitle\":\"Reads configuration from file\",\"Title\":\"Reload Configuration\",\"Type\":\"webhook_command\"},{\"Icon\":\"information\",\"Subtitle\":\"Uptime\",\"Title\":\"5 hours, 39 minutes\",\"Type\":\"label\"}],\"Name\":\"Status\"}]' --description 'Running on ip.91.71.60.196.us-west-2.compute.internal' --group-id 123 --instance-id 00000000-0000-0000-0000-000000000000 --name 'Production Web Site' --next-refresh-interval-minutes 5 --notify-when-offline=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "devices.publish", "pp:method": "POST", "pp:path": "/devices", "pp:requires-input": "true", "pp:happy-args": "--group-id=123;--instance-id=00000000-0000-0000-0000-000000000000"},
 		RunE: func(cmd *cobra.Command, args []string) error {

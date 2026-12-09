@@ -25,7 +25,7 @@ func newLocalAdminPasswordUpdateSettingsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "update-settings",
 		Aliases:     []string{"update"},
 		Short:       "Update settings for LAPS. Required privilege: Update Local Admin Password Settings",
-		Example:     "  jamf-pro-cli local-admin-password update-settings --auto-deploy-enabled false --auto-rotate-enabled false --auto-rotate-expiration-time 7776000 --password-rotation-time 3600",
+		Example:     "  jamf-pro-cli local-admin-password update-settings --auto-deploy-enabled=false --auto-rotate-enabled=false --auto-rotate-expiration-time 7776000 --password-rotation-time 3600",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "local_admin_password.update-settings", "pp:method": "PUT", "pp:path": "/api/v2/local-admin-password/settings", "pp:requires-input": "true", "pp:happy-args": "--auto-deploy-enabled=false;--auto-rotate-enabled=false;--auto-rotate-expiration-time=7776000;--password-rotation-time=3600"},
 		RunE: func(cmd *cobra.Command, args []string) error {

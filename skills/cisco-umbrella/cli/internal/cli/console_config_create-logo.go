@@ -22,7 +22,7 @@ func newConsoleConfigCreateLogoCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create-logo",
 		Short:       "Create a logo for the service providers console.",
-		Example:     "  cisco-umbrella-cli console-config create-logo --branding-type-id 4 --enabled true --image-key a/9/a91cafcae22469451ddb449a547a508ac8b2b12aee6f0bac336445f971de628c232b042ef812a4138c7eab51b64b0df1af591a5c56d73bae14c3179db9198d12.png --image-url https://examples.com --token 1234567889123456789123456789123456789123456789123456789123456789",
+		Example:     "  cisco-umbrella-cli console-config create-logo --branding-type-id 4 --enabled --image-key a/9/a91cafcae22469451ddb449a547a508ac8b2b12aee6f0bac336445f971de628c232b042ef812a4138c7eab51b64b0df1af591a5c56d73bae14c3179db9198d12.png --image-url https://examples.com --token 1234567889123456789123456789123456789123456789123456789123456789",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "console_config.create-logo", "pp:method": "POST", "pp:path": "/admin/v2/config/logos", "pp:requires-input": "true", "pp:happy-args": "--branding-type-id=4;--enabled=true;--image-key=a/9/a91cafcae22469451ddb449a547a508ac8b2b12aee6f0bac336445f971de628c232b042ef812a4138c7eab51b64b0df1af591a5c56d73bae14c3179db9198d12.png;--image-url=https://examples.com;--token=1234567889123456789123456789123456789123456789123456789123456789"},
 		RunE: func(cmd *cobra.Command, args []string) error {

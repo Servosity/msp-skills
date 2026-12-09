@@ -1,0 +1,28 @@
+--- a/source
++++ b/source
+@@ -67,9 +67,9 @@
+ 			cmd.SilenceUsage = true
+ 			cmd.SilenceErrors = true
+-			if noLearnActive(flags) {
+-				return nil
+-			}
+ 			if dryRunOK(flags) {
+ 				return writeDryRun(cmd.OutOrStdout(), flags, "teach-playbook")
++			}
++			if noLearnActive(flags) {
++				return writeLearningDisabled(cmd, flags)
+ 			}
+ 			if strings.TrimSpace(query) == "" {
+@@ -209,9 +209,9 @@
+ 			cmd.SilenceUsage = true
+ 			cmd.SilenceErrors = true
+-			if noLearnActive(flags) {
+-				return nil
+-			}
+ 			if dryRunOK(flags) {
+ 				return writeDryRun(cmd.OutOrStdout(), flags, "playbook amend")
++			}
++			if noLearnActive(flags) {
++				return writeLearningDisabled(cmd, flags)
+ 			}
+ 			if strings.TrimSpace(query) == "" {

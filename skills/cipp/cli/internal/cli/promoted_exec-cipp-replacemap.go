@@ -59,9 +59,12 @@ func newExecCippReplacemapPromotedCmd(flags *rootFlags) *cobra.Command {
 			if cmd.Flags().Changed("tenant-id-2") || bodyTenantId2 != "" {
 				bodyMap["tenantId"] = bodyTenantId2
 			}
-			data, _, err := c.DeleteWithParamsAndBody(cmd.Context(), path, params, body)
+			data, deleteStatus, err := c.DeleteWithParamsAndBody(cmd.Context(), path, params, body)
 
 			if err != nil {
+				if deleteStatus == 404 {
+					return classifyDeleteError(cmd.OutOrStdout(), err, flags)
+				}
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
 			prov := attachFreshness(DataProvenance{Source: "live"}, flags)

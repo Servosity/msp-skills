@@ -3244,9 +3244,14 @@ def r_read_only_learn(p: Plan, hid: str, entry: dict) -> dict:
     if not database:
         p.hand(hid, "cannot identify this print's learning store path")
         return {}
+    # Tenant-scoped resolvers can fail. Keep each resolver call and its error
+    # check before the read-only open, including on a missing database.
+    scoped = '(string, error)' in resolver.split("{", 1)[0]
     for stem in ("teach", "teach_playbook", "learnings_candidates", "learnings_stats", "learnings_stats_test"):
         apply_source_patch(p, hid, prefix + stem + ".go", "read-only-" + stem,
-                           DBNAME=database[1], MODULE=p.module)
+                           DBNAME=database[1], MODULE=p.module, ERROR_RESULT=", nil" if scoped else "",
+                           PREV_LINE="\t\t\t}" if scoped else "", RESOLVED="resolved" if scoped else "learnDBPath(dbPath)",
+                           PATH="path" if scoped else "learnDBPath(dbPath)")
     if p.slug == "superops":
         for package in ("cli", "mcp"):
             apply_source_patch(p, hid, f"cli/internal/{package}/superops_tenant_identity_test.go",
@@ -3429,7 +3434,11 @@ def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
     if not first or not binary:
         p.hand(hid, f"{rel}: cannot determine a compiled store type and the connector binary")
         return {}
-    if not apply_source_patch(p, hid, rel, "5427-analytics", BIN=binary[1], TYPES=resource_names):
+    hint = re.search(re.escape(binary[1]) + r" sync(?: --resources [a-zA-Z0-9_,.-]+)?(?=['\"])", analytics)
+    if not hint:
+        p.hand(hid, f"{rel}: cannot identify the existing sync instruction")
+        return {}
+    if not apply_source_patch(p, hid, rel, "5427-analytics", SYNC_COMMAND=hint[0], TYPES=resource_names):
         return {}
     text = p.read(rel)
     for lib in ("context", "os", "slices", p.module + "/internal/cliutil"):
@@ -3567,16 +3576,36 @@ def r_live_which(p: Plan, hid: str, entry: dict) -> dict:
     if not example:
         p.hand(hid, f"{rel}: cannot identify the executable in the which example")
         return {}
-    if apply_source_patch(p, hid, rel, "5489-which", BINARY=example[1]):
+    text = p.read(rel)
+    queries = re.search(r'capability query \(for example, ("[^"\n]+" or "[^"\n]+")\)', text)
+    limit = re.search(r'(?m)^  [\w.-]+ which --limit 1 ("[^"\n]+")$', text)
+    if not queries or not limit:
+        p.hand(hid, f"{rel}: cannot identify the command examples")
+        return {}
+    if apply_source_patch(p, hid, rel, "5489-which", BINARY=example[1], QUERIES=queries[1], LIMIT_QUERY=limit[1]):
         name = "which_live_tree_test.go"
         write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "live tree ranking")
     return {}
 
 
 def r_runtime_exit_codes(p: Plan, hid: str, entry: dict) -> dict:
-    if not apply_source_patch(p, hid, "cli/internal/cli/root.go", "5490-root"):
+    root = "cli/internal/cli/root.go"
+    client = "cli/internal/client/client.go"
+    root_context = next((line for line in (p.read(root) or "").splitlines()
+                         if line.startswith("\tbuiltRootCmd = rootCmd")), "")
+    if not apply_source_patch(p, hid, root, "5490-root", ROOT_CONTEXT=root_context):
         return {}
-    if apply_source_patch(p, hid, "cli/internal/client/client.go", "5490-client"):
+    text = p.read(client) or ""
+    # Some OAuth transports initialize their one-refresh budget here. Preserve it.
+    after = re.search(r"(?m)^\tvar lastErr error\n(?:\trateLimitRefills := 0\n)?([^\n]*)", text)
+    if not after:
+        p.hand(hid, f"{client}: cannot locate the request retry state")
+        return {}
+    trace = "phaseTrace.AddRateLimitWait(time.Since(refillWaitStart))"
+    traced = trace in text
+    if apply_source_patch(p, hid, client, "5490-client", AFTER_LAST_ERR=after[1],
+                          TRACE_NEW="+\t\t\t\t\t" + trace + "\n" if traced else "",
+                          TRACE_OLD="-\t\t\t\t" + trace + "\n" if traced else ""):
         name = "positional_validation_class_test.go"
         write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "positional exit code")
     return {}
@@ -3598,6 +3627,142 @@ def r_nested_next_cursor(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def replay_support_file(p: Plan, hid: str, directory: str, name: str) -> None:
+    rel = "cli/internal/" + directory + "/" + name + ".go"
+    tmpl = name + ".go.tmpl"
+    if write_template(p, hid, rel, render(tmpl, MODULE=p.module), tmpl, name):
+        p.add_tests_from(rel)
+
+
+def r_doctor_blocked(p: Plan, hid: str, entry: dict) -> dict:
+    doctor = "cli/internal/cli/doctor.go"
+    client = "cli/internal/client/client.go"
+    # Preserve each vendor's ordinary HTML / HTTP verdict and error masking.
+    source = p.read(doctor) or ""
+    branches = re.findall(r'^\s*report\["api"\] = (?:fmt\.Sprintf\("blocked by %s interstitial|doctorBlockedSection\()[^\n]*\n(\s*} else[^\n]*)', source, re.M)
+    body = re.search(r'apiErr := &APIError\{[^}]*?\n\s*Body:\s+([^\n]+),', p.read(client) or "")
+    if len(branches) != 2 or not body:
+        p.hand(hid, "cannot identify both blocked reachability verdicts and the existing API error body")
+        return {}
+    if apply_source_patch(p, hid, client, "5491-client", MASKED_BODY=body[1]) and apply_source_patch(
+            p, hid, doctor, "5491-doctor", SUCCESS_ELSE=branches[0], ERROR_ELSE=branches[1]):
+        replay_support_file(p, hid, "cliutil", "doctor_interstitial")
+        replay_support_file(p, hid, "cli", "doctor_blocked_test")
+    return {}
+
+
+def r_learning_output(p: Plan, hid: str, entry: dict) -> dict:
+    folder = "cli/internal/cli/"
+    for filename, patch in (("teach", "5353-teach"), ("teach_playbook", "5353-playbook"), ("tail", "5353-tail")):
+        rel = folder + filename + ".go"
+        if filename == "tail":
+            text = p.read(rel)
+            if text is None:
+                continue
+            # A vendor-specific poll may walk more pages or scrub fields before
+            # emission. Never add a competing single GET around that logic.
+            if func_text(text, "fetchAndEmit").rstrip() != render("5353-tail-fetch.go.tmpl").rstrip():
+                p.hand(hid, f"{rel}: reconcile the custom tail reader before adding single-value JSON")
+                return {}
+        if not apply_source_patch(p, hid, rel, patch):
+            return {}
+    replay_support_file(p, hid, "cli", "learning_output_test")
+    return {}
+
+
+def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
+    folder = "cli/internal/cli/"
+    for filename in ("profile", "export", "sync"):
+        rel = folder + filename + ".go"
+        if filename != "profile" and p.read(rel) is None:
+            continue
+        if filename == "export" and "withExportListDefaults(resource, params)" in (p.read(rel) or ""):
+            p.hand(hid, f"{rel}: reconcile the vendor's additional export parameters")
+            return {}
+        stdin = '"stdin": true, ' if '"stdin": true, "description": true' in (p.read(rel) or "") else ""
+        if not apply_source_patch(p, hid, rel, "5398-" + filename, STDIN=stdin):
+            return {}
+    search = folder + "search.go"
+    if p.read(search) is not None:
+        query = "query := args[0]"
+        limit = 'return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))'
+        p.edit(hid, search, "validate the search limit", query,
+               query + "\n\t\t\tif limit < 0 {\n\t\t\t\t" + limit + "\n\t\t\t}", limit, scope="newSearchCmd")
+        preview = 'return writeDryRun(cmd.OutOrStdout(), flags, "search")'
+        local = "// Local FTS search"
+        p.edit(hid, search, "preview before opening the local search index", local,
+               "if dryRunOK(flags) {\n\t\t\t\t" + preview + "\n\t\t\t}\n\n\t\t\t" + local,
+               preview, scope="newSearchCmd")
+    replay_support_file(p, hid, "cli", "preview_store_test")
+    return {}
+
+
+def r_pax8_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if apply_source_patch(p, hid, "cli/internal/mcp/bound/bound.go", "5503-pax8-page"):
+        replay_support_file(p, hid, "mcp/bound", "pax8_page_total_test")
+    return {}
+
+
+def r_promoted_delete(p: Plan, hid: str, entry: dict) -> dict:
+    for rel in sorted({a["file"] for a in entry["asserts"]}):
+        text = p.read(rel) or ""
+        if '"pp:method": "DELETE"' not in text:
+            p.hand(hid, f"{rel}: cannot verify this is a promoted DELETE")
+            continue
+        p.edit(hid, rel, "retain the DELETE response status", "data, _, err := c.Delete",
+               "data, deleteStatus, err := c.Delete", "data, deleteStatus, err := c.Delete")
+        old = "return classifyAPIError(cmd.OutOrStdout(), err, flags)"
+        new = "if deleteStatus == 404 {\n\t\t\t\t\treturn classifyDeleteError(cmd.OutOrStdout(), err, flags)\n\t\t\t\t}\n\t\t\t\t" + old
+        p.edit(hid, rel, "use the missing-target classifier on HTTP 404", old, new, "if deleteStatus == 404 {")
+    return {}
+
+
+def r_boolean_examples(p: Plan, hid: str, entry: dict) -> dict:
+    for rel in sorted({a["file"] for a in entry["asserts"]}):
+        text = p.read(rel) or ""
+        # Only touch the generated example literal in this command constructor.
+        examples = list(re.finditer(r'(?m)^\s*Example:\s*("(?:[^"\\]|\\.)*"|`[^`]*`),', text))
+        if len(examples) != 1:
+            p.hand(hid, f"{rel}: expected one generated Cobra example")
+            continue
+        match = examples[0]
+        example = match[1]
+        for fl, value in re.findall(r"--([\w-]+) (true|false)\b", example):
+            flag = re.escape(fl)
+            if re.search(r'\.BoolVarP?\(&\w+, "' + flag + '"', text):
+                replacement = "--" + fl if value == "true" else "--" + fl + "=false"
+            else:
+                string_var = re.search(r'\.StringVarP?\(&(\w+), "' + flag + '"', text)
+                if not string_var:
+                    continue
+                replacement = "--" + fl + "=" + value
+            example = re.sub(r"--" + flag + " " + value + r"\b", lambda _: replacement, example)
+        p.write(rel, text[:match.start(1)] + example + text[match.end(1):], "use the registered Boolean flag syntax")
+    return {}
+
+
+def r_path_body_identity(p: Plan, hid: str, entry: dict) -> dict:
+    for assertion in entry["asserts"]:
+        rel = assertion["file"]
+        text = p.read(rel) or ""
+        assignment = assertion["contains"]
+        binding = re.fullmatch(r"(body\w+) = args\[(\d+)\]", assignment)
+        if not binding:
+            p.hand(hid, f"{rel}: expected the recorded positional body assignment")
+            continue
+        var, index = binding.groups()
+        wire = re.search(r'bodyMap\["([^"]+)"\] = ' + var + r'\b', text)
+        flag = re.search(r'cmd\.Flags\(\)\.StringVar\(&' + var + r', "([^"]+)"', text)
+        if not wire or not flag or f'path = replacePathParam(path, "{wire[1]}", args[{index}])' not in text:
+            p.hand(hid, f"{rel}: path, body wire name or string flag changed")
+            continue
+        start = "if !stdinBody {"
+        guard = f'if len(args) > {index} && !cmd.Flags().Changed("{flag[1]}") {{'
+        p.edit(hid, rel, "default the request body identity before validation", start,
+               start + "\n\t\t\t\t" + guard + "\n\t\t\t\t\t" + assignment + "\n\t\t\t\t}", assignment)
+    return {}
+
+
 def atomic_replay(recipe):
     """Keep this fix's planned edits together when a connector has diverged."""
     def apply(p: Plan, hid: str, entry: dict) -> dict:
@@ -3616,6 +3781,13 @@ RECIPES = {
     "typed-positional-inputs": r_typed_positional_inputs,
     "metadata-page-budget": r_metadata_page,
     "operator-path-env-names": r_operator_path_env,
+    "path-body-identity": atomic_replay(r_path_body_identity),
+    "cobra-boolean-examples": atomic_replay(r_boolean_examples),
+    "promoted-delete-ignore-missing": atomic_replay(r_promoted_delete),
+    "pax8-page-total-continuation": atomic_replay(r_pax8_page_total),
+    "doctor-blocked-health": atomic_replay(r_doctor_blocked),
+    "framework-json-output": atomic_replay(r_learning_output),
+    "preview-before-store": atomic_replay(r_preview_store),
     "mcp-listener-origin-token": atomic_replay(r_mcp_http_listener),
     "novel-group-parent": atomic_replay(r_novel_group_parent),
     "root-help-display-name": atomic_replay(r_display_name),

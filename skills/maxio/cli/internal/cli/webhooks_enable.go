@@ -22,7 +22,7 @@ func newWebhooksEnableCmd(flags *rootFlags) *cobra.Command {
 		Use:         "enable",
 		Aliases:     []string{"update"},
 		Short:       "Enables webhooks for your site.",
-		Example:     "  maxio-cli webhooks enable --webhooks-enabled true",
+		Example:     "  maxio-cli webhooks enable --webhooks-enabled=true",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "webhooks.enable", "pp:method": "PUT", "pp:path": "/webhooks/settings.json", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -81,6 +81,9 @@ func newSoftwareCreateGlobalByIdentifierVersionsCmd(flags *rootFlags) *cobra.Com
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <softwareIdentifier>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && !cmd.Flags().Changed("software-identifier-2") {
+					bodySoftwareIdentifier2 = args[0]
+				}
 			}
 			path := "/api/v1/software/global/{softwareIdentifier}/versions"
 			if len(args) < 1 || args[0] == "" {

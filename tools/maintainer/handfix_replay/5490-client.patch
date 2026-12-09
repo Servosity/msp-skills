@@ -22,7 +22,7 @@
 @@ -2442,2 +2450,3 @@
  	var lastErr error
 +	rateLimitRefills := 0
- 
+ {{AFTER_LAST_ERR}}
 @@ -2670,5 +2679,7 @@
  		// RetryAfterDelay). Unsafe-to-replay writes still return the shared
 -		// typed error. After that policy is exhausted, wait for the local
@@ -47,9 +47,9 @@
 +						return nil, 0, err
 +					}
 +				} else {
-+					lastErr = apiErr
+{{TRACE_NEW}}+					lastErr = apiErr
 +					continue
  				}
--				lastErr = apiErr
+{{TRACE_OLD}}-				lastErr = apiErr
 -				continue
  			}

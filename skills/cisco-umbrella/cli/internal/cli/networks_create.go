@@ -25,7 +25,7 @@ func newNetworksCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Create a network. Before you can create a network, contact Support to get your IP range verified.",
-		Example:     "  cisco-umbrella-cli networks create --is-dynamic true --name 'network name' --prefix-length 32 --status OPEN",
+		Example:     "  cisco-umbrella-cli networks create --is-dynamic=true --name 'network name' --prefix-length 32 --status OPEN",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "networks.create", "pp:method": "POST", "pp:path": "/deployments/v2/networks", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -20,7 +20,7 @@ func newInfrastructureDeletePublicCloudApplianceCmd(flags *rootFlags) *cobra.Com
 	cmd := &cobra.Command{
 		Use:     "delete-public-cloud-appliance <siteUid> <applianceUid>",
 		Short:   "Removes a Veeam Backup for Public Clouds appliance with the specified UID registered on a Veeam Cloud Connect site.",
-		Example: "  veeam-cli infrastructure delete-public-cloud-appliance 3f2504e0-4f89-11d3-9a0c-0305e82c3301 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --with-cloud-resources false",
+		Example: "  veeam-cli infrastructure delete-public-cloud-appliance 3f2504e0-4f89-11d3-9a0c-0305e82c3301 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --with-cloud-resources=false",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(2))
 		},

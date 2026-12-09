@@ -1,0 +1,23 @@
+--- a/source
++++ b/source
+@@ -72,4 +72,16 @@
+ 					return usageErr(err)
+ 				}
++			}
++
++			config := resourceReadConfigFor(resource)
++			if dryRunOK(flags) {
++				var params map[string]string
++				if !singleItem && config.paginationType != "" {
++					params = resourcePageParams(config, "", 0, limit)
++				}
++				if _, err := c.Get(cmd.Context(), path, params); err != nil {
++					return classifyAPIError(cmd.OutOrStdout(), err, flags)
++				}
++				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)
+ 			}
+ 
+@@ -116,3 +128,2 @@
+-			config := resourceReadConfigFor(resource)
+ 			allItems := []json.RawMessage{}
+ 			var singlePayload json.RawMessage
