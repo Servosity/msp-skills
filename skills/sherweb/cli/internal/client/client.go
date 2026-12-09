@@ -2769,7 +2769,9 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 		return nil
 	}
 	form := url.Values{
-		"grant_type": {"client_credentials"},
+		"grant_type":    {"client_credentials"},
+		"client_id":     {clientID},
+		"client_secret": {clientSecret},
 	}
 	if scope := resolveClientCredentialsScope(); scope != "" {
 		form.Set("scope", scope)
@@ -2780,7 +2782,6 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", resolveClientCredentialsUserAgent())
-	req.SetBasicAuth(clientID, clientSecret)
 	if c.Config.SherwebSubscriptionKey != "" {
 		req.Header.Set("Ocp-Apim-Subscription-Key", c.Config.SherwebSubscriptionKey)
 	}

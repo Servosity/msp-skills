@@ -1101,6 +1101,52 @@
      "not_contains": "PRINTING_PRESS_CLIENT_PROFILE"
     }
    ]
+  },
+  {
+   "id": "vendor-client-credentials-wire-format",
+   "status": "active",
+   "summary": "Preserve the vendor authentication contract for login and automatic token minting.",
+   "why": "https://github.com/sherweb/Public-Apis/blob/master/Sherweb.Apis.Authorization.OpenAPI.yaml requires client_id and client_secret in the POST form and an APIM key at the gateway. The generic Basic-auth mint drops both form fields.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/auth.go",
+     "not_contains": "req.SetBasicAuth(clientID, clientSecret)"
+    },
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "\"client_id\":     {clientID}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "\"client_secret\": {clientSecret}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "req.Header.Set(\"Ocp-Apim-Subscription-Key\",",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "not_contains": "req.SetBasicAuth(clientID, clientSecret)"
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "\"client_id\":     {clientID}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "\"client_secret\": {clientSecret}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "req.Header.Set(\"Ocp-Apim-Subscription-Key\",",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
