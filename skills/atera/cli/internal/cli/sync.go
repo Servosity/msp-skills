@@ -3859,6 +3859,15 @@ const (
 // Tenant-column mode "flat" still prunes for a base-URL placeholder; that
 // partition is already the tenant. since and dates count only once applied.
 func syncPruneSkipReason(resource string, dependent bool, effectiveSince, dates string, userParams *syncUserParams, reconcileMode, scopeKey string) string {
+	// Customer walks also write to these tables. A flat response alone
+	// cannot prove absence from every contributing scope.
+	if !dependent {
+		for _, dep := range dependentResourceDefs() {
+			if dep.StorageResource == resource && resource != "" {
+				return "shared_storage"
+			}
+		}
+	}
 	if userParams != nil {
 		if !dependent {
 			for key := range userParams.flatGlobal {

@@ -949,6 +949,19 @@
      "contains": "func TestExplicitProfileIsInvocationLocal("
     }
    ]
+  },
+  {
+   "id": "shared-customer-storage-pruning",
+   "status": "active",
+   "summary": "Preserve customer records across flat full syncs.",
+   "why": "A flat traversal cannot establish absence from a shared agent or contract table.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "dep.StorageResource == resource",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
