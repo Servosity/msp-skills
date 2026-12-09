@@ -757,7 +757,7 @@
    "asserts": [
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "seconds = min(3600, max(30, age+30))",
+     "contains": "siemStart = start.Add(-time.Minute)",
      "code_only": true
     },
     {
@@ -827,6 +827,47 @@
     {
      "file": "cli/internal/cli/unregistered_profile_test.go",
      "contains": "func TestExplicitProfileIsInvocationLocal("
+    }
+   ]
+  },
+  {
+   "id": "baseline-siem-row-retirement",
+   "status": "active",
+   "summary": "Retire verified untyped SIEM keys on event replay.",
+   "why": "Baseline databases may contain click IDs or message GUIDs under either aggregate selector. Preserve unreplayed rows.",
+   "asserts": [
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "[]string{event.GUID, event.ID}",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "tap-vendor-time-and-empty-collections",
+   "status": "active",
+   "summary": "Checkpoint only a validated TAP response boundary and store only the selected event arrays.",
+   "why": "Rounded windows can lose events when timed from the local machine. An empty envelope is a successful zero-event collection.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "watermark = siemEnd",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "siemStart = siemEnd.Add(-time.Minute)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "add(\"feed\", \"watermark\", \"queryEndTime\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/backfill.go",
+     "contains": "func siemEventCollection(",
+     "code_only": true
     }
    ]
   }

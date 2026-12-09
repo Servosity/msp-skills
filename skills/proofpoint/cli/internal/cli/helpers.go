@@ -910,6 +910,10 @@ func syncCheckpointScope(resource string, dependent bool, userParams *syncUserPa
 		value = strings.ReplaceAll(value, "\r", " ")
 		lines = append(lines, key+"="+value)
 	}
+	if syncResourceSinceParam(resource) == "sinceSeconds" {
+		// The old scope stored the local request time, not TAP's event boundary.
+		add("feed", "watermark", "queryEndTime")
+	}
 	for _, name := range syncScopeTemplateVars {
 		if templateVars == nil {
 			continue

@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 	"proofpoint-pp-cli/internal/store"
 	"slices"
-	"strconv"
+	"strings"
+	"time"
 
 	"sync"
 	"testing"
@@ -46,6 +47,7 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", home)
 	var mu sync.Mutex
 	requests := make(map[string][]string)
+	end := time.Now().UTC().Truncate(time.Minute).Format(time.RFC3339)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		requests[r.URL.Path] = append(requests[r.URL.Path], r.URL.RawQuery)
@@ -56,9 +58,9 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/siem/messages/blocked":
-			fmt.Fprint(w, `{"messagesBlocked":[{"GUID":"blocked"}]}`)
+			fmt.Fprintf(w, `{"queryEndTime":%q,"messagesBlocked":[{"GUID":"blocked"}]}`, end)
 		case "/siem/messages/delivered":
-			fmt.Fprint(w, `{"messagesDelivered":[{"GUID":"delivered"}]}`)
+			fmt.Fprintf(w, `{"queryEndTime":%q,"messagesDelivered":[{"GUID":"delivered"}]}`, end)
 		case "/forensics":
 			if r.URL.Query().Get("threatId") != "sample" {
 				t.Error("missing threatId")
@@ -95,8 +97,7 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		seconds, err := strconv.Atoi(next.Get("sinceSeconds"))
-		if err != nil || seconds < 30 || seconds > 120 {
+		if !strings.Contains(next.Get("interval"), "/") || next.Has("sinceSeconds") {
 			t.Fatalf("incremental window: %v", next)
 		}
 		v, err := url.ParseQuery(requests[path][0])

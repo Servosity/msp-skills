@@ -520,7 +520,7 @@ func syncResource(ctx context.Context, c interface {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 	}
 	existingCursor := persistedCursor
-	if !full {
+	if !full && syncResourceSinceParam(resource) != "sinceSeconds" {
 		if storedCount, err := db.Count(resource); err == nil && storedCount == 0 {
 			existingCursor = ""
 			lastSynced = time.Time{}
@@ -549,31 +549,27 @@ func syncResource(ctx context.Context, c interface {
 		}
 		effectiveSince = ""
 	}
+	var siemStart, siemEnd time.Time
 	if sinceParam == "sinceSeconds" {
-		// TAP accepts a rolling window of at most one hour. Overlap the
-		// checkpoint to include events ingested while the last request ran.
-		seconds := 3600
-		if effectiveSince != "" {
+		overrides := map[string]string{}
+		userParams.applyTo(resource, overrides, false)
+		if effectiveSince != "" && overrides["sinceSeconds"] == "" && overrides["sinceTime"] == "" && overrides["interval"] == "" {
 			start, err := time.Parse(time.RFC3339, effectiveSince)
 			if err != nil {
 				return syncResult{Resource: resource, Err: err}
 			}
-			age := int(time.Since(start).Seconds())
-			if sinceTS != "" && age > 3600 {
+			if sinceTS != "" && requestedAt.Sub(start) > time.Hour {
 				return syncResult{Resource: resource, Err: fmt.Errorf("SIEM requests cover at most one hour; use backfill for older events")}
 			}
-			if age > 3600 {
-				// The returned checkpoint covers this rolling window. Surface
-				// the older gap so operators can recover it with backfill.
-				if humanFriendly {
-					fmt.Fprintf(os.Stderr, "  %s: the last sync was over an hour ago; use backfill to recover the earlier SIEM window\n", resource)
-				} else {
-					fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":%q,"reason":"siem_checkpoint_outside_window","message":"Use backfill for the interval between the previous checkpoint and the last hour."}`+"\n", resource)
-				}
+			// TAP rounds times to minutes. Replay the boundary minute and let
+			// event IDs deduplicate it. Use absolute intervals so delays between
+			// planning and the HTTP request cannot open a gap.
+			siemStart = start.Add(-time.Minute)
+			if latest := requestedAt.Add(-time.Minute); siemStart.After(latest) {
+				siemStart = latest
 			}
-			seconds = min(3600, max(30, age+30))
 		}
-		effectiveSince = strconv.Itoa(seconds)
+		effectiveSince = "3600"
 	} else if effectiveSince != "" {
 		effectiveSince = formatSyncSinceValue(effectiveSince, syncResourceSinceParamFormat(resource))
 	}
@@ -692,6 +688,15 @@ func syncResource(ctx context.Context, c interface {
 		// win over spec-derived defaults (e.g. forcing mine=true on a list
 		// endpoint whose OpenAPI spec marks the filter optional).
 		userParams.applyTo(resource, params, false)
+		var siemSliceEnd time.Time
+		if !siemStart.IsZero() {
+			siemSliceEnd = requestedAt
+			if limit := siemStart.Add(time.Hour); limit.Before(siemSliceEnd) {
+				siemSliceEnd = limit
+			}
+			params["interval"] = siemStart.UTC().Format(time.RFC3339) + "/" + siemSliceEnd.UTC().Format(time.RFC3339)
+		}
+		olderSlice := !siemSliceEnd.IsZero() && siemSliceEnd.Before(requestedAt)
 		if sinceParam == "sinceSeconds" && (params["interval"] != "" || params["sinceTime"] != "") {
 			delete(params, "sinceSeconds")
 		}
@@ -726,13 +731,6 @@ func syncResource(ctx context.Context, c interface {
 
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
-		if resource == "siem" || resource == "siem-issues" {
-			data, err = aggregateSIEMEvents(data)
-			if err != nil {
-				return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
-			}
-		}
-		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
@@ -740,6 +738,27 @@ func syncResource(ctx context.Context, c interface {
 			}
 			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
+		if sinceParam == "sinceSeconds" {
+			siemEnd, err = siemResponseEnd(data)
+			if err == nil && !siemStart.IsZero() {
+				if siemEnd.Before(siemStart) || siemEnd.After(siemSliceEnd.Add(time.Minute)) ||
+					(olderSlice && !siemEnd.After(siemStart.Add(time.Minute))) ||
+					(!full && sinceTS == "" && siemEnd.Before(lastSynced)) {
+					err = fmt.Errorf("SIEM queryEndTime %s does not cover the requested interval", siemEnd)
+				}
+			}
+			if err == nil {
+				if resource == "siem" || resource == "siem-issues" {
+					data, err = aggregateSIEMEvents(data)
+				} else {
+					data, err = siemEventCollection(data, backfillResourcePaths[resource].Key)
+				}
+			}
+			if err != nil {
+				return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
+			}
+		}
+		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
 		if sortEffective && maxPages > 0 {
 			for _, item := range items {
 				itemTimestamp, ok := restSyncTimestamp(item, sortField)
@@ -800,7 +819,7 @@ func syncResource(ctx context.Context, c interface {
 			break
 		}
 
-		if len(items) == 0 && !cursorPageHasContinuation(pageSize.cursorType, hasMore, nextCursor) {
+		if len(items) == 0 && !olderSlice && !cursorPageHasContinuation(pageSize.cursorType, hasMore, nextCursor) {
 			if isEmptyPageResponse(data, responsePathForResource(resource, path)...) {
 				// Natural end: the API legitimately returned an empty page.
 				outcome.complete = true
@@ -931,6 +950,13 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		pagesFetched++
+		if olderSlice {
+			if maxPages > 0 && pagesFetched >= maxPages {
+				return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("SIEM interval walk reached the page cap before catching up")}
+			}
+			siemStart = siemEnd.Add(-time.Minute)
+			continue
+		}
 
 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
 		// Suppress the cap-hit warning when --latest-only is the cap source:
@@ -1158,6 +1184,9 @@ func syncResource(ctx context.Context, c interface {
 	watermark := time.Time{}
 	if outcome.complete {
 		watermark = requestedAt.Add(-syncWatermarkOverlap)
+		if !siemEnd.IsZero() {
+			watermark = siemEnd
+		}
 	} else if capTruncated && sortEffective && timestampOrderSafe && timestampEvidence && !newestStoredAt.IsZero() {
 		watermark = newestStoredAt.Add(-syncWatermarkOverlap)
 	}

@@ -83,6 +83,31 @@ func extractEnvelopeEvents(data json.RawMessage, key string) ([]json.RawMessage,
 }
 
 // The aggregate feed has four event arrays and a scalar queryEndTime.
+func siemResponseEnd(data json.RawMessage) (time.Time, error) {
+	var envelope struct {
+		End time.Time `json:"queryEndTime"`
+	}
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return time.Time{}, fmt.Errorf("invalid SIEM queryEndTime: %w", err)
+	}
+	if envelope.End.IsZero() || envelope.End.After(time.Now().Add(time.Minute)) {
+		return time.Time{}, fmt.Errorf("missing or invalid SIEM queryEndTime")
+	}
+	return envelope.End.UTC(), nil
+}
+
+func siemEventCollection(data json.RawMessage, key string) (json.RawMessage, error) {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return nil, err
+	}
+	rows := envelope[key]
+	if len(rows) == 0 || rows[0] != '[' {
+		return nil, fmt.Errorf("SIEM response lacks event array %s", key)
+	}
+	return rows, nil
+}
+
 func aggregateSIEMEvents(data json.RawMessage) (json.RawMessage, error) {
 	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(data, &envelope); err != nil {
@@ -94,6 +119,9 @@ func aggregateSIEMEvents(data json.RawMessage) (json.RawMessage, error) {
 		raw, ok := envelope[key]
 		if !ok {
 			continue
+		}
+		if len(raw) == 0 || raw[0] != '[' {
+			return nil, fmt.Errorf("invalid SIEM event array %s", key)
 		}
 		found = true
 		var rows []json.RawMessage

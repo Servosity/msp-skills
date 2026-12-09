@@ -1553,16 +1553,27 @@ func retireReplayedSIEMRow(tx *sql.Tx, resourceType, id string, data json.RawMes
 	if err := json.Unmarshal(data, &event); err != nil {
 		return nil // A non-event cache write has no legacy event to retire.
 	}
-	if event.GUID == "" || event.EventKey != id || id == event.GUID {
+	if event.EventKey == "" || event.EventKey != id {
 		return nil
 	}
-	legacyID := event.GUID
-	if resourceType == "siem-issues" && event.ID != "" {
-		legacyID = event.ID
+	// Both the pre-reprint CLI and the first reprint wrote untyped rows.
+	// Try the click ID and the message GUID, requiring the stored event
+	// fields to match before removing either generic, typed, or FTS rows.
+	for _, legacyID := range []string{event.GUID, event.ID} {
+		if legacyID == "" || legacyID == id {
+			continue
+		}
+		if err := retireMatchingSIEMKey(tx, resourceType, legacyID, event.GUID, event.ID); err != nil {
+			return err
+		}
 	}
+	return nil
+}
+
+func retireMatchingSIEMKey(tx *sql.Tx, resourceType, legacyID, guid, clickID string) error {
 	result, err := tx.Exec(`DELETE FROM resources WHERE resource_type=? AND id=?
- AND json_extract(data,'$.eventKey') IS NULL AND json_extract(data,'$.GUID')=?
- AND COALESCE(json_extract(data,'$.id'),'')=?`, resourceType, legacyID, event.GUID, event.ID)
+ AND json_extract(data,'$.eventKey') IS NULL AND COALESCE(json_extract(data,'$.GUID'),'')=?
+ AND COALESCE(json_extract(data,'$.id'),'')=?`, resourceType, legacyID, guid, clickID)
 	if err != nil {
 		return err
 	}
