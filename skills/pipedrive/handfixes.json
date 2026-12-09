@@ -892,6 +892,16 @@
      "file": "cli/internal/cli/legacy_sync_routes_test.go",
      "contains": "func TestLegacySyncResourceRoutes(",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "nextCursor = strconv.Itoa(*page.Next)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_sync_routes_test.go",
+     "contains": "func TestDealsSyncUsesVendorStartOffsets(",
+     "code_only": true
     }
    ]
   }

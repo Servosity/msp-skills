@@ -739,6 +739,30 @@ func syncResource(ctx context.Context, c interface {
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
+		var vendorPaging bool
+		if pageSize.cursorParam == "start" {
+			var meta struct {
+				Additional struct {
+					Pagination struct {
+						More *bool `json:"more_items_in_collection"`
+						Next *int  `json:"next_start"`
+					} `json:"pagination"`
+				} `json:"additional_data"`
+			}
+			if json.Unmarshal(data, &meta) == nil && meta.Additional.Pagination.More != nil {
+				page := meta.Additional.Pagination
+				vendorPaging = true
+				hasMore = *page.More
+				nextCursor = ""
+				if hasMore {
+					current, _ := strconv.Atoi(params["start"])
+					if page.Next == nil || *page.Next <= current {
+						return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("%s reported more items without an advancing next_start", resource), Duration: time.Since(started)}
+					}
+					nextCursor = strconv.Itoa(*page.Next)
+				}
+			}
+		}
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
@@ -775,7 +799,7 @@ func syncResource(ctx context.Context, c interface {
 			nextCursor = nextSyncPageNumber(cursor)
 			hasMore = true
 		}
-		if pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && len(items) >= pageSize.limit && pageAllowsPageIntFallback(data) {
+		if !vendorPaging && pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && len(items) >= pageSize.limit && pageAllowsPageIntFallback(data) {
 			currentOffset, _ := strconv.Atoi(cursor)
 			nextCursor = strconv.Itoa(currentOffset + pageSize.limit)
 			hasMore = true
@@ -945,7 +969,7 @@ func syncResource(ctx context.Context, c interface {
 		// sync_error output in the same stream.
 		if maxPages > 0 && pagesFetched >= maxPages {
 			truncatedByCap := resourceSupportsPagination(resource) && hasMore
-			truncatedByCap = truncatedByCap && !shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit)
+			truncatedByCap = truncatedByCap && (vendorPaging || !shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit))
 			capResumed := false
 			if truncatedByCap {
 				capExitCursor = nextCursor
@@ -1023,7 +1047,7 @@ func syncResource(ctx context.Context, c interface {
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit) {
+		if !hasMore || (!vendorPaging && shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit)) {
 			outcome.complete = true
 			break
 		}
@@ -1404,45 +1428,45 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 	switch resource {
 	case "activities":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "call-logs":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "deal-fields":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "deals":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "deals-archived":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1503,54 +1527,54 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "files":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "lead-fields":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "leads":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "leads-archived":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "mailbox":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "notes":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1566,18 +1590,18 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "organization-fields":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "organizations":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1629,18 +1653,18 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "person-fields":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "persons":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1692,9 +1716,9 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "pipelines":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1710,18 +1734,18 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "product-fields":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "products":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1773,18 +1797,18 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "recents":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
 		}
 	case "roles":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
@@ -1800,9 +1824,9 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 		}
 	case "stages":
 		return paginationDefaults{
-			cursorParam:    "",
+			cursorParam:    "start",
 			cursorType:     "offset",
-			initialCursor:  "",
+			initialCursor:  "0",
 			nextCursorPath: "",
 			limitParam:     "limit",
 			limit:          100,
