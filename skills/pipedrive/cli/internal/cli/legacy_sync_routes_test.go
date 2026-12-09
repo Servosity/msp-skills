@@ -2,10 +2,12 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"pipedrive-pp-cli/internal/store"
 	"slices"
 	"sync"
 	"testing"
@@ -65,7 +67,13 @@ func TestDealsSyncUsesVendorStartOffsets(t *testing.T) {
 		case "0":
 			fmt.Fprint(w, `{"success":true,"data":[{"id":31}],"additional_data":{"pagination":{"more_items_in_collection":true,"next_start":27}}}`)
 		case "27":
-			fmt.Fprint(w, `{"success":true,"data":[{"id":32}],"additional_data":{"pagination":{"more_items_in_collection":false}}}`)
+			var deals []map[string]int
+			for id := 32; id < 132; id++ {
+				deals = append(deals, map[string]int{"id": id})
+			}
+			if err := json.NewEncoder(w).Encode(map[string]any{"success": true, "data": deals, "additional_data": map[string]any{"pagination": map[string]bool{"more_items_in_collection": false}}}); err != nil {
+				t.Error(err)
+			}
 		default:
 			t.Errorf("unexpected start %q", start)
 			fmt.Fprint(w, `{"success":true,"data":[]}`)
@@ -78,6 +86,15 @@ func TestDealsSyncUsesVendorStartOffsets(t *testing.T) {
 	cmd.SetArgs([]string{"sync", "--resources", "deals", "--concurrency", "1", "--db", filepath.Join(home, "test.db")})
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
+	}
+	db, err := store.OpenReadOnly(filepath.Join(home, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var complete int
+	if err := db.DB().QueryRow("SELECT last_attempt_complete FROM sync_state WHERE resource_type = ?", "deals").Scan(&complete); err != nil || complete != 1 {
+		t.Fatalf("full terminal page completion = %d, %v", complete, err)
 	}
 	if !slices.Equal(offsets, []string{"0", "27"}) {
 		t.Fatalf("requested offsets = %v", offsets)
