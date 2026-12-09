@@ -78,7 +78,7 @@ func RequireConfirmForMirroredWrites(s *server.MCPServer, root *cobra.Command, c
 				delete(previewAllowed, forced)
 			}
 			preview = guardMirroredMCPCall(cmd, shellOutToCLI(cliPath, append(strings.Fields(path), "--dry-run"),
-				previewBlocked, previewAllowed, positionals, false, positionalWriteSinkIndexes(cmd)))
+				previewBlocked, previewAllowed, positionals, false, positionalWriteSinkIndexes(cmd), cmd))
 		}
 		if tool.InputSchema.Properties == nil {
 			tool.InputSchema.Properties = map[string]any{}

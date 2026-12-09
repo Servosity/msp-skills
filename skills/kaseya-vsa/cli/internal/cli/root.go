@@ -165,6 +165,8 @@ func ApplyClientHooks(c *client.Client) error {
 	return nil
 }
 
+var defaultRateLimit float64 = client.RateLimitAuto
+
 // RootCmd returns the Cobra command tree without executing it. The MCP server
 // uses this to mirror every user-facing command as an agent tool.
 func RootCmd() *cobra.Command {
@@ -379,7 +381,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 		}
 	}
 	rootCmd.PersistentFlags().StringVar(&flags.deliverSpec, "deliver", "", "Route output to a sink: stdout (default), file:<path>, webhook:<url>")
-	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", client.RateLimitAuto, "Max requests per second (0 to disable; default auto — pace to server rate-limit headers)")
+	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", defaultRateLimit, "Max requests per second (0 to disable; default auto — pace to server rate-limit headers)")
 	if f := rootCmd.PersistentFlags().Lookup("rate-limit"); f != nil {
 		f.DefValue = "auto"
 	}
@@ -390,7 +392,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 		// token "--dry-run" may be a flag value on a real write.
 		preRunReached = true
 		cliutil.AllowChildWrites(commandMayWriteStore(cmd)) // Hand-fix (handfixes.json read-only-tools-change-nothing)
-		if err := holdStdinBody(cmd); err != nil { // Hand-fix (handfixes.json body-credential-fields)
+		if err := holdStdinBody(cmd); err != nil {          // Hand-fix (handfixes.json body-credential-fields)
 			return err
 		}
 		resetProfileAppliedFlags()

@@ -33,6 +33,7 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"BLACKPOINT_API_TOKEN",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

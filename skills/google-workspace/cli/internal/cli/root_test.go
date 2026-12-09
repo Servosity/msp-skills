@@ -23,6 +23,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	defaultRateLimit = 0
 	// See cliutil.OutboundGuard: no test here runs credkit.Start. Hand-fix (handfixes.json credkit-wiring)
 	cliutil.OutboundGuard = func(rt http.RoundTripper) http.RoundTripper {
 		if rt == nil {

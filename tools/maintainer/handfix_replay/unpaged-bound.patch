@@ -64,7 +64,7 @@
 +	if out, ok := fitMetadataPage(envelope, meta); ok {
 +		return out
 +	}
- 	limit := maxPreviewBytes
+ {{NEXT_PREVIEW_LINE}}
 @@ -278,2 +325,148 @@
  	return string(out)
 +}
@@ -119,7 +119,7 @@
 +	if err != nil {
 +		return "", false
 +	}
-+	return fitMetadataItemPreview(payload, meta, field, raw, start+1, state, cursor)
++	{{FILTER_ITEM}}return fitMetadataItemPreview(payload, meta, field, raw, start+1, state, cursor)
 +}
 +
 +func fitMetadataPreview(payload map[string]any, meta map[string]any, preview string) (string, bool) {

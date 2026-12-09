@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"AUVIK_API_KEY",
+	"AUVIK_USERNAME",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

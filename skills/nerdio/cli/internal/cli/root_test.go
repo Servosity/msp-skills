@@ -25,6 +25,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	defaultRateLimit = 0
 	// Hand-fix (handfixes.json credkit-wiring): no test here runs
 	// credkit.Start, so the kit's outbound guard would refuse every
 	// credentialed request to a loopback test server, and a value one test

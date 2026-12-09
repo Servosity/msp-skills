@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"WATCHGUARD_CLIENT_ID",
+	"WATCHGUARD_CLIENT_SECRET",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

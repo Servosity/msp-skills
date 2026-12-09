@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"VSPHERE_PASSWORD",
+	"VSPHERE_USERNAME",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

@@ -2995,22 +2995,22 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
-def apply_source_patch(p: Plan, hid: str, rel: str, name: str) -> bool:
+def apply_source_patch(p: Plan, hid: str, rel: str, name: str, **subs: str) -> bool:
     """Apply a reviewed, single-file generated-code delta to the planned file.
     Work on a copy so a context mismatch leaves every downstream edit intact."""
     source = p.read(rel)
     if source is None:
         p.hand(hid, f"{rel}: missing")
         return False
-    patch = CANON / (name + ".patch")
+    patch = render(name + ".patch", **{"{{" + key + "}}": value for key, value in subs.items()})
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "source"
         path.write_text(source, encoding="utf-8")
-        cmd = ["git", "apply", "--no-index"]
-        if subprocess.run(cmd + ["--reverse", "--check", str(patch)], cwd=directory,
-                          capture_output=True).returncode == 0:
+        cmd = ["git", "apply", "--no-index", "--recount"]
+        if subprocess.run(cmd + ["--reverse", "--check", "-"], cwd=directory,
+                          input=patch, text=True, capture_output=True).returncode == 0:
             return True
-        result = subprocess.run(cmd + [str(patch)], cwd=directory, capture_output=True)
+        result = subprocess.run(cmd + ["-"], cwd=directory, input=patch, text=True, capture_output=True)
         if result.returncode:
             p.hand(hid, f"{rel}: {name} patch does not match this print; reconcile with its local edits")
             return False
@@ -3021,7 +3021,11 @@ def apply_source_patch(p: Plan, hid: str, rel: str, name: str) -> bool:
 def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
     bound = "cli/internal/mcp/bound/bound.go"
     rel = "cli/internal/mcp/code_orch.go"
-    if not apply_source_patch(p, hid, bound, "unpaged-bound"):
+    filtered = "original = cliutil.WithholdSecretFieldsText(original)" in (p.read(bound) or "")
+    if not apply_source_patch(p, hid, bound, "unpaged-bound",
+                              NEXT_PREVIEW_LINE=("\t// Hand-fix (handfixes.json secret-family-never-persisted): this preview is cut raw too."
+                                                 if filtered else "\tlimit := maxPreviewBytes"),
+                              FILTER_ITEM="raw = []byte(cliutil.WithholdSecretFieldsText(string(raw)))\n+\t" if filtered else ""):
         return {}
     # The request-contract variant copies caller arguments before validating them.
     text = p.read(rel) or ""
@@ -3067,8 +3071,11 @@ def r_webhook_redirect(p: Plan, hid: str, entry: dict) -> dict:
     test = "cli/internal/cli/deliver_download_test.go"
     call = "\tresp, err := httpClient.Do(req)"
     guard = "httpClient.Transport = webhookRedirectTransport{httpClient.Transport}"
+    scope = "deliverWebhook"
+    if "return sendOffHost(" in (p.read(rel) or ""):
+        rel, scope = "cli/internal/cli/comet_guard.go", "sendOffHost"
     p.edit(hid, rel, "redact redirect before the HTTP client parses it", call,
-           "\t" + guard + "\n" + call, guard, scope="deliverWebhook")
+           "\t" + guard + "\n" + call, guard, scope=scope)
     name = "webhook_redirect.go.tmpl"
     write_template(p, hid, "cli/internal/cli/webhook_redirect.go", render(name), name, "redirect origin display")
     before = '!strings.Contains(msg, loc) || !strings.Contains(msg, "307")'
@@ -3078,10 +3085,220 @@ def r_webhook_redirect(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def r_short_search(p: Plan, hid: str, entry: dict) -> dict:
+    if apply_source_patch(p, hid, "cli/internal/store/store.go", "short-search"):
+        name = "short_search_test.go.tmpl"
+        write_template(p, hid, "cli/internal/store/short_search_test.go", render(name), name, "short search regression")
+    return {}
+
+
+def r_read_only_learn(p: Plan, hid: str, entry: dict) -> dict:
+    prefix = "cli/internal/cli/"
+    resolver = func_text(p.read(prefix + "teach.go") or "", "learnDBPath")
+    database = re.search(r'return defaultDBPath\("([^"\n]+)"\)', resolver)
+    if not database:
+        p.hand(hid, "cannot identify this print's learning store path")
+        return {}
+    for stem in ("teach", "teach_playbook", "learnings_candidates", "learnings_stats", "learnings_stats_test"):
+        apply_source_patch(p, hid, prefix + stem + ".go", "read-only-" + stem,
+                           DBNAME=database[1], MODULE=p.module)
+    return {}
+
+
+def r_test_rate(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/root.go"
+    root = p.read(rel) or ""
+    binding = 'Float64Var(&flags.rateLimit, "rate-limit", '
+    m = re.search(re.escape(binding) + r'(client\.RateLimitAuto|[0-9]+(?:\.[0-9]+)?|defaultRateLimit),', root)
+    if not m:
+        p.hand(hid, f"{rel}: cannot read the production rate-limit default")
+        return {}
+    if m[1] != "defaultRateLimit":
+        anchor = "// RootCmd returns the Cobra command tree"
+        p.edit(hid, rel, "retain the configured rate limit outside tests", anchor,
+               "var defaultRateLimit float64 = " + m[1] + "\n\n" + anchor, "var defaultRateLimit float64 =")
+        p.edit(hid, rel, "bind the testable rate default", binding + m[1] + ",",
+               binding + "defaultRateLimit,", binding + "defaultRateLimit,")
+    main = "func TestMain(m *testing.M) {"
+    p.edit(hid, "cli/internal/cli/root_test.go", "run fixture requests without rate pacing",
+           main, main + "\n\tdefaultRateLimit = 0", "defaultRateLimit = 0", scope="TestMain")
+    return {}
+
+
+def r_variadic_positionals(p: Plan, hid: str, entry: dict) -> dict:
+    prefix = "cli/internal/mcp/cobratree/"
+    rel = prefix + "shellout.go"
+    if apply_source_patch(p, hid, rel, "5487-shellout"):
+        p.write(rel, add_import(add_import(p.read(rel), "reflect"), "encoding/json"), "variadic positional decoder")
+    apply_source_patch(p, hid, prefix + "typemap.go", "5487-typemap")
+    name = "variadic_positionals_test.go.tmpl"
+    write_template(p, hid, prefix + "variadic_positionals_test.go", render(name), name, "array argument regression")
+    return {}
+
+
+def r_clear_checkpoint(p: Plan, hid: str, entry: dict) -> dict:
+    store = "cli/internal/store/store.go"
+    apply_source_patch(p, hid, store, "5234-store")
+    rel = "cli/internal/cli/sync.go"
+    text = p.read(rel)
+    if text is None or "ClearSyncScopeIfCurrent(" not in text:
+        return {}
+    # Move the existing validation, retaining any connector-specific parser.
+    start = text.find("\t\t\t// Resolve --since into an RFC3339 timestamp.")
+    if start >= 0:
+        end = text.find("\n\t\t\t}\n", start)
+        client = text.find("\t\t\tc, err := flags.newClient()")
+        if end < 0 or client < 0 or "parseSinceDuration(since)" not in text[start:end]:
+            p.hand(hid, f"{rel}: cannot locate the since validator before checkpoint clearing")
+            return {}
+        end += len("\n\t\t\t}\n")
+        if client < start:
+            moved = text[start:end]
+            text = text[:client] + moved + "\n" + text[client:start] + text[end:]
+            p.write(rel, text, "validate --since before opening the store")
+    anchor = "\t\t\tstarted := time.Now()"
+    p.edit(hid, rel, "honor cancellation before starting the walks", anchor,
+           "\t\t\tif err := cmd.Context().Err(); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\n" + anchor,
+           "if err := cmd.Context().Err(); err != nil {", scope="newSyncCmd")
+    return {}
+
+
+def r_auth_test_env(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cliutil/testenv/testenv.go"
+    # These literal per-print names are pinned by the ledger. They are also
+    # needed when replay runs before a replacement tools-manifest is vendored.
+    names = [a["contains"].strip().rstrip(",") for a in entry["asserts"] if a["file"] == rel]
+    text = p.read(rel) or ""
+    block = re.search(r"(?ms)^var clearedVars = \[\]string\{\n(.*?)^\}", text)
+    if not block:
+        p.hand(hid, f"{rel}: cannot locate the sandbox's cleared variable list")
+        return {}
+    existing = set(block[1].split())
+    addition = "".join("\t" + n + ",\n" for n in names if n + "," not in existing)
+    if addition:
+        p.write(rel, text[:block.end(1)] + addition + text[block.end(1):], "clear declared auth inputs in tests")
+    test = "cli/internal/cliutil/darwin_acl_live_test.go"
+    if p.exists(test):
+        apply_source_patch(p, hid, test, "darwin-system-chmod")
+    return {}
+
+
+def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
+    package = "cli/internal/mcp/cobratree/"
+    shell = package + "shellout.go"
+    client = "cli/internal/client/client.go"
+    version_env = "cli/internal/cliutil/verifyenv.go"
+    prefix = env_prefix(p)
+    if not prefix:
+        p.hand(hid, "cannot determine the connector's configuration prefix")
+        return {}
+    for rel, patch in [(shell, "5481-shellout"), (package + "typemap.go", "5481-typemap"),
+                       (version_env, "5481-verifyenv"), (client, "5481-client")]:
+        if not apply_source_patch(p, hid, rel, patch, PREFIX=prefix):
+            return {}
+    text = p.read(shell)
+    for lib in ("encoding/csv", "path/filepath", "runtime", "sync"):
+        text = add_import(text, lib)
+    p.write(shell, text, "imports for local path checks")
+    lookup = "positionalWriteSinkIndexes(cmd))"
+    p.edit(hid, package + "walker.go", "bind path checks to the registered Cobra command",
+           lookup, "positionalWriteSinkIndexes(cmd), cmd)", "positionalWriteSinkIndexes(cmd), cmd)")
+    # Keep connector-specific credential handoffs, CLI flags and process launch
+    # in the existing runner. Change only the child directory and path bases.
+    signature = "func RunCLICommand(ctx context.Context, binPath string, args []string) (CLICommandResult, error) {"
+    inner = "func runCLICommandIn(ctx context.Context, binPath string, args []string, dir string) (CLICommandResult, error) {"
+    p.edit(hid, shell, "keep RunCLICommand callers on their original working directory", signature,
+           signature + '\n\treturn runCLICommandIn(ctx, binPath, args, "")\n}\n\n' + inner +
+           '\n\tif dir != "" {\n\t\tbinPath = anchorRelativeCLIPath(binPath)\n\t}', inner)
+    before = "\tstdout := newCappedCapture()"
+    after = ('\tif dir != "" {\n\t\twd, err := os.Getwd()\n\t\tif err != nil {\n'
+             '\t\t\treturn CLICommandResult{}, err\n\t\t}\n\t\tcmd.Dir = dir\n'
+             '\t\tcmd.Env = anchorOperatorPathEnv(cmd.Env, wd)\n\t}\n' + before)
+    p.edit(hid, shell, "anchor operator settings after the credential handoff", before, after,
+           "cmd.Env = anchorOperatorPathEnv(cmd.Env, wd)", scope="runCLICommandIn")
+    key_read = "\tkeyJSON, err := os.ReadFile(keyPath)"
+    if key_read in (p.read(client) or ""):
+        p.edit(hid, client, "anchor operator service-account key file",
+               key_read, "\tkeyPath = cliutil.AnchorMCPOperatorPath(keyPath)\n" + key_read,
+               "keyPath = cliutil.AnchorMCPOperatorPath(keyPath)", scope="googleServiceAccountAuthHeader")
+    for f in sorted((p.skill / package).glob("*_confirm.go")):
+        rel = package + f.name
+        if "shellOutToCLI(" in (p.read(rel) or ""):
+            p.edit(hid, rel, "bind the connector's preview handler to its Cobra command",
+                   "false, positionalWriteSinkIndexes(cmd))", "false, positionalWriteSinkIndexes(cmd), cmd)",
+                   "false, positionalWriteSinkIndexes(cmd), cmd)")
+    test = package + "shellout_test.go"
+    for before, after in [('"save-to": "/tmp/custom"', '"save-to": "custom"'),
+                          ('"--save-to=/tmp/custom"', '"--save-to=custom"')]:
+        p.edit(hid, test, "use relative paths in the successful read-only fixture",
+               before, after, after, scope="TestWriteSinkFlagsStayOutOfMCPSchemaAndArgv")
+    # Older test fixtures construct this internal handler directly. They have
+    # no attached Cobra tree. Production callers above always pass the tree.
+    for f in sorted((p.skill / package).glob("*_test.go")):
+        rel = package + f.name
+        fixture = p.read(rel)
+        if not fixture or "shellOutToCLI(" not in fixture:
+            continue
+        calls = re.compile(r"(?ms)^(\t*)([^\n]*\bshellOutToCLI\(\n.*?)(^\1\))")
+        def with_command(m):
+            body = m[2]
+            if body.rstrip().endswith("// no registered command in this fixture"):
+                return m[0]
+            return m[1] + body + m[1] + "\tnil, // no registered command in this fixture\n" + m[3]
+        p.write(rel, calls.sub(with_command, fixture), "adapt direct handler fixtures")
+    return {}
+
+
+def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/analytics.go"
+    sync = p.read("cli/internal/cli/sync.go") or ""
+    analytics = p.read(rel) or ""
+    resource_names = "knownSyncResourceNames" if "func knownSyncResourceNames()" in sync else "defaultSyncResources"
+    types = func_text(sync, resource_names)
+    first = re.search(r'^\s*"([^"\n]+)",', types, re.M)
+    binary = re.search(r'defaultDBPath\("([^"\n]+)"\)', analytics)
+    if not first or not binary:
+        p.hand(hid, f"{rel}: cannot determine a compiled store type and the connector binary")
+        return {}
+    if not apply_source_patch(p, hid, rel, "5427-analytics", BIN=binary[1], TYPES=resource_names):
+        return {}
+    text = p.read(rel)
+    for lib in ("context", "os", "slices", p.module + "/internal/cliutil"):
+        text = add_import(text, lib)
+    # The old examples also name invented group-by fields. A count needs
+    # only the compiled resource name and runs on a newly synced store.
+    example = re.compile(r'(?s)(\bExample:\s*)`  # Count records by type\n.*?--limit 10 --json`,')
+    text = example.sub(lambda m: m[1] + json.dumps("  " + binary[1] + " analytics --type " + first[1] + " --json") + ",", text)
+    p.write(rel, text, "use a compiled store type in the analytics example")
+    return {}
+
+
+def atomic_replay(recipe):
+    """Keep this fix's planned edits together when a connector has diverged."""
+    def apply(p: Plan, hid: str, entry: dict) -> dict:
+        before = p.texts.copy()
+        made = len(p.made)
+        failures = len(p.needs_hand)
+        result = recipe(p, hid, entry)
+        if len(p.needs_hand) > failures:
+            p.texts = before
+            del p.made[made:]
+        return result
+    return apply
+
+
 RECIPES = {
-    "webhook-redirect-origin": r_webhook_redirect,
-    "unpaged-mcp-read": r_unpaged_mcp,
-    "purge-json-action": r_purge_action,
+    "analytics-read-only": atomic_replay(r_analytics),
+    "mcp-mirror-local-paths": atomic_replay(r_mirror_local_paths),
+    "mcp-variadic-positionals": atomic_replay(r_variadic_positionals),
+    "clear-sync-incomplete": atomic_replay(r_clear_checkpoint),
+    "sandbox-auth-inputs": atomic_replay(r_auth_test_env),
+    "short-store-search": atomic_replay(r_short_search),
+    "read-only-learn-store": atomic_replay(r_read_only_learn),
+    "test-rate-default": atomic_replay(r_test_rate),
+    "webhook-redirect-origin": atomic_replay(r_webhook_redirect),
+    "unpaged-mcp-read": atomic_replay(r_unpaged_mcp),
+    "purge-json-action": atomic_replay(r_purge_action),
     "derive-lock-canonical": r_derive_lock,
     "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,

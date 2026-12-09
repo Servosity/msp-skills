@@ -33,6 +33,9 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"DATTO_RMM_API_KEY",
+	"DATTO_RMM_API_SECRET_KEY",
+	"DATTO_RMM_TOKEN",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

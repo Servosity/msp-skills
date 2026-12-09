@@ -18,9 +18,14 @@ import (
 
 	"comet-backup-pp-cli/internal/cliutil"
 	"comet-backup-pp-cli/internal/mcp/bound"
+	"encoding/csv"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/spf13/cobra"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"sync"
 )
 
 func boundedToolResultError(message string) *mcplib.CallToolResult {
@@ -54,8 +59,9 @@ func (c *cappedCapture) String() string {
 	return string(c.data)
 }
 
-func shellOutToCLI(cliPath func() (string, error), commandPath []string, blockedStructuredArgs map[string]bool, allowedStructuredArgs map[string]bool, positionals []positionalArg, readOnly bool, positionalWriteSinks map[int]bool) server.ToolHandlerFunc {
+func shellOutToCLI(cliPath func() (string, error), commandPath []string, blockedStructuredArgs map[string]bool, allowedStructuredArgs map[string]bool, positionals []positionalArg, readOnly bool, positionalWriteSinks map[int]bool, cmd *cobra.Command) server.ToolHandlerFunc {
 	lookupPath, lookupErr := cliPath()
+	flags := commandFlags(cmd)
 	prefixArgs := append([]string{}, commandPath...)
 	return func(ctx context.Context, req mcplib.CallToolRequest) (*mcplib.CallToolResult, error) {
 		if lookupErr != nil {
@@ -72,19 +78,132 @@ func shellOutToCLI(cliPath func() (string, error), commandPath []string, blocked
 			return boundedToolResultError(err.Error()), nil
 		}
 		finalArgs = append(finalArgs, positionalArgs...)
-		if raw, _ := args["args"].(string); strings.TrimSpace(raw) != "" {
+		raw, err := rawArgsField(args)
+		if err != nil {
+			return boundedToolResultError(err.Error()), nil
+		}
+		if strings.TrimSpace(raw) != "" {
 			rawPositionals := positionalArgsFromRawArgsField(raw, positionals, len(positionalArgs))
 			if err := validatePositionalArgsForMCPAtOffset(rawPositionals, readOnly, positionalWriteSinks, len(positionalArgs)); err != nil {
 				return boundedToolResultError(err.Error()), nil
 			}
 			finalArgs = append(finalArgs, rawPositionals...)
 		}
-		out, err := RunCLICommand(ctx, lookupPath, finalArgs)
+		workDir := ""
+		if readOnly {
+			if cmd != nil && !argsResolveTo(cmd, finalArgs) {
+				return boundedToolResultError("refusing positional arguments that select a different command; call that command's tool instead"), nil
+			}
+			if msg := localPathArgRefusal(finalArgs[len(prefixArgs):], flags); msg != "" {
+				return boundedToolResultError(msg), nil
+			}
+			dir, err := os.MkdirTemp("", "mcp-read-only-")
+			if err != nil {
+				return boundedToolResultError(fmt.Sprintf("creating child working directory: %v", err)), nil
+			}
+			defer os.RemoveAll(dir)
+			workDir = dir
+		}
+		out, err := runCLICommandIn(ctx, lookupPath, finalArgs, workDir)
 		if err != nil {
 			return ToolResultFromCLIFailure(out, err), nil
 		}
 		return ToolResultFromCLICommand(out), nil
 	}
+}
+
+var cobraResolveMu sync.Mutex
+
+// argsResolveTo reports whether the companion's Cobra tree would run cmd for
+// args, so a positional naming a subcommand cannot move the call to a command
+// whose flags and read-only status were not checked. A resolution error is
+// not a mismatch: the companion fails the same way before running anything.
+// Find never parses flag values; for mirror argv (long flags, positionals that
+// cannot start with "-") it selects the same command as Traverse.
+func argsResolveTo(cmd *cobra.Command, args []string) bool {
+	cobraResolveMu.Lock()
+	defer cobraResolveMu.Unlock()
+	found, _, err := cmd.Root().Find(args)
+	return err != nil || found == cmd
+}
+
+// localPathArgRefusal refuses a read-only call when a flag value or positional
+// could name a path outside the child's empty working directory. A read-only
+// tool runs without a host prompt, so such a path would let it read anything
+// the server account can read, whether or not the flag is listed in
+// mcp:read-flags. The rule never touches the filesystem, so a refusal does not
+// reveal whether a path exists.
+func localPathArgRefusal(args []string, flags map[string]commandFlag) string {
+	for _, arg := range args {
+		label, value, items := "argument", arg, []string{arg}
+		if flag, ok := strings.CutPrefix(arg, "--"); ok {
+			name, flagValue, hasValue := strings.Cut(flag, "=")
+			meta := flags[name]
+			if !hasValue {
+				// pflag fills a bare flag from NoOptDefVal. A non-boolean with
+				// no optional value would skip the path check, so it is refused.
+				if meta.noOptDefVal == "" {
+					if meta.boolKind {
+						continue
+					}
+					return fmt.Sprintf("refusing --%s without a value: read-only MCP tools accept a bare flag only when it is a boolean", name)
+				}
+				flagValue = meta.noOptDefVal
+			}
+			label, value, items = "--"+name, flagValue, pflagValueItems(flagValue, meta.typeName)
+		}
+		for _, item := range items {
+			if leavesWorkDir(item) {
+				return fmt.Sprintf("refusing %s %q: read-only MCP tools do not accept absolute, home, or parent-relative paths", label, value)
+			}
+		}
+	}
+	return ""
+}
+
+// pflagValueItems lists value plus the items pflag decodes from it for the
+// flag's type: CSV fields for a StringSlice, and also the values of a
+// StringToString. An unknown or custom type gets every split, so it is checked
+// at least as strictly as a built-in one.
+func pflagValueItems(value, flagType string) []string {
+	items := []string{value}
+	if flagType == "string" || flagType == "stringArray" {
+		return items
+	}
+	if fields, err := csv.NewReader(strings.NewReader(value)).Read(); err == nil {
+		items = append(items, fields...)
+	}
+	if flagType == "stringSlice" {
+		return items
+	}
+	for _, item := range items {
+		if _, mapValue, ok := strings.Cut(item, "="); ok {
+			items = append(items, mapValue)
+		}
+	}
+	return items
+}
+
+// leavesWorkDir reports an absolute, rooted, drive, home, or ".."-relative
+// path once surrounding space and quotes are trimmed. Any other relative path
+// resolves inside the child's empty working directory.
+func leavesWorkDir(s string) bool {
+	s = strings.TrimSpace(strings.Trim(strings.TrimSpace(s), `"'`))
+	if s == "" {
+		return false
+	}
+	if filepath.IsAbs(s) || filepath.VolumeName(s) != "" || os.IsPathSeparator(s[0]) {
+		return true
+	}
+	if s == "~" || (s[0] == '~' && len(s) > 1 && os.IsPathSeparator(s[1])) {
+		return true
+	}
+	for _, elem := range strings.FieldsFunc(s, func(r rune) bool { return r < 0x80 && os.IsPathSeparator(uint8(r)) }) {
+		if elem == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 // guardMirroredMCPCall re-reads the read-only switch at call time. Registration
@@ -148,40 +267,174 @@ func quoteMCPParameterNames(names []string) string {
 
 func positionalArgsFromMCP(args map[string]any, positionals []positionalArg, readOnly bool, positionalWriteSinks map[int]bool) ([]string, error) {
 	out := make([]string, 0, len(positionals))
+	// supplied counts descriptors that produced tokens. A variadic descriptor
+	// can emit several argv tokens, so a gap check against len(out) rejects a
+	// later positional that was actually contiguous.
+	supplied := 0
 	for positionalIndex, positional := range positionals {
 		value, ok := args[positional.InputName]
 		if !ok || value == nil {
 			continue
 		}
-		var text string
-		switch tv := value.(type) {
-		case string:
-			text = tv
-		case float64:
-			text = strconv.FormatFloat(tv, 'f', -1, 64)
-		case bool:
-			text = strconv.FormatBool(tv)
-		default:
-			text = fmt.Sprintf("%v", tv)
+		texts, err := positionalTexts(positional, value)
+		if err != nil {
+			return nil, err
 		}
-		if strings.TrimSpace(text) == "" {
+		if len(texts) == 0 {
 			continue
 		}
-		if positionalIndex != len(out) {
-			return nil, fmt.Errorf("structured positional %q cannot be used while earlier positional arguments are omitted; provide the preceding positional arguments or use the args field", positional.InputName)
+		if positionalIndex != supplied {
+			return nil, fmt.Errorf("structured positional %q cannot be used while earlier positional arguments are omitted; provide the preceding positional arguments", positional.InputName)
 		}
-		if text != "-" && strings.HasPrefix(text, "-") {
-			return nil, fmt.Errorf("flag-like positional argument %q not allowed in structured positional %q; use structured flag parameters instead", text, positional.InputName)
+		supplied++
+		argvIndex := len(out)
+		for _, text := range texts {
+			if err := validateStructuredPositionalToken(text, positional.InputName, positionalIndex, argvIndex, readOnly, positionalWriteSinks); err != nil {
+				return nil, err
+			}
+			out = append(out, text)
+			argvIndex++
 		}
-		if readOnly && positionalWriteSinks[positionalIndex] && text != "-" {
-			return nil, fmt.Errorf("positional argument %d writes to %q; file output is not available for read-only MCP tools", positionalIndex+1, text)
-		}
-		out = append(out, text)
 	}
 	if err := validatePositionalArgsForMCP(out, readOnly, nil); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+func rawArgsField(args map[string]any) (string, error) {
+	rawValue, exists := args["args"]
+	if !exists || rawValue == nil {
+		return "", nil
+	}
+	raw, ok := rawValue.(string)
+	if !ok {
+		return "", fmt.Errorf("MCP parameter \"args\" must be a string; got %s", positionalValueKind(rawValue))
+	}
+	return raw, nil
+}
+
+func positionalTexts(positional positionalArg, value any) ([]string, error) {
+	if seq, ok := asPositionalSequence(value); ok {
+		if !positional.Variadic {
+			return nil, positionalShapeError(positional.InputName, false, value)
+		}
+		return expandPositionalSequence(positional.InputName, seq)
+	}
+	text, ok := formatPositionalScalar(value)
+	if !ok {
+		return nil, positionalShapeError(positional.InputName, positional.Variadic, value)
+	}
+	if strings.TrimSpace(text) == "" {
+		return nil, nil
+	}
+	return []string{text}, nil
+}
+
+// []byte and json.RawMessage are blobs. Expanding them would turn each byte
+// into its own argv token instead of rejecting a value the schema cannot honor.
+func asPositionalSequence(value any) (reflect.Value, bool) {
+	switch value.(type) {
+	case []byte, json.RawMessage:
+		return reflect.Value{}, false
+	}
+	rv := reflect.ValueOf(value)
+	if !rv.IsValid() {
+		return reflect.Value{}, false
+	}
+	if rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array {
+		return rv, true
+	}
+	return reflect.Value{}, false
+}
+
+func expandPositionalSequence(name string, seq reflect.Value) ([]string, error) {
+	texts := make([]string, 0, seq.Len())
+	for i := 0; i < seq.Len(); i++ {
+		item := seq.Index(i).Interface()
+		if item == nil {
+			continue
+		}
+		text, ok := formatPositionalScalar(item)
+		if !ok {
+			return nil, positionalItemShapeError(name, i, item)
+		}
+		if strings.TrimSpace(text) == "" {
+			continue
+		}
+		texts = append(texts, text)
+	}
+	return texts, nil
+}
+
+func formatPositionalScalar(value any) (string, bool) {
+	switch tv := value.(type) {
+	case string:
+		return tv, true
+	case bool:
+		return strconv.FormatBool(tv), true
+	case json.Number:
+		return tv.String(), true
+	}
+	rv := reflect.ValueOf(value)
+	if !rv.IsValid() {
+		return "", false
+	}
+	switch rv.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return strconv.FormatInt(rv.Int(), 10), true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return strconv.FormatUint(rv.Uint(), 10), true
+	case reflect.Float32, reflect.Float64:
+		bits := 64
+		if rv.Kind() == reflect.Float32 {
+			bits = 32
+		}
+		return strconv.FormatFloat(rv.Float(), 'f', -1, bits), true
+	default:
+		return "", false
+	}
+}
+
+func positionalShapeError(name string, variadic bool, value any) error {
+	got := positionalValueKind(value)
+	if variadic {
+		return fmt.Errorf("structured positional %q must be a string or an array of strings; got %s", name, got)
+	}
+	return fmt.Errorf("structured positional %q must be a single string, number, or boolean; got %s", name, got)
+}
+
+func positionalItemShapeError(name string, index int, value any) error {
+	return fmt.Errorf("structured positional %q item %d must be a string, number, or boolean; got %s", name, index, positionalValueKind(value))
+}
+
+func positionalValueKind(value any) string {
+	rv := reflect.ValueOf(value)
+	if !rv.IsValid() {
+		return "an empty value"
+	}
+	switch rv.Kind() {
+	case reflect.Slice, reflect.Array:
+		return "an array"
+	case reflect.Map:
+		return "an object"
+	default:
+		return fmt.Sprintf("%T", value)
+	}
+}
+
+func validateStructuredPositionalToken(text, name string, positionalIndex, argvIndex int, readOnly bool, positionalWriteSinks map[int]bool) error {
+	if text != "-" && strings.HasPrefix(text, "-") {
+		return fmt.Errorf("flag-like positional argument %q not allowed in structured positional %q; use structured flag parameters instead", text, name)
+	}
+	// A variadic descriptor is one schema field and many argv slots. Checking
+	// only the descriptor index lets a later value skip a sink marked at the
+	// argv slot it actually occupies, and checking only the argv slot lets
+	// every expanded value skip a sink marked on the descriptor.
+	if readOnly && text != "-" && (positionalWriteSinks[positionalIndex] || positionalWriteSinks[argvIndex]) {
+		return fmt.Errorf("positional argument %d writes to %q; file output is not available for read-only MCP tools", argvIndex+1, text)
+	}
+	return nil
 }
 
 func positionalArgsFromRawArgsField(raw string, positionals []positionalArg, structuredCount int) []string {
@@ -487,10 +740,25 @@ func ToolResultFromCLIFailure(result CLICommandResult, err error) *mcplib.CallTo
 // machine-readable channel. Hint and warning stderr lines are returned
 // separately on success so they cannot corrupt JSON results.
 func RunCLICommand(ctx context.Context, binPath string, args []string) (CLICommandResult, error) {
+	return runCLICommandIn(ctx, binPath, args, "")
+}
+
+func runCLICommandIn(ctx context.Context, binPath string, args []string, dir string) (CLICommandResult, error) {
+	if dir != "" {
+		binPath = anchorRelativeCLIPath(binPath)
+	}
 	cmd := exec.CommandContext(ctx, binPath, args...) // #nosec G204 -- trusted companion CLI path, args pre-tokenized.
 	// os.Getenv returns the first duplicate, so an inherited marker has to
 	// be replaced. A nil Env would inherit the parent and could not force it.
 	cmd.Env = mcpChildEnviron()
+	if dir != "" {
+		wd, err := os.Getwd()
+		if err != nil {
+			return CLICommandResult{}, err
+		}
+		cmd.Dir = dir
+		cmd.Env = anchorOperatorPathEnv(cmd.Env, wd)
+	}
 	stdout := newCappedCapture()
 	stderr := newCappedCapture()
 	cmd.Stdout = stdout
@@ -512,6 +780,107 @@ func RunCLICommand(ctx context.Context, binPath string, args []string) (CLIComma
 		return result, fmt.Errorf("cli %s: %w (%s)", binPath, err, bound.Text(detail))
 	}
 	return result, nil
+}
+
+// operatorPathEnvKeys are values the child opens relative to its working
+// directory. Per-kind directory overrides (_CONFIG_DIR, _HOME, XDG_*_HOME)
+// already have to be absolute, and _CLI_PATH is anchored on its own.
+func operatorPathEnvKeys() []string {
+	return []string{
+		"COMET_BACKUP_CONFIG",
+		"COMET_BACKUP_CA_CERT",
+		"GOOGLE_APPLICATION_CREDENTIALS",
+		"SSL_CERT_FILE",
+		"SSL_CERT_DIR",
+	}
+}
+
+// anchorOperatorPathEnv makes those values absolute against the server's
+// directory and records that directory for paths stored inside the config
+// file. A read-only child runs in an empty directory, so a relative value
+// would otherwise name a file that is not there.
+func anchorOperatorPathEnv(env []string, wd string) []string {
+	out := append([]string{}, env...)
+	for _, key := range operatorPathEnvKeys() {
+		out = rewriteEnvValues(out, key, func(value string) string {
+			return anchorOperatorPathValue(key, wd, value)
+		})
+	}
+	return setEnvValue(out, cliutil.MCPServerCWDEnvVar, wd)
+}
+
+// anchorOperatorPathValue anchors one operator path. SSL_CERT_DIR is a list
+// (os.PathListSeparator); each relative entry is anchored and absolute entries
+// stay as written. CA_CERT and GOOGLE_APPLICATION_CREDENTIALS are trimmed the
+// way the CLI trims them before use. Empty and whitespace-only values are left
+// untouched, so a blank CA_CERT still does not override the configured bundle.
+func anchorOperatorPathValue(key, wd, value string) string {
+	if key == "SSL_CERT_DIR" {
+		sep := string(os.PathListSeparator)
+		parts := strings.Split(value, sep)
+		for i, part := range parts {
+			parts[i] = cliutil.AnchorAgainstDir(wd, part)
+		}
+		return strings.Join(parts, sep)
+	}
+	if key == "COMET_BACKUP_CA_CERT" || key == "GOOGLE_APPLICATION_CREDENTIALS" {
+		trimmed := strings.TrimSpace(value)
+		if trimmed == "" {
+			return value
+		}
+		value = trimmed
+	}
+	return cliutil.AnchorAgainstDir(wd, value)
+}
+
+func rewriteEnvValues(env []string, key string, value func(string) string) []string {
+	for i, entry := range env {
+		name, current, ok := strings.Cut(entry, "=")
+		if !ok || !envKeyMatches(name, key) {
+			continue
+		}
+		env[i] = name + "=" + value(current)
+	}
+	return env
+}
+
+// envKeyMatches reports whether name is key. Windows environment names are
+// case-insensitive; other platforms keep the exact spelling.
+func envKeyMatches(name, key string) bool {
+	if name == key {
+		return true
+	}
+	return runtime.GOOS == "windows" && strings.EqualFold(name, key)
+}
+
+func setEnvValue(env []string, key, value string) []string {
+	found := false
+	for i, entry := range env {
+		name, _, ok := strings.Cut(entry, "=")
+		if !ok || name != key {
+			continue
+		}
+		env[i] = key + "=" + value
+		found = true
+	}
+	if !found {
+		env = append(env, key+"="+value)
+	}
+	return env
+}
+
+// anchorRelativeCLIPath prefixes the server's directory to a relative path
+// with a separator, because exec resolves a relative Path against Dir. The
+// result is not cleaned, so symlinks resolve as written.
+func anchorRelativeCLIPath(binPath string) string {
+	if binPath == "" || filepath.IsAbs(binPath) || filepath.VolumeName(binPath) != "" || os.IsPathSeparator(binPath[0]) || filepath.Base(binPath) == binPath {
+		return binPath
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		return binPath
+	}
+	return wd + string(filepath.Separator) + binPath
 }
 
 // Mirrored CLI children do not authenticate the MCP listener. Copying this

@@ -33,6 +33,10 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"CONNECTSECURE_ACCESS_TOKEN",
+	"CONNECTSECURE_CLIENT_ID",
+	"CONNECTSECURE_CLIENT_SECRET",
+	"CONNECTSECURE_TENANT",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and
