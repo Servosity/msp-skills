@@ -1951,6 +1951,11 @@
      "file": "cli/internal/cli/root.go",
      "contains": "if registeredPlatformSource == nil || strings.TrimSpace(os.Getenv(mcpBoundProfileEnv))",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "func enforceMCPBoundProfile(cmd *cobra.Command, flags *rootFlags) error {\n\tif registeredPlatformSource == nil {\n\t\treturn unverifiedHaloProfile(flags.clientProfileName)",
+     "code_only": true
     }
    ]
   },
@@ -2029,6 +2034,16 @@
     {
      "file": "cli/internal/cli/halo_flag_names.go",
      "contains": "strings.HasPrefix(name, \"invoice-totals-\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_report_fields.go",
+     "contains": "strconv.ParseInt(value, 10, 32)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_compat_requests_test.go",
+     "contains": "var haloLegacyReportIDFlags = []string",
      "code_only": true
     }
    ]

@@ -9,7 +9,7 @@ All notable changes to this skill are documented here. Format follows
 ### Changed
 - OAuth login and automatic token renewal use Halo's tenant-specific client_secret_post form.
 - Manual install examples enable read-only mode. The one-click bundle keeps its historical blank default across upgrades. Selecting a Printing Press client profile now returns an error because HaloPSA has no tenant identity adapter.
-- The report bookmark and PDF commands accept 156 legacy writable fields each. Two invoice flags also keep their old names. The 89 command/flag pairs excluded from write requests are listed with their vendor paths in reprint/response-only-flags.json.
+- The report bookmark and PDF commands accept 156 legacy writable fields each. Individual report ID flags send JSON integers, including zero. Values outside the signed 32-bit range fail before a request. An explicit field overrides the same key in the parent report JSON. Two invoice flags also keep their old names. The 89 command/flag pairs excluded from write requests are listed with their vendor paths in reprint/response-only-flags.json.
 - Bulk sync keeps the historical Jamf, BigPanda, integration search, and LapSafe lookup routes. It skips the vendor actions at GET /LapSafe/Cancel and GET /LapSafe/Complete.
 - Machine-format sync now writes a single summary to stdout, including a completed walk that exits with a strict failure. Progress and warning events moved from stdout to stderr. Scripts consuming the event stream must read stderr. The summary counts rows written by this run.
 - Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
