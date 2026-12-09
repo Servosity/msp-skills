@@ -3794,8 +3794,13 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
 
 
 def r_pax8_page_total(p: Plan, hid: str, entry: dict) -> dict:
-    if apply_source_patch(p, hid, "cli/internal/mcp/bound/bound.go", "5503-pax8-page"):
-        replay_support_file(p, hid, "mcp/bound", "pax8_page_total_test")
+    files = (("mcp/bound/bound", "5503-pax8-page"), ("cli/helpers", "5503-pax8-cli-helpers"),
+             ("cli/data_source", "5503-pax8-cli-data-source"))
+    for rel, patch in files:
+        if not apply_source_patch(p, hid, "cli/internal/" + rel + ".go", patch):
+            return {}
+    replay_support_file(p, hid, "mcp/bound", "pax8_page_total_test")
+    replay_support_file(p, hid, "cli", "pax8_page_output_test")
     return {}
 
 

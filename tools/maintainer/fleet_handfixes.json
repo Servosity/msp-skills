@@ -1125,8 +1125,8 @@
   "pax8-page-total-continuation": {
    "verdict": "replay",
    "recipe": "pax8-page-total-continuation",
-   "reason": "Pax8 paginated MCP results report has_more from the cursor actually returned, including slices within the same API page.",
-   "proof": "All ten paginated endpoint registrations use the Pax8 page block. Existing cursor replay retains size and query. Tests exercise first, final, and empty pages.",
+   "reason": "Pax8 CLI and MCP return usable continuation from a numbered vendor page.",
+   "proof": "The CLI captures the page block before extracting content and preserves total, has_more and next_page in meta. A loopback command test follows the advertised --page with the original filters and size to the terminal page. MCP also accounts for partial local slices.",
    "gates": [],
    "upstream": "cli-printing-press #5503"
   },
