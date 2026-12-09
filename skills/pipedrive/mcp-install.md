@@ -47,7 +47,12 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "PIPEDRIVE_API_KEY": "<your-pipedrive_api_key>",
         "PIPEDRIVE_BASE_URL": "https://api.pipedrive.com/v1",
-        "PIPEDRIVE_MCP_READ_ONLY": "1"
+        "PIPEDRIVE_MCP_READ_ONLY": "1",
+        "PIPEDRIVE_MCP_HTTP_TOKEN": "",
+        "PIPEDRIVE_NO_LOCAL_DATA": "",
+        "PIPEDRIVE_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "PIPEDRIVE_MCP_UPLOAD_ROOT": ""
       }
     }
   }
@@ -90,7 +95,12 @@ Configuration**) and add:
       "env": {
         "PIPEDRIVE_API_KEY": "<your-pipedrive_api_key>",
         "PIPEDRIVE_BASE_URL": "https://api.pipedrive.com/v1",
-        "PIPEDRIVE_MCP_READ_ONLY": "1"
+        "PIPEDRIVE_MCP_READ_ONLY": "1",
+        "PIPEDRIVE_MCP_HTTP_TOKEN": "",
+        "PIPEDRIVE_NO_LOCAL_DATA": "",
+        "PIPEDRIVE_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "PIPEDRIVE_MCP_UPLOAD_ROOT": ""
       }
     }
   }
@@ -113,7 +123,12 @@ Claude Desktop:
       "env": {
         "PIPEDRIVE_API_KEY": "<your-pipedrive_api_key>",
         "PIPEDRIVE_BASE_URL": "https://api.pipedrive.com/v1",
-        "PIPEDRIVE_MCP_READ_ONLY": "1"
+        "PIPEDRIVE_MCP_READ_ONLY": "1",
+        "PIPEDRIVE_MCP_HTTP_TOKEN": "",
+        "PIPEDRIVE_NO_LOCAL_DATA": "",
+        "PIPEDRIVE_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "PIPEDRIVE_MCP_UPLOAD_ROOT": ""
       }
     }
   }
