@@ -163,6 +163,19 @@ Resource scoping:
 			// "filter to A, but apply param to B if it gets synced" still
 			// catch typos without false positives. A typo must fail before
 			// config, credentials, or a database are opened.
+			// Expand legacy grouped filters before validation and checkpoint scoping.
+			if userParams != nil {
+				for _, dep := range dependentResourceDefs() {
+					for key, value := range userParams.perResource[dep.SelectorAlias] {
+						if userParams.perResource[dep.Name] == nil {
+							userParams.perResource[dep.Name] = map[string]string{}
+						}
+						if _, ok := userParams.perResource[dep.Name][key]; !ok {
+							userParams.perResource[dep.Name][key] = value
+						}
+					}
+				}
+			}
 			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
 				return usageErr(err)
 			}
@@ -2957,6 +2970,7 @@ func dependentSyncResourceNames() map[string]bool {
 // parent-primary-key flow.
 type dependentResourceDef struct {
 	Name                 string
+	SelectorAlias        string
 	ParentTable          string
 	ParentIDParam        string
 	PathTemplate         string
@@ -3010,10 +3024,10 @@ func urlIDFieldName(field string) bool {
 
 func dependentResourceDefs() []dependentResourceDef {
 	return []dependentResourceDef{
-		{Name: "public_beta_documents_ai_metadata", ParentTable: "documents", ParentIDParam: "document_id", PathTemplate: "/public/beta/documents/{document_id}/ai-metadata", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
+		{Name: "public_beta_documents_ai_metadata", ParentTable: "documents", ParentIDParam: "document_id", PathTemplate: "/public/beta/documents/{document_id}/ai-metadata", SelectorAlias: "public", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "document_id", Field: "id"},
 		}},
-		{Name: "public_v2_documents_audit_trail", ParentTable: "documents", ParentIDParam: "document_id", PathTemplate: "/public/v2/documents/{document_id}/audit-trail", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
+		{Name: "public_v2_documents_audit_trail", ParentTable: "documents", ParentIDParam: "document_id", PathTemplate: "/public/v2/documents/{document_id}/audit-trail", SelectorAlias: "public", KeyField: "", ReconcileMode: "per_parent", GenericScopeJSONPath: "$.parent_id", PathParams: []dependentPathParamDef{
 			{Param: "document_id", Field: "id"},
 		}},
 	}
@@ -3032,7 +3046,7 @@ func syncDependentResources(ctx context.Context, c interface {
 	}
 	var results []syncResult
 	for _, dep := range dependentResourceDefs() {
-		if len(allow) > 0 && !allow[dep.ParentTable] && !allow[dep.Name] {
+		if len(allow) > 0 && !allow[dep.ParentTable] && !allow[dep.Name] && !allow[dep.SelectorAlias] {
 			continue
 		}
 		res := syncDependentResource(ctx, c, db, dep, sinceTS, full, maxPages, latestOnly, prune, userParams, syncEvents, concurrency)

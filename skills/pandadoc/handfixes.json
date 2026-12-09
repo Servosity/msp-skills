@@ -863,6 +863,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-parent-child-selection",
+   "status": "active",
+   "summary": "Preserve legacy selection of the parent-keyed collections.",
+   "why": "Each dependent needs the ID of a stored parent and its own collection route.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "PathTemplate: \"/public/beta/documents/{document_id}/ai-metadata\", SelectorAlias: \"public\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "PathTemplate: \"/public/v2/documents/{document_id}/audit-trail\", SelectorAlias: \"public\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_child_walk_test.go",
+     "contains": "func TestLegacyChildWalkSelection(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
