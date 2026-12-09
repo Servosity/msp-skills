@@ -55,7 +55,12 @@ Add (or merge with your existing `mcpServers` block):
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": "1"
+        "HALOPSA_MCP_READ_ONLY": "1",
+        "HALOPSA_MCP_HTTP_TOKEN": "",
+        "HALOPSA_MCP_UPLOAD_ROOT": "",
+        "HALOPSA_NO_LOCAL_DATA": "",
+        "HALOPSA_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -106,7 +111,12 @@ Configuration**) and add:
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": "1"
+        "HALOPSA_MCP_READ_ONLY": "1",
+        "HALOPSA_MCP_HTTP_TOKEN": "",
+        "HALOPSA_MCP_UPLOAD_ROOT": "",
+        "HALOPSA_NO_LOCAL_DATA": "",
+        "HALOPSA_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -137,7 +147,12 @@ Claude Desktop:
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": "1"
+        "HALOPSA_MCP_READ_ONLY": "1",
+        "HALOPSA_MCP_HTTP_TOKEN": "",
+        "HALOPSA_MCP_UPLOAD_ROOT": "",
+        "HALOPSA_NO_LOCAL_DATA": "",
+        "HALOPSA_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }

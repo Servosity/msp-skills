@@ -9,7 +9,17 @@ import (
 // are both present. The generated profiler defaults (page / offset / no enable
 // parameter) truncated every sync to a single page (#203).
 func TestPaginationDefaultsMatchHaloContract(t *testing.T) {
-	d := determinePaginationDefaults()
+	d := determinePaginationDefaults("tickets")
+	// Press 4.34.0 profiles every resource separately; the Halo contract must
+	// replace each paginated resource's profile, not just one.
+	for _, resource := range knownSyncResourceNames() {
+		if resourceSupportsPagination(resource) && determinePaginationDefaults(resource) != d {
+			t.Errorf("%s pages with %+v, want the Halo contract %+v", resource, determinePaginationDefaults(resource), d)
+		}
+	}
+	if resourceSupportsPagination("feed") {
+		t.Errorf("feed is page-walked; it is a keyset stream (feed-is-not-page-walkable)")
+	}
 
 	if d.cursorParam != "page_no" {
 		t.Errorf("cursorParam = %q, want %q: Halo's cursor parameter is page_no", d.cursorParam, "page_no")
@@ -23,9 +33,9 @@ func TestPaginationDefaultsMatchHaloContract(t *testing.T) {
 		t.Errorf("enableParam = %q, want %q: without it Halo ignores page_size/page_no entirely "+
 			"and returns the acting agent's default page size", d.enableParam, "pageinate")
 	}
-	if d.startCursor != "1" {
-		t.Errorf("startCursor = %q, want %q: Halo does not default page_no, and omitting it returns "+
-			"a short page that reports itself as complete", d.startCursor, "1")
+	if d.initialCursor != "1" {
+		t.Errorf("initialCursor (the 4.24 startCursor) = %q, want %q: Halo does not default page_no, and omitting it returns "+
+			"a short page that reports itself as complete", d.initialCursor, "1")
 	}
 }
 

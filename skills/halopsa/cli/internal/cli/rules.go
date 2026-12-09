@@ -13,12 +13,15 @@ import (
 // under "ticket-rules" / "workflow".
 // pp:data-source live
 func newNovelRulesCmd(flags *rootFlags) *cobra.Command {
+
 	cmd := &cobra.Command{
-		Use:   "rules",
-		Short: "Ticket-rule and workflow audit views (live API reads, formatted)",
-		Long:  "Halo's UI has no export for ticket rules or workflows. 'rules dump' prints them as readable flat text for quarterly audits.",
+		Use:         "rules",
+		Short:       "Work with rules",
+		Example:     "  halopsa-cli rules dump --workflow 'New Ticket' '>' rules-audit.txt",
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
+		RunE:        parentNoSubcommandRunE(flags),
 	}
-	cmd.AddCommand(newNovelRulesDumpCmd(flags))
+	addNovelCommandIfAbsent(cmd, newNovelRulesDumpCmd(flags))
 	return cmd
 }
 

@@ -16,12 +16,15 @@ import (
 // for contracts lives under "client-contract".
 // pp:data-source local
 func newNovelContractsCmd(flags *rootFlags) *cobra.Command {
+
 	cmd := &cobra.Command{
-		Use:   "contracts",
-		Short: "Contract analytics (burn-down) across local client_contract + actions",
-		Long:  "Cross-entity contract analyses the API and Halo Reports don't expose directly.",
+		Use:         "contracts",
+		Short:       "Work with contracts",
+		Example:     "  halopsa-cli contracts burn --client 'Acme Corp' --month current --json",
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
+		RunE:        parentNoSubcommandRunE(flags),
 	}
-	cmd.AddCommand(newNovelContractsBurnCmd(flags))
+	addNovelCommandIfAbsent(cmd, newNovelContractsBurnCmd(flags))
 	return cmd
 }
 

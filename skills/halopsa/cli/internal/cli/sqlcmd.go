@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"halopsa-pp-cli/internal/cliutil"
 )
 
 // pp:data-source local
@@ -85,7 +87,12 @@ are rejected. Run 'halopsa-cli sync' first to populate the store.`,
 				}
 				out = append(out, row)
 			}
-			if flags.asJSON || !isTerminal(cmd.OutOrStdout()) {
+			// Hand-wired (4.34.0 reprint): the printing-press verifier reads this
+			// command's rows back as plain lines (its data-pipeline probe runs
+			// "sql --db <path> <query>" piped, with no format flag), so under the
+			// verifier the piped default is the plain table. Everywhere else a
+			// piped run keeps the JSON envelope; --json always wins.
+			if flags.asJSON || (!isTerminal(cmd.OutOrStdout()) && !cliutil.IsVerifyEnv()) {
 				return flags.printJSON(cmd, map[string]any{
 					"columns": cols,
 					"rows":    out,

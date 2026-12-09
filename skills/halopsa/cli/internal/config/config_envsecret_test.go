@@ -1,6 +1,7 @@
 package config
 
 import (
+	"halopsa-pp-cli/internal/cliutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,11 @@ import (
 
 func loadWithEnvCreds(t *testing.T, envSecret string) (*Config, string) {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "config.toml")
+	root := t.TempDir()
+	for _, v := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"} {
+		t.Setenv(v, filepath.Join(root, strings.ToLower(v)))
+	}
+	path := filepath.Join(root, "config.toml")
 	t.Setenv("HALOPSA_CONFIG", path)
 	t.Setenv("HALOPSA_CLIENT_ID", "env-id")
 	t.Setenv("HALOPSA_CLIENT_SECRET", envSecret)
@@ -29,13 +34,29 @@ func loadWithEnvCreds(t *testing.T, envSecret string) (*Config, string) {
 	return cfg, path
 }
 
+// savedConfig returns everything this test's Load/Save wrote anywhere under
+// its isolated root (config.toml and press 4.34.0's separate credentials file
+// alike), so "not persisted" means not on disk at all.
 func savedConfig(t *testing.T, path string) string {
 	t.Helper()
 	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return string(b)
+	credsPath, err := cliutil.CredentialsFilePathForConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	creds, err := os.ReadFile(credsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Credentials belong in the private sidecar alone. Scan both files for
+	// environment-derived input so moving a leak between them fails the test.
+	if strings.Contains(string(b), "client_secret") || strings.Contains(string(b), "access_token") {
+		t.Fatal("ordinary settings contain credential fields")
+	}
+	return string(b) + "\n" + string(creds)
 }
 
 // The reported defect: a token mint on an ordinary authenticated command wrote

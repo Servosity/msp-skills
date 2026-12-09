@@ -15,13 +15,16 @@ import (
 // generated "timesheet" CRUD parent.
 // pp:data-source local
 func newNovelTimeCmd(flags *rootFlags) *cobra.Command {
+
 	cmd := &cobra.Command{
-		Use:   "time",
-		Short: "Time-entry analytics across local + live data",
-		Long:  "Cross-entity time analyses (e.g. 'gaps') that the API doesn't expose directly.",
+		Use:         "time",
+		Short:       "Work with time",
+		Example:     "  halopsa-cli time gaps --agent-name=me --week current",
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
+		RunE:        parentNoSubcommandRunE(flags),
 	}
-	cmd.AddCommand(newNovelTimeGapsCmd(flags))
-	cmd.AddCommand(newNovelTimeLeaksCmd(flags))
+	addNovelCommandIfAbsent(cmd, newNovelTimeGapsCmd(flags))
+	addNovelCommandIfAbsent(cmd, newNovelTimeLeaksCmd(flags))
 	return cmd
 }
 

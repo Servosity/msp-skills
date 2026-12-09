@@ -201,7 +201,16 @@ func TestRequestContractExecuteNamedWriteOnWire(t *testing.T) {
 	var params map[string]any
 	_ = json.Unmarshal([]byte(bodyJSON), &params)
 
-	result, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": "chat-message.create-chatmessage", "params": params}))
+	preview, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": "chat-message.create-chatmessage", "params": params}))
+	if err != nil || preview == nil || preview.IsError {
+		t.Fatalf("unconfirmed execute failed: result=%#v err=%v", preview, err)
+	}
+	select {
+	case <-received:
+		t.Fatal("an unconfirmed write reached the fixture; it must stay a preview")
+	default:
+	}
+	result, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": "chat-message.create-chatmessage", "params": params, "confirm": true}))
 	if err != nil || result == nil || result.IsError {
 		t.Fatalf("execute failed: result=%#v err=%v", result, err)
 	}
@@ -233,7 +242,7 @@ func TestRequestContractExecuteAdvertisedGETBindings(t *testing.T) {
 	defer fixture.Close()
 	requestContractConfig(t, fixture.URL)
 	params := map[string]any{"chat-id": "fixture-chat"}
-	result, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": "chat-message.list", "params": params}))
+	result, err := handleCodeOrchRead(context.Background(), requestContractCall(map[string]any{"endpoint_id": "chat-message.list", "params": params}))
 	if err != nil || result == nil || result.IsError {
 		t.Fatalf("GET execute failed: result=%#v err=%v", result, err)
 	}
@@ -268,7 +277,16 @@ func TestRequestContractExecuteNamedArrayBody(t *testing.T) {
 	requestContractConfig(t, fixture.URL)
 	var body []any
 	_ = json.Unmarshal([]byte(`[{"ticket_id":42,"note":"fixture"}]`), &body)
-	result, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": endpoint, "params": map[string]any{"body": body}}))
+	preview, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": endpoint, "params": map[string]any{"body": body}}))
+	if err != nil || preview == nil || preview.IsError {
+		t.Fatalf("unconfirmed array execute failed: %#v %v", preview, err)
+	}
+	select {
+	case <-received:
+		t.Fatal("an unconfirmed write reached the fixture; it must stay a preview")
+	default:
+	}
+	result, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": endpoint, "params": map[string]any{"body": body}, "confirm": true}))
 	if err != nil || result == nil || result.IsError {
 		t.Fatalf("array execute failed: %#v %v", result, err)
 	}

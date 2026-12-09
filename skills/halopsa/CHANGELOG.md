@@ -4,6 +4,16 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.27] - unreleased
+
+### Changed
+- Bulk sync keeps the historical Jamf, BigPanda, integration search, and LapSafe lookup routes. It skips the vendor cancellation endpoint at GET /LapSafe/Cancel.
+- Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
+- Existing purchase-order CLI flags continue to resolve to the same writable fields. The MCP names for four nested property components are shorter to fit the 64-character limit. The published Halo schema marks cost, converted cost, profit and converted profit as read-only, so the regenerated write commands omit those inputs.
+
+### Reprint inputs
+- The archived OpenAPI input has SHA-256 `370351194ebedc0319937b2956930c3c3254bc436648b8b6bead4903aa75b7df`. To regenerate the intermediate spec, copy `reprint/normalize_spec.go` into the pinned Printing Press v4.35.6 module and run `go run normalize_spec.go ORIGINAL_OPENAPI NORMALIZED_YAML` there. The resulting SHA-256 is `6e0a8f249eaa72c59392c07e82ae1343d7b2ded0d4df206845e058f605d46b2c`. The normalizer keeps wire property names and changes their CLI and MCP labels. It explicitly enables sync for the existing /Lookup reference table.
+
 ## [0.2.26] - 2026-11-14
 
 ### Fixed
