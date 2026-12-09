@@ -834,6 +834,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "vendor-page-metadata",
+   "status": "active",
+   "summary": "Use Syncro per-resource page sizes and page/total_pages metadata.",
+   "why": "A short page can have a successor and a full final page can be complete. Inconsistent page numbers cannot justify pruning.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "meta.Page != expected",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "return meta.Page < meta.TotalPages, true",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/vendor_pagination_test.go",
+     "contains": "func TestVendorPagination(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

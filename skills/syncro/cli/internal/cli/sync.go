@@ -790,6 +790,13 @@ func syncResource(ctx context.Context, c interface {
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
+		if pageSize.cursorParam == "page" {
+			var err error
+			nextCursor, hasMore, err = syncroContinuation(data, cursor, len(items), nextCursor, hasMore)
+			if err != nil {
+				return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true}
+			}
+		}
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
@@ -996,7 +1003,7 @@ func syncResource(ctx context.Context, c interface {
 		// sync_error output in the same stream.
 		if maxPages > 0 && pagesFetched >= maxPages {
 			truncatedByCap := resourceSupportsPagination(resource) && hasMore
-			truncatedByCap = truncatedByCap && !shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit)
+			truncatedByCap = truncatedByCap && (nextCursor != "" || !shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit))
 			capResumed := false
 			if truncatedByCap {
 				capExitCursor = nextCursor
@@ -1034,7 +1041,7 @@ func syncResource(ctx context.Context, c interface {
 			} else if unprovable := paginationEndUnprovable(resourceSupportsPagination(resource), nextCursor, fetchedThisPage, capPageLimit, data, responsePathForResource(resource, path)...); unprovable && !totalProof.reached() {
 				outcome.reason = "cursor_unavailable"
 			} else if !hasMore ||
-				shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, capPageLimit) {
+				(nextCursor == "" && shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, capPageLimit)) {
 				outcome.complete = true
 				outcome.countProven = unprovable && totalProof.reached()
 			} else {
@@ -1074,7 +1081,7 @@ func syncResource(ctx context.Context, c interface {
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit) {
+		if !hasMore || (nextCursor == "" && shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit)) {
 			outcome.complete = true
 			break
 		}
@@ -1469,7 +1476,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			initialCursor:  "",
 			nextCursorPath: "",
 			limitParam:     "",
-			limit:          100,
+			limit:          50,
 		}
 	case "contracts":
 		return paginationDefaults{
@@ -1478,7 +1485,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			initialCursor:  "",
 			nextCursorPath: "",
 			limitParam:     "",
-			limit:          100,
+			limit:          50,
 		}
 	case "customer-assets":
 		return paginationDefaults{
@@ -1550,7 +1557,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			initialCursor:  "",
 			nextCursorPath: "",
 			limitParam:     "",
-			limit:          100,
+			limit:          25,
 		}
 	case "payments":
 		return paginationDefaults{
@@ -2508,6 +2515,49 @@ func extractPaginationFromEnvelope(envelope map[string]json.RawMessage, cursorPa
 	return nextCursor, hasMore
 }
 
+type syncroPage struct {
+	Page       int `json:"page"`
+	TotalPages int `json:"total_pages"`
+}
+
+func syncroPageMetadata(data json.RawMessage) (syncroPage, bool, error) {
+	var envelope struct {
+		Meta map[string]json.RawMessage `json:"meta"`
+	}
+	var page syncroPage
+	if json.Unmarshal(data, &envelope) != nil {
+		return page, false, nil
+	}
+	total, found := envelope.Meta["total_pages"]
+	if !found {
+		return page, false, nil
+	}
+	if string(total) == "null" || json.Unmarshal(total, &page.TotalPages) != nil || json.Unmarshal(envelope.Meta["page"], &page.Page) != nil || page.Page < 1 || page.TotalPages < 0 || page.Page > max(1, page.TotalPages) {
+		return page, true, fmt.Errorf("invalid Syncro page metadata")
+	}
+	return page, true, nil
+}
+
+// Syncro can return a short non-terminal page. Use its page index and
+// total when present, retaining the other supported envelope shapes.
+func syncroContinuation(data json.RawMessage, cursor string, count int, fallback string, more bool) (string, bool, error) {
+	meta, found, err := syncroPageMetadata(data)
+	if !found || err != nil {
+		return fallback, more, err
+	}
+	expected := 1
+	if cursor != "" {
+		expected, err = strconv.Atoi(cursor)
+	}
+	if err != nil || meta.Page != expected || (count == 0 && meta.Page < meta.TotalPages) || (count > 0 && meta.TotalPages == 0) {
+		return "", false, fmt.Errorf("inconsistent Syncro page %d of %d (requested %d, %d items)", meta.Page, meta.TotalPages, expected, count)
+	}
+	if meta.Page == meta.TotalPages || meta.TotalPages == 0 {
+		return "", false, nil
+	}
+	return strconv.Itoa(meta.Page + 1), true, nil
+}
+
 func pageAllowsPageIntFallback(data json.RawMessage) bool {
 	return pageMayHaveMore(data)
 }
@@ -2518,6 +2568,9 @@ func pageMayHaveMore(data json.RawMessage, responsePaths ...string) bool {
 }
 
 func pageExplicitHasMore(data json.RawMessage, responsePaths ...string) (bool, bool) {
+	if meta, ok, err := syncroPageMetadata(data); ok && err == nil {
+		return meta.Page < meta.TotalPages, true
+	}
 	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(data, &envelope); err != nil {
 		return false, false
@@ -3421,6 +3474,16 @@ func syncOneParent(
 		}
 
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(dep.Name, path)...)
+		if pageSize.cursorParam == "page" {
+			var err error
+			nextCursor, hasMore, err = syncroContinuation(data, cursor, len(items), nextCursor, hasMore)
+			if err != nil {
+				rep.failure = err
+				rep.integrityFailure = true
+				outcome.reason = "invalid_page_metadata"
+				break
+			}
+		}
 		if responseDeclaresFailure(data) {
 			outcome.reason = "response_declared_failure"
 			rep.integrityFailure = true
@@ -3602,7 +3665,7 @@ func syncOneParent(
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit) {
+		if !hasMore || (nextCursor == "" && shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit)) {
 			outcome.complete = true
 			break
 		}
