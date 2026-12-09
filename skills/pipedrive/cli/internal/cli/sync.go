@@ -739,29 +739,9 @@ func syncResource(ctx context.Context, c interface {
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
-		var vendorPaging bool
-		if pageSize.cursorParam == "start" {
-			var meta struct {
-				Additional struct {
-					Pagination struct {
-						More *bool `json:"more_items_in_collection"`
-						Next *int  `json:"next_start"`
-					} `json:"pagination"`
-				} `json:"additional_data"`
-			}
-			if json.Unmarshal(data, &meta) == nil && meta.Additional.Pagination.More != nil {
-				page := meta.Additional.Pagination
-				vendorPaging = true
-				hasMore = *page.More
-				nextCursor = ""
-				if hasMore {
-					current, _ := strconv.Atoi(params["start"])
-					if page.Next == nil || *page.Next <= current {
-						return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("%s reported more items without an advancing next_start", resource), Duration: time.Since(started)}
-					}
-					nextCursor = strconv.Itoa(*page.Next)
-				}
-			}
+		vendorPaging, pagingErr := applyPipedriveOffset(data, pageSize.cursorParam, params["start"], len(items), prune, &nextCursor, &hasMore)
+		if pagingErr != nil {
+			return syncResult{Resource: resource, Count: totalCount, Err: pagingErr, IntegrityFailure: true, Duration: time.Since(started)}
 		}
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
@@ -831,7 +811,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		if len(items) == 0 && !cursorPageHasContinuation(pageSize.cursorType, hasMore, nextCursor) {
-			if isEmptyPageResponse(data, responsePathForResource(resource, path)...) {
+			if vendorPaging || isEmptyPageResponse(data, responsePathForResource(resource, path)...) {
 				// Natural end: the API legitimately returned an empty page.
 				outcome.complete = true
 				break
@@ -1243,6 +1223,59 @@ type paginationDefaults struct {
 	nextCursorPath string
 	limitParam     string
 	limit          int
+}
+
+// applyPipedriveOffset handles the vendor's explicit next_start for both
+// flat lists and lists nested under a parent. An empty nonterminal page
+// cannot establish completeness or safely authorize reconciliation.
+func applyPipedriveOffset(data json.RawMessage, param, start string, count int, prune bool, nextCursor *string, hasMore *bool) (bool, error) {
+	if param != "start" {
+		return false, nil
+	}
+	if !prune && len(data) > 0 && data[0] == '[' {
+		return false, nil
+	}
+	var meta struct {
+		Data       json.RawMessage `json:"data"`
+		Additional struct {
+			Pagination *struct {
+				More *bool `json:"more_items_in_collection"`
+				Next *int  `json:"next_start"`
+			} `json:"pagination"`
+		} `json:"additional_data"`
+	}
+	if err := json.Unmarshal(data, &meta); err != nil {
+		return false, fmt.Errorf("invalid Pipedrive offset metadata: %w", err)
+	}
+	page := meta.Additional.Pagination
+	if page == nil || page.More == nil {
+		if prune || page != nil {
+			return false, fmt.Errorf("Pipedrive response lacks an authoritative pagination end")
+		}
+		return false, nil
+	}
+	if len(meta.Data) == 0 || (meta.Data[0] != '[' && !isJSONNull(meta.Data)) {
+		return false, fmt.Errorf("Pipedrive offset response lacks a data collection")
+	}
+	current, err := strconv.Atoi(start)
+	if err != nil {
+		return false, fmt.Errorf("invalid Pipedrive start offset %q", start)
+	}
+	if !*page.More && page.Next != nil && *page.Next > current {
+		return false, fmt.Errorf("Pipedrive terminal page supplied an advancing next_start")
+	}
+	*hasMore = *page.More
+	*nextCursor = ""
+	if *hasMore {
+		if count == 0 {
+			return false, fmt.Errorf("Pipedrive reported more items on an empty page")
+		}
+		if page.Next == nil || *page.Next <= current {
+			return false, fmt.Errorf("Pipedrive reported more items without an advancing next_start")
+		}
+		*nextCursor = strconv.Itoa(*page.Next)
+	}
+	return true, nil
 }
 
 func shortPageEndsPagination(cursorType string, fetched, limit int) bool {
@@ -3825,7 +3858,7 @@ func syncOneParent(
 		for defaultKey, defaultValue := range syncResourceParamDefaults(dep.Name) {
 			params[defaultKey] = defaultValue
 		}
-		if resourceSupportsPagination(dep.Name) {
+		if resourceSupportsPagination(dep.Name) || pageSize.cursorParam == "start" {
 			if pageSize.limitParam != "" {
 				params[pageSize.limitParam] = strconv.Itoa(pageSize.limit)
 			}
@@ -3887,6 +3920,12 @@ func syncOneParent(
 		}
 
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(dep.Name, path)...)
+		vendorPaging, pagingErr := applyPipedriveOffset(data, pageSize.cursorParam, params["start"], len(items), prune && dep.ReconcileMode == "per_parent", &nextCursor, &hasMore)
+		if pagingErr != nil {
+			rep.integrityFailure = true
+			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, pagingErr)
+			return rep
+		}
 		if responseDeclaresFailure(data) {
 			outcome.reason = "response_declared_failure"
 			rep.integrityFailure = true
@@ -3905,7 +3944,7 @@ func syncOneParent(
 			nextCursor = nextSyncPageNumber(cursor)
 			hasMore = true
 		}
-		if pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && len(items) >= pageSize.limit && pageAllowsPageIntFallback(data) {
+		if !vendorPaging && pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && len(items) >= pageSize.limit && pageAllowsPageIntFallback(data) {
 			currentOffset, _ := strconv.Atoi(cursor)
 			nextCursor = strconv.Itoa(currentOffset + pageSize.limit)
 			hasMore = true
@@ -3933,7 +3972,7 @@ func syncOneParent(
 		}
 
 		if len(items) == 0 && !cursorPageHasContinuation(pageSize.cursorType, hasMore, nextCursor) {
-			if isEmptyPageResponse(data, responsePathForResource(dep.Name, path)...) {
+			if vendorPaging || isEmptyPageResponse(data, responsePathForResource(dep.Name, path)...) {
 				outcome.complete = true // parent legitimately has zero children
 			} else {
 				outcome.reason = "empty_non_list_response"
@@ -4022,14 +4061,16 @@ func syncOneParent(
 			}
 		}
 		totalProof.observe(dep.Name, data, items)
-		if resourceSupportsPagination(dep.Name) && nextCursor == "" && pageSize.cursorParam != "offset" && len(items) >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(dep.Name, path)...) && !totalProof.reached() {
+		if !vendorPaging && resourceSupportsPagination(dep.Name) && nextCursor == "" && pageSize.cursorParam != "offset" && len(items) >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(dep.Name, path)...) && !totalProof.reached() {
 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, dep.Name, parentID)
 		}
 		pagesFetched++
 
 		if maxPages > 0 && pagesFetched >= maxPages {
 			capUnprovable := paginationEndUnprovable(true, nextCursor, len(items), pageSize.limit, data, responsePathForResource(dep.Name, path)...)
-			if capUnprovable && totalProof.reached() && !hasMore {
+			if vendorPaging && !hasMore {
+				outcome.complete = true
+			} else if capUnprovable && totalProof.reached() && !hasMore {
 				outcome.complete = true
 				outcome.countProven = true
 			} else {
@@ -4057,18 +4098,18 @@ func syncOneParent(
 			break
 		}
 		lastNextCursor = nextCursor
-		if !resourceSupportsPagination(dep.Name) {
+		if !vendorPaging && !resourceSupportsPagination(dep.Name) {
 			outcome.complete = true
 			break
 		}
-		if paginationEndUnprovable(true, nextCursor, len(items), pageSize.limit, data, responsePathForResource(dep.Name, path)...) {
+		if !vendorPaging && paginationEndUnprovable(true, nextCursor, len(items), pageSize.limit, data, responsePathForResource(dep.Name, path)...) {
 			if !totalProof.reached() {
 				outcome.reason = "cursor_unavailable"
 				break
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit) {
+		if !hasMore || (!vendorPaging && shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit)) {
 			outcome.complete = true
 			break
 		}
@@ -4308,6 +4349,12 @@ func syncDependentResource(ctx context.Context, c interface {
 	var refusedParents int // Hand-fix (handfixes.json sync-forbidden-not-partial): parents refused outright (parentReport.refused)
 	var firstDenial *accessWarning
 	pageSize := determinePaginationDefaults(dep.ParentTable + "/" + dep.Name)
+	// The generated child definitions carry start=0 as an operation
+	// default but omit the cursor parameter from the pagination profile.
+	if start, ok := syncResourceParamDefaults(dep.Name)["start"]; ok && pageSize.cursorType == "offset" && pageSize.cursorParam == "" {
+		pageSize.cursorParam = "start"
+		pageSize.initialCursor = start
+	}
 	depSinceParam := syncResourceSinceParam(dep.Name)
 	depSinceTS := sinceTS
 	if depSinceTS != "" && depSinceParam == "" {

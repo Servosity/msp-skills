@@ -1018,6 +1018,29 @@
      "contains": "func TestExplicitProfileIsInvocationLocal("
     }
    ]
+  },
+  {
+   "id": "offset-completeness-across-walks",
+   "status": "active",
+   "summary": "Use authoritative offset metadata for flat and dependent sync.",
+   "why": "Short pages may continue, while empty nonterminal pages cannot authorize cache pruning.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "func applyPipedriveOffset(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "rep.failure = fmt.Errorf(\"%s parent %s: %w\", dep.Name, parentID, pagingErr)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "syncResourceParamDefaults(dep.Name)[\"start\"]",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
