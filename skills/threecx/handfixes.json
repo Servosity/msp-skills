@@ -2033,10 +2033,10 @@
    ]
   },
   {
-   "id": "selected-path-body-identities",
+   "id": "path-body-identity",
    "class": "generated-runtime",
-   "summary": "Default verified endpoint-specific body identifiers while other mappings remain open.",
-   "why": "Entity keys on the OData update commands use their positional parameters. Fxs({MacAddress}) also has Registered.MacAddress. A vendor write schema or a working redacted payload is needed to establish whether that nested interface always has the chassis MAC address.",
+   "summary": "Default entity keys on the ten audited OData updates.",
+   "why": "UpdateFxs identifies Pbx.Fxs by its path MacAddress. Its optional Registered navigation property refers to the distinct Pbx.RegistrarFxs entity with InterfaceLink and MacAddress. Preserve the related entity as independently supplied. Source: https://github.com/3cx/xapi-tutorial/blob/master/swagger.yaml",
    "status": "upstreamed",
    "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
    "asserts": [
