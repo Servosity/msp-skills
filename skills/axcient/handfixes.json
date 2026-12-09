@@ -1170,6 +1170,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "d2c-agent-token-write",
+   "status": "active",
+   "summary": "Classify creation of a D2C install credential as a write.",
+   "why": "Token issuance returns 201, even though the original operation name starts with get. Both the typed MCP registration and CLI transport must use write semantics.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/client_vault_get-d2c-agent-token-by-client-and-ids.go",
+     "contains": "c.PostWithParams(cmd.Context(), path, params, body)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "makeAPIHandler(\"POST\", \"/client/{client_id}/vault/{vault_id}/d2c_agent\", false",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/d2c_agent_test.go",
+     "contains": "func TestD2CAgentTokenRegistration(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

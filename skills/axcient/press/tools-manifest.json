@@ -233,7 +233,7 @@
     },
     {
       "name": "client_vault_get-d2c-agent-token-by-client-and-ids",
-      "description": "This request returns D2C Agent Token ID for specified vault belonging to the provided client. Required: client_id, vault_id.",
+      "description": "Generates a D2C agent installation token for the specified client vault. Required: client_id, vault_id.",
       "method": "POST",
       "path": "/client/{client_id}/vault/{vault_id}/d2c_agent",
       "params": [

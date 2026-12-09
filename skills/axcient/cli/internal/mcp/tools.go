@@ -146,15 +146,15 @@ func RegisterTools(s *server.MCPServer) {
 	)
 	s.AddTool(
 		mcplib.NewTool("client_vault_get-d2c-agent-token-by-client-and-ids",
-			mcplib.WithDescription("This request returns D2C Agent Token ID for specified vault belonging to the provided client. Required: client_id, vault_id."),
+			mcplib.WithDescription("Generates a D2C agent installation token for the specified client vault. Required: client_id, vault_id."),
 			mcplib.WithNumber("client_id", mcplib.Required(), mcplib.Description("The unique ID of the client of the organization.")),
 			mcplib.WithNumber("vault_id", mcplib.Required(), mcplib.Description("The ID of the vault to return.")),
 			mcplib.WithSchemaAdditionalProperties(false),
-			mcplib.WithReadOnlyHintAnnotation(true),
-			mcplib.WithDestructiveHintAnnotation(false),
+			mcplib.WithReadOnlyHintAnnotation(false),
+			mcplib.WithDestructiveHintAnnotation(true),
 			mcplib.WithOpenWorldHintAnnotation(true),
 		),
-		makeAPIHandler("POST", "/client/{client_id}/vault/{vault_id}/d2c_agent", true, false, nil, mcpPageConfig{}, []mcpParamBinding{{PublicName: "client_id", WireName: "client_id", Location: "path"}, {PublicName: "vault_id", WireName: "vault_id", Location: "path"}}, []string{"client_id", "vault_id"}),
+		makeAPIHandler("POST", "/client/{client_id}/vault/{vault_id}/d2c_agent", false, false, nil, mcpPageConfig{}, []mcpParamBinding{{PublicName: "client_id", WireName: "client_id", Location: "path"}, {PublicName: "vault_id", WireName: "vault_id", Location: "path"}}, []string{"client_id", "vault_id"}),
 	)
 	s.AddTool(
 		mcplib.NewTool("clients_get",
