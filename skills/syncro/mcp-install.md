@@ -48,7 +48,11 @@ Add (or merge with your existing `mcpServers` block):
         "SYNCRO_API_KEY": "<your-syncro_api_key>",
         "SYNCRO_BASE_URL": "",
         "SYNCRO_SUBDOMAIN": "<your-syncro_subdomain>",
-        "SYNCRO_MCP_READ_ONLY": "1"
+        "SYNCRO_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SYNCRO_MCP_HTTP_TOKEN": "",
+        "SYNCRO_NO_LOCAL_DATA": "",
+        "SYNCRO_USER_AGENT": ""
       }
     }
   }
@@ -92,7 +96,11 @@ Configuration**) and add:
         "SYNCRO_API_KEY": "<your-syncro_api_key>",
         "SYNCRO_BASE_URL": "",
         "SYNCRO_SUBDOMAIN": "<your-syncro_subdomain>",
-        "SYNCRO_MCP_READ_ONLY": "1"
+        "SYNCRO_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SYNCRO_MCP_HTTP_TOKEN": "",
+        "SYNCRO_NO_LOCAL_DATA": "",
+        "SYNCRO_USER_AGENT": ""
       }
     }
   }
@@ -116,7 +124,11 @@ Claude Desktop:
         "SYNCRO_API_KEY": "<your-syncro_api_key>",
         "SYNCRO_BASE_URL": "",
         "SYNCRO_SUBDOMAIN": "<your-syncro_subdomain>",
-        "SYNCRO_MCP_READ_ONLY": "1"
+        "SYNCRO_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SYNCRO_MCP_HTTP_TOKEN": "",
+        "SYNCRO_NO_LOCAL_DATA": "",
+        "SYNCRO_USER_AGENT": ""
       }
     }
   }
