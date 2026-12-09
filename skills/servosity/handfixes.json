@@ -3866,10 +3866,10 @@
    ]
   },
   {
-   "id": "selected-path-body-identities",
+   "id": "path-body-identity",
    "class": "generated-runtime",
-   "summary": "Default verified endpoint-specific body identifiers while other mappings remain open.",
-   "why": "Only contract identifier fields are defaulted. Company and reseller email-report-subscription-delete each need a request schema or a redacted example that distinguishes the tenant ID from the subscription ID.",
+   "summary": "Default the contract identity and keep subscription deletion identifiers independent.",
+   "why": "Both contract update forms target the contract identified by the path. On both company and reseller email-report-subscription-delete operations, the official request schemas give the path id an integer type and require a UUID in the body. The sibling report subscription read exposes that UUID. TestSubscriptionDeleteIdentifiers covers both distinct ID types.",
    "status": "upstreamed",
    "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
    "asserts": [

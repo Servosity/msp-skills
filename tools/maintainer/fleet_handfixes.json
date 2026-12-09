@@ -1154,14 +1154,6 @@
    "gates": [],
    "upstream": "cli-printing-press #5295"
   },
-  "selected-path-body-identities": {
-   "verdict": "replay",
-   "recipe": "selected-path-body-identities",
-   "reason": "Default verified endpoint-specific body identifiers while other mappings remain open.",
-   "proof": "Only audited entity identifiers are defaulted. Explicit body flags and stdin retain control. Optional nested objects are populated only if the caller already supplied fields for that object.",
-   "gates": [],
-   "upstream": "Endpoint-specific subset. See the connector ledger for unresolved mappings."
-  },
   "betterstack-analytics-read-only": {
    "verdict": "replay",
    "recipe": "betterstack-analytics-read-only",

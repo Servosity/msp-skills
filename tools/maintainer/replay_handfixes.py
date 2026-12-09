@@ -3877,7 +3877,6 @@ RECIPES = {
     "operator-path-env-names": r_operator_path_env,
     "betterstack-analytics-read-only": atomic_replay(r_betterstack_analytics),
     "path-body-identity": atomic_replay(r_path_body_identity),
-    "selected-path-body-identities": atomic_replay(r_path_body_identity),
     "cobra-boolean-examples": atomic_replay(r_boolean_examples),
     "promoted-delete-ignore-missing": atomic_replay(r_promoted_delete),
     "pax8-page-total-continuation": atomic_replay(r_pax8_page_total),
