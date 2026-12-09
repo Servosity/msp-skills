@@ -275,6 +275,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true", help="check every skill (default)")
     ap.add_argument("--warn", action="store_true", help="report findings but exit 0")
     ap.add_argument("--self-test", action="store_true", help="prove the gate fires on a violation")
+    ap.add_argument("--published-document", type=Path, help="validate the rendered registry document before publishing")
     ap.add_argument("--refresh-schema", action="store_true", help="re-vendor the schema from its $id URL")
     args = ap.parse_args()
 
@@ -289,6 +290,14 @@ def main() -> int:
 
     if args.self_test:
         return self_test(validator)
+
+    if args.published_document:
+        doc = json.loads(args.published_document.read_text(encoding="utf-8"))
+        errors = validator.check(doc, validator.root, "")
+        if errors:
+            print("\n".join(errors), file=sys.stderr)
+            return 1
+        return 0
 
     meta = registry.skills()
     if args.slug:
