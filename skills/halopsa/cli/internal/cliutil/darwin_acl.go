@@ -102,7 +102,7 @@ func rejectDarwinForeignFile(f *os.File, path, label string, scope darwinACLScop
 func openDarwinFollowACL(path string) (*os.File, error) {
 	// Same follow behavior as the os.Stat that judged the mode. The bytes
 	// and the ACL then come from one open of that target.
-	return os.Open(path) // #nosec G304 -- path already passed the mode check; darwin reads the ACL from this descriptor.
+	return os.OpenFile(path, os.O_RDONLY|NonblockingReadFlag, 0) // #nosec G304 -- path already passed the mode check; darwin reads the ACL from this descriptor.
 }
 
 func rejectDarwinForeignACLPathFrom(open func(string) (*os.File, error), read func(uintptr) ([]byte, error), path, label string, scope darwinACLScope) error {

@@ -1964,6 +1964,16 @@
      "file": "cli/internal/cliutil/creds_perms_windows.go",
      "contains": "return OpenedConfig{}, fmt.Errorf(\"file is not a regular file",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "parseConfigData(opened.Data, cfg, path, owner)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/darwin_acl.go",
+     "contains": "os.OpenFile(path, os.O_RDONLY|NonblockingReadFlag",
+     "code_only": true
     }
    ]
   },
@@ -2056,6 +2066,11 @@
     {
      "file": "cli/internal/client/platform_rate_limit_test.go",
      "contains": "TestBoundedWriteUsesOperationDeadlineAndStopsOn401",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/platform_rate_limit_test.go",
+     "contains": "TestCooldownDeadlineRetainsLastRateLimit",
      "code_only": true
     }
    ]

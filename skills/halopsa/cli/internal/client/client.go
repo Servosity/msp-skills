@@ -2372,18 +2372,42 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 	var lastErr error
 	refreshedAfterUnauthorized := false
 
-	for attempt := 0; ; attempt++ {
-		if err := c.waitForPlatformBudget(opCtx, endpointClass); err != nil {
-			return nil, 0, err
+	var lastLimit *platform.RateLimitedError
+	exhaustedLimit := func() (json.RawMessage, int, error) {
+		if c.platformSession != nil {
+			c.platformSession.RecordRateLimitExhausted()
 		}
-		// Proactive rate limiting — wait before sending
+		return nil, http.StatusTooManyRequests, lastLimit
+	}
+
+	for attempt := 0; ; attempt++ {
+		waitCtx := opCtx
+		cancelWait := func() {}
+		if lastLimit != nil {
+			waitCtx, cancelWait = context.WithDeadline(opCtx, retryStarted.Add(retryPolicy.RetryBudget+uploadAllowance*time.Duration(maxRetries+1)))
+		}
+		err := c.waitForPlatformBudget(waitCtx, endpointClass)
 		adaptiveStarted := time.Now()
-		if err := c.limiter.Wait(opCtx); err != nil {
+		if err == nil {
+			err = c.limiter.Wait(waitCtx)
+		}
+		if err == nil {
+			err = waitCtx.Err()
+		}
+		cancelWait()
+		if err != nil {
+			if lastLimit != nil && errors.Is(err, context.DeadlineExceeded) {
+				return exhaustedLimit()
+			}
 			return nil, 0, err
 		}
 		if c.platformSession != nil {
 			c.platformSession.RecordRateLimitWait(time.Since(adaptiveStarted))
+			if lastLimit != nil {
+				c.platformSession.RecordRateLimitRetry(lastLimit.RetryAfter)
+			}
 		}
+		lastLimit = nil
 		var bodyReader io.Reader
 		if bodyBytes != nil {
 			bodyReader = strings.NewReader(string(bodyBytes))
@@ -2629,33 +2653,21 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 		if resp.StatusCode == http.StatusTooManyRequests {
 			c.limiter.OnRateLimit()
 			wait := platform.RetryAfterDelay(resp.Header.Get("Retry-After"), attempt, time.Now().UTC(), nil)
-			if attempt < maxRetries && canRetryAmbiguousFailure && retryWithinBudget(wait) {
-				if c.platformSession != nil {
-					c.platformSession.RecordRateLimitRetry(wait)
-				}
-				fmt.Fprintf(os.Stderr, "rate limited, waiting %s (attempt %d/%d, rate adjusted to %.1f req/s)\n", wait, attempt+1, maxRetries, c.limiter.Rate())
-				if err := sleepContext(opCtx, wait); err == nil {
-					lastErr = apiErr
-					continue
-				}
-			}
 			requestID := resp.Header.Get("X-Request-ID")
 			if requestID == "" {
 				requestID = resp.Header.Get("Request-ID")
 			}
-			if c.platformSession != nil {
-				c.platformSession.RecordRateLimitExhausted()
+			lastLimit = &platform.RateLimitedError{
+				EndpointClass: endpointClass, Attempts: attempt + 1, RetryAfter: wait, RequestID: requestID,
+				Cause: &cliutil.RateLimitError{URL: apiErr.Path, RetryAfter: wait, Body: apiErr.Body, Cause: apiErr},
 			}
-			return nil, resp.StatusCode, &platform.RateLimitedError{
-				EndpointClass: endpointClass, Attempts: attempt + 1,
-				RetryAfter: wait, RequestID: requestID,
-				Cause: &cliutil.RateLimitError{
-					URL:        apiErr.Path,
-					RetryAfter: wait,
-					Body:       apiErr.Body,
-					Cause:      apiErr,
-				},
+			if attempt < maxRetries && canRetryAmbiguousFailure && retryWithinBudget(wait) {
+				fmt.Fprintf(os.Stderr, "rate limited, waiting %s (attempt %d/%d, rate adjusted to %.1f req/s)\n", wait, attempt+1, maxRetries, c.limiter.Rate())
+				if err := sleepContext(opCtx, wait); err == nil {
+					continue
+				}
 			}
+			return exhaustedLimit()
 		}
 
 		// Server error - retry with backoff

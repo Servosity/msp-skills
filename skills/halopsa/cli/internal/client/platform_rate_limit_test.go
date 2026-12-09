@@ -262,3 +262,23 @@ func TestMultipartPreviewKeepsOrdinaryFieldsAndMasksCredentials(t *testing.T) {
 		t.Fatal("repeated path variable was escaped more than once", err)
 	}
 }
+
+func TestCooldownDeadlineRetainsLastRateLimit(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Retry-After", "0")
+		w.Header().Set("X-Request-ID", "fixture-cooldown")
+		w.WriteHeader(429)
+	}))
+	defer srv.Close()
+	c, _ := platformRateLimitTestClient(t, srv)
+	if err := c.SetPlatformEndpointBudget(platform.EndpointBudget{Class: "*", Steady: 1, Interval: time.Minute, Burst: 1, MaxAttempts: 2, RetryBudget: 150 * time.Millisecond}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := c.Get(context.Background(), "/Ticket", nil)
+	var limited *platform.RateLimitedError
+	if !errors.As(err, &limited) || limited.RequestID != "fixture-cooldown" || limited.Attempts != 1 || calls.Load() != 1 {
+		t.Fatalf("got %v after %d calls", err, calls.Load())
+	}
+}

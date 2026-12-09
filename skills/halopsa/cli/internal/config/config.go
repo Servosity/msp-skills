@@ -275,11 +275,11 @@ func LegacyConfigPath() (string, error) {
 }
 
 func readConfigFile(path string, cfg *Config, owner string) error {
-	data, err := os.ReadFile(path)
+	opened, err := cliutil.ReadOpenedConfig(path)
 	if err != nil {
 		return err
 	}
-	return parseConfigData(data, cfg, path, owner)
+	return parseConfigData(opened.Data, cfg, path, owner)
 }
 
 func parseConfigData(data []byte, cfg *Config, path string, owner string) error {
