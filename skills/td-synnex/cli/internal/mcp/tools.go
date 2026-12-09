@@ -21,10 +21,12 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
+
 	"td-synnex-pp-cli/internal/cli"
 	"td-synnex-pp-cli/internal/client"
 	"td-synnex-pp-cli/internal/cliutil"
 	"td-synnex-pp-cli/internal/config"
+	"td-synnex-pp-cli/internal/ionpage"
 	"td-synnex-pp-cli/internal/learn"
 	"td-synnex-pp-cli/internal/mcp/bound"
 	"td-synnex-pp-cli/internal/mcp/cobratree"
@@ -778,12 +780,13 @@ func RegisterTools(s *server.MCPServer) {
 			mcplib.WithString("resourceType", mcplib.Description("Resource type, for example AZURE::Subscription or ACRONIS::Tenant.")),
 			mcplib.WithString("accountName", mcplib.Description("Account name.")),
 			mcplib.WithString("billingCycle", mcplib.Description("Billing cycle, for example monthly.")),
+			mcplib.WithString("cursor", mcplib.Description("Opaque next_cursor from the preceding subscription page.")),
 			mcplib.WithSchemaAdditionalProperties(false),
 			mcplib.WithReadOnlyHintAnnotation(true),
 			mcplib.WithDestructiveHintAnnotation(false),
 			mcplib.WithOpenWorldHintAnnotation(true),
 		),
-		makeAPIHandler("GET", "/accounts/{accountId}/subscriptions", true, false, nil, mcpPageConfig{}, []mcpParamBinding{{PublicName: "accountId", WireName: "accountId", Location: "path"}, {PublicName: "customerId", WireName: "customerId", Location: "query"}, {PublicName: "subscriptionId", WireName: "subscriptionId", Location: "query"}, {PublicName: "resellerId", WireName: "resellerId", Location: "query"}, {PublicName: "providerId", WireName: "providerId", Location: "query"}, {PublicName: "subscriptionStatus", WireName: "subscriptionStatus", Location: "query"}, {PublicName: "startDateRange.relativeDateRange", WireName: "startDateRange.relativeDateRange", Location: "query"}, {PublicName: "startDateRange.fixedDateRange.startDate", WireName: "startDateRange.fixedDateRange.startDate", Location: "query"}, {PublicName: "startDateRange.fixedDateRange.endDate", WireName: "startDateRange.fixedDateRange.endDate", Location: "query"}, {PublicName: "endDate", WireName: "endDate", Location: "query"}, {PublicName: "endDateRange.relativeDateRange", WireName: "endDateRange.relativeDateRange", Location: "query"}, {PublicName: "endDateRange.fixedDateRange.startDate", WireName: "endDateRange.fixedDateRange.startDate", Location: "query"}, {PublicName: "endDateRange.fixedDateRange.endDate", WireName: "endDateRange.fixedDateRange.endDate", Location: "query"}, {PublicName: "billingTerm", WireName: "billingTerm", Location: "query"}, {PublicName: "totalLicense", WireName: "totalLicense", Location: "query"}, {PublicName: "ccpProductId", WireName: "ccpProductId", Location: "query"}, {PublicName: "providerProductId", WireName: "providerProductId", Location: "query"}, {PublicName: "customerPo", WireName: "customerPo", Location: "query"}, {PublicName: "resellerPo", WireName: "resellerPo", Location: "query"}, {PublicName: "pagination.limit", WireName: "pagination.limit", Location: "query"}, {PublicName: "pagination.offset", WireName: "pagination.offset", Location: "query"}, {PublicName: "pagination.filter", WireName: "pagination.filter", Location: "query"}, {PublicName: "pagination.sortBy", WireName: "pagination.sortBy", Location: "query"}, {PublicName: "pagination.sortOrder", WireName: "pagination.sortOrder", Location: "query"}, {PublicName: "pagination.userId", WireName: "pagination.userId", Location: "query"}, {PublicName: "customField.field", WireName: "customField.field", Location: "query"}, {PublicName: "customField.value", WireName: "customField.value", Location: "query"}, {PublicName: "cloudProviderName", WireName: "cloudProviderName", Location: "query"}, {PublicName: "customerName", WireName: "customerName", Location: "query"}, {PublicName: "subscriptionName", WireName: "subscriptionName", Location: "query"}, {PublicName: "resourceType", WireName: "resourceType", Location: "query"}, {PublicName: "accountName", WireName: "accountName", Location: "query"}, {PublicName: "billingCycle", WireName: "billingCycle", Location: "query"}}, []string{"accountId"}),
+		makeAPIHandler("GET", "/accounts/{accountId}/subscriptions", true, false, nil, mcpPageConfig{CursorParam: ionpage.Offset}, []mcpParamBinding{{PublicName: "accountId", WireName: "accountId", Location: "path"}, {PublicName: "customerId", WireName: "customerId", Location: "query"}, {PublicName: "subscriptionId", WireName: "subscriptionId", Location: "query"}, {PublicName: "resellerId", WireName: "resellerId", Location: "query"}, {PublicName: "providerId", WireName: "providerId", Location: "query"}, {PublicName: "subscriptionStatus", WireName: "subscriptionStatus", Location: "query"}, {PublicName: "startDateRange.relativeDateRange", WireName: "startDateRange.relativeDateRange", Location: "query"}, {PublicName: "startDateRange.fixedDateRange.startDate", WireName: "startDateRange.fixedDateRange.startDate", Location: "query"}, {PublicName: "startDateRange.fixedDateRange.endDate", WireName: "startDateRange.fixedDateRange.endDate", Location: "query"}, {PublicName: "endDate", WireName: "endDate", Location: "query"}, {PublicName: "endDateRange.relativeDateRange", WireName: "endDateRange.relativeDateRange", Location: "query"}, {PublicName: "endDateRange.fixedDateRange.startDate", WireName: "endDateRange.fixedDateRange.startDate", Location: "query"}, {PublicName: "endDateRange.fixedDateRange.endDate", WireName: "endDateRange.fixedDateRange.endDate", Location: "query"}, {PublicName: "billingTerm", WireName: "billingTerm", Location: "query"}, {PublicName: "totalLicense", WireName: "totalLicense", Location: "query"}, {PublicName: "ccpProductId", WireName: "ccpProductId", Location: "query"}, {PublicName: "providerProductId", WireName: "providerProductId", Location: "query"}, {PublicName: "customerPo", WireName: "customerPo", Location: "query"}, {PublicName: "resellerPo", WireName: "resellerPo", Location: "query"}, {PublicName: "pagination.limit", WireName: "pagination.limit", Location: "query"}, {PublicName: "pagination.offset", WireName: "pagination.offset", Location: "query"}, {PublicName: "pagination.filter", WireName: "pagination.filter", Location: "query"}, {PublicName: "pagination.sortBy", WireName: "pagination.sortBy", Location: "query"}, {PublicName: "pagination.sortOrder", WireName: "pagination.sortOrder", Location: "query"}, {PublicName: "pagination.userId", WireName: "pagination.userId", Location: "query"}, {PublicName: "customField.field", WireName: "customField.field", Location: "query"}, {PublicName: "customField.value", WireName: "customField.value", Location: "query"}, {PublicName: "cloudProviderName", WireName: "cloudProviderName", Location: "query"}, {PublicName: "customerName", WireName: "customerName", Location: "query"}, {PublicName: "subscriptionName", WireName: "subscriptionName", Location: "query"}, {PublicName: "resourceType", WireName: "resourceType", Location: "query"}, {PublicName: "accountName", WireName: "accountName", Location: "query"}, {PublicName: "billingCycle", WireName: "billingCycle", Location: "query"}}, []string{"accountId"}),
 	)
 	s.AddTool(
 		mcplib.NewTool("verticals_list",
@@ -868,6 +871,8 @@ type mcpParamBinding struct {
 }
 
 type mcpPageConfig struct {
+	window               *ionpage.Window
+	suffix               string
 	CursorParam          string
 	NextCursorPath       string
 	HasMoreField         string
@@ -1125,6 +1130,15 @@ func makeAPIHandler(method, pathTemplate string, readOnly bool, binaryResponse b
 			}
 		}
 
+		responsePage := pageConfig
+		if readOnly && method == "GET" && pageConfig.CursorParam == ionpage.Offset {
+			window, suffix, windowErr := ionSubscriptionWindow(c.RequestBaseURL(), c.Config.StoreScopeCredential(), path, params, args, mcpCursor, requestCursor)
+			if windowErr != nil {
+				return mcpToolError(windowErr.Error()), nil
+			}
+			responsePage.window = window
+			responsePage.suffix = suffix
+		}
 		var data json.RawMessage
 		switch method {
 		case "GET":
@@ -1251,7 +1265,7 @@ func makeAPIHandler(method, pathTemplate string, readOnly bool, binaryResponse b
 			return mcplib.NewToolResultText(result), nil
 		}
 		if pageConfig.CursorParam != "" || pageConfig.NextCursorPath != "" || pageConfig.ExternalContinuation {
-			return mcpToolPageResultTextWithPlatform(method, data, pageConfig, mcpCursor, requestCursor, readOnly, platformSession), nil
+			return mcpToolPageResultTextWithPlatform(method, data, responsePage, mcpCursor, requestCursor, readOnly, platformSession), nil
 		}
 		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
 	}
@@ -1443,6 +1457,8 @@ func mcpToolPageResultText(method string, data json.RawMessage, pageConfig mcpPa
 func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, pageConfig mcpPageConfig, cursor, requestCursor string, readOnly bool, platformSession *platform.Session) *mcplib.CallToolResult {
 	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
 		Cursor:               cursor,
+		Window:               pageConfig.window,
+		Suffix:               pageConfig.suffix,
 		CursorParam:          pageConfig.CursorParam,
 		NextCursorPath:       pageConfig.NextCursorPath,
 		HasMoreField:         pageConfig.HasMoreField,

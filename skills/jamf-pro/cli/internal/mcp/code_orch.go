@@ -4268,6 +4268,11 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		}
 	}
 
+	pageWindow, cursorSuffix, err := jamfListWindow(ep, c.RequestBaseURL(), c.Config.StoreScopeCredential(), path, params, hdrs, mcpCursor, requestCursor)
+	if err != nil {
+		return mcplib.NewToolResultError(err.Error()), nil
+	}
+
 	// Route params to their runtime slots. GET/DELETE params are query
 	// strings; write methods split spec-declared query params from the
 	// remaining params used as the request body below.
@@ -4468,6 +4473,8 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 			ReadOnly:             true,
 			ExternalContinuation: ep.Page.ExternalContinuation,
 			RequestCursor:        requestCursor,
+			PageWindow:           pageWindow,
+			CursorSuffix:         cursorSuffix,
 		}
 		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil
 	} else if unpagedRead && !gated {

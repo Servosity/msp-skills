@@ -8019,6 +8019,66 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "live-list-continuation",
+   "class": "generated-runtime",
+   "summary": "Report the declared live cursor before projecting the response to rows.",
+   "why": "Backport of cli-printing-press #5430. Cobra fixtures send the returned cursor through the declared flag and preserve the original filters and page size.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "reader.provenance(hintWriter)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "prov.listPage.writeMeta(meta)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page.go",
+     "contains": "r.page = r.readContinuation(data, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "func (r *liveListPageReader) readContinuation",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page_test.go",
+     "contains": "func TestLiveListContinuation(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_scans.go",
+     "contains": "cmd.Flags().StringVar(&flagPageToken, \"page-token\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_vulnerable-devices.go",
+     "contains": "cmd.Flags().StringVar(&flagPageToken, \"page-token\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_device-vulnerabilities.go",
+     "contains": "cmd.Flags().StringVar(&flagPageToken, \"page-token\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_device-os-vulnerabilities.go",
+     "contains": "cmd.Flags().StringVar(&flagPageToken, \"page-token\"",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

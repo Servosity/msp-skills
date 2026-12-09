@@ -1,0 +1,33 @@
+--- a/source
++++ b/source
+@@ -30,8 +30,10 @@
+ 	"github.com/spf13/cobra"
+ 	"github.com/spf13/pflag"
++
+ 	"td-synnex-pp-cli/internal/client"
+ 	"td-synnex-pp-cli/internal/cliutil"
+ 	"td-synnex-pp-cli/internal/config"
+ 	"td-synnex-pp-cli/internal/credkit"
++	"td-synnex-pp-cli/internal/ionpage"
+ 	"td-synnex-pp-cli/internal/platform"
+ )
+@@ -1673,4 +1675,19 @@
+ 					if parsedBool {
+ 						hasExplicitNoMore = true
++					}
++				}
++				if cursorParam == ionpage.Offset {
++					if window, valid := ionpage.Requested(clean); valid {
++						if _, advance, more, known := window.Read(data); known {
++							if !more {
++								break
++							}
++							if page >= paginatedGetMaxPages {
++								emitPaginatedGetMaxPagesWarning(ctx)
++								break
++							}
++							clean[cursorParam] = strconv.Itoa(advance)
++							continue
++						}
+ 					}
+ 				}

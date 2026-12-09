@@ -1,0 +1,50 @@
+--- a/source
++++ b/source
+@@ -10,7 +10,10 @@
+ 	"encoding/json"
+ 	"fmt"
++	"strconv"
+ 	"strings"
+ 	"time"
+ 	"unicode/utf8"
++
++	"jamf-pro-pp-cli/internal/jamfpage"
+ )
+ 
+@@ -53,4 +56,7 @@
+ // them unset so an existing GET response shape is unchanged.
+ type PageOptions struct {
++	PageWindow           *jamfpage.Window
++	CursorSuffix         string
++	pageCountKnown       bool
+ 	Cursor               string
+ 	CursorParam          string
+@@ -581,4 +587,13 @@
+ 	}
+ 	nextUpstream := extractStringPath(data, opts.NextCursorPath)
++	if opts.PageWindow != nil && arrayField == "results" {
++		if _, more, ok := opts.PageWindow.Read(data); ok {
++			opts.pageCountKnown = true
++			opts.RequestCursor = strconv.Itoa(opts.PageWindow.Number) + opts.CursorSuffix
++			if more {
++				nextUpstream = strconv.Itoa(opts.PageWindow.Number+1) + opts.CursorSuffix
++			}
++		}
++	}
+ 	if nextUpstream != "" {
+ 		if state, err := decodeEndpointCursor(opts.Cursor); err == nil && nextUpstream == state.UpstreamCursor {
+@@ -778,4 +793,7 @@
+ 		}
+ 		nextCursor = presentedPageCursor(nextCursor, opts)
++		if opts.pageCountKnown {
++			out["has_more"] = nextCursor != ""
++		}
+ 		if nextCursor != "" {
+ 			out["truncated"] = true
+@@ -795,5 +813,5 @@
+ 
+ 	currentUpstream := state.UpstreamCursor
+-	if currentUpstream == "" {
++	if currentUpstream == "" || opts.pageCountKnown {
+ 		currentUpstream = opts.RequestCursor
+ 	}

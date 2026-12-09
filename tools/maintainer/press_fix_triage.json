@@ -2,6 +2,21 @@
  "_comment": "Triage ledger for the press-watch issue's list of press fixes older connectors do not carry (tools/maintainer/verify_watch.py). Keyed by cli-printing-press PR number. {\"ported\": \"<hand-fix id>\"} drops the fix for every connector whose skills/<slug>/handfixes.json records that id (and any slugs listed). {\"not_affected\": \"<reason>\"} drops it for the slugs listed, or for every connector when slugs is absent. \"why\" is free text for the reader. The list only shrinks by triage: port a fix as one fleet hand-fix, or record it here. See tools/maintainer/README.md, press-watch.",
  "schema": 1,
  "fixes": {
+  "5527": {
+   "not_affected": "The list contract requires a row collection or already handles omitted repeated fields.",
+   "slugs": ["apple-business", "aws-billing", "bitdefender", "connectwise-control", "cove", "domotz", "eset-protect", "google-workspace", "gradient", "hook-security", "keeper", "prtg", "veeam", "warranty"],
+   "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
+  },
+  "5430": {
+   "not_affected": "The compiled operations have no list continuation to expose.",
+   "slugs": ["aws-billing", "connectwise-control", "gradient", "keeper", "vsphere", "windows-server"],
+   "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
+  },
+  "5503": {
+   "not_affected": "No applicable total-only numeric list window in the reviewed contract.",
+   "slugs": ["afi", "apple-business", "auvik", "aws-billing", "connectwise-control", "domotz", "eset-protect", "google-workspace", "gradient", "hook-security", "huntress", "keeper", "prtg", "vsphere", "warranty", "windows-server", "zoom-phone"],
+   "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
+  },
   "5244": {
    "not_affected": "No promoted DELETE handler exists.",
    "slugs": ["acronis", "avanan", "cove", "hubspot", "hudu", "huntress", "immybot", "quickbooks", "sentinelone", "servosity", "superops", "threatlocker", "zammad"],
@@ -18,9 +33,9 @@
    "why": "Compared positional replacePathParam bindings with generated string flags and body map assignments in each eligible module. Also compared annotated endpoint path placeholders with assigned map keys after case and punctuation normalization. Autotask has 13 matching attachment parent IDs, all integer body flags. NinjaOne device script run has an integer body ID, and its tag batch-update and node-approval path parameters come from named flags. The upstream default accepts only positional strings. Jamf Pro PUT /api/v3/computer-prestages/{id} and PUT /api/v3/mobile-device-prestages/{id} identify the prestage. LocationInformationV2 and PrestagePurchasingInformationV2 have independent id fields with a -1 example. AccountSettingsRequest identifies its id as the account settings ID. See https://developer.jamf.com/jamf-pro/reference/put_v3-computer-prestages-id and https://developer.jamf.com/jamf-pro/reference/put_v3-mobile-device-prestages-id."
   },
   "5393": {
-   "not_affected": "There is no sync command or generated sync page walker.",
-   "slugs": ["bitdefender", "cipp", "comet-backup", "cove", "exchange-online", "keeper", "mspbots", "riverside-fm"],
-   "why": "Compared the compiled root command inventory with the sync command constructors and the syncResource implementation. These modules have no sync traversal that consumes a declared page total."
+   "not_affected": "No applicable count-based cursor end, or the existing sync implementation already proves it.",
+   "slugs": ["afi", "avanan", "aws-billing", "betterstack", "bitdefender", "blumira", "cipp", "comet-backup", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cove", "datto-saas", "domain-cert-tracker", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hudu", "huntress", "jamf-pro", "kaseya-bms", "keeper", "liongard", "maxio", "mimecast", "mspbots", "riverside-fm", "sonicwall", "tactical-rmm", "td-synnex", "threecx", "vsphere", "warranty", "windows-server", "xero", "zammad"],
+   "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
   },
   "5491": {
    "not_affected": "Doctor verifies the identity service through its native protocol and fails on a challenge response.",

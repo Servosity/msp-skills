@@ -2180,6 +2180,80 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "live-list-continuation",
+   "class": "generated-runtime",
+   "summary": "Report the declared live cursor before projecting the response to rows.",
+   "why": "Backport of cli-printing-press #5430. Cobra fixtures send the returned cursor through the declared flag and preserve the original filters and page size.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "reader.provenance(hintWriter)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "prov.listPage.writeMeta(meta)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page.go",
+     "contains": "r.page = r.readContinuation(data, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "func (r *liveListPageReader) readContinuation",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page_test.go",
+     "contains": "func TestLiveListContinuation(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "afi-empty-list-items",
+   "class": "generated-runtime",
+   "summary": "Accept omitted repeated items on documented AFI list envelopes.",
+   "why": "Backport of cli-printing-press #5527. Normal list and sync fixtures cover token-only intermediate pages, bare terminal pages, and malformed envelopes.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "data, err = afiListItems(data)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "afiListItems(data)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/afi_list_items.go",
+     "contains": "func afiListItems(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/afi_list_items_test.go",
+     "contains": "func TestAfiListAndSyncOmittedItems(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

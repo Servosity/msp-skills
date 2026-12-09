@@ -2243,6 +2243,76 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "live-list-continuation",
+   "class": "generated-runtime",
+   "summary": "Report the declared live cursor before projecting the response to rows.",
+   "why": "Backport of cli-printing-press #5430. Cobra fixtures send the returned cursor through the declared flag and preserve the original filters and page size.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "reader.provenance(hintWriter)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "prov.listPage.writeMeta(meta)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page.go",
+     "contains": "r.page = r.readContinuation(data, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "func (r *liveListPageReader) readContinuation",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page_test.go",
+     "contains": "func TestLiveListContinuation(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "cursor-sync-declared-total",
+   "class": "generated-runtime",
+   "summary": "A stable matching collection total can complete a full cursor walk without pruning.",
+   "why": "Backport of cli-printing-press #5393. Count only distinct stored identities within the current walk and preserve all local rows on a count-proven end.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "countReached := countProof.observe",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync_page_count.go",
+     "contains": "len(p.ids) == p.total",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync_count_contract.go",
+     "contains": "func declaredSyncCount(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync_page_count_test.go",
+     "contains": "func TestSyncDeclaredTotalCheckpoint(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "_superseded": [

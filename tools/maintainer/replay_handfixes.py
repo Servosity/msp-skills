@@ -3849,6 +3849,94 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
+    directory = "cli/internal/cli/"
+    if p.slug in ("warranty", "apple-business"):
+        file = directory + "data_source.go"
+        anchor = 'if strategy == "local" {'
+        reader = 'if cursorParam == "cursor" && nextCursorPath == "" {\n\t\tnextCursorPath = "meta.paging.nextCursor"\n\t}\n\t'
+        p.edit(hid, file, "Apple collection cursor path", anchor, reader + anchor, 'nextCursorPath = "meta.paging.nextCursor"',
+               scope="resolvePaginatedReadWithStrategyAndJSONGuard")
+    if p.slug == "zoom-phone":
+        file = directory + "reports_get-psoperation-logs.go"
+        p.edit(hid, file, "Zoom operation log token", '"page_size", 0, "nextPageToken", "", ""',
+               '"page_size", 0, "next_page_token", "", ""', '"page_size", 0, "next_page_token", "", ""')
+    if p.slug == "td-synnex":
+        for name in ("subscriptions", "carts"):
+            if not apply_source_patch(p, hid, directory + name + "_list.go", "5430-ion-" + name):
+                return {}
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-ion-walk"):
+            return {}
+        p.restore(hid, "cli/internal/ionpage/subscriptions.go")
+        p.restore(hid, directory + "ion_subscription_page_test.go")
+    anchor = 'if strategy == "local" {'
+    reader = "reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath}"
+    p.edit(hid, directory + "data_source.go", "request-scoped continuation reader", anchor,
+           reader + "\n\t" + anchor, reader, scope="resolvePaginatedReadWithStrategyAndJSONGuard")
+    for stem in ("data_source", "helpers"):
+        if not apply_source_patch(p, hid, directory + stem + ".go", "5430-" + stem):
+            return {}
+    if p.slug == "eset-protect":
+        for name in ("scans", "vulnerable-devices", "device-vulnerabilities", "device-os-vulnerabilities"):
+            file = directory + "promoted_" + name + ".go"
+            if not apply_source_patch(p, hid, file, "5430-eset-" + name):
+                return {}
+    tmpl = "live_list_page.go.tmpl"
+    want = render(tmpl, MODULE=p.module)
+    write_template(p, hid, directory + "live_list_page.go", want, tmpl, "capture upstream list continuation")
+    tokens = {"afi": ("page_token", "next_page_token", "page-token"),
+              "hook-security": ("cursor", "next_cursor", "cursor"),
+              "eset-protect": ("pageToken", "nextPageToken", "page-token")}
+    tokens["zoom-phone"] = ("next_page_token", "next_page_token", "page-token")
+    if p.slug in tokens:
+        wire, path, flag = tokens[p.slug]
+        tmpl = "live_list_token.go.tmpl"
+        required = 'if raw == nil {\n\t\treturn nil\n\t}\n\t' if p.slug in ("hook-security", "td-synnex") else ""
+        want = render(tmpl, **{"{{WIRE}}": wire, "{{NEXT}}": path, "{{FLAG}}": flag, "{{REQUIRE_TOKEN}}": required})
+        write_template(p, hid, directory + "live_list_contract.go", want, tmpl, "read declared token")
+    else:
+        p.restore(hid, directory + "live_list_contract.go")
+    if p.slug == "jamf-pro":
+        p.restore(hid, "cli/internal/jamfpage/window.go")
+    p.restore(hid, directory + "live_list_page_test.go")
+    return {}
+
+
+def r_cursor_sync_count(p: Plan, hid: str, entry: dict) -> dict:
+    if apply_source_patch(p, hid, "cli/internal/cli/sync.go", "5393-" + p.slug):
+        replay_support_file(p, hid, "cli", "sync_page_count")
+        for name in ("sync_count_contract", "sync_page_count_test"):
+            p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_afi_list_items(p: Plan, hid: str, entry: dict) -> dict:
+    for file in ("helpers", "sync"):
+        if not apply_source_patch(p, hid, "cli/internal/cli/" + file + ".go", "5527-afi-" + file):
+            return {}
+    for name in ("afi_list_items", "afi_list_items_test"):
+        p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_ion_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    for file, patch in (("mcp/tools", "5503-ion-tools"), ("mcp/bound/bound", "5503-ion-bound")):
+        if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
+            return {}
+    for file in ("ionpage/subscriptions", "mcp/ion_list_window", "mcp/ion_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_jamf_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    for file, patch in (("mcp/code_orch", "5503-jamf-read"), ("mcp/bound/bound", "5503-jamf-bound")):
+        if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
+            return {}
+    for file in ("jamfpage/window", "mcp/jamf_list_window", "mcp/jamf_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
 def r_pax8_page_total(p: Plan, hid: str, entry: dict) -> dict:
     files = (("mcp/bound/bound", "5503-pax8-page"), ("cli/helpers", "5503-pax8-cli-helpers"),
              ("cli/data_source", "5503-pax8-cli-data-source"),
@@ -3955,6 +4043,11 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "ion-subscription-total": atomic_replay(r_ion_page_total),
+    "live-list-continuation": atomic_replay(r_live_list_page),
+    "cursor-sync-declared-total": atomic_replay(r_cursor_sync_count),
+    "afi-empty-list-items": atomic_replay(r_afi_list_items),
+    "jamf-page-total-continuation": atomic_replay(r_jamf_page_total),
     "typed-positional-inputs": r_typed_positional_inputs,
     "metadata-page-budget": r_metadata_page,
     "operator-path-env-names": r_operator_path_env,
