@@ -1789,14 +1789,8 @@ func resourceSupportsPagination(resource string) bool {
 // validation-error 400s on APIs that reject unknown query keys.
 func syncResourceSinceParam(resource string) string {
 	switch resource {
-	case "appointments":
-		return "date_from"
-	case "estimates":
-		return "created_after"
 	case "invoices":
 		return "since_updated_at"
-	case "rmm-alerts":
-		return "created_after"
 	case "ticket-comments":
 		return "since_updated_at"
 	case "tickets":
@@ -1908,12 +1902,6 @@ func syncResourceSortField(resource string) string {
 
 func syncResourceSinceParamFormat(resource string) string {
 	switch resource {
-	case "appointments":
-		return "date"
-	case "estimates":
-		return "date-time"
-	case "rmm-alerts":
-		return "date-time"
 	case "tickets":
 		return "date-time"
 	}
@@ -2908,6 +2896,7 @@ func defaultSyncResources() []string {
 		"products-barcode",
 		"products-categories",
 		"purchase-orders",
+		"remote_search",
 		"rmm-alerts",
 		"schedules",
 		"settings",
@@ -2931,6 +2920,7 @@ func defaultSyncResources() []string {
 // validation to reject misspellings before they become silent no-ops.
 func knownSyncResourceNames() []string {
 	names := []string{
+		"remote_search",
 		"appointment-types",
 		"appointments",
 		"callerid",
@@ -3001,6 +2991,7 @@ func describeResourceFailure(count int, label string, resources []string) string
 // this preserves the actual endpoint path like "/ISteamApps/GetAppList/v2".
 func syncResourcePath(resource string) (string, error) {
 	paths := map[string]string{ // #nosec G101 -- endpoint paths, not credentials.
+		"remote_search":             "/search",
 		"appointment-types":         "/appointment_types",
 		"appointments":              "/appointments",
 		"callerid":                  "/callerid",

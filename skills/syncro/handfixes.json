@@ -816,6 +816,24 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-sync-resource-routes",
+   "status": "active",
+   "summary": "Preserve existing sync resource names, feed selection and default membership.",
+   "why": "Sync resource names identify persistent local rows. A press upgrade can select a different endpoint for the same name.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "\"/search\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_sync_routes_test.go",
+     "contains": "func TestLegacySyncResourceRoutes(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
