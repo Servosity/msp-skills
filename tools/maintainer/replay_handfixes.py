@@ -3423,6 +3423,17 @@ def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def r_betterstack_analytics(p: Plan, hid: str, entry: dict) -> dict:
+    main = "cli/internal/cli/analytics.go"
+    if not apply_source_patch(p, hid, main, "5427-betterstack-analytics"):
+        return {}
+    anchor = "s, err := openAnalyticsStore(cmd, dbPath)"
+    for rel in sorted({a["file"] for a in entry["asserts"]} - {main}):
+        marker = "flags := analyticsOutputFlags(cmd, flags)"
+        p.edit(hid, rel, "select analytics output for the MCP child", anchor, marker + "\n\t\t\t" + anchor, marker)
+    return {}
+
+
 def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
     rel = "cli/internal/cli/analytics.go"
     sync = p.read("cli/internal/cli/sync.go") or ""
@@ -3864,6 +3875,7 @@ RECIPES = {
     "typed-positional-inputs": r_typed_positional_inputs,
     "metadata-page-budget": r_metadata_page,
     "operator-path-env-names": r_operator_path_env,
+    "betterstack-analytics-read-only": atomic_replay(r_betterstack_analytics),
     "path-body-identity": atomic_replay(r_path_body_identity),
     "selected-path-body-identities": atomic_replay(r_path_body_identity),
     "cobra-boolean-examples": atomic_replay(r_boolean_examples),

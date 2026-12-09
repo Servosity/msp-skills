@@ -1161,6 +1161,14 @@
    "proof": "Only audited entity identifiers are defaulted. Explicit body flags and stdin retain control. Optional nested objects are populated only if the caller already supplied fields for that object.",
    "gates": [],
    "upstream": "Endpoint-specific subset. See the connector ledger for unresolved mappings."
+  },
+  "betterstack-analytics-read-only": {
+   "verdict": "replay",
+   "recipe": "betterstack-analytics-read-only",
+   "reason": "Better Stack analytics readers open the mirror read-only and use structured output for an MCP child.",
+   "proof": "All ten custom readers use fixed queries. The explicit output choice wins over the MCP default. Runtime tests exercise the missing store and the populated store through fleet.",
+   "gates": [],
+   "upstream": "cli-printing-press #5427"
   }
  },
  "floors": [

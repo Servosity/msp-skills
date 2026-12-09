@@ -2649,6 +2649,71 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "betterstack-analytics-read-only",
+   "class": "generated-runtime",
+   "summary": "Better Stack analytics readers open the mirror read-only and use structured output for an MCP child.",
+   "why": "All ten custom readers use fixed queries. The explicit output choice wins over the MCP default. Runtime tests exercise the missing store and the populated store through fleet.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Keep Better Stack SQL readers and their explicit format flags.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/analytics.go",
+     "contains": "s, err := store.OpenReadOnlyContext(cmd.Context(), dbPath)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/coverage.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/down.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/flapping.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/fleet.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/group_health.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/heartbeat_risk.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/mttr.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/oncall_gaps.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/statuspage_audit.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/triage.go",
+     "contains": "flags := analyticsOutputFlags(cmd, flags)",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

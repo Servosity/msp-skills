@@ -122,6 +122,7 @@ func newNovelDownCmd(flags *rootFlags) *cobra.Command {
 			if dryRunOK(flags) {
 				return nil
 			}
+			flags := analyticsOutputFlags(cmd, flags)
 			s, err := openAnalyticsStore(cmd, dbPath)
 			if err != nil {
 				return err
