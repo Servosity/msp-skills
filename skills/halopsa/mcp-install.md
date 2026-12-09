@@ -59,8 +59,7 @@ Add (or merge with your existing `mcpServers` block):
         "HALOPSA_MCP_HTTP_TOKEN": "",
         "HALOPSA_MCP_UPLOAD_ROOT": "",
         "HALOPSA_NO_LOCAL_DATA": "",
-        "HALOPSA_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "HALOPSA_USER_AGENT": ""
       }
     }
   }
@@ -115,8 +114,7 @@ Configuration**) and add:
         "HALOPSA_MCP_HTTP_TOKEN": "",
         "HALOPSA_MCP_UPLOAD_ROOT": "",
         "HALOPSA_NO_LOCAL_DATA": "",
-        "HALOPSA_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "HALOPSA_USER_AGENT": ""
       }
     }
   }
@@ -151,8 +149,7 @@ Claude Desktop:
         "HALOPSA_MCP_HTTP_TOKEN": "",
         "HALOPSA_MCP_UPLOAD_ROOT": "",
         "HALOPSA_NO_LOCAL_DATA": "",
-        "HALOPSA_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "HALOPSA_USER_AGENT": ""
       }
     }
   }

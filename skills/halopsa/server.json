@@ -119,12 +119,6 @@
           "description": "Overrides the User-Agent the CLI sends on HaloPSA requests. Leave blank to use the CLI's own built-in User-Agent.",
           "isRequired": false,
           "isSecret": false
-        },
-        {
-          "name": "PRINTING_PRESS_CLIENT_PROFILE",
-          "description": "Leave blank. This connector rejects explicitly selected Printing Press client profiles until it can verify the tenant identity.",
-          "isRequired": false,
-          "isSecret": true
         }
       ]
     }

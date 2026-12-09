@@ -29,8 +29,7 @@
         "HALOPSA_MCP_HTTP_TOKEN": "${user_config.halopsa_mcp_http_token}",
         "HALOPSA_MCP_UPLOAD_ROOT": "${user_config.halopsa_mcp_upload_root}",
         "HALOPSA_NO_LOCAL_DATA": "${user_config.halopsa_no_local_data}",
-        "HALOPSA_USER_AGENT": "${user_config.halopsa_user_agent}",
-        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}"
+        "HALOPSA_USER_AGENT": "${user_config.halopsa_user_agent}"
       }
     }
   },
@@ -132,13 +131,6 @@
       "title": "User-Agent header",
       "description": "Overrides the User-Agent the CLI sends on HaloPSA requests. Leave blank to use the CLI's own built-in User-Agent.",
       "required": false
-    },
-    "printing_press_client_profile": {
-      "type": "string",
-      "title": "Client profile (optional)",
-      "description": "Leave blank. This connector rejects explicitly selected Printing Press client profiles until it can verify the tenant identity.",
-      "required": false,
-      "sensitive": true
     }
   },
   "compatibility": {
