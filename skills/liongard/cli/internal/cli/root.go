@@ -572,7 +572,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 
 	// Cobra's positional validators (ExactArgs, RangeArgs, MinimumNArgs,
 	// MaximumNArgs, NoArgs, and the rest) return plain errors. Wrapping
-	// the validator , not matching its text , makes every current and
+	// the validator directly makes every current and
 	// future Args failure exit 2, while a RunE error that happens to
 	// say "accepts 1 arg(s)" stays a runtime exit.
 	wrapPositionalUsageErrors(rootCmd)

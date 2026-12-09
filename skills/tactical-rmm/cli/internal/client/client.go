@@ -2383,8 +2383,8 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 		// RetryAfterDelay). Unsafe-to-replay writes still return the shared
 		// typed error. After that policy is exhausted, one refill wait lets a
 		// briefly empty budget recover. A later 429, or a deadline during
-		// that wait, is RateLimitedError (exit 7) , not another request, and
-		// not a wrapped context deadline (exit 5). A canceled context still
+		// that wait, returns RateLimitedError (exit 7) instead of issuing
+		// another request or wrapping the deadline (exit 5). A canceled context still
 		// surfaces as cancellation.
 		if resp.StatusCode == http.StatusTooManyRequests {
 			c.limiter.OnRateLimit()
