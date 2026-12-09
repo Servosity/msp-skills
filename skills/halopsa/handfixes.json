@@ -1761,19 +1761,14 @@
    ]
   },
   {
-   "id": "halo-installed-blank-read-only",
+   "id": "halo-install-read-only-compatibility",
    "status": "active",
-   "summary": "Default an installed, blank MCP read-only field to read-only.",
-   "why": "Installers can emit an empty environment assignment for the optional bundle field. The explicit 0 value enables writes.",
+   "summary": "Preserve the one-click blank default and manual read-only preset.",
+   "why": "The bundle resolver applies a new default to upgrades that never stored an explicit value. Issue 751 preserves the existing tool set for these installations.",
    "asserts": [
     {
-     "file": "cli/internal/cliutil/verifyenv.go",
-     "contains": "os.LookupEnv(MCPReadOnlyEnvVar)",
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/halo_profile_oauth_test.go",
-     "contains": "func TestInstalledHaloReadOnlySetting(",
+     "file": "cli/internal/mcp/halo_lapsafe_test.go",
+     "contains": "func TestInstalledHaloToolVisibility(",
      "code_only": true
     }
    ]

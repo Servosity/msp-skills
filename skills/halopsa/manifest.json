@@ -102,10 +102,9 @@
     "halopsa_mcp_read_only": {
       "type": "string",
       "title": "Read-only MCP mode",
-      "description": "Installed servers start read-only. Set 0 and restart to enable write tools. Set 1 to keep read-only tools.",
+      "description": "Leave blank to preserve the existing one-click tool set on upgrades. Set 1 for read-only tools. Manual install examples set 1. Set 0 to enable confirmed writes.",
       "required": false,
-      "sensitive": false,
-      "default": "1"
+      "sensitive": false
     },
     "halopsa_mcp_http_token": {
       "type": "string",

@@ -92,10 +92,9 @@
         },
         {
           "name": "HALOPSA_MCP_READ_ONLY",
-          "description": "Installed servers start read-only. Set 0 and restart to enable write tools. Set 1 to keep read-only tools.",
+          "description": "Leave blank to preserve the existing one-click tool set on upgrades. Set 1 for read-only tools. Manual install examples set 1. Set 0 to enable confirmed writes.",
           "isRequired": false,
-          "isSecret": false,
-          "default": "1"
+          "isSecret": false
         },
         {
           "name": "HALOPSA_MCP_HTTP_TOKEN",

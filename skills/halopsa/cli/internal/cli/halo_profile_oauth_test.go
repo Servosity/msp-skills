@@ -4,7 +4,7 @@ package cli
 import (
 	"context"
 	"fmt"
-	"halopsa-pp-cli/internal/cliutil"
+
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -62,16 +62,5 @@ func TestHaloRejectsUnverifiableProfile(t *testing.T) {
 	}
 	if _, err := BindMCPClient(context.Background(), nil); err == nil {
 		t.Fatal("accepted unverifiable MCP client profile")
-	}
-}
-func TestInstalledHaloReadOnlySetting(t *testing.T) {
-	for _, tc := range []struct {
-		value    string
-		readOnly bool
-	}{{"", true}, {"1", true}, {"0", false}} {
-		t.Setenv("HALOPSA_MCP_READ_ONLY", tc.value)
-		if got := cliutil.IsMCPReadOnlyEnv(); got != tc.readOnly {
-			t.Errorf("installed setting %q = %v", tc.value, got)
-		}
 	}
 }

@@ -79,13 +79,13 @@ func TestInstalledHaloToolVisibility(t *testing.T) {
 		t.Fatal("bundle must export the configured read-only setting")
 	}
 	v := bundle.UserConfig["halopsa_mcp_read_only"].Default
-	if v != "1" {
+	if v != "" {
 		t.Fatalf("bundle default = %q", v)
 	}
 	for _, tc := range []struct {
 		setting string
 		execute bool
-	}{{v, false}, {"", false}, {"0", true}} {
+	}{{v, true}, {"1", false}, {"0", true}} {
 		t.Setenv(name, tc.setting)
 		s := server.NewMCPServer("fixture", "test")
 		RegisterTools(s)
