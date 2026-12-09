@@ -100,7 +100,27 @@ func aggregateSIEMEvents(data json.RawMessage) (json.RawMessage, error) {
 		if err := json.Unmarshal(raw, &rows); err != nil {
 			return nil, fmt.Errorf("decoding SIEM %s: %w", key, err)
 		}
-		events = append(events, rows...)
+		for _, row := range rows {
+			var event map[string]json.RawMessage
+			if err := json.Unmarshal(row, &event); err != nil {
+				return nil, err
+			}
+			field := "GUID"
+			if strings.HasPrefix(key, "clicks") {
+				field = "id"
+			}
+			var id string
+			if err := json.Unmarshal(event[field], &id); err != nil || id == "" {
+				return nil, fmt.Errorf("SIEM %s event missing %s", key, field)
+			}
+			event["eventType"], _ = json.Marshal(key)
+			event["eventKey"], _ = json.Marshal(key + ":" + id)
+			encoded, err := json.Marshal(event)
+			if err != nil {
+				return nil, err
+			}
+			events = append(events, encoded)
+		}
 	}
 	if !found {
 		return nil, fmt.Errorf("aggregate SIEM response has no event arrays")

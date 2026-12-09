@@ -549,7 +549,23 @@ func syncResource(ctx context.Context, c interface {
 		}
 		effectiveSince = ""
 	}
-	if effectiveSince != "" {
+	if sinceParam == "sinceSeconds" {
+		// TAP accepts a rolling window of at most one hour. Overlap the
+		// checkpoint to include events ingested while the last request ran.
+		seconds := 3600
+		if effectiveSince != "" {
+			start, err := time.Parse(time.RFC3339, effectiveSince)
+			if err != nil {
+				return syncResult{Resource: resource, Err: err}
+			}
+			age := int(time.Since(start).Seconds())
+			if sinceTS != "" && age > 3600 {
+				return syncResult{Resource: resource, Err: fmt.Errorf("SIEM requests cover at most one hour; use backfill for older events")}
+			}
+			seconds = min(3600, max(30, age+30))
+		}
+		effectiveSince = strconv.Itoa(seconds)
+	} else if effectiveSince != "" {
 		effectiveSince = formatSyncSinceValue(effectiveSince, syncResourceSinceParamFormat(resource))
 	}
 
@@ -667,6 +683,9 @@ func syncResource(ctx context.Context, c interface {
 		// win over spec-derived defaults (e.g. forcing mine=true on a list
 		// endpoint whose OpenAPI spec marks the filter optional).
 		userParams.applyTo(resource, params, false)
+		if sinceParam == "sinceSeconds" && (params["interval"] != "" || params["sinceTime"] != "") {
+			delete(params, "sinceSeconds")
+		}
 		sortEffective = effectiveSince != "" && sortParam != "" && sortValue != "" && sortField != "" && params[sortParam] == sortValue
 
 		data, err := syncGet(ctx, c, resource, "", path, params)
@@ -698,7 +717,7 @@ func syncResource(ctx context.Context, c interface {
 
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
-		if resource == "siem" {
+		if resource == "siem" || resource == "siem-issues" {
 			data, err = aggregateSIEMEvents(data)
 			if err != nil {
 				return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
@@ -2649,7 +2668,8 @@ func syncHTMLRequestHeaders(resource, parentResource string) map[string]string {
 // flat paths.
 var resourceIDFieldOverrides = map[string]string{
 	"campaign":                "id",
-	"siem":                    "GUID",
+	"siem":                    "eventKey",
+	"siem-issues":             "eventKey",
 	"siem-messages-blocked":   "GUID",
 	"siem-messages-delivered": "GUID",
 }
@@ -2755,6 +2775,9 @@ func syncParamIsDateWindow(name string) bool {
 }
 
 func syncResourceHasDateWindow(resource string) bool {
+	if syncResourceSinceParam(resource) == "sinceSeconds" {
+		return true
+	}
 	for _, name := range syncResourceRequiredQueryParams(resource) {
 		if syncParamIsDateWindow(name) {
 			return true

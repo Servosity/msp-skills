@@ -748,6 +748,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "siem-event-identity-and-window",
+   "status": "active",
+   "summary": "Keep each SIEM click and message with its event type and bound requests to a vendor-supported interval.",
+   "why": "Clicks on the same message share its GUID. Replay retires matching legacy GUID rows atomically and the time-window feed never prunes historical rows.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "seconds = min(3600, max(30, age+30))",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/backfill.go",
+     "contains": "event[\"eventKey\"], _ = json.Marshal(key + \":\" + id)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "retireReplayedSIEMRow(tx, id, data)",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

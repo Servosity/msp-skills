@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"proofpoint-pp-cli/internal/store"
 	"slices"
+	"strconv"
+
 	"sync"
 	"testing"
 )
@@ -54,11 +56,16 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/siem/messages/blocked":
-			fmt.Fprint(w, `{"messagesBlocked":[]}`)
+			fmt.Fprint(w, `{"messagesBlocked":[{"GUID":"blocked"}]}`)
 		case "/siem/messages/delivered":
-			fmt.Fprint(w, `{"messagesDelivered":[]}`)
+			fmt.Fprint(w, `{"messagesDelivered":[{"GUID":"delivered"}]}`)
+		case "/forensics":
+			if r.URL.Query().Get("threatId") != "sample" {
+				t.Error("missing threatId")
+			}
+			fmt.Fprint(w, `{"reports":[]}`)
 		case "/siem/all":
-			fmt.Fprint(w, `{"queryEndTime":"2026-10-01T12:00:00Z","clicksBlocked":[{"GUID":"click-one"}],"clicksPermitted":[],"messagesBlocked":[{"GUID":"message-one"}],"messagesDelivered":[]}`)
+			fmt.Fprint(w, `{"queryEndTime":"2026-10-01T12:00:00Z","clicksBlocked":[{"GUID":"message-one","id":"click-one"},{"GUID":"message-one","id":"click-two"}],"clicksPermitted":[],"messagesBlocked":[{"GUID":"message-one"}],"messagesDelivered":[]}`)
 		default:
 			http.NotFound(w, r)
 		}
@@ -67,8 +74,8 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	t.Setenv("PROOFPOINT_BASE_URL", server.URL)
 	t.Setenv("PROOFPOINT_SERVICE_PRINCIPAL", "local-fixture")
 	t.Setenv("PROOFPOINT_API_SECRET", "local-fixture-secret")
-	run := func(args ...string) string {
-		dbPath := filepath.Join(t.TempDir(), "data.db")
+	dbPath := filepath.Join(t.TempDir(), "data.db")
+	run := func(args ...string) {
 		t.Helper()
 		cmd := RootCmd()
 		args = append([]string{"sync", "--concurrency", "1", "--db", dbPath}, args...)
@@ -76,24 +83,61 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 		if err := cmd.Execute(); err != nil {
 			t.Fatalf("sync failed: %v", err)
 		}
-		return dbPath
+
 	}
-	run("--param", "sinceSeconds=300")
+	run()
+	run()
 	for _, path := range []string{"/siem/messages/blocked", "/siem/messages/delivered"} {
-		if len(requests[path]) != 1 {
+		if len(requests[path]) != 2 {
 			t.Fatalf("default sync requests %v; missing %s", requests, path)
 		}
+		next, err := url.ParseQuery(requests[path][1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		seconds, err := strconv.Atoi(next.Get("sinceSeconds"))
+		if err != nil || seconds < 30 || seconds > 120 {
+			t.Fatalf("incremental window: %v", next)
+		}
 		v, err := url.ParseQuery(requests[path][0])
-		if err != nil || v.Get("sinceSeconds") != "300" || v.Get("format") != "json" {
+		if err != nil || v.Get("sinceSeconds") != "3600" || v.Get("format") != "json" {
 			t.Fatalf("%s query = %s", path, requests[path][0])
 		}
 	}
 	if len(requests["/siem/all"]) != 0 || len(requests["/forensics"]) != 0 {
 		t.Fatalf("unexpected default feed: %v", requests)
 	}
-	dbPath := run("--resources", "siem", "--param", "sinceSeconds=600")
-	assertSyncedRows(t, dbPath, "siem", "click-one", "message-one")
-	if len(requests["/siem/all"]) != 1 || len(requests["/siem/messages/blocked"]) != 1 {
+	db, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A legacy writer used GUID even for a click with its own id.
+	if err := db.Upsert("siem", "message-one", []byte(`{"GUID":"message-one","id":"click-one"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	run("--resources", "siem", "--param", "sinceSeconds=600")
+	assertSyncedRows(t, dbPath, "siem", "clicksBlocked:click-one", "clicksBlocked:click-two", "messagesBlocked:message-one")
+	db, err = store.OpenReadOnly(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type='siem' AND json_extract(data,'$.eventType') IS NOT NULL").Scan(&count); err != nil || count != 3 {
+		t.Fatalf("typed events=%d, %v", count, err)
+	}
+	if count, err := db.Count("siem"); err != nil || count != 3 {
+		t.Fatalf("cached rows=%d, %v", count, err)
+	}
+	db.Close()
+	run("--resources", "forensics", "--resource-param", "forensics:threatId=sample")
+	if len(requests["/forensics"]) != 1 {
+		t.Fatal("forensics selector omitted")
+	}
+	if len(requests["/siem/all"]) != 1 || len(requests["/siem/messages/blocked"]) != 2 {
 		t.Fatalf("explicit aggregate sync requests = %v", requests)
 	}
 	v, err := url.ParseQuery(requests["/siem/all"][0])

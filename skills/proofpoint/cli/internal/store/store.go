@@ -1545,7 +1545,41 @@ func (s *Store) mergeIncomingResourceData(tx *sql.Tx, resourceType, id string, i
 	return merged
 }
 
+// Retire a GUID-keyed cache row only when its original event is replayed.
+// Older rows did not record the envelope type. An unrelated click sharing
+// the GUID must survive until its own event is available.
+func retireReplayedSIEMRow(tx *sql.Tx, id string, data json.RawMessage) error {
+	var event struct{ GUID, ID, EventKey string }
+	if err := json.Unmarshal(data, &event); err != nil {
+		return err
+	}
+	if event.GUID == "" || event.EventKey != id || id == event.GUID {
+		return nil
+	}
+	result, err := tx.Exec(`DELETE FROM resources WHERE resource_type='siem' AND id=?
+ AND json_extract(data,'$.eventKey') IS NULL AND json_extract(data,'$.GUID')=?
+ AND COALESCE(json_extract(data,'$.id'),'')=?`, event.GUID, event.GUID, event.ID)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil || n == 0 {
+		return err
+	}
+	if _, err = tx.Exec("DELETE FROM siem WHERE id=?", event.GUID); err != nil {
+		return err
+	}
+	_, err = tx.Exec("DELETE FROM resources_fts WHERE rowid=?", ftsRowID("siem", event.GUID))
+	return err
+}
+
 func (s *Store) upsertGenericResourceTx(tx *sql.Tx, resourceType, id string, data json.RawMessage) error {
+	if resourceType == "siem" {
+		if err := retireReplayedSIEMRow(tx, id, data); err != nil {
+			return err
+		}
+	}
+
 	_, err := tx.Exec(
 		`INSERT INTO resources (id, resource_type, data, synced_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?)
@@ -2931,7 +2965,8 @@ func (s *Store) UpsertUrl(data json.RawMessage) error {
 // path-item.
 var resourceIDFieldOverrides = map[string]string{
 	"campaign":                "id",
-	"siem":                    "GUID",
+	"siem":                    "eventKey",
+	"siem-issues":             "eventKey",
 	"siem-messages-blocked":   "GUID",
 	"siem-messages-delivered": "GUID",
 }
