@@ -357,6 +357,9 @@ func BindMCPClient(ctx context.Context, c *client.Client) (*platform.Session, er
 }
 
 func enforceMCPBoundProfile(cmd *cobra.Command, flags *rootFlags) error {
+	if registeredPlatformSource == nil {
+		return unverifiedHaloProfile(flags.clientProfileName)
+	}
 	bound := strings.TrimSpace(os.Getenv(mcpBoundProfileEnv))
 	if bound == "" {
 		return nil

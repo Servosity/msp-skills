@@ -4052,7 +4052,6 @@ reviews:
     - "!skills/halopsa/cli/internal/cli/password*.go"
     - "!skills/halopsa/cli/internal/cli/pax8*.go"
     - "!skills/halopsa/cli/internal/cli/pdf*.go"
-    - "!skills/halopsa/cli/internal/cli/platform_cli_test*.go"
     - "!skills/halopsa/cli/internal/cli/playbook*.go"
     - "!skills/halopsa/cli/internal/cli/pm*.go"
     - "!skills/halopsa/cli/internal/cli/popup*.go"
