@@ -21,9 +21,10 @@ func newOauthGetTokensCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "get-tokens",
+		Aliases:     []string{"create"},
 		Short:       "After the customer has confirmed the app installation",
 		Args:        cobra.NoArgs,
-		Annotations: map[string]string{"pp:endpoint": "oauth.get-tokens", "pp:method": "POST", "pp:path": "https://oauth.pipedrive.com/oauth/token", "mcp:read-only": "true", "pp:requires-input": "true"},
+		Annotations: map[string]string{"pp:endpoint": "oauth.get-tokens", "pp:method": "POST", "pp:path": "https://oauth.pipedrive.com/oauth/token", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Bare invocation of a command with required input prints help
 			// instead of pflag's terse "required flag not set" error. Optional-
@@ -69,7 +70,7 @@ func newOauthGetTokensCmd(flags *rootFlags) *cobra.Command {
 				fields.Set("redirect_uri", bodyRedirectUri)
 			}
 
-			data, statusCode, err := c.PostQueryFormWithParamsAndHeaders(cmd.Context(), path, params, fields, headerOverrides)
+			data, statusCode, err := c.PostFormWithParamsAndHeaders(cmd.Context(), path, params, fields, headerOverrides)
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}

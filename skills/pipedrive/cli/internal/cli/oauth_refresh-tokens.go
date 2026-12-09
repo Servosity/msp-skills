@@ -20,7 +20,6 @@ func newOauthRefreshTokensCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "refresh-tokens",
-		Aliases:     []string{"create"},
 		Short:       "The `access_token` has a lifetime.",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "oauth.refresh-tokens", "pp:method": "POST", "pp:path": "https://oauth.pipedrive.com/oauth/token/", "pp:requires-input": "true"},

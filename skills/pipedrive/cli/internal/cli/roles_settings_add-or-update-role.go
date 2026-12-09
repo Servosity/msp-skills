@@ -19,8 +19,9 @@ func newRolesSettingsAddOrUpdateRoleCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "add-or-update-role <id>",
-		Short: "Adds or updates the visibility setting for a role.",
+		Use:     "add-or-update-role <id>",
+		Aliases: []string{"create"},
+		Short:   "Adds or updates the visibility setting for a role.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

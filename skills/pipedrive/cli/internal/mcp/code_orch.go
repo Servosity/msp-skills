@@ -1637,7 +1637,7 @@ var codeOrchEndpoints = []codeOrchEndpoint{
 		TemplateParams: []codeOrchParamBinding{},
 		QueryParams:    []codeOrchParamBinding{},
 		HeaderParams:   []codeOrchParamBinding{{PublicName: "Authorization", WireName: "Authorization"}},
-		NeedsConfirm:   false,
+		NeedsConfirm:   true,
 		Mutating:       false,
 		keywords:       codeOrchKeywords("oauth", "get-tokens", "After the customer has confirmed the app installation", "https://oauth.pipedrive.com/oauth/token"),
 	},

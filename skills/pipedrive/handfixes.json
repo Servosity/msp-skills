@@ -904,6 +904,62 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-action-command-aliases",
+   "status": "active",
+   "summary": "Resolve existing action aliases to their original commands.",
+   "why": "Command names are used in scripts. An ambiguous verb alias can select a different operation after reprinting.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/deals_duplicate_deal.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/oauth_refresh-tokens.go",
+     "contains": "\"pp:method\": \"POST\", \"pp:path\": \"https://oauth.pipedrive.com/oauth/token/\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/oauth_get-tokens.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/roles_settings_add-or-update-role.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_action_aliases_test.go",
+     "contains": "func TestLegacyActionAliases(",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "oauth-issuance-write",
+   "status": "active",
+   "summary": "Require explicit confirmation for exchanging an authorization code.",
+   "why": "The exchange creates access and refresh tokens. The CLI transport and the orchestration registry must both classify it as a write.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/oauth_get-tokens.go",
+     "contains": "c.PostFormWithParamsAndHeaders(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/token_issuance_test.go",
+     "contains": "func TestOAuthTokenIssuanceRequiresConfirmation(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "NeedsConfirm:   true,\n\t\tMutating:       false,\n\t\tkeywords:       codeOrchKeywords(\"oauth\", \"get-tokens\",",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
