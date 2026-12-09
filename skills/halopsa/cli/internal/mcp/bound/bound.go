@@ -906,7 +906,8 @@ func hideUpstreamCursor(out map[string]any, opts PageOptions, nextCursor string)
 	if path == "" || path == "next_cursor" || nextCursor == "" {
 		return
 	}
-	hide := opts.ExternalContinuation || opts.HasMoreField != ""
+	state, err := decodeEndpointCursor(nextCursor)
+	hide := opts.ExternalContinuation || opts.HasMoreField != "" || (err == nil && state.Offset > 0)
 	if !hide {
 		return
 	}

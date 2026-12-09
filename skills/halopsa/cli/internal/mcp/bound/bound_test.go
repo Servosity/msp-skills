@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -1166,13 +1167,13 @@ func TestEndpointPageResponseNestedHasMoreFalseDoesNotContinue(t *testing.T) {
 	}
 }
 
-func TestEndpointPageResponseGETKeepsNestedCursor(t *testing.T) {
+func TestEndpointPageResponseGETDefersNestedCursor(t *testing.T) {
 	const apiCursor = "server-next-token"
 	data, _ := nestedCursorPage(t, map[string]any{"cursor": apiCursor, "has_more": false}, nil)
 	text := EndpointPageResponse("GET", data, PageOptions{CursorParam: "after", NextCursorPath: "paging.cursor"})
 	_, next, pagingCursor := nestedPage(t, text)
-	if next == "" || pagingCursor != apiCursor || strings.Contains(next, apiCursor) {
-		t.Fatalf("GET should keep the nested cursor and wrap it, got next %q paging %q in %s", next, pagingCursor, text)
+	if next == "" || pagingCursor != "" || strings.Contains(next, apiCursor) {
+		t.Fatalf("GET should expose only the local continuation, got next %q paging %q", next, pagingCursor)
 	}
 }
 
@@ -1717,4 +1718,31 @@ func walkLocalPageIDs(t *testing.T, data []byte, field string) []string {
 
 func bytesContainsContext(data []byte) bool {
 	return strings.Contains(string(data), `"context"`)
+}
+
+func TestHaloRawCursorAppearsOnlyAfterLastLocalSlice(t *testing.T) {
+	items := make([]int, MaxItems+1)
+	for i := range items {
+		items[i] = i + 1
+	}
+	raw, err := json.Marshal(map[string]any{"items": items, "after": "following-page"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := PageOptions{CursorParam: "after", NextCursorPath: "after"}
+	page := func() map[string]json.RawMessage {
+		var out map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(EndpointPageResponse("GET", raw, opts)), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	first := page()
+	if first["after"] != nil || json.Unmarshal(first["next_cursor"], &opts.Cursor) != nil {
+		t.Fatalf("incorrect intermediate continuation: %s", first)
+	}
+	last := page()
+	if string(last["after"]) != `"following-page"` || string(last["items"]) != fmt.Sprintf("[%d]", MaxItems+1) {
+		t.Fatalf("incorrect last slice: %s", last)
+	}
 }

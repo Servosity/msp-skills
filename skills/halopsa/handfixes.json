@@ -166,6 +166,54 @@
    ]
   },
   {
+   "id": "halo-mcp-preview-and-cursor-contract",
+   "summary": "Preserve the MCP write confirmation and page continuation and admit the publish-profile collection read.",
+   "why": "An oversized request preview must still identify the endpoint and the confirmation it needs. Exposing the next remote cursor on a partially presented page skips records. Search results must keep all selected IDs and their parameter types within budget.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "haloConfirmationPreview(ep, params, preview)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/halo_confirmation_preview.go",
+     "contains": "info[\"base64_bytes\"]",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/bound/bound.go",
+     "contains": "(err == nil && state.Offset > 0)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/bound/bound_test.go",
+     "contains": "TestHaloRawCursorAppearsOnlyAfterLastLocalSlice",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/request_contract_test.go",
+     "contains": "TestHaloPublishProfilesReadOnlyRoutes",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/request_contract_test.go",
+     "contains": "TestHaloOversizeConfirmationKeepsDecision",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/halopsa_search_budget_test.go",
+     "contains": "id != ranked[i].ID",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/mcp/halopsa_search_budget_test.go",
+     "contains": "[]string{\"x-location\", \"type\"}",
+     "min_count": 1
+    }
+   ]
+  },
+  {
    "id": "halo-pagination-contract",
    "summary": "sync sends pageinate=true with a 1-based page_no seeded on the first request, and prefers the API's reported record_count over the page-length heuristic (issue #203)",
    "why": "Halo only honours paging when pageinate=true AND page_no are BOTH present; otherwise it ignores page_size, returns the acting agent's configured default page size (50 for an API agent), and reports record_count as that same short count, so the page looks like a complete result set and the walk stops after one request. The profiler emitted cursorParam 'page', cursorType 'offset' and no enable parameter, so a sync of a 1254-ticket instance stored the first 50 and still reported sync_complete with a success exit, leaving every local view (triage, stale, sql) quietly reading a truncated table. Three further mismatches ride along: Halo's cursor parameter is page_no rather than page; page_no is a 1-based page NUMBER, so cursorType must be 'page' (advance 1,2,3) rather than 'offset' (advance 0,100,200) or Halo reads the row offset as a page index and skips whole pages; and page_no must be seeded on the FIRST request (startCursor) because Halo does not default it. A fourth mismatch is independent of the parameters: some endpoints ignore page_size and always answer with a fixed page (/Asset returns 50 rows however large page_size is), so the generated 'len(items) >= limit means more pages' heuristic sees 50 < 100 and stops after one page, storing 50 of 144 assets. The walk therefore prefers the record_count total (envelopeReportedTotal / moreByReportedTotal) over page length, falling back to the length heuristic only when no total is reported. The press cannot derive any of this from the OpenAPI spec, and a reprint regenerates the profiler defaults and the length-only heuristic, silently reintroducing both truncations, which is why these markers are asserted.",

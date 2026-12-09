@@ -13421,8 +13421,8 @@ var codeOrchEndpoints = []codeOrchEndpoint{
 		TemplateParams: []codeOrchParamBinding{},
 		QueryParams:    []codeOrchParamBinding{},
 		HeaderParams:   []codeOrchParamBinding{},
-		NeedsConfirm:   true,
-		Mutating:       true,
+		NeedsConfirm:   false,
+		Mutating:       false,
 		keywords:       codeOrchKeywords("publish-profiles", "list", "List", "/PublishProfiles"),
 	},
 	{
@@ -19762,7 +19762,7 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 				"query":                 query,
 				"body":                  previewBody,
 			}
-			text, previewErr := bound.JSON(preview)
+			text, previewErr := haloConfirmationPreview(ep, params, preview)
 			if previewErr != nil {
 				return mcplib.NewToolResultError(fmt.Sprintf("encoding confirmation preview: %v", previewErr)), nil
 			}

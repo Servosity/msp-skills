@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "id": "halo-mcp-preview-and-cursor-contract",
+  "applied_at": "2026-12-09",
+  "base_run_id": "20261209-222636",
+  "base_printing_press_version": "4.35.6",
+  "summary": "Preserve the MCP write confirmation and page continuation and admit the publish-profile collection read.",
+  "reason": "An oversized request preview must still identify the endpoint and the confirmation it needs. Exposing the next remote cursor on a partially presented page skips records. Search results must keep all selected IDs and their parameter types within budget.",
+  "files": [
+    "internal/mcp/bound/bound.go",
+    "internal/mcp/bound/bound_test.go",
+    "internal/mcp/code_orch.go",
+    "internal/mcp/halo_confirmation_preview.go",
+    "internal/mcp/halopsa_search_budget_test.go",
+    "internal/mcp/request_contract_test.go"
+  ],
+  "call_sites": [
+    "haloConfirmationPreview(ep, params, preview)",
+    "info[\"base64_bytes\"]",
+    "(err == nil && state.Offset > 0)"
+  ],
+  "findings_addressed": [
+    "PR 759 review 25-26",
+    "PR 759 overflow 2 items 6, 8-11"
+  ]
+}

@@ -4,6 +4,8 @@ package mcp
 
 import (
 	"context"
+	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -28,12 +30,24 @@ func TestSearchKeepsEveryHitWithinTheResultBudget(t *testing.T) {
 		}
 		payload := requestContractResultJSON(t, result, err)
 		results, _ := payload["results"].([]any)
-		if len(results) == 0 {
-			t.Fatalf("%q: no results", query)
+		var ranked []*codeOrchEndpoint
+		for i := range codeOrchEndpoints {
+			ep := &codeOrchEndpoints[i]
+			if codeOrchRequestScore(ep, query) > 0 {
+				ranked = append(ranked, ep)
+			}
 		}
-		for _, raw := range results {
+		sort.SliceStable(ranked, func(i, j int) bool {
+			return codeOrchRequestScore(ranked[i], query) > codeOrchRequestScore(ranked[j], query)
+		})
+		wantCount := min(10, len(ranked))
+		if wantCount == 0 || len(results) != wantCount {
+			t.Fatalf("%q returned %d of %d hits", query, len(results), wantCount)
+		}
+		for i, raw := range results {
 			item := raw.(map[string]any)
-			if item["endpoint_id"] == "" || item["params_schema"] == nil {
+			id, ok := item["endpoint_id"].(string)
+			if !ok || id == "" || id != ranked[i].ID || item["params_schema"] == nil {
 				t.Fatalf("%q: a result lost its endpoint_id or params_schema: %#v", query, item)
 			}
 		}
@@ -53,9 +67,11 @@ func TestShallowParamsSchemaKeepsNamesTypesAndLocations(t *testing.T) {
 		t.Fatalf("shortened schema has %d properties, want %d", len(shortProps), len(fullProps))
 	}
 	for name, raw := range fullProps {
-		want := raw.(map[string]any)["x-location"]
-		if got := shortProps[name].(map[string]any)["x-location"]; got != want {
-			t.Fatalf("%s: x-location %v, want %v", name, got, want)
+		for _, key := range []string{"x-location", "type"} {
+			want := raw.(map[string]any)[key]
+			if got := shortProps[name].(map[string]any)[key]; !reflect.DeepEqual(got, want) {
+				t.Fatalf("%s: %s = %v, want %v", name, key, got, want)
+			}
 		}
 	}
 	if encodedLen(short) > bound.MaxBytes/2 {

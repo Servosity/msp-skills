@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"halopsa-pp-cli/internal/mcp/bound"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -205,6 +206,10 @@ func TestRequestContractExecuteNamedWriteOnWire(t *testing.T) {
 	if err != nil || preview == nil || preview.IsError {
 		t.Fatalf("unconfirmed execute failed: result=%#v err=%v", preview, err)
 	}
+	details := requestContractResultJSON(t, preview, err)
+	if details["confirmation_required"] != true || details["preview"] != true || details["endpoint_id"] != "chat-message.create-chatmessage" {
+		t.Fatalf("missing confirmation preview: %v", details)
+	}
 	select {
 	case <-received:
 		t.Fatal("an unconfirmed write reached the fixture; it must stay a preview")
@@ -281,6 +286,10 @@ func TestRequestContractExecuteNamedArrayBody(t *testing.T) {
 	if err != nil || preview == nil || preview.IsError {
 		t.Fatalf("unconfirmed array execute failed: %#v %v", preview, err)
 	}
+	details := requestContractResultJSON(t, preview, err)
+	if details["confirmation_required"] != true || details["preview"] != true || details["endpoint_id"] != endpoint {
+		t.Fatalf("missing confirmation preview: %v", details)
+	}
 	select {
 	case <-received:
 		t.Fatal("an unconfirmed write reached the fixture; it must stay a preview")
@@ -294,5 +303,43 @@ func TestRequestContractExecuteNamedArrayBody(t *testing.T) {
 	case <-received:
 	default:
 		t.Fatal("array request did not reach fixture")
+	}
+}
+
+func TestHaloOversizeConfirmationKeepsDecision(t *testing.T) {
+	requestContractConfig(t, "http://127.0.0.1:1")
+	t.Setenv(mcpUploadRootEnvVar, "")
+	content := strings.Repeat("QUJD", bound.MaxBytes/4+1)
+	for _, tc := range []struct {
+		id     string
+		params map[string]any
+	}{
+		{"attachment.create-image", map[string]any{"file": content, "file_filename": "invoice.pdf"}},
+		{"chat-message.create-chatmessage", map[string]any{"chat_id": content}},
+	} {
+		result, err := handleCodeOrchExecute(context.Background(), requestContractCall(map[string]any{"endpoint_id": tc.id, "params": tc.params}))
+		details := requestContractResultJSON(t, result, err)
+		text := mcpTextContent(t, result)
+		if len(text) > bound.MaxBytes || strings.Contains(text, "QUJD") || details["preview"] != true || details["confirmation_required"] != true || details["endpoint_id"] != tc.id {
+			t.Fatalf("invalid confirmation for %s: %.220s", tc.id, text)
+		}
+		if tc.id == "attachment.create-image" && !strings.Contains(text, "invoice.pdf") {
+			t.Fatal("lost upload filename")
+		}
+	}
+}
+
+func TestHaloPublishProfilesReadOnlyRoutes(t *testing.T) {
+	t.Setenv("HALOPSA_MCP_READ_ONLY", "1")
+	for _, tc := range []struct {
+		id      string
+		blocked bool
+	}{
+		{"publish-profiles.list", false}, {"publish-profiles.get", false}, {"publish-profiles.create", true}, {"publish-profiles.delete", true},
+	} {
+		ep := findCodeOrchEndpoint(tc.id)
+		if ep == nil || codeOrchRefuseForReadOnlySwitch(ep, ep.Method, false) != tc.blocked || codeOrchResolvedNeedsConfirm(ep, ep.Method, ep.Path, nil) != tc.blocked {
+			t.Fatalf("incorrect read-only classification for %s", tc.id)
+		}
 	}
 }
