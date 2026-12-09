@@ -19,6 +19,7 @@ func newTicketsGetBillableDurationsCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "get-billable-durations",
+		Aliases:     []string{"create"},
 		Short:       "Returns the tickets (billable duration). Requires the ticket ID's.",
 		Example:     "  atera-cli tickets get-billable-durations",
 		Args:        cobra.NoArgs,

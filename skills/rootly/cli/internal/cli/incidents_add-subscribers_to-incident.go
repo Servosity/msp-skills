@@ -21,8 +21,9 @@ func newIncidentsAddSubscribersToIncidentCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "to-incident <id>",
-		Short: "Add subscribers to incident",
+		Use:     "to-incident <id>",
+		Aliases: []string{"create"},
+		Short:   "Add subscribers to incident",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

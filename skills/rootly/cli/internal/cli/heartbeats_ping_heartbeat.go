@@ -17,8 +17,9 @@ func newHeartbeatsPingHeartbeatCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "heartbeat <heartbeat_id>",
-		Short: "Ping a specific heartbeat by id",
+		Use:     "heartbeat <heartbeat_id>",
+		Aliases: []string{"create"},
+		Short:   "Ping a specific heartbeat by id",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

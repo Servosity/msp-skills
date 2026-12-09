@@ -17,8 +17,9 @@ func newOnCallPayReportsRegenerateOnCallPayReportCmd(flags *rootFlags) *cobra.Co
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "on-call-pay-report <id>",
-		Short: "Triggers regeneration of an existing on-call pay report.",
+		Use:     "on-call-pay-report <id>",
+		Aliases: []string{"create"},
+		Short:   "Triggers regeneration of an existing on-call pay report.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

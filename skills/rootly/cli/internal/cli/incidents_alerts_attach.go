@@ -20,8 +20,9 @@ func newIncidentsAlertsAttachCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "attach <incident_id>",
-		Short: "Attach alerts to an incident from provided data",
+		Use:     "attach <incident_id>",
+		Aliases: []string{"create"},
+		Short:   "Attach alerts to an incident from provided data",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

@@ -17,8 +17,9 @@ func newAlertsAcknowledgeAlertCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "alert <id>",
-		Short: "Acknowledges a specific alert by id",
+		Use:     "alert <id>",
+		Aliases: []string{"create"},
+		Short:   "Acknowledges a specific alert by id",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

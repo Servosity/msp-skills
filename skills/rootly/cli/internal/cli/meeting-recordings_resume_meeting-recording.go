@@ -17,8 +17,9 @@ func newMeetingRecordingsResumeMeetingRecordingCmd(flags *rootFlags) *cobra.Comm
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "meeting-recording <id>",
-		Short: "Resume a paused recording session. The bot continues capturing audio/video from the meeting.",
+		Use:     "meeting-recording <id>",
+		Aliases: []string{"create"},
+		Short:   "Resume a paused recording session. The bot continues capturing audio/video from the meeting.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

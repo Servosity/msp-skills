@@ -1193,6 +1193,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-action-command-aliases",
+   "status": "active",
+   "summary": "Resolve existing action aliases to their original commands.",
+   "why": "Command names are used in scripts. An ambiguous verb alias can select a different operation after reprinting.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/client_vault_get-d2c-agent-token-by-client-and-ids.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/vault_threshold_set-by-vault-id.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_action_aliases_test.go",
+     "contains": "func TestLegacyActionAliases(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

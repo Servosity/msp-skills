@@ -20,8 +20,9 @@ func newIncidentsAssignRoleToUserAssignUserToIncidentCmd(flags *rootFlags) *cobr
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "assign-user-to-incident <id>",
-		Short: "Assign user to incident",
+		Use:     "assign-user-to-incident <id>",
+		Aliases: []string{"create"},
+		Short:   "Assign user to incident",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

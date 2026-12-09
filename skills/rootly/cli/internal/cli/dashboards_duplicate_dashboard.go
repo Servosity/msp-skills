@@ -17,8 +17,9 @@ func newDashboardsDuplicateDashboardCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "dashboard <id>",
-		Short: "Duplicates a dashboard",
+		Use:     "dashboard <id>",
+		Aliases: []string{"create"},
+		Short:   "Duplicates a dashboard",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

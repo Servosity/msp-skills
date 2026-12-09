@@ -19,6 +19,7 @@ func newVaultThresholdSetByVaultIdCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:     "set-by-vault-id <vault_id>",
+		Aliases: []string{"create"},
 		Short:   "This request allows to change all available vault thresholds.",
 		Example: "  axcient-cli vault threshold set-by-vault-id 222",
 		Args: func(cmd *cobra.Command, args []string) error {

@@ -18,6 +18,7 @@ func newDocumentsAttachmentsUploadCreateDocumentAttachmentFromFileUploadCmd(flag
 
 	cmd := &cobra.Command{
 		Use:     "create-document-attachment-from-file-upload <id>",
+		Aliases: []string{"create"},
 		Short:   "Creates an attachment for a particular document",
 		Example: "  pandadoc-cli documents attachments-upload create-document-attachment-from-file-upload BhVzRcxH9Z2LgfPPGXFUBa",
 		Args: func(cmd *cobra.Command, args []string) error {

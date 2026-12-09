@@ -19,8 +19,9 @@ func newTagsDevicesTagCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "tag <id>",
-		Short: "Applies a tag to the provided devices.",
+		Use:     "tag <id>",
+		Aliases: []string{"create"},
+		Short:   "Applies a tag to the provided devices.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

@@ -739,6 +739,34 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-action-command-aliases",
+   "status": "active",
+   "summary": "Resolve existing action aliases to their original commands.",
+   "why": "Command names are used in scripts. An ambiguous verb alias can select a different operation after reprinting.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/alerts_resolve_alert.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/groups_devices_assign-group.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tags_devices_tag.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_action_aliases_test.go",
+     "contains": "func TestLegacyActionAliases(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

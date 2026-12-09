@@ -18,6 +18,7 @@ func newClientVaultGetD2cAgentTokenByClientAndIdsCmd(flags *rootFlags) *cobra.Co
 
 	cmd := &cobra.Command{
 		Use:     "get-d2c-agent-token-by-client-and-ids <client_id> <vault_id>",
+		Aliases: []string{"create"},
 		Short:   "Generates a D2C agent installation token for the specified client vault.",
 		Example: "  axcient-cli client vault get-d2c-agent-token-by-client-and-ids 333 222",
 		Args: func(cmd *cobra.Command, args []string) error {

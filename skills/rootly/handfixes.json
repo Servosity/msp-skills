@@ -914,6 +914,99 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-action-command-aliases",
+   "status": "active",
+   "summary": "Resolve existing action aliases to their original commands.",
+   "why": "Command names are used in scripts. An ambiguous verb alias can select a different operation after reprinting.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/alerts_acknowledge_alert.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/catalog-checklist-templates_trigger_catalog-checklist-template.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/dashboard-panels_duplicate_dashboard-panel.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/dashboards_duplicate_dashboard.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/dashboards_set-default_dashboard.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/email-addresses_resend-verification_resend-user-email-address-verification.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/email-addresses_verify_user-email-address.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/heartbeats_ping_heartbeat.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/incidents_add-subscribers_to-incident.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/incidents_alerts_attach.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/incidents_assign-role-to-user_assign-user-to-incident.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/meeting-recordings_resume_meeting-recording.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/on-call-pay-reports_regenerate_on-call-pay-report.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/retrospective-process-groups_steps_create-retrospective-process-group.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/retrospective-processes_create-retrospective-process.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/retrospective-processes_groups_create-retrospective-process.go",
+     "contains": "[]string{\"create\"}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/legacy_action_aliases_test.go",
+     "contains": "func TestLegacyActionAliases(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

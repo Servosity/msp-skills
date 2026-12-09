@@ -27,6 +27,7 @@ func newDocumentsSendDocumentCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:     "document <id>",
+		Aliases: []string{"create"},
 		Short:   "> 🚧 Using the Sandbox Key > > When you use a [sandbox API key](https://developers.pandadoc.",
 		Example: "  pandadoc-cli documents send document ZPeAfcpzr9aiVs5vqUf6jg",
 		Args: func(cmd *cobra.Command, args []string) error {

@@ -18,8 +18,9 @@ func newEmailAddressesVerifyUserEmailAddressCmd(flags *rootFlags) *cobra.Command
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "user-email-address <id>",
-		Short: "Verifies an email address using a verification token",
+		Use:     "user-email-address <id>",
+		Aliases: []string{"create"},
+		Short:   "Verifies an email address using a verification token",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

@@ -20,6 +20,7 @@ func newDocumentsAppendContentLibraryItemToDocumentCmd(flags *rootFlags) *cobra.
 
 	cmd := &cobra.Command{
 		Use:     "to-document <id>",
+		Aliases: []string{"create"},
 		Short:   "Appends a Content Library Item (CLI) to a document and provides a name mapping for its content blocks.",
 		Example: "  pandadoc-cli documents append-content-library-item to-document BhVzRcxH9Z2LgfPPGXFUBa",
 		Args: func(cmd *cobra.Command, args []string) error {

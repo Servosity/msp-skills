@@ -17,8 +17,9 @@ func newCatalogChecklistTemplatesTriggerCatalogChecklistTemplateCmd(flags *rootF
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "catalog-checklist-template <id>",
-		Short: "Triggers an audit for all applicable entities of the checklist template",
+		Use:     "catalog-checklist-template <id>",
+		Aliases: []string{"create"},
+		Short:   "Triggers an audit for all applicable entities of the checklist template",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

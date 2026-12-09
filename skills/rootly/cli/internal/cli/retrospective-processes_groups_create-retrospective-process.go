@@ -20,8 +20,9 @@ func newRetrospectiveProcessesGroupsCreateRetrospectiveProcessCmd(flags *rootFla
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "create-retrospective-process <retrospective_process_id>",
-		Short: "Creates a new retrospective process group from provided data",
+		Use:     "create-retrospective-process <retrospective_process_id>",
+		Aliases: []string{"create"},
+		Short:   "Creates a new retrospective process group from provided data",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

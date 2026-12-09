@@ -17,8 +17,9 @@ func newAlertsResolveAlertCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "alert <id>",
-		Short: "Resolves an active alert. If the alert is already resolved, this is a no-op and returns the alert as-is.",
+		Use:     "alert <id>",
+		Aliases: []string{"create"},
+		Short:   "Resolves an active alert. If the alert is already resolved, this is a no-op and returns the alert as-is.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

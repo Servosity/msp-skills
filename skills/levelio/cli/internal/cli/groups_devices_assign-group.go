@@ -19,8 +19,9 @@ func newGroupsDevicesAssignGroupCmd(flags *rootFlags) *cobra.Command {
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "assign-group <id>",
-		Short: "Assigns the specified devices to the given group.",
+		Use:     "assign-group <id>",
+		Aliases: []string{"create"},
+		Short:   "Assigns the specified devices to the given group.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

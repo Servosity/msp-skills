@@ -31,7 +31,6 @@ func newTicketsPostCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "post",
-		Aliases:     []string{"create"},
 		Short:       "Creates a new ticket. Requires the enduser contact ID, title, and description.",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "tickets.post", "pp:method": "POST", "pp:path": "/tickets", "pp:requires-input": "true"},

@@ -23,6 +23,7 @@ func newRetrospectiveProcessesCreateRetrospectiveProcessCmd(flags *rootFlags) *c
 
 	cmd := &cobra.Command{
 		Use:         "create-retrospective-process",
+		Aliases:     []string{"create"},
 		Short:       "Creates a new retrospective process from provided data",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "retrospective-processes.create-retrospective-process", "pp:method": "POST", "pp:path": "/v1/retrospective_processes", "pp:requires-input": "true"},

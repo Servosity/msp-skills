@@ -20,6 +20,7 @@ func newDocumentsSectionsUploadCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:     "upload <document_id>",
+		Aliases: []string{"create"},
 		Short:   "With this endpoint, you can add a new section to an existing PandaDoc document (create a bundle).",
 		Example: "  pandadoc-cli documents sections upload CFz2UnLXDck3UJkeGGEuB3",
 		Args: func(cmd *cobra.Command, args []string) error {

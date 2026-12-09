@@ -17,8 +17,9 @@ func newEmailAddressesResendVerificationResendUserEmailAddressVerificationCmd(fl
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "resend-user-email-address-verification <id>",
-		Short: "Resends verification email for an email address",
+		Use:     "resend-user-email-address-verification <id>",
+		Aliases: []string{"create"},
+		Short:   "Resends verification email for an email address",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

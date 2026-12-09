@@ -18,8 +18,9 @@ func newCustomvaluesCustomValuesSetAgentFieldCmd(flags *rootFlags) *cobra.Comman
 	var stdinBody bool
 
 	cmd := &cobra.Command{
-		Use:   "custom-values-set-agent-field <agentId> <fieldName>",
-		Short: "Set value of custom field for specified Agent",
+		Use:     "custom-values-set-agent-field <agentId> <fieldName>",
+		Aliases: []string{"create"},
+		Short:   "Set value of custom field for specified Agent",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(2))
 		},
