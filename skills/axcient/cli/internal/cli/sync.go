@@ -2399,6 +2399,7 @@ func parseRestSyncTimestamp(value string) (time.Time, bool) {
 
 func defaultSyncResources() []string {
 	return []string{
+		"appliance",
 		"device",
 		"user",
 		"vault",
@@ -2410,6 +2411,7 @@ func defaultSyncResources() []string {
 // validation to reject misspellings before they become silent no-ops.
 func knownSyncResourceNames() []string {
 	names := []string{
+		"appliance",
 		"device",
 		"user",
 		"vault",
@@ -2442,9 +2444,10 @@ func describeResourceFailure(count int, label string, resources []string) string
 // this preserves the actual endpoint path like "/ISteamApps/GetAppList/v2".
 func syncResourcePath(resource string) (string, error) {
 	paths := map[string]string{ // #nosec G101 -- endpoint paths, not credentials.
-		"device": "/device",
-		"user":   "/user",
-		"vault":  "/vault",
+		"appliance": "/appliance",
+		"device":    "/device",
+		"user":      "/user",
+		"vault":     "/vault",
 	}
 	if p, ok := paths[resource]; ok {
 		return p, nil

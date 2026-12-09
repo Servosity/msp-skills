@@ -3003,6 +3003,7 @@ func (s *Store) UpsertThreshold(data json.RawMessage) error {
 // child path-item annotated with x-resource-id resolves the same as a flat
 // path-item.
 var resourceIDFieldOverrides = map[string]string{
+	"appliance": "id_",
 	"device": "id",
 	"user":   "id",
 	"vault":  "id",
