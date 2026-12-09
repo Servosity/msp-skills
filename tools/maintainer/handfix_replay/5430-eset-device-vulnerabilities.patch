@@ -19,10 +19,9 @@
 +			}, map[string][]string{"pageSize": {"page-size"}, "pageToken": {"page-token"}, "deviceUuid": {"device-uuid"}, "deviceGroupUuid": {"device-group-uuid"}, "vulnerabilityScope": {"vulnerability-scope"}}, "pageToken", "page_token"), nil, flagAll, "pageToken", "page_token", "pageSize", 0, "nextPageToken", "", "vulnerabilities", cmd.ErrOrStderr())
  			if err != nil {
  				return classifyAPIError(cmd.OutOrStdout(), err, flags)
-@@ -117,4 +121,6 @@
+@@ -117,3 +121,5 @@
  	cmd.Flags().StringVar(&flagDeviceGroupUuid, "device-group-uuid", "", "Reference to the device group whose devices' vulnerabilities should be listed.")
  	cmd.Flags().StringVar(&flagVulnerabilityScope, "vulnerability-scope", "", "The scope of the vulnerability to include in the response. (one of: VULNERABILITY_SCOPE_UNSPECIFIED, VULNERABILITY_SCOPE_APPLICATION, VULNERABILITY_SCOPE_OPERATING_SYSTEM, VULNERABILITY_SCOPE_PACKAGE) (default: VULNERABILITY_SCOPE_UNSPECIFIE...)")
 +	cmd.Flags().StringVar(&flagPageToken, "page-token", "", "Token returned by the preceding page.")
 +	cmd.Flags().UintVar(&flagPageSize, "page-size", 0, "Requested page size (server default 50, maximum 1000).")
  	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
- 

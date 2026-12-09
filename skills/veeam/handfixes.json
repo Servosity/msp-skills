@@ -2250,6 +2250,81 @@
      "not_contains": "--remove-all-agents false"
     }
    ]
+  },
+  {
+   "id": "live-list-continuation",
+   "class": "generated-runtime",
+   "summary": "Report the declared live cursor before projecting the response to rows.",
+   "why": "Backport of cli-printing-press #5430. Cobra fixtures send the returned cursor through the declared flag and preserve the original filters and page size.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "reader.provenance(hintWriter)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "prov.listPage.writeMeta(meta)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page.go",
+     "contains": "r.page = r.readContinuation(data, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "func (r *liveListPageReader) readContinuation",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page_test.go",
+     "contains": "func TestLiveListContinuation(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "vspc-page-total",
+   "class": "generated-runtime",
+   "summary": "Resume VSPC from its returned offset and count up to the reported total.",
+   "why": "Backport of cli-printing-press #5503. Validate meta.pagingInfo against the request and actual data array before returning a continuation across MCP slices.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "vspcListWindow(ep,",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/bound.go",
+     "contains": "opts.Window.Read(data)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/vspcpage/window.go",
+     "contains": "func (w Window) Read(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/vspc_list_window.go",
+     "contains": "func vspcListWindow(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/vspc_list_window_test.go",
+     "contains": "func TestVSPCTotalOnlyRead(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

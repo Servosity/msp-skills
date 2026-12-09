@@ -1201,6 +1201,14 @@
    "proof": "Single-page CLI and registered typed MCP fixtures preserve the account, customer filter, dotted limit and offset across bounded local and remote pages.",
    "gates": [],
    "upstream": "cli-printing-press #5503"
+  },
+  "vspc-page-total": {
+   "verdict": "replay",
+   "recipe": "vspc-page-total",
+   "reason": "Resume VSPC from its returned offset and count up to the reported total.",
+   "proof": "Backport of cli-printing-press #5503. Validate meta.pagingInfo against the request and actual data array before returning a continuation across MCP slices.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
   }
  },
  "floors": [

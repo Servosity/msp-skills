@@ -3861,6 +3861,10 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
         file = directory + "reports_get-psoperation-logs.go"
         p.edit(hid, file, "Zoom operation log token", '"page_size", 0, "nextPageToken", "", ""',
                '"page_size", 0, "next_page_token", "", ""', '"page_size", 0, "next_page_token", "", ""')
+    if p.slug == "veeam":
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-vspc-walk"):
+            return {}
+        p.restore(hid, "cli/internal/vspcpage/window.go")
     if p.slug == "td-synnex":
         for name in ("subscriptions", "carts"):
             if not apply_source_patch(p, hid, directory + name + "_list.go", "5430-ion-" + name):
@@ -3924,6 +3928,15 @@ def r_ion_page_total(p: Plan, hid: str, entry: dict) -> dict:
         if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
             return {}
     for file in ("ionpage/subscriptions", "mcp/ion_list_window", "mcp/ion_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_vspc_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    for file, patch in (("mcp/code_orch", "5503-vspc-read"), ("mcp/bound/bound", "5503-vspc-bound")):
+        if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
+            return {}
+    for file in ("vspcpage/window", "mcp/vspc_list_window", "mcp/vspc_list_window_test"):
         p.restore(hid, "cli/internal/" + file + ".go")
     return {}
 
@@ -4043,6 +4056,7 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "vspc-page-total": atomic_replay(r_vspc_page_total),
     "ion-subscription-total": atomic_replay(r_ion_page_total),
     "live-list-continuation": atomic_replay(r_live_list_page),
     "cursor-sync-declared-total": atomic_replay(r_cursor_sync_count),

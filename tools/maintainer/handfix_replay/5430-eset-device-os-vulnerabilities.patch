@@ -18,10 +18,9 @@
 +			}, map[string][]string{"pageSize": {"page-size"}, "pageToken": {"page-token"}, "deviceUuid": {"device-uuid"}, "deviceGroupUuid": {"device-group-uuid"}}, "pageToken", "page_token"), nil, flagAll, "pageToken", "page_token", "pageSize", 0, "nextPageToken", "", "vulnerabilities", cmd.ErrOrStderr())
  			if err != nil {
  				return classifyAPIError(cmd.OutOrStdout(), err, flags)
-@@ -101,4 +105,6 @@
+@@ -101,3 +105,5 @@
  	cmd.Flags().StringVar(&flagDeviceUuid, "device-uuid", "", "Reference to the vulnerable device.")
  	cmd.Flags().StringVar(&flagDeviceGroupUuid, "device-group-uuid", "", "Reference to the [device group]. If filled, only devices within the group will be included in the response.")
 +	cmd.Flags().StringVar(&flagPageToken, "page-token", "", "Token returned by the preceding page.")
 +	cmd.Flags().UintVar(&flagPageSize, "page-size", 0, "Requested page size (server default 50, maximum 1000).")
  	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
- 

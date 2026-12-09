@@ -1,17 +1,17 @@
 # Newer-print sync and pagination ledger
 
-Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks four upstream changes across 340 connector and change pairs. Eight sync exemptions and the Pax8 typed MCP port were already recorded on the stack. The Pax8 CLI correction is owned by #760.
+Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks four upstream changes across 340 connector and change pairs. Eight sync exemptions and the Pax8 typed MCP port were already recorded on the stack. The completed Pax8 CLI and typed MCP correction counts once under #5503 on #760.
 
 | Upstream | Fixed here | Existing coverage | Inapplicable | Prior or parent | Partial or open |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| #5503 | 2 | 0 | 17 | 1 | 65 |
+| #5503 | 3 | 0 | 17 | 1 | 64 |
 | #5393 | 2 | 5 | 26 | 8 | 44 |
-| #5430 | 8 | 1 | 5 | 1 | 70 |
+| #5430 | 9 | 1 | 5 | 0 | 70 |
 | #5527 | 1 | 3 | 11 | 0 | 70 |
 
 **How to read the evidence.** Each row gives an entry point under `skills/<connector>/cli/internal/cli/`, the compiled wire parameter names, and a focused fixture where one was identified. The pinned source digest is in `skills/<connector>/press/.printing-press.json`. A source label of “print” means this review relied on generated endpoint declarations and local fixtures. “Spec” means the audited source matched the recorded checksum. A fixture is evidence for the path it exercises. A connector-wide decision covers every applicable registration.
 
-**Open questions.** For #5503 the outstanding question is whether a numeric CLI or typed MCP read can obtain a filtered collection total, recover its original size, and resume after a bounded local slice. For #5393 it is whether a declared count covers distinct stored identities within the same tenant and traversal. For #5430 it is which exact request argument can resume a live page after projection, including page origin and custom spelling. For #5527 it is whether the successful response can omit its collection field, and whether a remaining token is live or terminal. Endpoint-specific observations below narrow these questions.
+**Open questions.** For #5503 the outstanding question is whether a numeric CLI or typed MCP read can obtain a filtered collection total, recover its original size, and resume after a bounded local slice. For #5393 it is whether a declared count covers distinct stored identities within the same tenant and traversal. For #5430 it is which exact request argument can resume a live page after projection, including page origin and custom spelling. For #5527 it is whether the successful response can omit its collection field, and whether a remaining token is live or terminal. Open includes contracts with identified implementation work, such as Backup Radar v2 GET /backups, as well as endpoints that still need additional evidence. The per-connector rows name representative operations and fixtures.
 
 | Connector and entry point | #5503 | #5393 | #5430 | #5527 | Offline evidence |
 | --- | --- | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks f
 | **netsapiens**<br>`GET /cdrs`<br>`cdrs_list.go` | Open | Open | Open | Open | Spec. Wire `start`. The compiled pager retains the raw response. Confirm the successful response shape and termination in a vendor example. |
 | **ninjaone**<br>`GET /v2/backup/jobs`<br>`backup_get-jobs.go` | Open | Open | Open | Open | Spec. Wire `after, cursor`. The compiled pager selects `results, cursor`. The response schema declares `cursor, results`. Fixture `ninja_all_paging_test.go`. |
 | **pagerduty**<br>`GET /change_events`<br>`change-events_list.go` | Open | Open | Open | Open | Spec. Wire `after, cursor, offset`. The compiled pager selects `change_events`. The response schema declares `change_events`. Fixture `pagerduty_cred_rules_test.go`. |
-| **pax8**<br>`GET /orders`<br>`orders_find.go` | Parent | Open | Parent | Open | Spec. Wire `page`. GET /companies uses page.number, size, totalPages and totalElements. #760 owns the numeric CLI and typed MCP checks. |
+| **pax8**<br>`GET /orders`<br>`orders_find.go` | Parent | Open | Open | Open | Spec. Wire `page`. GET /companies uses page.number, size, totalPages and totalElements. #760 owns the numeric CLI and typed MCP checks. |
 | **proxmox**<br>`GET /nodes/{node}/tasks`<br>`tasks_list.go` | Open | Open | Open | Open | Spec. The compiled pager retains the raw response. Confirm the successful response shape and termination in a vendor example. |
 | **prtg**<br>`GET /users`<br>`users_list.go` | N/A | Open | Open | N/A | Spec. Wire `offset`. All 24 offset registrations declare array results. Verify response headers for additional continuation evidence. Fixture `prtg_fleet_raw_test.go`. |
 | **quickbooks**<br>`GET /query`<br>`sync.go` | Open | Open | Open | Open | Print. Check the named operation and its native list response before attributing the generated pagination fixes. Fixture `qbo_sync_paging_test.go`. |
@@ -92,7 +92,7 @@ Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks f
 | **threatdown**<br>`GET /v1/users`<br>`users_list.go` | Open | Open | Open | Open | Spec. Wire `next_cursor`. The compiled pager selects `users, next_cursor`. The response schema declares `users, total_count, next_cursor`. |
 | **threatlocker**<br>`GET /OnlineDevices/OnlineDevicesGetByParameters`<br>`promoted_online-devices.go` | Open | Open | Open | Open | Spec. Wire `pageNumber`. The compiled pager retains the raw response. Confirm the successful response shape and termination in a vendor example. |
 | **threecx**<br>`GET /Fxs`<br>`fxs_list.go` | Open | N/A | Open | Open | Spec. Wire `$skip`. The compiled pager retains the raw response. The response schema declares `@odata.count, value`. All registered paged sync resources send a numeric page or offset. Full pages advance from the requested window. |
-| **veeam**<br>`GET /users`<br>`users_get.go` | Open | Open | Open | N/A | Spec. Wire `offset`. 381 generated offset GETs require data. meta.pagingInfo is distinct from errors. Verify resource-specific totals and server-capped limits. |
+| **veeam**<br>`GET /users`<br>`users_get.go` | Fixed | Open | Fixed | N/A | Spec. Wire `offset`. 381 generated offset GETs require data. The CLI and typed MCP use meta.pagingInfo.offset, count and total. A server-capped page advances by its actual count; errors suppress the count proof. Fixture `live_list_page_test.go and mcp/vspc_list_window_test.go`. |
 | **vsphere**<br>`GET /api/vcenter/cluster`<br>`sync.go` | N/A | N/A | N/A | Open | Spec. Check the named operation and its native list response before attributing the generated pagination fixes. resourceSupportsPagination explicitly returns false for all resources. The generated missing-cursor branch is unreachable. |
 | **warranty**<br>`GET /orgDevices`<br>`apple_list.go` | N/A | N/A | Fixed | N/A | Spec. Wire `cursor`. The Apple tier GET /orgDevices requires data. The schema names meta.paging.nextCursor and limit, with no total. Dell and Lenovo use separate operations. Fixture `live_list_page_test.go`. |
 | **watchguard**<br>`GET /rest/platform/activation/v1/recentactivations`<br>`activations_list-recent.go` | Open | Open | Open | Open | Spec. Wire `$skip, offset, skip`. The compiled pager selects `results`. The response schema declares `results, pagination, pagination.offset, pagination.limit, pagination.totalResults`. |
