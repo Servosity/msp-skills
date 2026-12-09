@@ -111,7 +111,7 @@ func learnResourceTypeFields() map[string][]string {
 		"editing-sessions":                       {"id", "name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "address"},
 		"esign-disclosure":                       {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
 		"fields":                                 {"field_id", "name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
-		"forms":                                  {"name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},
+		"forms":                                  {"id", "name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "address"},
 		"linked-objects":                         {"id", "name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "address"},
 		"logs":                                   {"id", "name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "address"},
 		"members":                                {"member_id", "name", "title", "display_name", "full_name", "short_name", "label", "slug", "key", "code", "id", "address"},

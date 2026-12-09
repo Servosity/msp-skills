@@ -1617,8 +1617,6 @@ func resourceSupportsPagination(resource string) bool {
 // validation-error 400s on APIs that reject unknown query keys.
 func syncResourceSinceParam(resource string) string {
 	switch resource {
-	case "documents":
-		return "modified_from"
 	case "logs":
 		return "since"
 	case "public":
@@ -2748,6 +2746,7 @@ func defaultSyncResources() []string {
 		"content-library-items",
 		"documents",
 		"documents-folders",
+		"forms",
 		"logs",
 		"public",
 		"public-v2-notary-notaries",
@@ -3972,6 +3971,7 @@ var resourceIDFieldOverrides = map[string]string{
 	"documents":                              "id",
 	"documents-folders":                      "uuid",
 	"documents-linked-objects":               "id",
+	"forms":                                  "id",
 	"logs":                                   "id",
 	"public":                                 "id",
 	"public-v2-notary-notaries":              "id",
@@ -4105,6 +4105,7 @@ var flatReconcileModes = map[string]string{
 	"documents":                              "flat_global",
 	"documents-folders":                      "flat_global",
 	"documents-linked-objects":               "flat_global",
+	"forms":                                  "flat_global",
 	"logs":                                   "flat_global",
 	"public":                                 "flat_global",
 	"public-v2-notary-notaries":              "flat_global",

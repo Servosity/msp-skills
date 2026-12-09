@@ -6029,6 +6029,7 @@ var resourceIDFieldOverrides = map[string]string{
 	"documents":                              "id",
 	"documents-folders":                      "uuid",
 	"documents-linked-objects":               "id",
+	"forms":                                  "id",
 	"logs":                                   "id",
 	"public":                                 "id",
 	"public-v2-notary-notaries":              "id",
@@ -6049,7 +6050,6 @@ var resourceIDFieldOverrides = map[string]string{
 var parameterKeyedResources = map[string]bool{
 	"auto_reminders": true,
 	"send_reminder":  true,
-	"forms":          true,
 	"members":        true,
 	"token":          true,
 	"sms-opt-outs":   true,
