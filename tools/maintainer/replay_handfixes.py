@@ -3060,29 +3060,90 @@ def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
 
 def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
     rel = "cli/internal/mcp/code_orch.go"
-    src = p.read(rel) or ""
-    if "bound.EndpointLocalPageResponse(" in src:
-        call = re.search(r'text = bound\.EndpointLocalPageResponse\(method, data, (\w+)\)', src)
-        if not call:
+    tools = "cli/internal/mcp/tools.go"
+    scope = "codeOrchInvoke"
+    src = func_text(p.read(rel) or "", scope)
+    if "readPageEligible :=" not in src:
+        start = 'if method == "GET" && ep.Page.CursorParam != "" {'
+        setup = ('readPageEligible := !executeTool && !ep.Mutating && !ep.NeedsConfirm && '
+                 '(method == "GET" || method == "POST")\n\tif readPageEligible && ep.Page.CursorParam != "" {')
+        p.edit(hid, rel, "decode continuations only for declared read requests", start, setup,
+               "if readPageEligible && ep.Page.CursorParam", scope=scope)
+        if 'method == "GET" && ep.Page.PaginationType == "page"' in src:
+            p.edit(hid, rel, "retain the native replay page size for reads",
+                   'method == "GET" && ep.Page.PaginationType == "page"', 'readPageEligible && ep.Page.PaginationType == "page"',
+                   'readPageEligible && ep.Page.PaginationType == "page"', scope=scope)
+    src = func_text(p.read(rel) or "", scope)
+    if "return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(" not in src:
+        old = 'if method == "GET" && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "") {'
+        new = ('var metadata any\n\tif platformSession != nil {\n\t\tmetadata = platformSession.OutputMetadata()\n\t}\n\t'
+               'if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {')
+        p.edit(hid, rel, "fit metadata only after resolved read authorization", old, new,
+               "if readPageEligible && !gated", scope=scope)
+        # Preserve the whole native options literal, including the total calculation.
+        call = re.search(r'text = bound\.EndpointPageResponse\(method, data, (bound\.PageOptions\{[^{}]*}|'
+                         r'withSinglePageTotal\(bound\.PageOptions\{[^{}]*}, data, ep.Page, query, path\))\)', src)
+        if not call or "RequestCursor:" not in call[1]:
+            p.hand(hid, "reconcile the dispatcher's native options for a paged read")
+            return {}
+        options = call[1]
+        if "HasMoreField:" not in options:
+            options = options.replace("RequestCursor:", "HasMoreField: ep.Page.HasMoreField,\n\t\t\tRequestCursor:")
+        options = options.replace("RequestCursor:", "ReadOnly: true,\n\t\t\tExternalContinuation: ep.Page.ExternalContinuation,\n\t\t\tRequestCursor:")
+        options = options.replace("data, ep.Page, query, path)", "data, ep.Page, mcpPagingParams(query, params, ep.Page, requestCursor), path)")
+        result = "return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil"
+        p.edit(hid, rel, "fit paged read output with the incoming offset and vendor cursor", call[0],
+               "opts := " + options + "\n\t\t" + result, result, scope=scope)
+    # Some installed connectors already carry a previous version of the local correction.
+    previous = ("var metadata any\n\t\tif platformSession != nil {\n\t\t\tmetadata = platformSession.OutputMetadata()\n\t\t}\n\t\t"
+                "return mcplib.NewToolResultText(bound.LocalReadPage(data,")
+    src = func_text(p.read(rel) or "", scope)
+    if previous in src:
+        p.write(rel, p.read(rel).replace(previous, "return mcplib.NewToolResultText(bound.LocalReadPage(data,", 1),
+                "reuse the invocation's output metadata")
+    elif "bound.LocalReadPage(" not in src:
+        local = re.search(r'text = bound\.EndpointLocalPageResponse\(method, data, (\w+)\)', src)
+        if not local:
             p.hand(hid, "reconcile the connector's request-bound local cursor")
             return {}
-        marker = "bound.LocalReadPage(data, " + call[1] + ", metadata)"
-        p.edit(hid, rel, "fit the original read and metadata together", call[0],
-               "var metadata any\n\t\tif platformSession != nil {\n\t\t\tmetadata = platformSession.OutputMetadata()\n\t\t}\n\t\treturn mcplib.NewToolResultText(" + marker + "), nil",
-               marker, scope="codeOrchInvoke")
-    tools = "cli/internal/mcp/tools.go"
+        result = "return mcplib.NewToolResultText(bound.LocalReadPage(data, " + local[1] + ", metadata)), nil"
+        p.edit(hid, rel, "fit the local read with its original offset", local[0], result, result, scope=scope)
+    old = 'out["cursor_param"] = ep.Page.CursorParam\n\t}'
+    p.edit(hid, rel, "expose the local cursor in endpoint discovery", old,
+           old + ' else if ep.Method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.NextCursorPath == "" {\n'
+           '\t\tout["cursor_param"] = bound.LocalPageCursorParam\n\t}', 'out["cursor_param"] = bound.LocalPageCursorParam',
+           scope="codeOrchEndpointMetadata")
     body = func_text(p.read(tools) or "", "mcpToolPageResultTextWithPlatform")
     if body and "bound.EndpointPageWithMetadata(" not in body:
-        original = "result := bound.EndpointPageResponse(method, data, bound.PageOptions{"
-        p.edit(hid, tools, "retain page options for platform metadata fitting", original,
-               "opts := bound.PageOptions{", "opts := bound.PageOptions{", scope="mcpToolPageResultTextWithPlatform")
-        before = "\t})\n\tif platformSession != nil {\n\t\tresult = bound.WithMetadata(result, platformSession.OutputMetadata())\n\t}"
-        after = "\t}\n\tvar metadata any\n\tif platformSession != nil {\n\t\tmetadata = platformSession.OutputMetadata()\n\t}\n\tresult := bound.EndpointPageWithMetadata(method, data, opts, metadata)"
-        p.edit(hid, tools, "fit a terminal typed read against its incoming cursor", before, after,
+        # Keep the native options expression, including withSinglePageTotal in newer prints.
+        m = re.search(r'result := bound.EndpointPageResponse\(method, data, (.*?)\)\n\tif platformSession != nil \{\n\t\tresult = bound.WithMetadata\(result, platformSession.OutputMetadata\(\)\)\n\t}', body, re.S)
+        if not m:
+            p.hand(hid, "reconcile the typed page options and metadata call")
+            return {}
+        new = ("opts := " + m[1] + "\n\tvar metadata any\n\tif platformSession != nil {\n\t\tmetadata = platformSession.OutputMetadata()\n"
+               "\t}\n\tresult := bound.EndpointPageWithMetadata(method, data, opts, metadata)")
+        p.edit(hid, tools, "fit the typed read against its incoming cursor", m[0], new,
                "bound.EndpointPageWithMetadata(method, data, opts, metadata)", scope="mcpToolPageResultTextWithPlatform")
-    for name in ("metadata_page.go", "metadata_page_test.go"):
-        template = name + ".tmpl"
-        write_template(p, hid, "cli/internal/mcp/bound/" + name, render(template), template, "fit complete MCP pages")
+    native = p.read("cli/internal/mcp/bound/bound.go") or ""
+    fit = func_text(native, "fitJSONPageItems")
+    modern = "pageSize int, build func(" in fit
+    if not modern and "nextUpstream string, build func(" not in fit:
+        p.hand(hid, "reconcile the native page fitter signature")
+        return {}
+    template = "metadata_page.go.tmpl"
+    helper = render(template)
+    if modern:
+        helper = helper.replace("// PP_TOTAL_NEXT", 'if nextUpstream == "" {\n\t\t\tnextUpstream = opts.TotalNextCursor\n\t\t}')
+        helper = helper.replace("// PP_PAGE_SIZE", 'pageSize := opts.ReplayPageSize\n\tif pageSize <= 0 {\n\t\tpageSize = state.PageSize\n\t}')
+        helper = helper.replace("currentUpstream, nextUpstream)", "currentUpstream, nextUpstream, pageSize)")
+        helper = helper.replace("currentUpstream, nextUpstream, build)", "currentUpstream, nextUpstream, pageSize, build)")
+        helper = re.sub(r'(?m)^(\s*)// PP_TOTAL_MORE$', lambda m: m[1] + 'if _, supplied := page["has_more"]; opts.TotalSeen && !supplied {\n'
+                        + m[1] + '\tpage["has_more"] = next != ""\n' + m[1] + '}', helper)
+    else:
+        helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE|TOTAL_MORE)\n', "", helper)
+    write_template(p, hid, "cli/internal/mcp/bound/metadata_page.go", helper, template, "fit complete MCP pages")
+    template = "metadata_page_test.go.tmpl"
+    write_template(p, hid, "cli/internal/mcp/bound/metadata_page_test.go", render(template), template, "page traversal regression")
     if p.slug == "rewst":
         template = "rewst_metadata_dispatch_test.go.tmpl"
         write_template(p, hid, "cli/internal/mcp/metadata_dispatch_test.go", render(template),

@@ -133,3 +133,31 @@ func TestMetadataPageKeepsEmptyArray(t *testing.T) {
 		t.Fatalf("empty list or vendor count changed: %s", text)
 	}
 }
+
+func TestMetadataPageCompleteAndOpaqueContinuation(t *testing.T) {
+	opts := PageOptions{CursorParam: "after", NextCursorPath: "paging.next", ReadOnly: true}
+	var local struct{ Data map[string]json.RawMessage }
+	if err := json.Unmarshal([]byte(LocalReadPage(json.RawMessage(`{"records":["a","b"]}`), "", map[string]any{})), &local); err != nil || string(local.Data["count"]) != "2" || string(local.Data["returned_count"]) != "2" {
+		t.Fatal("missing complete local count")
+	}
+	for _, method := range []string{"GET", "POST"} {
+		var out struct{ Data map[string]json.RawMessage }
+		text := EndpointPageWithMetadata(method, json.RawMessage(`{"records":["a","b"]}`), opts, map[string]any{})
+		if err := json.Unmarshal([]byte(text), &out); err != nil || string(out.Data["count"]) != "2" || string(out.Data["returned_count"]) != "2" {
+			t.Fatalf("%s complete count: %s", method, text)
+		}
+		text = EndpointPageWithMetadata(method, json.RawMessage(`{"records":["a"],"tags":["blue"],"paging":{"next":"vendor2"},"returned_count":42}`), opts, map[string]any{})
+		out.Data = nil
+		if err := json.Unmarshal([]byte(text), &out); err != nil {
+			t.Fatal(err)
+		}
+		var next string
+		if err := json.Unmarshal(out.Data["next_cursor"], &next); err != nil {
+			t.Fatal(err)
+		}
+		upstream, err := UpstreamCursor(next)
+		if err != nil || upstream != "vendor2" || next == upstream || string(out.Data["returned_count"]) != "42" || string(out.Data["tags"]) != `["blue"]` {
+			t.Fatalf("%s opaque continuation: %s", method, text)
+		}
+	}
+}

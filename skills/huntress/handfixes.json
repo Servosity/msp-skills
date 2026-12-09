@@ -2772,7 +2772,7 @@
    "id": "metadata-page-budget",
    "class": "generated-runtime",
    "summary": "Fit read collections and platform metadata together using the original request cursor.",
-   "why": "TestMetadataPageTraversal follows bare, wrapped and two-array responses to exact exhaustion.",
+   "why": "TestMetadataPageTraversal checks row order to exhaustion. TestMetadataPageCompleteAndOpaqueContinuation checks counts and vendor cursors. The release dispatch fixture replays GET and declared read-only POST routes through loopback.",
    "status": "active",
    "asserts": [
     {
@@ -2790,6 +2790,24 @@
     {
      "file": "cli/internal/mcp/bound/metadata_page_test.go",
      "contains": "func TestMetadataPageTraversal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata))",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "out[\"cursor_param\"] = bound.LocalPageCursorParam",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageCompleteAndOpaqueContinuation(",
      "min_count": 1,
      "code_only": true
     }

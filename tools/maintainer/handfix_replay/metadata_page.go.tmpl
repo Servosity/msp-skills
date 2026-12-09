@@ -17,7 +17,8 @@ func LocalReadPage(data json.RawMessage, cursor string, metadata any) string {
 // typed read. Mutations keep the original endpoint response semantics.
 func EndpointPageWithMetadata(method string, data json.RawMessage, opts PageOptions, metadata any) string {
 	get := strings.EqualFold(method, "GET")
-	if metadata != nil && ((get && opts.CursorParam != "") || (!get && opts.ReadOnly && shouldPageReadOnlyNonGET(data, opts))) {
+	configured := opts.CursorParam != "" || opts.ExternalContinuation
+	if configured && (get || opts.ReadOnly) {
 		return renderReadPage(data, opts, metadata, false)
 	}
 	result := EndpointPageResponse(method, data, opts)
@@ -80,18 +81,6 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		}
 		return map[string]any{"data": page, "meta": truncated}
 	}
-	// A non-list or a wrapper with no unambiguous collection cannot issue an
-	// offset. Keep the complete original whenever it fits.
-	if field == "" {
-		var payload any = data
-		if _, ownsCursor := obj["next_cursor"]; ownsCursor {
-			payload = map[string]any{"result": data}
-		}
-		if b, err := json.Marshal(wrap(payload, false)); err == nil && len(b) <= MaxBytes {
-			return string(b)
-		}
-		return readPagePreview(data, wrap)
-	}
 	state, err := decodeEndpointCursor(opts.Cursor)
 	if err != nil || state.Offset > len(items) || (local && state.UpstreamCursor != "") {
 		return readPagePreview(data, wrap)
@@ -102,9 +91,36 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			currentUpstream = opts.RequestCursor
 		}
 		nextUpstream = extractStringPath(data, opts.NextCursorPath)
+		// PP_TOTAL_NEXT
 		if nextUpstream == currentUpstream || explicitHasMoreFalse(data, opts) {
 			nextUpstream = ""
 		}
+	}
+	// PP_PAGE_SIZE
+	// An ambiguous wrapper can be forwarded as a whole vendor page. Never
+	// issue a local offset for an array that cannot be selected again.
+	if field == "" {
+		var payload any = data
+		next := presentedPageCursor(nextPageCursor(0, 0, currentUpstream, nextUpstream), opts)
+		if obj != nil {
+			page := make(map[string]any, len(obj)+2)
+			for k, v := range obj {
+				page[k] = v
+			}
+			hideUpstreamCursor(page, opts, next)
+			if _, collision := obj["next_cursor"]; collision {
+				page = map[string]any{"result": page}
+			}
+			if next != "" {
+				page["next_cursor"] = next
+			}
+			// PP_TOTAL_MORE
+			payload = page
+		}
+		if b, err := json.Marshal(wrap(payload, next != "")); err == nil && len(b) <= MaxBytes {
+			return string(b)
+		}
+		return readPagePreview(data, wrap)
 	}
 	build := func(subset []json.RawMessage, preview, next string) any {
 		if len(subset) == 0 && preview == "" && state.Offset < len(items) {
@@ -129,20 +145,23 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		} else if _, ownsPreview := obj["item_preview"]; ownsPreview && preview != "" {
 			page = map[string]any{"result": page}
 		}
-		if obj == nil || next != "" || state.Offset != 0 {
-			if _, supplied := page["count"]; !supplied {
-				total := len(items)
-				if nextUpstream != "" || currentUpstream != "" {
-					total = -1
-				}
-				page["count"] = total
+		if _, supplied := page["count"]; !supplied {
+			total := len(items)
+			if nextUpstream != "" || currentUpstream != "" {
+				total = -1
 			}
-			if _, supplied := page["returned_count"]; !supplied {
-				page["returned_count"] = len(subset)
-			}
+			page["count"] = total
+		}
+		if _, supplied := page["returned_count"]; !supplied {
+			page["returned_count"] = len(subset)
 		}
 		if next != "" {
 			page["next_cursor"] = next
+			if local {
+				if _, supplied := page["note"]; !supplied {
+					page["note"] = localPageListNote
+				}
+			}
 			if _, supplied := page["truncated"]; !supplied {
 				page["truncated"] = true
 			}
@@ -150,6 +169,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		if preview != "" {
 			page["item_preview"] = preview
 		}
+		// PP_TOTAL_MORE
 		return wrap(page, next != "" || preview != "")
 	}
 	b := fitJSONPageItems(items, state.Offset, currentUpstream, nextUpstream, build)

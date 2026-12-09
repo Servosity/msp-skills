@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Generate the offline read fixture with a released press binary, replay and test it."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import replay_handfixes as replay
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("press", type=Path)
+    parser.add_argument("version", choices=("4.35.6", "4.36.2"))
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="press-metadata-") as tmp:
+        root = Path(tmp)
+        skill = root / "skills/probe"
+        cli = skill / "cli"
+        skill.mkdir(parents=True)
+        subprocess.run([str(args.press.resolve()), "generate", "--name", "probe", "--spec",
+                        str(HERE / "metadata_page_fixture.yaml"), "--output", str(cli), "--owner", "Fixture",
+                        "--mcp-orchestration", "code", "--validate=false"], check=True)
+        meta = json.loads((cli / ".printing-press.json").read_text())
+        assert meta["printing_press_version"] == args.version
+        (skill / "press").mkdir()
+        (skill / "press/.printing-press.json").write_text(json.dumps(meta))
+        (skill / "manifest.json").write_text(json.dumps({"slug": "probe", "printing_press_version": args.version,
+                                                        "press_provenance": {"printing_press_version": args.version}}))
+        ids = {"metadata-page-budget", "unpaged-mcp-read"}
+        reference = json.loads((HERE.parents[2] / "skills/rewst/handfixes.json").read_text())
+        entries = [e for e in reference["handfixes"] if e["id"] in ids]
+        for entry in entries:
+            entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith("/metadata_dispatch_test.go")]
+        ledger = skill / "handfixes.json"
+        ledger.write_text(json.dumps({"slug": "probe", "handfixes": entries}, indent=2) + "\n")
+        registry = json.loads((HERE.parent / "fleet_handfixes.json").read_text())
+        registry["handfixes"] = {i: registry["handfixes"][i] for i in ids}
+        registry["floors"] = {}
+        plan = replay.plan_connector(root, "probe", "HEAD", registry)
+        assert not plan.needs_hand, plan.needs_hand
+        for rel, content in plan.texts.items():
+            if content != plan.orig.get(rel):
+                dest = skill / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(content)
+                if dest.suffix == ".go":
+                    subprocess.run(["gofmt", "-w", str(dest)], check=True)
+        actual = json.loads(ledger.read_text())
+        assert [e["id"] for e in actual["retired"]] == ["unpaged-mcp-read"]
+        assert [e["id"] for e in actual["handfixes"]] == ["metadata-page-budget"]
+        again = replay.plan_connector(root, "probe", "HEAD", registry)
+        assert not again.needs_hand and not again.made, (again.needs_hand, again.made)
+        assert not replay.failing_asserts(again, actual["handfixes"][0]["asserts"])
+        assert not replay.failing_asserts(again, registry["handfixes"]["unpaged-mcp-read"]["native_asserts"])
+        mcp = cli / "internal/mcp"
+        (mcp / "metadata_release_test.go").write_text((HERE / "metadata_release_dispatch_test.go.tmpl").read_text())
+        modern = args.version == "4.36.2"
+        (mcp / "metadata_version_test.go").write_text("package mcp\nconst releaseCarriesTotals = " + str(modern).lower() + "\n")
+        # The fixture installs a budget for each synthetic endpoint in this throwaway module.
+        (cli / "internal/cli/metadata_fixture.go").write_text('''package cli
+import ("time"; "probe-pp-cli/internal/client"; "probe-pp-cli/internal/platform")
+func init() {
+    registerClientHook(func(c *client.Client) error {
+        for _, class := range []string{"GET /local", "GET /records", "POST /lookup", "POST /lookup?after=vendor-b"} {
+            if err := c.SetPlatformEndpointBudget(platform.EndpointBudget{Class:class, Steady:600, Interval:time.Minute,
+                Burst:20, MaxAttempts:1, RetryBudget:time.Second}); err != nil { return err }
+        }
+        return nil
+    })
+}
+''')
+        (cli / "internal/platform/metadata_fixture.go").write_text('''package platform
+import "strings"
+func MetadataPageFixtureSession(cacheDir string) *Session {
+    s := &Session{GateOutcome:GateVerified, ObservedIdentity:map[string]string{"tenant":"fixture"},
+        Paths:Paths{CacheDir:cacheDir}, outputMetadata:newOutputMetadataRecorder()}
+    s.MarkOutputTruncated(TruncationReason{Kind:"fixture",Observed:strings.Repeat("v",27000)})
+    return s
+}
+''')
+        subprocess.run(["go", "test", "-mod=mod", "-p", "2", "-count=1", "-v", "./internal/mcp/bound",
+                        "./internal/mcp", "-run", "^Test(MetadataPage|ReleaseMetadataDispatch)"], cwd=cli, check=True)
+
+
+if __name__ == "__main__":
+    main()
