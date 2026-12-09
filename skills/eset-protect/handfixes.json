@@ -7912,6 +7912,31 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "path-body-identity",
+   "class": "generated-runtime",
+   "summary": "Use the positional identifier as the default for the matching request body field.",
+   "why": "The incident comment linkage is documented as a reference to the root incident. A close or reopen without an optional comment still omits it.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/incidents_close.go",
+     "contains": "nestedFinalComment[\"incidentUuid\"] = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/incidents_reopen.go",
+     "contains": "bodyCommentIncidentUuid = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/incidents_comments_incident-create-incident.go",
+     "contains": "bodyCommentIncidentUuid = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

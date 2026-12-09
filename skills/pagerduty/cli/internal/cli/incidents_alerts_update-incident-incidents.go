@@ -137,6 +137,9 @@ func newIncidentsAlertsUpdateIncidentIncidentsCmd(flags *rootFlags) *cobra.Comma
 						nestedAlertIncident["type"] = bodyAlertIncidentType
 					}
 					if len(nestedAlertIncident) > 0 {
+						if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("alert-incident-id") {
+							nestedAlertIncident["id"] = args[0]
+						}
 						bodyMap["incident"] = nestedAlertIncident
 					}
 				}

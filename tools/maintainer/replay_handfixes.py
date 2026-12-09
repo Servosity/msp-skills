@@ -3803,20 +3803,37 @@ def r_path_body_identity(p: Plan, hid: str, entry: dict) -> dict:
         rel = assertion["file"]
         text = p.read(rel) or ""
         assignment = assertion["contains"]
+        # Optional nested objects get their default only when another field
+        # already caused the caller to send that object.
+        nested = re.fullmatch(r'(nested\w+)\["([^"]+)"\] = args\[(\d+)\]', assignment)
         binding = re.fullmatch(r"(body\w+) = args\[(\d+)\]", assignment)
-        if not binding:
+        if nested:
+            obj, key, index = nested.groups()
+            var = re.search(re.escape(obj + '["' + key + '"] = ') + r'(body\w+)\b', text)
+            if not var:
+                p.hand(hid, f"{rel}: cannot identify the nested body field")
+                continue
+            var, start = var[1], f"if len({obj}) > 0 {{"
+        elif binding:
+            var, index = binding.groups()
+            start = "if !stdinBody {"
+        else:
             p.hand(hid, f"{rel}: expected the recorded positional body assignment")
             continue
-        var, index = binding.groups()
-        wire = re.search(r'bodyMap\["([^"]+)"\] = ' + var + r'\b', text)
+        wire = re.search(r'(?:bodyMap|nested\w+)\["([^"]+)"\] = ' + var + r'\b', text)
         flag = re.search(r'cmd\.Flags\(\)\.StringVar\(&' + var + r', "([^"]+)"', text)
-        if not wire or not flag or f'path = replacePathParam(path, "{wire[1]}", args[{index}])' not in text:
-            p.hand(hid, f"{rel}: path, body wire name or string flag changed")
+        positional = re.findall(r'path = replacePathParam\(path, "([^"]+)", args\[' + index + r'\]\)', text)
+        if not wire or not flag or len(positional) != 1 or re.sub(r"[-_]", "", wire[1]).lower() != re.sub(r"[-_]", "", positional[0]).lower():
+            p.hand(hid, f"{rel}: path position, body wire name or string flag changed")
             continue
-        start = "if !stdinBody {"
-        guard = f'if len(args) > {index} && !cmd.Flags().Changed("{flag[1]}") {{'
-        p.edit(hid, rel, "default the request body identity before validation", start,
-               start + "\n\t\t\t\t" + guard + "\n\t\t\t\t\t" + assignment + "\n\t\t\t\t}", assignment)
+        anchor = re.search(r"^(\t*)" + re.escape(start), text, re.M)
+        if not anchor:
+            p.hand(hid, f"{rel}: cannot locate the selected body block")
+            continue
+        indent = anchor[1] + "\t"
+        guard = f'if len(args) > {index} && args[{index}] != "" && !cmd.Flags().Changed("{flag[1]}") {{'
+        p.edit(hid, rel, "default the selected request body identifier", start,
+               start + "\n" + indent + guard + "\n" + indent + "\t" + assignment + "\n" + indent + "}", assignment)
     return {}
 
 
@@ -3839,6 +3856,7 @@ RECIPES = {
     "metadata-page-budget": r_metadata_page,
     "operator-path-env-names": r_operator_path_env,
     "path-body-identity": atomic_replay(r_path_body_identity),
+    "selected-path-body-identities": atomic_replay(r_path_body_identity),
     "cobra-boolean-examples": atomic_replay(r_boolean_examples),
     "promoted-delete-ignore-missing": atomic_replay(r_promoted_delete),
     "pax8-page-total-continuation": atomic_replay(r_pax8_page_total),

@@ -3136,6 +3136,26 @@
      "not_contains": "--webhooks-enabled true"
     }
    ]
+  },
+  {
+   "id": "path-body-identity",
+   "class": "generated-runtime",
+   "summary": "Use the positional identifier as the default for the matching request body field.",
+   "why": "The coupon product_family_id refers to the enclosing product family. A request with no coupon fields still omits that object.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/product-families_coupons-json_create-coupon.go",
+     "contains": "nestedCoupon[\"product_family_id\"] = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/product-families_coupons_update.go",
+     "contains": "nestedCoupon[\"product_family_id\"] = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

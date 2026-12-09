@@ -3864,6 +3864,26 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "selected-path-body-identities",
+   "class": "generated-runtime",
+   "summary": "Default verified endpoint-specific body identifiers while other mappings remain open.",
+   "why": "Only contract identifier fields are defaulted. Company and reseller email-report-subscription-delete each need a request schema or a redacted example that distinguishes the tenant ID from the subscription ID.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/contracts_partial-update.go",
+     "contains": "bodyIdentifier2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/contracts_update.go",
+     "contains": "bodyIdentifier2 = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

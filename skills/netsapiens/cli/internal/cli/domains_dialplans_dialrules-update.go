@@ -72,6 +72,9 @@ func newDomainsDialplansDialrulesUpdateCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <dialplan> <dialrule>"))
 			}
 			if !stdinBody {
+				if len(args) > 1 && args[1] != "" && !cmd.Flags().Changed("dialrule-2") {
+					bodyDialrule2 = args[1]
+				}
 				if !cmd.Flags().Changed("dial-rule-translation-destination-user") && bodyDialRuleTranslationDestinationUser == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "dial-rule-translation-destination-user")
 				}

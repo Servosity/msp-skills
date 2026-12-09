@@ -91,7 +91,7 @@ func newCompanyPublicUpsertCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <externalIdentifier>"))
 			}
 			if !stdinBody {
-				if len(args) > 0 && !cmd.Flags().Changed("external-identifier-2") {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("external-identifier-2") {
 					bodyExternalIdentifier2 = args[0]
 				}
 				if (cmd.Flags().Changed("address-apartment") || bodyAddressApartment != "") || (cmd.Flags().Changed("address-city") || bodyAddressCity != "") || (cmd.Flags().Changed("address-company-name") || bodyAddressCompanyName != "") || (cmd.Flags().Changed("address-contact-name") || bodyAddressContactName != "") || (cmd.Flags().Changed("address-country") || bodyAddressCountry != "") || (cmd.Flags().Changed("address-state") || bodyAddressState != "") || (cmd.Flags().Changed("address-street") || bodyAddressStreet != "") || (cmd.Flags().Changed("address-zip") || bodyAddressZip != "") {

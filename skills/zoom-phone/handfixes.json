@@ -2609,6 +2609,21 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "path-body-identity",
+   "class": "generated-runtime",
+   "summary": "Use the positional identifier as the default for the matching request body field.",
+   "why": "The site ID belongs to the target site on add-users-to-directory-by. roles add-members documents role_id as the existing role to copy from, independently of the target role path.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sites_add-users-to-directory-by.go",
+     "contains": "bodySiteId2 = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ]
 }

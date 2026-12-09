@@ -8184,6 +8184,21 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "path-body-identity",
+   "class": "generated-runtime",
+   "summary": "Use the positional identifier as the default for the matching request body field.",
+   "why": "notes domain-update takes the allow/block domain from args[1]. The device and filtering-client settings IDs on user-agents update-settings identify child settings, independently of the user-agent path.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/notes_domain-update.go",
+     "contains": "bodyDomain2 = args[1]",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

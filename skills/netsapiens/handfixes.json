@@ -2188,6 +2188,26 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "path-body-identity",
+   "class": "generated-runtime",
+   "summary": "Use the positional identifier as the default for the matching request body field.",
+   "why": "Dialrule update and callqueue agent creation both identify the enclosing record in their flag descriptions. The other template substitutions are from named flags, not positional arguments.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/domains_dialplans_dialrules-update.go",
+     "contains": "bodyDialrule2 = args[1]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/domains_callqueues_agents-create.go",
+     "contains": "bodyCallqueue2 = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ]
 }

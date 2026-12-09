@@ -137,6 +137,9 @@ func newStatusPagesPostsUpdateStatusPageCmd(flags *rootFlags) *cobra.Command {
 						nestedPostStatusPage["type"] = bodyPostStatusPageType
 					}
 					if len(nestedPostStatusPage) > 0 {
+						if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("post-status-page-id") {
+							nestedPostStatusPage["id"] = args[0]
+						}
 						bodyMap["status_page"] = nestedPostStatusPage
 					}
 				}

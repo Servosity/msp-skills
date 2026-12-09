@@ -2647,6 +2647,46 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "path-body-identity",
+   "class": "generated-runtime",
+   "summary": "Use the positional identifier as the default for the matching request body field.",
+   "why": "Verified status-page and incident references and the two top-level event-rule IDs. A service, team, filtering object, workflow execution, severity, status, subscribed entity or post ID can differ from its enclosing path ID. These references keep their independent flags.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/status-pages_posts_create-status-page.go",
+     "contains": "nestedPostStatusPage[\"id\"] = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/status-pages_subscriptions_create-status-page.go",
+     "contains": "nestedSubscriptionStatusPage[\"id\"] = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/status-pages_posts_update-status-page.go",
+     "contains": "nestedPostStatusPage[\"id\"] = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/services_rules_update-service-event.go",
+     "contains": "bodyRuleId2 = args[1]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/rulesets_rules_update-ruleset-event.go",
+     "contains": "bodyRuleId2 = args[1]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/incidents_alerts_update-incident-incidents.go",
+     "contains": "nestedAlertIncident[\"id\"] = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

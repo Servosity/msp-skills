@@ -65,6 +65,9 @@ func newConfigurationsUpdateCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <id>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("data-id") {
+					bodyDataId = args[0]
+				}
 				if !cmd.Flags().Changed("data-id") && bodyDataId == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "data-id")
 				}

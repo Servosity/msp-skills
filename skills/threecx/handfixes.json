@@ -2031,6 +2031,66 @@
      "not_contains": "--strict false"
     }
    ]
+  },
+  {
+   "id": "selected-path-body-identities",
+   "class": "generated-runtime",
+   "summary": "Default verified endpoint-specific body identifiers while other mappings remain open.",
+   "why": "Entity keys on the OData update commands use their positional parameters. Fxs({MacAddress}) also has Registered.MacAddress. A vendor write schema or a working redacted payload is needed to establish whether that nested interface always has the chassis MAC address.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile the reviewed wire bindings on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sbcs-name_update-sbc.go",
+     "contains": "bodyName2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tenant-properties-name_update-property.go",
+     "contains": "bodyName2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/website-links-link_update-weblink.go",
+     "contains": "bodyLink2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/black-list-numbers-id_update-black-list-number.go",
+     "contains": "bodyId2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/fxs-mac-address_update-fxs.go",
+     "contains": "bodyMacAddress2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/fxs-templates-id_update-fxs-template.go",
+     "contains": "bodyId2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/phone-templates-id_update-phone-template.go",
+     "contains": "bodyId2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/email-template-template-path_update-email-template.go",
+     "contains": "bodyTemplatePath2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/playlists-name_update-playlist.go",
+     "contains": "bodyName2 = args[0]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/trunk-templates-id_update-trunk-template.go",
+     "contains": "bodyId2 = args[0]",
+     "code_only": true
+    }
+   ]
   }
  ]
 }

@@ -125,6 +125,9 @@ func newStatusPagesSubscriptionsCreateStatusPageCmd(flags *rootFlags) *cobra.Com
 						nestedSubscriptionStatusPage["type"] = bodySubscriptionStatusPageType
 					}
 					if len(nestedSubscriptionStatusPage) > 0 {
+						if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("subscription-status-page-id") {
+							nestedSubscriptionStatusPage["id"] = args[0]
+						}
 						bodyMap["status_page"] = nestedSubscriptionStatusPage
 					}
 				}

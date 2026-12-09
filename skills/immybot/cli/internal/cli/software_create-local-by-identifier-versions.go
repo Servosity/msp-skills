@@ -87,7 +87,7 @@ func newSoftwareCreateLocalByIdentifierVersionsCmd(flags *rootFlags) *cobra.Comm
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <softwareIdentifier>"))
 			}
 			if !stdinBody {
-				if len(args) > 0 && !cmd.Flags().Changed("software-identifier-2") {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("software-identifier-2") {
 					bodySoftwareIdentifier2 = args[0]
 				}
 			}
