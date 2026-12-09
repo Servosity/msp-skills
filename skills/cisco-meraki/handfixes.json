@@ -2893,6 +2893,18 @@
      "contains": "func TestMetadataPageCompleteAndOpaqueContinuation(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "metadata = merakiPageMetadata(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/meraki_page_metadata_test.go",
+     "contains": "func TestMerakiLocalSlicesThenLinkContinuation(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

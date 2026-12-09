@@ -13993,6 +13993,9 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 	if platformSession != nil {
 		metadata = platformSession.OutputMetadata()
 	}
+	if linkNext != nil {
+		metadata = merakiPageMetadata(metadata, linkNext(), codeOrchTakesPerPage(ep))
+	}
 	if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {
 		opts := bound.PageOptions{
 			Cursor:               mcpCursor,

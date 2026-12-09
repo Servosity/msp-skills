@@ -7,6 +7,12 @@ import (
 	"strings"
 )
 
+// AnnotatedMetadata includes connector annotations in each candidate page's budget.
+type AnnotatedMetadata struct {
+	Output   any
+	Annotate func(map[string]any)
+}
+
 // LocalReadPage fits the original GET collection and platform metadata in one
 // pass. A resumed call selects the collection from the same vendor shape.
 func LocalReadPage(data json.RawMessage, cursor string, metadata any) string {
@@ -56,6 +62,10 @@ func readPageCollection(data json.RawMessage) (map[string]json.RawMessage, strin
 
 func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local bool) string {
 	obj, field, items := readPageCollection(data)
+	annotations, _ := metadata.(AnnotatedMetadata)
+	if annotations.Annotate != nil {
+		metadata = annotations.Output
+	}
 	var meta map[string]json.RawMessage
 	if metadata != nil {
 		b, err := json.Marshal(metadata)
@@ -64,6 +74,9 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		}
 	}
 	wrap := func(page any, more bool) any {
+		if obj, ok := page.(map[string]any); ok && annotations.Annotate != nil {
+			annotations.Annotate(obj)
+		}
 		if meta == nil {
 			return page
 		}

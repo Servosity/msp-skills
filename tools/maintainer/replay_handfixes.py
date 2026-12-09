@@ -3141,6 +3141,23 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
                         + m[1] + '\tpage["has_more"] = next != ""\n' + m[1] + '}', helper)
     else:
         helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE|TOTAL_MORE)\n', "", helper)
+    if p.slug == "cisco-meraki":
+        if "cli.AnnotateMerakiNextPage(text, linkNext(), codeOrchTakesPerPage(ep))" not in src:
+            p.hand(hid, "reconcile the Meraki Link header annotation with the page budget")
+            return {}
+        branch = "if readPageEligible && !gated"
+        p.edit(hid, rel, "budget the existing Link header annotations on every slice", branch,
+               "if linkNext != nil {\n\t\tmetadata = merakiPageMetadata(metadata, linkNext(), codeOrchTakesPerPage(ep))\n\t}\n\t" + branch,
+               "metadata = merakiPageMetadata(", scope=scope)
+        helper = helper.replace("// LocalReadPage fits", "// AnnotatedMetadata includes connector annotations in each candidate page's budget.\n"
+                                "type AnnotatedMetadata struct {\n\tOutput   any\n\tAnnotate func(map[string]any)\n}\n\n// LocalReadPage fits")
+        helper = helper.replace("var meta map[string]json.RawMessage", "annotations, _ := metadata.(AnnotatedMetadata)\n"
+                                "\tif annotations.Annotate != nil {\n\t\tmetadata = annotations.Output\n\t}\n\tvar meta map[string]json.RawMessage")
+        helper = helper.replace("if meta == nil {", "if obj, ok := page.(map[string]any); ok && annotations.Annotate != nil {\n"
+                                "\t\t\tannotations.Annotate(obj)\n\t\t}\n\t\tif meta == nil {")
+        for name in ("meraki_page_metadata.go", "meraki_page_metadata_test.go"):
+            meraki = name + ".tmpl"
+            write_template(p, hid, "cli/internal/mcp/" + name, render(meraki), meraki, "preserve Meraki Link pagination")
     write_template(p, hid, "cli/internal/mcp/bound/metadata_page.go", helper, template, "fit complete MCP pages")
     template = "metadata_page_test.go.tmpl"
     write_template(p, hid, "cli/internal/mcp/bound/metadata_page_test.go", render(template), template, "page traversal regression")
