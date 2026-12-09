@@ -199,12 +199,13 @@ func e2eRun(t *testing.T, bin, stdin string, args ...string) string {
 // stdio and returns everything it wrote (stdout and stderr).
 func e2eMCPRead(t *testing.T, mcp, cli string) string {
 	t.Helper()
-	return e2eMCPCall(t, mcp, cli, map[string]any{"name": "immybot_read", "arguments": map[string]any{"endpoint_id": "access.list", "params": map[string]any{}}})
+	out, _ := e2eMCPCall(t, mcp, cli, map[string]any{"name": "immybot_read", "arguments": map[string]any{"endpoint_id": "access.list", "params": map[string]any{}}})
+	return out
 }
 
 // e2eMCPCall sends one tools/call with params to the MCP server binary over
-// stdio and returns everything it wrote (stdout and stderr).
-func e2eMCPCall(t *testing.T, mcp, cli string, params map[string]any) string {
+// stdio and returns everything it wrote and the tool call's JSON-RPC error.
+func e2eMCPCall(t *testing.T, mcp, cli string, params map[string]any) (string, json.RawMessage) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -217,28 +218,51 @@ func e2eMCPCall(t *testing.T, mcp, cli string, params map[string]any) string {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	send := func(v any) { b, _ := json.Marshal(v); _, _ = stdin.Write(append(b, '\n')) }
-	send(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": map[string]any{
-		"protocolVersion": "2025-03-26", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "e2e", "version": "1"}}})
-	send(map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
-	send(map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": params})
+	t.Cleanup(func() {
+		if cmd.ProcessState == nil {
+			_ = stdin.Close()
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+		}
+	})
+	encoder := json.NewEncoder(stdin)
+	send := func(v any) {
+		t.Helper()
+		if err := encoder.Encode(v); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var all strings.Builder
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
-	for sc.Scan() {
-		line := sc.Text()
-		all.WriteString(line + "\n")
-		var msg struct {
-			ID json.RawMessage `json:"id"`
+	readResponse := func(wantID string) json.RawMessage {
+		t.Helper()
+		for sc.Scan() {
+			line := sc.Text()
+			all.WriteString(line + "\n")
+			var msg struct {
+				ID    json.RawMessage `json:"id"`
+				Error json.RawMessage `json:"error"`
+			}
+			if json.Unmarshal([]byte(line), &msg) == nil && string(msg.ID) == wantID {
+				return msg.Error
+			}
 		}
-		if json.Unmarshal([]byte(line), &msg) == nil && string(msg.ID) == "2" {
-			break
-		}
+		t.Fatalf("missing MCP response %s (scanner error: %v)", wantID, sc.Err())
+		return nil
 	}
+	send(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": map[string]any{
+		"protocolVersion": "2025-03-26", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "e2e", "version": "1"}}})
+	if rpcErr := readResponse("1"); rpcErr != nil {
+		t.Fatalf("MCP initialization failed: %s", rpcErr)
+	}
+	send(map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"})
+	send(map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": params})
+	callErr := readResponse("2")
 	_ = stdin.Close()
 	_, _ = io.Copy(io.Discard, stdout)
 	_ = cmd.Wait()
-	return all.String() + stderr.String()
+	return all.String() + stderr.String(), callErr
 }
 
 // e2eFilesCarrying lists every file under root, except the config and
@@ -504,12 +528,12 @@ func TestAnMCPProtocolErrorCarriesNoHeldCredential(t *testing.T) {
 	e2eHome(t, s)
 	secret := e2eSecret("protocol-echo")
 	t.Setenv("IMMYBOT_CLIENT_SECRET", secret)
-	out := e2eMCPCall(t, mcp, cli, map[string]any{"name": base64.StdEncoding.EncodeToString([]byte(secret)), "arguments": map[string]any{}})
+	out, callErr := e2eMCPCall(t, mcp, cli, map[string]any{"name": base64.StdEncoding.EncodeToString([]byte(secret)), "arguments": map[string]any{}})
 	if e2eCarries(out, secret) {
 		t.Fatalf("the MCP server echoed a held credential:\n%s", out)
 	}
-	if !strings.Contains(out, `"id":1`) {
-		t.Fatalf("the server stopped answering, so the protocol broke:\n%s", out)
+	if callErr == nil {
+		t.Fatalf("the server did not return an error for the unknown tool:\n%s", out)
 	}
 }
 
@@ -553,7 +577,7 @@ func TestAToolArgumentCredentialIsHeld(t *testing.T) {
 	s.signIn(t)
 	secret := e2eSecret("smtp-password")
 	s.echo = secret
-	out := e2eMCPCall(t, mcp, cli, map[string]any{"name": "immybot_read", "arguments": map[string]any{"endpoint_id": "access.list", "params": map[string]any{"password": secret}}})
+	out, _ := e2eMCPCall(t, mcp, cli, map[string]any{"name": "immybot_read", "arguments": map[string]any{"endpoint_id": "access.list", "params": map[string]any{"password": secret}}})
 	if e2eCarries(out, secret) {
 		t.Fatalf("the MCP result carried a tool argument's secret:\n%s", out)
 	}
