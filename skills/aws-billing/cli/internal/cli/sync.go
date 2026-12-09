@@ -150,6 +150,9 @@ instance-metadata credentials are not used).`,
 				return nil
 			}
 			if dryRunOK(flags) {
+				if flags.asJSON {
+					return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("sync AWS %s..%s (%s)", start, end, granularity))
+				}
 				fmt.Fprintf(cmd.OutOrStdout(), "would sync AWS cost+inventory %s..%s (%s) into %s\n", start, end, granularity, dbPath)
 				return nil
 			}

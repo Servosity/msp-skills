@@ -1,0 +1,38 @@
+--- a/source
++++ b/source
+@@ -32,4 +32,12 @@
+ }
+ 
++func profileReadPath() (string, error) {
++	dir, err := cliutil.ConfigDir()
++	if err != nil {
++		return "", err
++	}
++	return filepath.Join(dir, "profiles.json"), nil
++}
++
+ func profileStorePath() (string, error) {
+ 	dir, err := cliutil.ConfigDir()
+@@ -53,5 +61,5 @@
+ 
+ func loadProfileStore() (*profileStore, error) {
+-	p, err := profileStorePath()
++	p, err := profileReadPath()
+ 	if err != nil {
+ 		return nil, err
+@@ -350,4 +358,7 @@
+ 				fmt.Fprintf(cmd.ErrOrStderr(), "note: not saved into %q (a run profile carries only output, format and filter flags): %s\n", name, strings.Join(skipped, ", "))
+ 			}
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "save profile "+name)
++			}
+ 			s, err := loadProfileStore()
+ 			if err != nil {
+@@ -481,4 +492,7 @@
+ 		RunE: func(cmd *cobra.Command, args []string) error {
+ 			name := args[0]
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "delete profile "+name+" (existence not checked)")
++			}
+ 			s, err := loadProfileStore()
+ 			if err != nil {

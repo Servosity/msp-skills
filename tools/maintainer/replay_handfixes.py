@@ -3720,6 +3720,11 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
         rel = folder + filename + ".go"
         if filename != "profile" and p.read(rel) is None:
             continue
+        variant = f"5398-{p.slug}-{filename}"
+        if (CANON / (variant + ".patch")).is_file():
+            if not apply_source_patch(p, hid, rel, variant):
+                return {}
+            continue
         if filename == "export" and "withExportListDefaults(resource, params)" in (p.read(rel) or ""):
             p.hand(hid, f"{rel}: reconcile the vendor's additional export parameters")
             return {}
@@ -3740,7 +3745,11 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
         if not apply_source_patch(p, hid, rel, "5398-" + filename, **substitutions):
             return {}
     search = folder + "search.go"
-    if p.read(search) is not None:
+    variant = f"5398-{p.slug}-search"
+    if (CANON / (variant + ".patch")).is_file():
+        if not apply_source_patch(p, hid, search, variant):
+            return {}
+    elif p.read(search) is not None:
         query = "query := args[0]"
         limit = 'return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))'
         p.edit(hid, search, "validate the search limit", query,

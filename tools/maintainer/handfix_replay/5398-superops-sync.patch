@@ -1,0 +1,10 @@
+--- a/source
++++ b/source
+@@ -96,4 +96,8 @@
+ 					return fmt.Errorf("unknown resource %q", resource)
+ 				}
++			}
++
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+ 			}

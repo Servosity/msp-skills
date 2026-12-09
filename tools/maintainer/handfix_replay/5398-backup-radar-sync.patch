@@ -1,0 +1,110 @@
+--- a/source
++++ b/source
+@@ -131,34 +131,4 @@
+ 			}
+ 
+-			c, err := flags.newClient()
+-			if err != nil {
+-				return err
+-			}
+-			c.NoCache = true
+-
+-			if dbPath == "" {
+-				dbPath = defaultDBPath("backup-radar-cli")
+-			}
+-
+-			db, err := store.OpenWithContext(cmd.Context(), dbPath)
+-			if err != nil {
+-				return fmt.Errorf("opening local database: %w", err)
+-			}
+-			defer db.Close()
+-
+-			syncEventWriter := cmd.OutOrStdout()
+-			machineFormat := wantsMachineOutput(flags)
+-			if machineFormat {
+-				syncEventWriter = cmd.ErrOrStderr()
+-			}
+-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+-			// writes its events here, and only os.Stdout is safe for concurrent writes.
+-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
+-
+-			// If no specific resources, sync top-level resources
+-			if len(resources) == 0 {
+-				resources = defaultSyncResources()
+-			}
+-
+ 			// Reject --resource-param keys that don't match a known resource.
+ 			// Validates against the full top-level + dependent set, not the
+@@ -170,19 +140,4 @@
+ 			}
+ 
+-			// Split before any sync-state write: --full / --latest-only clears
+-			// mark a resource incomplete, so a skipped one must never reach them.
+-			if kept, skipped, need := syncSplitByKey(c, resources); len(skipped) > 0 {
+-				if len(kept) == 0 {
+-					return authErr(fmt.Errorf("%s need %s, which is not set (each Backup Radar key syncs its own resources)", strings.Join(skipped, ", "), need))
+-				}
+-				if humanFriendly {
+-					fmt.Fprintf(stderrW(), "warning: skipped %s: %s is not set (either key alone is supported)\n", strings.Join(skipped, ", "), need)
+-				} else {
+-					ev, _ := json.Marshal(map[string]any{"event": "sync_skipped", "resources": skipped, "reason": need + " is not set"})
+-					fmt.Fprintf(syncEventWriter, "%s\n", ev)
+-				}
+-				resources = kept
+-			}
+-
+ 			// A date param would store a past day as current state (reports read it).
+ 			// HAND-FIX(sync-clear-never-marks-complete): refused before any sync-state write.
+@@ -195,4 +150,53 @@
+ 					return usageErr(fmt.Errorf("sync stores current state; a date param would store a past day as current. Read a day with 'backups list --date' instead"))
+ 				}
++			}
++
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
++			}
++
++			c, err := flags.newClient()
++			if err != nil {
++				return err
++			}
++			c.NoCache = true
++
++			if dbPath == "" {
++				dbPath = defaultDBPath("backup-radar-cli")
++			}
++
++			db, err := store.OpenWithContext(cmd.Context(), dbPath)
++			if err != nil {
++				return fmt.Errorf("opening local database: %w", err)
++			}
++			defer db.Close()
++
++			syncEventWriter := cmd.OutOrStdout()
++			machineFormat := wantsMachineOutput(flags)
++			if machineFormat {
++				syncEventWriter = cmd.ErrOrStderr()
++			}
++			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
++			// writes its events here, and only os.Stdout is safe for concurrent writes.
++			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
++
++			// If no specific resources, sync top-level resources
++			if len(resources) == 0 {
++				resources = defaultSyncResources()
++			}
++
++			// Split before any sync-state write: --full / --latest-only clears
++			// mark a resource incomplete, so a skipped one must never reach them.
++			if kept, skipped, need := syncSplitByKey(c, resources); len(skipped) > 0 {
++				if len(kept) == 0 {
++					return authErr(fmt.Errorf("%s need %s, which is not set (each Backup Radar key syncs its own resources)", strings.Join(skipped, ", "), need))
++				}
++				if humanFriendly {
++					fmt.Fprintf(stderrW(), "warning: skipped %s: %s is not set (either key alone is supported)\n", strings.Join(skipped, ", "), need)
++				} else {
++					ev, _ := json.Marshal(map[string]any{"event": "sync_skipped", "resources": skipped, "reason": need + " is not set"})
++					fmt.Fprintf(syncEventWriter, "%s\n", ev)
++				}
++				resources = kept
+ 			}

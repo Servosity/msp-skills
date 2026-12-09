@@ -201,6 +201,18 @@ large datasets as it has no memory pressure.`,
 				return usageErr(fmt.Errorf("export %s reads records, and %s is a function call: run its own command, or threecx_execute with confirm on MCP", resource, path))
 			}
 
+			config := resourceReadConfigFor(resource)
+			if dryRunOK(flags) {
+				var params map[string]string
+				if !singleItem && config.paginationType != "" {
+					params = resourcePageParams(config, "", 0, limit)
+				}
+				if _, err := c.Get(cmd.Context(), path, params); err != nil {
+					return classifyAPIError(cmd.OutOrStdout(), err, flags)
+				}
+				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)
+			}
+
 			var writer *bufio.Writer
 			var outFile *credkit.Writer
 			if outputFile != "" && flags.dryRun { // threecx handfix: dry-run-opens-no-sink
@@ -235,7 +247,6 @@ large datasets as it has no memory pressure.`,
 				return nil
 			}
 
-			config := resourceReadConfigFor(resource)
 			allItems := []json.RawMessage{}
 			var singlePayload json.RawMessage
 			count, page, cursor := 0, 0, ""

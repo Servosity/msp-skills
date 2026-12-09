@@ -1,0 +1,84 @@
+--- a/source
++++ b/source
+@@ -135,38 +135,4 @@
+ 			}
+ 
+-			c, err := flags.newClient()
+-			if err != nil {
+-				return err
+-			}
+-			c.NoCache = true
+-
+-			if dbPath == "" {
+-				dbPath = defaultDBPath("dnsfilter-cli")
+-			}
+-
+-			db, err := store.OpenWithContext(cmd.Context(), dbPath)
+-			if err != nil {
+-				return fmt.Errorf("opening local database: %w", err)
+-			}
+-			defer db.Close()
+-
+-			syncEventWriter := cmd.OutOrStdout()
+-			machineFormat := wantsMachineOutput(flags)
+-			if machineFormat {
+-				syncEventWriter = cmd.ErrOrStderr()
+-			}
+-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+-			// writes its events here, and only os.Stdout is safe for concurrent writes.
+-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
+-			// Snapshot before defaults expand, so an empty user filter stays empty
+-			// and dependents inherit "sync everything" instead of the default list.
+-			parentFilter := append([]string(nil), resources...)
+-
+-			// If no specific resources, sync top-level resources
+-			if len(resources) == 0 {
+-				resources = defaultSyncResources()
+-			}
+-			resources = flatSyncResources(resources)
+-
+ 			// Reject --resource-param keys that don't match a known resource.
+ 			// Validates against the full top-level + dependent set, not the
+@@ -177,4 +143,42 @@
+ 				return usageErr(err)
+ 			}
++
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
++			}
++
++			c, err := flags.newClient()
++			if err != nil {
++				return err
++			}
++			c.NoCache = true
++
++			if dbPath == "" {
++				dbPath = defaultDBPath("dnsfilter-cli")
++			}
++
++			db, err := store.OpenWithContext(cmd.Context(), dbPath)
++			if err != nil {
++				return fmt.Errorf("opening local database: %w", err)
++			}
++			defer db.Close()
++
++			syncEventWriter := cmd.OutOrStdout()
++			machineFormat := wantsMachineOutput(flags)
++			if machineFormat {
++				syncEventWriter = cmd.ErrOrStderr()
++			}
++			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
++			// writes its events here, and only os.Stdout is safe for concurrent writes.
++			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
++			// Snapshot before defaults expand, so an empty user filter stays empty
++			// and dependents inherit "sync everything" instead of the default list.
++			parentFilter := append([]string(nil), resources...)
++
++			// If no specific resources, sync top-level resources
++			if len(resources) == 0 {
++				resources = defaultSyncResources()
++			}
++			resources = flatSyncResources(resources)
+ 
+ 			// --full: clear all sync cursors before starting.

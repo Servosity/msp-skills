@@ -2470,6 +2470,64 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "preview-before-store",
+   "class": "generated-runtime",
+   "summary": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
+   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "p, err := profileReadPath()",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "\"save profile \"+name",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "\"delete profile \"+name+\" (existence not checked)\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/search.go",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, \"search\")",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/search.go",
+     "contains": "--limit must be 0 or greater",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/export.go",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, \"export \"+resource)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf(\"sync AWS",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/preview_store_test.go",
+     "contains": "func TestPreviewBeforeLocalStore(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

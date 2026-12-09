@@ -1062,7 +1062,7 @@
    "asserts": [
     {
      "file": "cli/internal/cli/tail.go",
-     "contains": "Annotations: map[string]string{\"pp:no-error-path-probe\": \"true\"},",
+     "contains": "Annotations: map[string]string{\"pp:no-error-path-probe\": \"true\", \"pp:data-source\": \"live\"},",
      "code_only": true
     },
     {

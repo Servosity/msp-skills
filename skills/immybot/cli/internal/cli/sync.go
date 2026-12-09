@@ -188,6 +188,19 @@ Resource scoping:
 				}
 			}
 
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
 			if dbPath == "" {
 				dbPath = defaultDBPath("immybot-cli")
 			}
@@ -215,15 +228,6 @@ Resource scoping:
 				resources = defaultSyncResources()
 			}
 			resources = flatSyncResources(resources)
-
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
-			}
 
 			// --full drops the resume cursor for the scope this run will walk.
 			// A different tenant keeps its checkpoint until that walk starts,

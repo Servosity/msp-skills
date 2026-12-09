@@ -1,0 +1,10 @@
+--- a/source
++++ b/source
+@@ -151,4 +151,7 @@
+ 			}
+ 			if dryRunOK(flags) {
++				if flags.asJSON {
++					return writeDryRun(cmd.OutOrStdout(), flags, fmt.Sprintf("sync AWS %s..%s (%s)", start, end, granularity))
++				}
+ 				fmt.Fprintf(cmd.OutOrStdout(), "would sync AWS cost+inventory %s..%s (%s) into %s\n", start, end, granularity, dbPath)
+ 				return nil

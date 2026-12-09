@@ -32,6 +32,14 @@ type profileStore struct {
 	Profiles map[string]Profile `json:"profiles"`
 }
 
+func profileReadPath() (string, error) {
+	dir, err := cliutil.ConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "profiles.json"), nil
+}
+
 func profileStorePath() (string, error) {
 	dir, err := cliutil.ConfigDir()
 	if err != nil {
@@ -53,7 +61,7 @@ func legacyProfileStorePath() (string, error) {
 }
 
 func loadProfileStore() (*profileStore, error) {
-	p, err := profileStorePath()
+	p, err := profileReadPath()
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +291,7 @@ captured: they control profile/config resolution and would never apply).`,
 			// Must stay a superset of ApplyProfileToFlags' reserved map for
 			// root flags: capturing a flag that apply refuses to overlay
 			// would store values that never take effect.
-			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "yes": true} // Hand-fix (handfixes.json profile-never-confirms): --yes is never stored
+			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "yes": true, "dry-run": true} // Hand-fix (handfixes.json profile-never-confirms): --yes is never stored
 			credentialFlags := []string{}
 			visited := map[string]bool{}
 			visit := func(fl *pflag.Flag) {
@@ -317,6 +325,9 @@ captured: they control profile/config resolution and would never apply).`,
 			}
 			if len(values) == 0 {
 				return fmt.Errorf("no non-default flags set - pass at least one flag to save into %q", name)
+			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "save profile "+name)
 			}
 			s, err := loadProfileStore()
 			if err != nil {
@@ -449,6 +460,9 @@ func newProfileDeleteCmd(flags *rootFlags) *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "delete profile "+name+" (existence not checked)")
+			}
 			s, err := loadProfileStore()
 			if err != nil {
 				return err
