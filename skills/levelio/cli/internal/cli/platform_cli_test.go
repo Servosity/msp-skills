@@ -458,6 +458,7 @@ func (a conformanceIdentityAdapter) ProbeIdentity(context.Context, platform.Reso
 func (conformanceIdentityAdapter) EndpointClass() string { return "GET /identity" }
 
 func TestPlatformCLIConformanceSurfaceAndGate(t *testing.T) {
+	t.Setenv(mcpBoundProfileEnv, "")
 	configRoot := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", configRoot)
 	t.Setenv("XDG_DATA_HOME", t.TempDir())

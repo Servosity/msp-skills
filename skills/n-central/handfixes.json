@@ -1026,6 +1026,14 @@
     {
      "file": "mcp-install.md",
      "not_contains": "PRINTING_PRESS_CLIENT_PROFILE"
+    },
+    {
+     "file": "cli/internal/cli/platform_cli_test.go",
+     "contains": "func TestPlatformCLIConformanceSurfaceAndGate(t *testing.T) {\n\tt.Setenv(mcpBoundProfileEnv, \"\")"
+    },
+    {
+     "file": "cli/internal/cli/unregistered_profile_test.go",
+     "contains": "func TestExplicitProfileIsInvocationLocal("
     }
    ]
   }
