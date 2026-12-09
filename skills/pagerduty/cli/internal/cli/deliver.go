@@ -174,6 +174,7 @@ func deliverWebhook(url string, body []byte, compact bool) error {
 		},
 		Transport: credkit.Transport(nil), // Hand-fix (handfixes.json credkit-wiring)
 	}
+	httpClient.Transport = webhookRedirectTransport{httpClient.Transport}
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("posting to webhook: %w", err)

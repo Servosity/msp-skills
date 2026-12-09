@@ -2995,7 +2995,93 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def apply_source_patch(p: Plan, hid: str, rel: str, name: str) -> bool:
+    """Apply a reviewed, single-file generated-code delta to the planned file.
+    Work on a copy so a context mismatch leaves every downstream edit intact."""
+    source = p.read(rel)
+    if source is None:
+        p.hand(hid, f"{rel}: missing")
+        return False
+    patch = CANON / (name + ".patch")
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "source"
+        path.write_text(source, encoding="utf-8")
+        cmd = ["git", "apply", "--no-index"]
+        if subprocess.run(cmd + ["--reverse", "--check", str(patch)], cwd=directory,
+                          capture_output=True).returncode == 0:
+            return True
+        result = subprocess.run(cmd + [str(patch)], cwd=directory, capture_output=True)
+        if result.returncode:
+            p.hand(hid, f"{rel}: {name} patch does not match this print; reconcile with its local edits")
+            return False
+        p.write(rel, path.read_text(encoding="utf-8"), name)
+    return True
+
+
+def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
+    bound = "cli/internal/mcp/bound/bound.go"
+    rel = "cli/internal/mcp/code_orch.go"
+    if not apply_source_patch(p, hid, bound, "unpaged-bound"):
+        return {}
+    # The request-contract variant copies caller arguments before validating them.
+    text = p.read(rel) or ""
+    if "params[key] = value" in text:
+        anchor = "\t\tparams[key] = value\n\t}\n"
+    else:
+        anchor = "\tif params == nil {\n\t\tparams = map[string]any{}\n\t}\n"
+    strip = """
+	localCursor := ""
+	rawCursor := params[bound.LocalPageCursorParam]
+	delete(params, bound.LocalPageCursorParam)
+	unpagedRead := method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.CursorParam == "" && ep.Page.NextCursorPath == ""
+	if unpagedRead && rawCursor != nil {
+		localCursor = strings.TrimSpace(formatMCPParamValue(rawCursor))
+		if err := bound.LocalPageCursor(localCursor); err != nil {
+			return mcplib.NewToolResultError(err.Error()), nil
+		}
+	}
+"""
+    p.edit(hid, rel, "consume local cursor before request routing", anchor, anchor + strip,
+           "delete(params, bound.LocalPageCursorParam)", scope="codeOrchInvoke")
+    tail = "\t} else {\n\t\ttext = bound.EndpointResponse(method, data)"
+    branch = ("\t} else if unpagedRead && !gated {\n"
+              "\t\ttext = bound.EndpointLocalPageResponse(method, data, localCursor)\n" + tail)
+    p.edit(hid, rel, "page only refetchable GETs", tail, branch,
+           "text = bound.EndpointLocalPageResponse(method, data, localCursor)", scope="codeOrchInvoke")
+    test = "unpaged_read_test.go.tmpl"
+    write_template(p, hid, "cli/internal/mcp/bound/unpaged_read_test.go", render(test), test,
+                   "local cursor regression")
+    return {}
+
+
+def r_purge_action(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/local_data.go"
+    before = 'map[string]any{"dry_run": !apply, "targets": targets'
+    after = 'map[string]any{"action": "local-data purge", "dry_run": !apply, "targets": targets'
+    p.edit(hid, rel, "identify purge in machine output", before, after, after)
+    return {}
+
+
+def r_webhook_redirect(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/deliver.go"
+    test = "cli/internal/cli/deliver_download_test.go"
+    call = "\tresp, err := httpClient.Do(req)"
+    guard = "httpClient.Transport = webhookRedirectTransport{httpClient.Transport}"
+    p.edit(hid, rel, "redact redirect before the HTTP client parses it", call,
+           "\t" + guard + "\n" + call, guard, scope="deliverWebhook")
+    name = "webhook_redirect.go.tmpl"
+    write_template(p, hid, "cli/internal/cli/webhook_redirect.go", render(name), name, "redirect origin display")
+    before = '!strings.Contains(msg, loc) || !strings.Contains(msg, "307")'
+    after = 'strings.Contains(msg, "/taken") || !strings.Contains(msg, "http://example.invalid") || !strings.Contains(msg, "307")'
+    p.edit(hid, test, "check that only the origin is displayed", before, after, after,
+           scope="TestDeliverWebhookRejectsUnvalidatedLocation")
+    return {}
+
+
 RECIPES = {
+    "webhook-redirect-origin": r_webhook_redirect,
+    "unpaged-mcp-read": r_unpaged_mcp,
+    "purge-json-action": r_purge_action,
     "derive-lock-canonical": r_derive_lock,
     "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,

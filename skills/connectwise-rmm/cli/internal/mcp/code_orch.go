@@ -1203,6 +1203,17 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 	if params == nil {
 		params = map[string]any{}
 	}
+
+	localCursor := ""
+	rawCursor := params[bound.LocalPageCursorParam]
+	delete(params, bound.LocalPageCursorParam)
+	unpagedRead := method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.CursorParam == "" && ep.Page.NextCursorPath == ""
+	if unpagedRead && rawCursor != nil {
+		localCursor = strings.TrimSpace(formatMCPParamValue(rawCursor))
+		if err := bound.LocalPageCursor(localCursor); err != nil {
+			return mcplib.NewToolResultError(err.Error()), nil
+		}
+	}
 	// Hand-wired (handfixes.json: tickets-paging-together): Asio ignores a lone
 	// pageSize or pageNum; same pairing as the CLI's tickets list.
 	if ep.ID == "tickets.list" {
@@ -1413,6 +1424,8 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 			NextCursorPath: ep.Page.NextCursorPath,
 			RequestCursor:  requestCursor,
 		})
+	} else if unpagedRead && !gated {
+		text = bound.EndpointLocalPageResponse(method, data, localCursor)
 	} else {
 		text = bound.EndpointResponse(method, data)
 	}

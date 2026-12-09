@@ -1856,6 +1856,17 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		params = map[string]any{}
 	}
 
+	localCursor := ""
+	rawCursor := params[bound.LocalPageCursorParam]
+	delete(params, bound.LocalPageCursorParam)
+	unpagedRead := method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.CursorParam == "" && ep.Page.NextCursorPath == ""
+	if unpagedRead && rawCursor != nil {
+		localCursor = strings.TrimSpace(formatMCPParamValue(rawCursor))
+		if err := bound.LocalPageCursor(localCursor); err != nil {
+			return mcplib.NewToolResultError(err.Error()), nil
+		}
+	}
+
 	c, platformSession, err := newMCPClient(ctx)
 	if err != nil {
 		return mcplib.NewToolResultError(err.Error()), nil
@@ -2076,6 +2087,8 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		})
 	} else if localPaging {
 		text = bound.EndpointLocalPageResponse(method, data, localOffset, localScope)
+	} else if unpagedRead && !gated {
+		text = bound.EndpointLocalPageResponse(method, data, localCursor)
 	} else {
 		text = bound.EndpointResponse(method, data)
 	}
