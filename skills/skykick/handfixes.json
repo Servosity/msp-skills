@@ -1121,6 +1121,65 @@
      "not_contains": "PRINTING_PRESS_CLIENT_PROFILE"
     }
    ]
+  },
+  {
+   "id": "vendor-client-credentials-wire-format",
+   "status": "active",
+   "summary": "Preserve the vendor authentication contract for login and automatic token minting.",
+   "why": "https://skykick.developer.azure-api.net/Guides/Authentication specifies Basic client authentication and a subscription key on token and resource requests. Remove the key on a change of origin.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "req.SetBasicAuth(clientID, clientSecret)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "req.Header.Set(\"Ocp-Apim-Subscription-Key\", clientSecret)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "req.SetBasicAuth(clientID, clientSecret)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "req.Header.Set(\"Ocp-Apim-Subscription-Key\", clientSecret)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "c.setSubscriptionKey(req)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "req.Header.Set(\"Ocp-Apim-Subscription-Key\", c.Config.ClientSecret)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "req.Header.Del(\"Ocp-Apim-Subscription-Key\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "!cliutil.SameCredentialOrigin(req.URL,",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/oauth_token.go",
+     "contains": "func SameCredentialOrigin(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/oauth_token_origin_test.go",
+     "contains": "SameCredentialOrigin(target, origin)",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

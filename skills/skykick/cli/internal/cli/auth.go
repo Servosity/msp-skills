@@ -173,6 +173,7 @@ func mintClientCredentialsToken(httpClient *http.Client, tokenURL, clientID, cli
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", resolveClientCredentialsUserAgent())
 	req.SetBasicAuth(clientID, clientSecret)
+	req.Header.Set("Ocp-Apim-Subscription-Key", clientSecret)
 	req, err = client.GuardTokenRequest(httpClient, req, []byte(form.Encode()))
 	if err != nil {
 		return nil, err

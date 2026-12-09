@@ -1037,7 +1037,7 @@ func requestCarriesCredential(req *http.Request, jar http.CookieJar, authHeader 
 			return true
 		}
 	}
-	if req.Header.Get("Authorization") != "" || req.Header.Get("Cookie") != "" {
+	if req.Header.Get("Authorization") != "" || req.Header.Get("Cookie") != "" || req.Header.Get("Ocp-Apim-Subscription-Key") != "" {
 		return true
 	}
 	if jar != nil && req.URL != nil && len(jar.Cookies(req.URL)) > 0 {
@@ -1203,6 +1203,9 @@ func New(cfg *config.Config, timeout time.Duration, rateLimit float64) *Client {
 		// Never carry credential material across a host change or protocol
 		// downgrade. Go strips Authorization and Cookie in common cases, but
 		// custom headers and URL query values need explicit removal here.
+		if !cliutil.SameCredentialOrigin(req.URL, via[0].URL) {
+			req.Header.Del("Ocp-Apim-Subscription-Key")
+		}
 		if redirectLeavesOrigin(req.URL, via) {
 			req.Header.Del("Authorization")
 		}
@@ -2191,6 +2194,7 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 
 		if authHeader != "" {
 			req.Header.Set("Authorization", authHeader)
+			c.setSubscriptionKey(req)
 		}
 		if c.Config != nil {
 			for k, v := range c.Config.Headers {
@@ -2562,6 +2566,20 @@ func (c *Client) cachedAuthIdentity() (string, string) {
 	return c.Config.CurrentAuthSource(), c.Config.AuthHeader()
 }
 
+// SkyKick uses the subscription key as the client secret and also requires
+// it alongside the bearer on requests to the configured resource origin.
+func (c *Client) setSubscriptionKey(req *http.Request) {
+	base, err := url.Parse(c.BaseURL)
+	if err != nil || !cliutil.SameCredentialOrigin(req.URL, base) {
+		return
+	}
+	c.lockTokenState()
+	defer c.unlockTokenState()
+	if c.Config != nil && !c.Config.CredentialRouteBlocked() && c.Config.ClientSecret != "" {
+		req.Header.Set("Ocp-Apim-Subscription-Key", c.Config.ClientSecret)
+	}
+}
+
 func (c *Client) authHeader(ctx context.Context) (string, error) {
 	if c.Config == nil {
 		return "", nil
@@ -2774,6 +2792,7 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("User-Agent", resolveClientCredentialsUserAgent())
 	req.SetBasicAuth(clientID, clientSecret)
+	req.Header.Set("Ocp-Apim-Subscription-Key", clientSecret)
 	req, err = guardOutbound(req, nil, "", []byte(form.Encode()))
 	if err != nil {
 		return err

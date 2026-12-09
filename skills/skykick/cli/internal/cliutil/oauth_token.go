@@ -43,14 +43,15 @@ func oauthTokenSameOriginRedirect(req *http.Request, via []*http.Request) error 
 		return errors.New("oauth token exchange refused redirect")
 	}
 	origin := via[0].URL
-	if !oauthTokenSameOrigin(req.URL, origin) {
+	if !SameCredentialOrigin(req.URL, origin) {
 		return fmt.Errorf("oauth token exchange refused cross-origin redirect from %s://%s to %s://%s",
 			origin.Scheme, origin.Host, req.URL.Scheme, req.URL.Host)
 	}
 	return nil
 }
 
-func oauthTokenSameOrigin(target, origin *url.URL) bool {
+// SameCredentialOrigin compares scheme, network hostname and effective port.
+func SameCredentialOrigin(target, origin *url.URL) bool {
 	if target == nil || origin == nil {
 		return false
 	}
