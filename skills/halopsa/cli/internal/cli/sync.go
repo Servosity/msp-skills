@@ -120,8 +120,9 @@ Exit codes & warnings:
   Resources the API denies access to (HTTP 403, or HTTP 400 with an
   access-policy body) are reported as warnings rather than failing the
   run. In --json mode each is emitted as a {"event":"sync_warning",...}
-  line carrying status, reason, and message fields, and a final
-  {"event":"sync_summary",...} aggregates the run.
+  line on stderr carrying status, reason, and message fields. Machine
+  formats send progress events to stderr and the final summary to stdout,
+  including when --strict returns a failure after the walk.
 
   Exit 0 when at least one resource synced and no resource flagged in
   the spec as critical (x-critical: true) failed; non-critical failures
@@ -357,6 +358,7 @@ Resource scoping:
 			var firstPlaceholderErr error
 			resourceOutcomes := &syncOutcomes{} // Hand-fix (handfixes.json sync-forbidden-not-partial)
 			for res := range results {
+				totalSynced += res.Count
 				resourceOutcomes.note(db, res, c.DryRun)
 				if res.Err != nil {
 					if humanFriendly {
@@ -378,13 +380,11 @@ Resource scoping:
 					if humanFriendly {
 						fmt.Fprintf(os.Stderr, "  %s: warning: %v\n", res.Resource, res.Warn)
 					}
-					totalSynced += res.Count
 					warnCount++
 				} else {
 					if humanFriendly {
 						fmt.Fprintf(os.Stderr, "  %s: %d synced (done)\n", res.Resource, res.Count)
 					}
-					totalSynced += res.Count
 					successCount++
 				}
 			}
@@ -427,6 +427,26 @@ Resource scoping:
 			// one-shot sync_warning with reason "exit_policy_default_changed" so
 			// CI scripts that depend on $? != 0 can discover the contract change
 			// without reading the CHANGELOG.
+			if machineFormat && firstPlaceholderErr == nil {
+				summary := map[string]any{
+					"total_records": totalSynced,
+					"resources":     totalResources,
+					"success":       successCount,
+					"warned":        warnCount,
+					"errored":       errCount,
+					"duration_ms":   elapsed.Milliseconds(),
+				}
+				resourceOutcomes.addTo(summary)
+				// The dry-run walk already produced this preview. Stamp the
+				// envelope marker on it instead of replacing the summary.
+				if c.DryRun {
+					summary["dry_run"] = true
+					summary["action"] = "sync"
+				}
+				if err := printJSONFiltered(cmd.OutOrStdout(), summary, flags); err != nil {
+					return err
+				}
+			}
 			if firstPlaceholderErr != nil {
 				return classifyAPIError(cmd.OutOrStdout(), firstPlaceholderErr, flags)
 			}
@@ -453,26 +473,7 @@ Resource scoping:
 					fmt.Fprintf(os.Stderr, "warning: %d resource(s) failed but exit code is 0 because the new default treats non-critical failures as warnings. Pass --strict to restore the old behavior, or annotate critical resources with x-critical: true.\n", errCount)
 				}
 			}
-			if machineFormat {
-				summary := map[string]any{
-					"total_records": totalSynced,
-					"resources":     totalResources,
-					"success":       successCount,
-					"warned":        warnCount,
-					"errored":       errCount,
-					"duration_ms":   elapsed.Milliseconds(),
-				}
-				resourceOutcomes.addTo(summary)
-				// The dry-run walk already produced this preview. Stamp the
-				// envelope marker on it instead of replacing the summary.
-				if c.DryRun {
-					summary["dry_run"] = true
-					summary["action"] = "sync"
-				}
-				if err := printJSONFiltered(cmd.OutOrStdout(), summary, flags); err != nil {
-					return err
-				}
-			}
+
 			return nil
 		},
 	}
@@ -606,8 +607,18 @@ func syncResource(ctx context.Context, c interface {
 		effectiveSince = formatSyncSinceValue(effectiveSince, syncResourceSinceParamFormat(resource))
 	}
 
-	cursor := existingCursor
+	overrides := map[string]string{}
+	userParams.applyTo(resource, overrides, false)
+	if since, overridden := overrides[sinceParam]; overridden && sinceParam != "" {
+		effectiveSince = since
+	}
+	if full {
+		existingCursor = ""
+	}
+	window := resumeHaloCursor(existingCursor, effectiveSince)
+	cursor := window.Token
 	pageSize := determinePaginationDefaults(resource)
+	userPinnedCursor := resourceSupportsPagination(resource) && cursorPinnedByUser(overrides, pageSize.cursorParam)
 	sortParam := syncResourceSortParam(resource)
 	sortValue := syncResourceSortValue(resource)
 	sortField := syncResourceSortField(resource)
@@ -618,7 +629,7 @@ func syncResource(ctx context.Context, c interface {
 	// another tenant's cursor.
 	if preview, ok := c.(interface{ IsDryRun() bool }); !ok || !preview.IsDryRun() {
 		var bindCount int
-		persistedCursor, _, bindCount, stateErr = db.BindSyncScope(resource, scopeKey)
+		_, _, bindCount, stateErr = db.BindSyncScope(resource, scopeKey)
 		if stateErr != nil {
 			return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 		}
@@ -626,7 +637,7 @@ func syncResource(ctx context.Context, c interface {
 		if err := db.ClearSyncForbidden(resource); err != nil { // Hand-fix (handfixes.json sync-forbidden-not-partial)
 			return syncResult{Resource: resource, Err: fmt.Errorf("clearing the forbidden mark for %s: %w", resource, err), Duration: time.Since(started)}
 		}
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, persistedCursor, existingCount); err != nil {
+		if err := db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(cursor), existingCount); err != nil {
 			return syncResult{Resource: resource, Err: fmt.Errorf("saving sync progress for %s: starting attempt: %w", resource, err), Duration: time.Since(started)}
 		}
 	}
@@ -666,10 +677,6 @@ func syncResource(ctx context.Context, c interface {
 	outcome := partitionOutcome{}
 	totalProof := newDeclaredTotalProof()
 	var seenIDs []string
-	// rowsSeen counts extracted rows across pages so the walk can compare
-	// progress against the result-set total the API reports (Halo's
-	// record_count). See the Hand-wired note at its use site.
-	var rowsSeen int
 
 	for {
 		params := map[string]string{}
@@ -703,15 +710,9 @@ func syncResource(ctx context.Context, c interface {
 		// Apply user-supplied --param / --resource-param overrides last so they
 		// win over spec-derived defaults (e.g. forcing mine=true on a list
 		// endpoint whose OpenAPI spec marks the filter optional).
-		userParams.applyTo(resource, params, false)
-		// Hand-wired: a user override of the cursor parameter itself pins every
-		// request to one page. The walk would still advance its internal cursor
-		// while the API kept returning that same page. #203 documents
-		// `page_no=1` as the reproduction parameter, so `--param page_no=1` is a
-		// natural thing to type. Treat a pinned cursor as an explicit
-		// single-page request instead: fetch that page and stop.
-		userPinnedCursor := resourceSupportsPagination(resource) &&
-			cursorPinnedByUser(params, pageSize.cursorParam, cursor)
+		for key, value := range overrides {
+			params[key] = value
+		}
 		sortEffective = effectiveSince != "" && sortParam != "" && sortValue != "" && sortField != "" && params[sortParam] == sortValue
 
 		data, err := syncGet(ctx, c, resource, "", path, params)
@@ -753,10 +754,13 @@ func syncResource(ctx context.Context, c interface {
 		// 144 rows and looked complete. The reported total is authoritative
 		// and endpoint-independent, so trust it when present and fall back to
 		// the length heuristic when it is absent.
-		rowsSeen += len(items)
-		reportedTotal, hasReportedTotal := envelopeReportedTotal(data)
-		moreByReportedTotal := hasReportedTotal && len(items) > 0 && rowsSeen < reportedTotal
-		pageLooksFull := len(items) >= pageSize.limit || moreByReportedTotal
+		window.Seen += len(items)
+		if total, ok := envelopeReportedTotal(data); ok {
+			window.Expected = max(window.Expected, total)
+		}
+		moreByReportedTotal := window.Seen < window.Expected
+		explicitMore, explicitEndKnown := pageExplicitHasMore(data, responsePathForResource(resource, path)...)
+		pageLooksFull := len(items) >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
@@ -782,6 +786,10 @@ func syncResource(ctx context.Context, c interface {
 			}
 		}
 
+		if len(items) == 0 && (moreByReportedTotal || (explicitMore && nextCursor == "")) {
+			outcome.reason = "contradictory_pagination"
+			break
+		}
 		// Page-int paginator fallback: when the API paginates by integer
 		// ?page=N and emits no body cursor, treat a full page as a signal
 		// to advance numerically. Without this the loop breaks after page
@@ -795,7 +803,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 		if pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && pageLooksFull && pageAllowsPageIntFallback(data) {
 			currentOffset, _ := strconv.Atoi(cursor)
-			nextCursor = strconv.Itoa(currentOffset + pageSize.limit)
+			nextCursor = strconv.Itoa(currentOffset + len(items))
 			hasMore = true
 		}
 		if hasMore && previousPageItemsSet && syncPageItemsEqual(previousPageItems, items) && syncPaginationPageIsStuck(pageSize.cursorType, cursor, nextCursor) {
@@ -826,18 +834,30 @@ func syncResource(ctx context.Context, c interface {
 
 		if len(items) == 0 && !cursorPageHasContinuation(pageSize.cursorType, hasMore, nextCursor) {
 			if isEmptyPageResponse(data, responsePathForResource(resource, path)...) {
+				if userPinnedCursor {
+					outcome.reason = "cursor_param_pinned_by_user"
+					break
+				}
 				// Natural end: the API legitimately returned an empty page.
 				outcome.complete = true
 				break
 			}
 			// Single object response - try to store as-is
-			if err := upsertSingleObject(db, resource, data); err != nil {
+			storedID, err := upsertSingleObject(db, resource, data)
+			if err != nil {
 				if !humanFriendly {
 					fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
 				}
 				return syncResult{Resource: resource, Err: err, Duration: time.Since(started)}
 			}
 			totalCount++
+			if prune && flatReconcilable {
+				seenIDs = append(seenIDs, storedID)
+			}
+			if userPinnedCursor {
+				outcome.reason = "cursor_param_pinned_by_user"
+				break
+			}
 			// Single-object resources are fully enumerated by definition.
 			outcome.complete = true
 			break
@@ -921,7 +941,7 @@ func syncResource(ctx context.Context, c interface {
 		// the primary key the same way UpsertBatch does, so seenIDs match stored
 		// row IDs. Only non-empty IDs are tracked; reconcile never deletes a row
 		// whose ID was seen this run.
-		if flatReconcilable {
+		if prune && flatReconcilable {
 			for _, it := range items {
 				if o, derr := store.DecodeJSONObject(it); derr == nil {
 					if id := extractID(resource, o); id != "" {
@@ -956,6 +976,29 @@ func syncResource(ctx context.Context, c interface {
 
 		pagesFetched++
 
+		// A user-pinned cursor parameter means "fetch exactly this page";
+		// continuing would re-request it. See the note at its assignment. The
+		// walk did not enumerate the resource, so it is reported incomplete
+		// (no watermark, no prune).
+		if userPinnedCursor {
+			outcome.reason = "cursor_param_pinned_by_user"
+			if humanFriendly {
+				fmt.Fprintf(os.Stderr, "\n  %s: %s was set with --param, so only that page was fetched.\n", resource, pageSize.cursorParam)
+			} else {
+				fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"cursor_param_pinned_by_user","message":"%s was supplied via --param, so sync fetched only that page. Remove it to walk every page."}`+"\n", resource, pageSize.cursorParam)
+			}
+			break
+		}
+
+		if explicitEndKnown && !explicitMore && moreByReportedTotal {
+			outcome.reason = "contradictory_pagination"
+			break
+		}
+		if !resourceSupportsPagination(resource) && (explicitMore || moreByReportedTotal) {
+			outcome.reason = "cursor_unavailable"
+			break
+		}
+
 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
 		// Suppress the cap-hit warning when --latest-only is the cap source:
 		// the template pinned maxPages=1 by user intent, and emitting one
@@ -982,7 +1025,7 @@ func syncResource(ctx context.Context, c interface {
 			if truncatedByCap && capExitCursor == "" {
 				if pageSize.cursorParam != "" && pageSize.cursorType == "offset" {
 					currentOffset, _ := strconv.Atoi(cursor)
-					capExitCursor = strconv.Itoa(currentOffset + pageSize.limit)
+					capExitCursor = strconv.Itoa(currentOffset + len(items))
 				} else {
 					truncatedByCap = false
 				}
@@ -1011,8 +1054,7 @@ func syncResource(ctx context.Context, c interface {
 				outcome.reason = "max_pages_cap"
 			} else if unprovable := paginationEndUnprovable(resourceSupportsPagination(resource), nextCursor, fetchedThisPage, capPageLimit, data, responsePathForResource(resource, path)...); unprovable && !totalProof.reached() {
 				outcome.reason = "cursor_unavailable"
-			} else if !hasMore ||
-				shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, capPageLimit) {
+			} else if !hasMore {
 				outcome.complete = true
 				outcome.countProven = unprovable && totalProof.reached()
 			} else {
@@ -1040,20 +1082,6 @@ func syncResource(ctx context.Context, c interface {
 		}
 		lastNextCursor = nextCursor
 
-		// A user-pinned cursor parameter means "fetch exactly this page";
-		// continuing would re-request it. See the note at its assignment. The
-		// walk did not enumerate the resource, so it is reported incomplete
-		// (no watermark, no prune).
-		if userPinnedCursor {
-			outcome.reason = "cursor_param_pinned_by_user"
-			if humanFriendly {
-				fmt.Fprintf(os.Stderr, "\n  %s: %s was set with --param, so only that page was fetched.\n", resource, pageSize.cursorParam)
-			} else {
-				fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"cursor_param_pinned_by_user","message":"%s was supplied via --param, so sync fetched only that page. Remove it to walk every page."}`+"\n", resource, pageSize.cursorParam)
-			}
-			break
-		}
-
 		// Determine if there are more pages.
 		if !resourceSupportsPagination(resource) {
 			outcome.complete = true // resource declares no pagination: one page is the whole set
@@ -1068,7 +1096,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 		// Hand-wired: a short page ends the walk only when the API's reported
 		// total says nothing is left (see pageLooksFull).
-		if !hasMore || (shortPageEndsPagination(pageSize.cursorType, fetchedThisPage, pageSize.limit) && !moreByReportedTotal) {
+		if !hasMore {
 			outcome.complete = true
 			break
 		}
@@ -1077,7 +1105,7 @@ func syncResource(ctx context.Context, c interface {
 				// Cursor-based APIs return the next cursor in the envelope.
 				// Offset-based APIs carry their pagination position client-side.
 				currentOffset, _ := strconv.Atoi(cursor)
-				nextCursor = strconv.Itoa(currentOffset + pageSize.limit)
+				nextCursor = strconv.Itoa(currentOffset + len(items))
 			} else {
 				// A cursor-based API reporting has_more without a next cursor
 				// cannot advance safely; stop instead of looping silently.
@@ -1087,7 +1115,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		// Save cursor after each page for resumability
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, nextCursor, totalCount); err != nil {
+		if err := db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(nextCursor), totalCount); err != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
@@ -1165,8 +1193,8 @@ func syncResource(ctx context.Context, c interface {
 	if outcome.reason == "non_json_200_body" {
 		return syncResult{
 			Resource: resource,
-			Count:    0,
-			Warn:     fmt.Errorf("%s returned a 200 response with a non-JSON body; no rows were stored", resource),
+			Count:    totalCount,
+			Warn:     fmt.Errorf("%s returned a 200 response with a non-JSON body", resource),
 			Duration: time.Since(started),
 		}
 	}
@@ -1201,7 +1229,7 @@ func syncResource(ctx context.Context, c interface {
 	// Integrity verdicts must precede completion persistence. Otherwise a
 	// run can advance its watermark and only then report that no rows landed.
 	if consumedTotal > 0 && totalCount == 0 {
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, finalCursor, cachedCount); err != nil {
+		if err := db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(finalCursor), cachedCount); err != nil {
 			return syncResult{Resource: resource, Count: 0, Err: fmt.Errorf("saving incomplete sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 		if extractFailureTotal < consumedTotal {
@@ -1236,16 +1264,16 @@ func syncResource(ctx context.Context, c interface {
 	}
 	stateErr = nil
 	if watermark.IsZero() {
-		stateErr = db.SaveSyncProgressInScope(resource, scopeKey, finalCursor, cachedCount)
+		stateErr = db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(finalCursor), cachedCount)
 	} else {
 		stateErr = db.SaveSyncStateAtInScope(resource, scopeKey, finalCursor, cachedCount, watermark)
 	}
 	if stateErr != nil {
-		return syncResult{Resource: resource, Count: cachedCount, Err: fmt.Errorf("saving sync state for %s: %w", resource, stateErr), Duration: time.Since(started)}
+		return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync state for %s: %w", resource, stateErr), Duration: time.Since(started)}
 	}
 
 	if reconcileErr != nil {
-		return syncResult{Resource: resource, Count: cachedCount, Warn: reconcileErr, Duration: time.Since(started)}
+		return syncResult{Resource: resource, Count: totalCount, Warn: reconcileErr, Duration: time.Since(started)}
 	}
 	// An operator cap (--max-pages, --latest-only) is a finished walk.
 	// cursor_unavailable and stuck_page are not: the store is missing rows.
@@ -1254,13 +1282,13 @@ func syncResource(ctx context.Context, c interface {
 		if !humanFriendly {
 			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"%s","total":%d}`+"\n", resource, reason, cachedCount)
 		}
-		return syncResult{Resource: resource, Count: cachedCount, Warn: fmt.Errorf("%s sync incomplete (%s); %d rows stored", resource, reason, cachedCount), Duration: time.Since(started)}
+		return syncResult{Resource: resource, Count: totalCount, Warn: fmt.Errorf("%s sync incomplete (%s); %d rows stored", resource, reason, totalCount), Duration: time.Since(started)}
 	}
 	if !humanFriendly {
 		fmt.Fprintf(syncEvents, `{"event":"sync_complete","resource":"%s","total":%d,"duration_ms":%d}`+"\n", resource, cachedCount, time.Since(started).Milliseconds())
 	}
 
-	return syncResult{Resource: resource, Count: cachedCount, Duration: time.Since(started)}
+	return syncResult{Resource: resource, Count: totalCount, Duration: time.Since(started)}
 }
 
 // syncIncompleteReason names an unfinished walk. A break that left the reason
@@ -2656,13 +2684,14 @@ func extractPageItemsWithPagination(data json.RawMessage, cursorParam, nextCurso
 		}
 	}
 
-	if items, metadata, ok := extractItemsByKnownKeysWithMetadata(envelope); ok {
-		nextCursor, hasMore := mapKeyedPagination(metadata, cursorParam)
+	knownItems, knownMetadata, known := extractItemsByKnownKeysWithMetadata(envelope)
+	if len(knownItems) > 0 {
+		nextCursor, hasMore := mapKeyedPagination(knownMetadata, cursorParam)
 		outerCursor, outerHasMore := extractPaginationFromEnvelope(envelope, cursorParam, nextCursorPath)
 		if nextCursor == "" {
 			nextCursor = outerCursor
 		}
-		return items, nextCursor, hasMore || outerHasMore
+		return knownItems, nextCursor, hasMore || outerHasMore
 	}
 
 	for _, key := range dataEnvelopeKeys {
@@ -2683,6 +2712,15 @@ func extractPageItemsWithPagination(data json.RawMessage, cursorParam, nextCurso
 			hasMore = hasMore || outerHasMore
 			return items, nextCursor, hasMore
 		}
+	}
+
+	if known {
+		next, more := mapKeyedPagination(knownMetadata, cursorParam)
+		outer, outerMore := extractPaginationFromEnvelope(envelope, cursorParam, nextCursorPath)
+		if next == "" {
+			next = outer
+		}
+		return knownItems, next, more || outerMore
 	}
 
 	if raw, ok := envelope["_embedded"]; ok {
@@ -2913,9 +2951,9 @@ func envelopeReportsFailure(envelope map[string]json.RawMessage) bool {
 	// in-band on HTTP 200, so a false value must not reach upsert.
 	for _, key := range []string{"success", "Success", "ok", "Ok"} {
 		if raw, ok := envelope[key]; ok {
-			var success bool
-			if json.Unmarshal(raw, &success) == nil {
-				return !success
+			var success *bool
+			if json.Unmarshal(raw, &success) == nil && success != nil && !*success {
+				return true
 			}
 		}
 	}
@@ -3269,13 +3307,13 @@ func resolveDiscriminatedResource(resource string, obj map[string]any) string {
 }
 
 // upsertSingleObject stores a non-array API response as a single record.
-func upsertSingleObject(db *store.Store, resource string, data json.RawMessage) error {
+func upsertSingleObject(db *store.Store, resource string, data json.RawMessage) (string, error) {
 	if !json.Valid(bytes.TrimSpace(data)) || isJSONNull(data) {
-		return fmt.Errorf("%s response is not JSON; refusing to store a non-JSON body", resource)
+		return "", fmt.Errorf("%s response is not JSON; refusing to store a non-JSON body", resource)
 	}
 	obj, err := store.DecodeJSONObject(data)
 	if err != nil {
-		return fmt.Errorf("%s response is not a JSON object: %w", resource, err)
+		return "", fmt.Errorf("%s response is not a JSON object: %w", resource, err)
 	}
 
 	resource = resolveDiscriminatedResource(resource, obj)
@@ -3285,6 +3323,10 @@ func upsertSingleObject(db *store.Store, resource string, data json.RawMessage) 
 		id = resource
 	}
 
+	return id, storeSingleObject(db, resource, id, data)
+}
+
+func storeSingleObject(db *store.Store, resource, id string, data json.RawMessage) error {
 	switch resource {
 	case "actions":
 		return db.UpsertActions(data)
@@ -5463,17 +5505,10 @@ func refreshLookupsFromSyncedStore(ctx context.Context, db *sql.DB, syncEvents i
 	}
 }
 
-// cursorPinnedByUser reports whether a --param / --resource-param override
-// replaced the cursor value the walk intended to send. applyTo runs last and
-// overwrites unconditionally, so such an override freezes every request on one
-// page while the walk's internal cursor keeps advancing.
-// Hand-wired (handfixes.json: halo-pagination-contract).
-func cursorPinnedByUser(params map[string]string, cursorParam, intendedCursor string) bool {
-	if cursorParam == "" {
-		return false
-	}
-	sent, ok := params[cursorParam]
-	return ok && sent != intendedCursor
+// A supplied cursor pins the page even when it equals the initial cursor.
+func cursorPinnedByUser(overrides map[string]string, cursorParam string) bool {
+	_, pinned := overrides[cursorParam]
+	return cursorParam != "" && pinned
 }
 
 // envelopeReportedTotal returns the size of the whole result set as reported

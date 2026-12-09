@@ -181,7 +181,6 @@ func Execute() (retErr error) {
 	rootCmd := newRootCmd(&flags)
 	// Hand-fix (handfixes.json secret-echo-decoded-funnel): a command's error passes the funnel before Cobra prints it.
 	funnelCommandErrors(rootCmd)
-	defer finalizePlatformInvocation(&flags, &retErr)
 	// A previous Execute in this process may have reached PreRun. Reset
 	// before parse so a failure that never gets there still consults argv.
 	preRunReached = false
@@ -194,6 +193,7 @@ func Execute() (retErr error) {
 		// invocation just recorded is visible to the tail scan.
 		deriveFlagCorrections(&flags, rootCmd, executedCmd)
 	}()
+	defer finalizePlatformInvocation(&flags, &retErr)
 	if errors.Is(err, pflag.ErrHelp) {
 		return nil
 	}
@@ -1056,7 +1056,7 @@ func journalInvocation(flags *rootFlags, rootCmd, executed *cobra.Command, err e
 	// parse-failure path the flag was never parsed into rootFlags, so
 	// the raw args are consulted as well. --dry-run is the same shape:
 	// a preview must not create the learn journal.
-	if noLearnActive(flags) || dryRunActive(flags, rootCmd) || argsDisableLearn(os.Args[1:]) || isLocalDataInvocation(rootCmd, executed) {
+	if invocationLearningDisabled(flags, rootCmd) || dryRunActive(flags, rootCmd) || isLocalDataInvocation(rootCmd, executed) {
 		return
 	}
 	exitCode := 0
@@ -1164,10 +1164,21 @@ func dryRunActive(flags *rootFlags, root *cobra.Command) bool {
 	return argsRequestDryRun(root, os.Args[1:])
 }
 
+func invocationLearningDisabled(flags *rootFlags, root *cobra.Command) bool {
+	if preRunReached {
+		return noLearnActive(flags)
+	}
+	return noLearnEnabled() || argsRequestBool(root, os.Args[1:], "no-learn")
+}
+
 // Bool parsing matches pflag, so --dry-run=false is not a preview. A token
 // consumed as another flag's value is not itself a flag, and the last
 // --dry-run wins. Tokens after -- are positionals.
 func argsRequestDryRun(root *cobra.Command, args []string) bool {
+	return argsRequestBool(root, args, "dry-run")
+}
+
+func argsRequestBool(root *cobra.Command, args []string, flagName string) bool {
 	cmd := root
 	dry := false
 	for i := 0; i < len(args); i++ {
@@ -1184,7 +1195,7 @@ func argsRequestDryRun(root *cobra.Command, args []string) bool {
 				i++
 				continue
 			}
-			if name != "dry-run" {
+			if name != flagName {
 				continue
 			}
 			if !hasValue {
@@ -1197,7 +1208,7 @@ func argsRequestDryRun(root *cobra.Command, args []string) bool {
 			continue
 		}
 		if len(tok) > 1 && tok[0] == '-' {
-			dry, i = applyDryRunShort(cmd, args, i, dry)
+			dry, i = applyBoolShort(cmd, args, i, dry, flagName)
 			continue
 		}
 		if cmd == nil {
@@ -1264,7 +1275,7 @@ func dryRunFlagValue(value string) (bool, bool) {
 
 // The returned index is the last argv token the cluster consumed; the
 // caller increments past it.
-func applyDryRunShort(cmd *cobra.Command, args []string, i int, dry bool) (bool, int) {
+func applyBoolShort(cmd *cobra.Command, args []string, i int, dry bool, flagName string) (bool, int) {
 	cluster := args[i][1:]
 	for len(cluster) > 0 {
 		letter := cluster[:1]
@@ -1277,7 +1288,7 @@ func applyDryRunShort(cmd *cobra.Command, args []string, i int, dry bool) (bool,
 			consumes = flag.NoOptDefVal == ""
 		}
 		if strings.HasPrefix(rest, "=") {
-			if name == "dry-run" {
+			if name == flagName {
 				if v, ok := dryRunFlagValue(rest[1:]); ok {
 					dry = v
 				}
@@ -1285,7 +1296,7 @@ func applyDryRunShort(cmd *cobra.Command, args []string, i int, dry bool) (bool,
 			return dry, i
 		}
 		if !consumes {
-			if name == "dry-run" {
+			if name == flagName {
 				dry = true
 			}
 			cluster = rest
@@ -1300,26 +1311,6 @@ func applyDryRunShort(cmd *cobra.Command, args []string, i int, dry bool) (bool,
 		return dry, i
 	}
 	return dry, i
-}
-
-// argsDisableLearn reports whether the raw args carry the master
-// --no-learn switch. Needed on the parse-failure journal path where
-// pflag never populated rootFlags; an explicit --no-learn=false does
-// not disable.
-func argsDisableLearn(args []string) bool {
-	for _, tok := range args {
-		if tok == "--no-learn" {
-			return true
-		}
-		if v, ok := strings.CutPrefix(tok, "--no-learn="); ok {
-			switch strings.ToLower(strings.TrimSpace(v)) {
-			case "false", "0", "no":
-			default:
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // learnFamilyCommands are the commands whose own invocations must
@@ -1347,7 +1338,7 @@ var learnFamilyCommands = map[string]struct{}{
 func deriveFlagCorrections(flags *rootFlags, rootCmd, executed *cobra.Command) {
 	// Derivation opens the store once it pairs a correction and creates
 	// the journal directory on the way in. A preview must do neither.
-	if noLearnActive(flags) || dryRunActive(flags, rootCmd) || argsDisableLearn(os.Args[1:]) || learn.JournalCaptureDisabled() || isLocalDataInvocation(rootCmd, executed) {
+	if invocationLearningDisabled(flags, rootCmd) || dryRunActive(flags, rootCmd) || learn.JournalCaptureDisabled() || isLocalDataInvocation(rootCmd, executed) {
 		return
 	}
 	chain := journalVerbChain(rootCmd, executed)

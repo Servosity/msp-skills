@@ -1586,9 +1586,12 @@ func paginatedGet(ctx context.Context, c interface {
 				itemCount := 0
 				nextCursorToken := ""
 				field, preserve := paginatedCollectionEnvelopeField(obj, path)
-				nested, ok := extractPaginatedItems(obj, path)
-				if !ok && preserve {
+				var nested []json.RawMessage
+				var ok bool
+				if preserve {
 					ok = json.Unmarshal(obj[field], &nested) == nil
+				} else {
+					nested, ok = extractPaginatedItems(obj, path)
 				}
 				if ok {
 					if !collectionShapeSet {
@@ -2218,7 +2221,7 @@ func nextCursorFromTopLevelURL(envelope map[string]json.RawMessage, cursorParam 
 // to a request-param token.
 func isFollowableNextURL(nextURL string) bool {
 	lower := strings.ToLower(nextURL)
-	return strings.HasPrefix(lower, "http") ||
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") ||
 		strings.HasPrefix(nextURL, "/") ||
 		strings.Contains(nextURL, "?")
 }
@@ -2419,9 +2422,11 @@ func rawAtPath(obj map[string]json.RawMessage, path string) (json.RawMessage, bo
 		if i == len(parts)-1 {
 			return raw, true
 		}
-		if err := json.Unmarshal(raw, &current); err != nil {
+		var child map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &child); err != nil {
 			return nil, false
 		}
+		current = child
 	}
 	return nil, false
 }
@@ -2462,9 +2467,11 @@ func responsePayloadParentAtPath(data json.RawMessage, responsePath string) (map
 		if !ok {
 			return nil, false
 		}
-		if err := json.Unmarshal(raw, &current); err != nil {
+		var child map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &child); err != nil {
 			return nil, false
 		}
+		current = child
 	}
 	return current, true
 }
@@ -3318,13 +3325,13 @@ func compactFields(data json.RawMessage, documentedFields ...map[string]bool) js
 func compactFieldsKeep(data json.RawMessage, keep []string, documentedFields ...map[string]bool) json.RawMessage {
 	// Try array first
 	var items []map[string]any
-	if err := json.Unmarshal(data, &items); err == nil {
+	if err := decodeOutputNumbers(data, &items); err == nil {
 		return compactListFields(items, keep, documentedFields...)
 	}
 
 	// Single object — use blocklist
 	var obj map[string]any
-	if err := json.Unmarshal(data, &obj); err == nil {
+	if err := decodeOutputNumbers(data, &obj); err == nil {
 		return compactObjectFields(obj, keep, documentedFields...)
 	}
 
@@ -3448,7 +3455,7 @@ func isCompactPresenceFlagName(name string) bool {
 
 func isCompactMarkerScalar(value any) bool {
 	switch v := value.(type) {
-	case nil, bool, float64:
+	case nil, bool, float64, json.Number:
 		return true
 	case string:
 		return compactMarkerStringOK(v)
@@ -3620,7 +3627,7 @@ func compactListFields(items []map[string]any, keep []string, documentedFields .
 // display density, not whether a field carries agent-useful payload.
 func isCompactScalar(v any) bool {
 	switch v.(type) {
-	case nil, bool, float64, string:
+	case nil, bool, float64, json.Number, string:
 		return true
 	default:
 		return false
@@ -3651,24 +3658,24 @@ func compactObjectFields(obj map[string]any, keep []string, documentedFields ...
 func compactListEnvelopeObjectAtDepth(obj map[string]any, envelopeDepth int, keep []string, documentedFields ...map[string]bool) (map[string]any, bool) {
 	out := map[string]any{}
 	foundArray := false
-	payloadArrays := map[string]bool{}
+	payloadArrays := map[string]any{}
 	for k, v := range obj {
 		if envelopeMetadataArrayKeys[k] || envelopeMetadataKeys[k] {
 			continue
 		}
-		if _, ok := compactObjectArrayValue(v, keep, documentedFields...); ok {
-			payloadArrays[k] = true
+		if projection, ok := compactObjectArrayValue(v, keep, documentedFields...); ok {
+			payloadArrays[k] = projection
 		}
 	}
 	for k, v := range obj {
-		if envelopeDepth == 0 && compactVerboseObjectFields[k] && (!payloadArrays[k] || len(payloadArrays) > 1) {
+		if envelopeDepth == 0 && compactVerboseObjectFields[k] && (payloadArrays[k] == nil || len(payloadArrays) > 1) {
 			continue
 		}
 		if envelopeMetadataArrayKeys[k] || envelopeMetadataKeys[k] {
 			out[k] = v
 			continue
 		}
-		if compacted, ok := compactObjectArrayValue(v, keep, documentedFields...); ok {
+		if compacted, ok := payloadArrays[k]; ok {
 			foundArray = true
 			out[k] = compacted
 			continue
@@ -3705,7 +3712,7 @@ func compactObjectArrayValue(v any, keep []string, documentedFields ...map[strin
 	}
 	compactedRaw := compactListFields(items, keep, documentedFields...)
 	var compacted any
-	if err := json.Unmarshal(compactedRaw, &compacted); err != nil {
+	if err := decodeOutputNumbers(compactedRaw, &compacted); err != nil {
 		return nil, false
 	}
 	return compacted, true
@@ -3718,17 +3725,16 @@ const emptyTabularResultMarker = "(no rows)"
 func printCSV(w io.Writer, data json.RawMessage, documentedFields ...map[string]bool) error {
 	items, ok := tabularObjectRows(data)
 	if !ok {
-		fmt.Fprintln(w, terminalText(w, string(data)))
-		return nil
+		_, err := fmt.Fprintln(w, terminalText(w, string(data)))
+		return err
 	}
 	if len(items) == 0 {
 		keys := csvDeclaredHeader(documentedFields...)
 		if len(keys) == 0 {
-			fmt.Fprintln(w, emptyTabularResultMarker)
-			return nil
+			_, err := fmt.Fprintln(w, emptyTabularResultMarker)
+			return err
 		}
-		writeCSVRow(w, keys)
-		return nil
+		return writeCSVRow(w, keys)
 	}
 	return writeCSVRows(w, items)
 }
@@ -3748,18 +3754,22 @@ func writeCSVRows(w io.Writer, items []map[string]any) error {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	writeCSVRow(w, keys)
+	if err := writeCSVRow(w, keys); err != nil {
+		return err
+	}
 	for _, item := range items {
 		var vals []string
 		for _, k := range keys {
 			vals = append(vals, formatTabularCell(item[k]))
 		}
-		writeCSVRow(w, vals)
+		if err := writeCSVRow(w, vals); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-func writeCSVRow(w io.Writer, cells []string) {
+func writeCSVRow(w io.Writer, cells []string) error {
 	escaped := make([]string, len(cells))
 	for i, cell := range cells {
 		cell = terminalText(w, cell)
@@ -3770,7 +3780,8 @@ func writeCSVRow(w io.Writer, cells []string) {
 			escaped[i] = cell
 		}
 	}
-	fmt.Fprintln(w, strings.Join(escaped, ","))
+	_, err := fmt.Fprintln(w, strings.Join(escaped, ","))
+	return err
 }
 
 // csvSafeCell stops spreadsheet formula injection without turning a plain
@@ -3866,17 +3877,17 @@ func csvDeclaredHeader(documentedFields ...map[string]bool) []string {
 func printPlain(w io.Writer, data json.RawMessage, documentedFields ...map[string]bool) error {
 	items, ok := tabularObjectRows(data)
 	if !ok {
-		fmt.Fprintln(w, terminalText(w, string(data)))
-		return nil
+		_, err := fmt.Fprintln(w, terminalText(w, string(data)))
+		return err
 	}
 	if len(items) == 0 {
 		keys := csvDeclaredHeader(documentedFields...)
 		if len(keys) == 0 {
-			fmt.Fprintln(w, emptyTabularResultMarker)
-			return nil
+			_, err := fmt.Fprintln(w, emptyTabularResultMarker)
+			return err
 		}
-		fmt.Fprintln(w, joinPlainFields(w, keys))
-		return nil
+		_, err := fmt.Fprintln(w, joinPlainFields(w, keys))
+		return err
 	}
 	keySet := map[string]bool{}
 	for _, item := range items {
@@ -3889,13 +3900,17 @@ func printPlain(w io.Writer, data json.RawMessage, documentedFields ...map[strin
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	fmt.Fprintln(w, joinPlainFields(w, keys))
+	if _, err := fmt.Fprintln(w, joinPlainFields(w, keys)); err != nil {
+		return err
+	}
 	for _, item := range items {
 		var vals []string
 		for _, k := range keys {
 			vals = append(vals, terminalText(w, plainCellValue(item[k])))
 		}
-		fmt.Fprintln(w, strings.Join(vals, "\t"))
+		if _, err := fmt.Fprintln(w, strings.Join(vals, "\t")); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -3916,31 +3931,39 @@ func printQuiet(w io.Writer, data json.RawMessage) error {
 	if ok {
 		for _, item := range items {
 			if v := quietRowValue(item); v != "" {
-				fmt.Fprintln(w, terminalText(w, v))
+				if _, err := fmt.Fprintln(w, terminalText(w, v)); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
 	}
 	var scalars []any
-	if err := json.Unmarshal(data, &scalars); err == nil {
+	if err := decodeOutputNumbers(data, &scalars); err == nil {
 		for _, v := range scalars {
 			if m, ok := v.(map[string]any); ok {
 				if s := quietRowValue(m); s != "" {
-					fmt.Fprintln(w, terminalText(w, s))
+					if _, err := fmt.Fprintln(w, terminalText(w, s)); err != nil {
+						return err
+					}
 				}
 				continue
 			}
 			if v == nil {
 				continue
 			}
-			fmt.Fprintln(w, terminalText(w, fmt.Sprint(v)))
+			if _, err := fmt.Fprintln(w, terminalText(w, fmt.Sprint(v))); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
 	var obj map[string]any
-	if err := json.Unmarshal(data, &obj); err == nil {
+	if err := decodeOutputNumbers(data, &obj); err == nil {
 		if v := quietRowValue(obj); v != "" {
-			fmt.Fprintln(w, terminalText(w, v))
+			if _, err := fmt.Fprintln(w, terminalText(w, v)); err != nil {
+				return err
+			}
 		}
 		return nil
 	}
@@ -3948,8 +3971,8 @@ func printQuiet(w io.Writer, data json.RawMessage) error {
 	if trimmed == "" || trimmed == "null" {
 		return nil
 	}
-	fmt.Fprintln(w, terminalText(w, trimmed))
-	return nil
+	_, err := fmt.Fprintln(w, terminalText(w, trimmed))
+	return err
 }
 
 func quietRowValue(item map[string]any) string {
@@ -3999,14 +4022,23 @@ func quietScalar(v any) string {
 	}
 }
 
+func decodeOutputNumbers(data json.RawMessage, target any) error {
+	if !json.Valid(data) {
+		return errors.New("invalid JSON output")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	return decoder.Decode(target)
+}
+
 func tabularObjectRows(data json.RawMessage) ([]map[string]any, bool) {
 	projected := unwrapSingleKeyArray(collectionItemsForOutput(data, ""))
 	var items []map[string]any
-	if err := json.Unmarshal(projected, &items); err == nil && (len(items) > 0 || bytes.HasPrefix(bytes.TrimSpace(projected), []byte("["))) {
+	if err := decodeOutputNumbers(projected, &items); err == nil && (len(items) > 0 || bytes.HasPrefix(bytes.TrimSpace(projected), []byte("["))) {
 		return items, true
 	}
 	var obj map[string]any
-	if err := json.Unmarshal(projected, &obj); err != nil || len(obj) == 0 {
+	if err := decodeOutputNumbers(projected, &obj); err != nil || len(obj) == 0 {
 		return nil, false
 	}
 	if rows, ok := objectEnvelopeRows(obj); ok {
@@ -4129,7 +4161,7 @@ func printOutput(w io.Writer, data json.RawMessage, asJSON bool) error {
 
 	// Try to detect if response is an array
 	var items []map[string]any
-	if err := json.Unmarshal(data, &items); err == nil && len(items) > 0 {
+	if err := decodeOutputNumbers(data, &items); err == nil && len(items) > 0 {
 		if err := printAutoTable(w, items); err != nil {
 			return err
 		}
@@ -4142,7 +4174,7 @@ func printOutput(w io.Writer, data json.RawMessage, asJSON bool) error {
 
 	// Single object - pretty print
 	var obj map[string]any
-	if err := json.Unmarshal(data, &obj); err == nil {
+	if err := decodeOutputNumbers(data, &obj); err == nil {
 		return writeEncodedJSON(w, obj, "", "  ")
 	}
 

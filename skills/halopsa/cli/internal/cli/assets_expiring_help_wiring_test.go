@@ -19,6 +19,10 @@ import (
 func TestNovelAssetsExpiringHelpWires(t *testing.T) {
 	testenv.Isolate(t)
 	cmd := RootCmd()
+	leaf, rest, err := cmd.Find([]string{"assets", "expiring"})
+	if err != nil || len(rest) != 0 || leaf.CommandPath() != cmd.Name()+" assets expiring" {
+		t.Fatalf("assets expiring resolved to %v with remaining arguments %v: %v", leaf, rest, err)
+	}
 	cmd.SetArgs([]string{"assets", "expiring", "--help"})
 	var out bytes.Buffer
 	cmd.SetOut(&out)

@@ -1,0 +1,49 @@
+{
+  "schema_version": 2,
+  "id": "halo-sync-and-output-integrity",
+  "applied_at": "2026-12-09",
+  "base_run_id": "20261209-222636",
+  "base_printing_press_version": "4.35.6",
+  "summary": "Preserve Halo sync coverage, checkpoint windows, exact CLI output and command status.",
+  "reason": "Incomplete or explicitly pinned walks must keep cached rows and their prior watermark. A resume token belongs to the window that issued it. Report writes separately from cache inventory and surface local persistence and output failures. Preserve nested collection selection, numeric identities, diagnostics and the final learning policy.",
+  "files": [
+    "internal/cli/assets_expiring_help_wiring_test.go",
+    "internal/cli/doctor.go",
+    "internal/cli/halo_cursor_window.go",
+    "internal/cli/halo_output_integrity_test.go",
+    "internal/cli/halo_sync_integrity_test.go",
+    "internal/cli/helpers.go",
+    "internal/cli/root.go",
+    "internal/cli/rules.go",
+    "internal/cli/sync.go",
+    "internal/cli/sync_numeric_id_test.go",
+    "internal/cli/sync_outcome.go",
+    "internal/cli/sync_outcome_test.go",
+    "internal/cli/sync_pagination_test.go"
+  ],
+  "call_sites": [
+    "window := resumeHaloCursor(existingCursor, effectiveSince)",
+    "outcome.reason = \"contradictory_pagination\"",
+    "seenIDs = append(seenIDs, storedID)",
+    "if prune && flatReconcilable {",
+    "knownItems, knownMetadata, known :=",
+    "var success *bool",
+    "if machineFormat && firstPlaceholderErr == nil {",
+    "return syncResult{Resource: resource, Count: totalCount, Duration:",
+    "func (window haloCursorWindow) checkpoint",
+    "out[\"forbidden_mark_failures\"]",
+    "ok = json.Unmarshal(obj[field], &nested) == nil",
+    "strings.HasPrefix(lower, \"http://\")",
+    "current = child",
+    "decodeOutputNumbers(projected, &items)",
+    "if err := writeCSVRow(w, keys); err != nil",
+    "payloadArrays[k] = projection",
+    "invocationLearningDisabled(flags, rootCmd)",
+    "k == \"credentials\" && strings.HasPrefix(low, \"scope-limited\")",
+    "'New Ticket' > rules-audit.txt"
+  ],
+  "findings_addressed": [
+    "PR 759 review 7, 9, 20-24, 27",
+    "PR 759 overflow 1 items 1-4, 9-10, 13-14, 20-26"
+  ]
+}

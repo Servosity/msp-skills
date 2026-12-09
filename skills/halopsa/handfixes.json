@@ -33,6 +33,139 @@
    ]
   },
   {
+   "id": "halo-sync-and-output-integrity",
+   "summary": "Preserve Halo sync coverage, checkpoint windows, exact CLI output and command status.",
+   "why": "Incomplete or explicitly pinned walks must keep cached rows and their prior watermark. A resume token belongs to the window that issued it. Report writes separately from cache inventory and surface local persistence and output failures. Preserve nested collection selection, numeric identities, diagnostics and the final learning policy.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "window := resumeHaloCursor(existingCursor, effectiveSince)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "outcome.reason = \"contradictory_pagination\"",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "seenIDs = append(seenIDs, storedID)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if prune && flatReconcilable {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "knownItems, knownMetadata, known :=",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "var success *bool",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if machineFormat && firstPlaceholderErr == nil {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "return syncResult{Resource: resource, Count: totalCount, Duration:",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync_pagination_test.go",
+     "contains": "cursorPinnedByUser(tc.params, tc.cursorKey)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "func (window haloCursorWindow) checkpoint",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync_outcome.go",
+     "contains": "out[\"forbidden_mark_failures\"]",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync_outcome_test.go",
+     "contains": "actions sync did not reach the fixture",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync_numeric_id_test.go",
+     "contains": "_, err := upsertSingleObject",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "ok = json.Unmarshal(obj[field], &nested) == nil",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "strings.HasPrefix(lower, \"http://\")",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "current = child",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "decodeOutputNumbers(projected, &items)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "if err := writeCSVRow(w, keys); err != nil",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "payloadArrays[k] = projection",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "invocationLearningDisabled(flags, rootCmd)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/doctor.go",
+     "contains": "k == \"credentials\" && strings.HasPrefix(low, \"scope-limited\")",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/rules.go",
+     "contains": "'New Ticket' > rules-audit.txt",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/assets_expiring_help_wiring_test.go",
+     "contains": "leaf.CommandPath()",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_output_integrity_test.go",
+     "contains": "TestHaloTabularExactIDsAndOutputFailures",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloStrictSyncSummaryStreams",
+     "min_count": 1
+    }
+   ]
+  },
+  {
    "id": "halo-pagination-contract",
    "summary": "sync sends pageinate=true with a 1-based page_no seeded on the first request, and prefers the API's reported record_count over the page-length heuristic (issue #203)",
    "why": "Halo only honours paging when pageinate=true AND page_no are BOTH present; otherwise it ignores page_size, returns the acting agent's configured default page size (50 for an API agent), and reports record_count as that same short count, so the page looks like a complete result set and the walk stops after one request. The profiler emitted cursorParam 'page', cursorType 'offset' and no enable parameter, so a sync of a 1254-ticket instance stored the first 50 and still reported sync_complete with a success exit, leaving every local view (triage, stale, sql) quietly reading a truncated table. Three further mismatches ride along: Halo's cursor parameter is page_no rather than page; page_no is a 1-based page NUMBER, so cursorType must be 'page' (advance 1,2,3) rather than 'offset' (advance 0,100,200) or Halo reads the row offset as a page index and skips whole pages; and page_no must be seeded on the FIRST request (startCursor) because Halo does not default it. A fourth mismatch is independent of the parameters: some endpoints ignore page_size and always answer with a fixed page (/Asset returns 50 rows however large page_size is), so the generated 'len(items) >= limit means more pages' heuristic sees 50 < 100 and stops after one page, storing 50 of 144 assets. The walk therefore prefers the record_count total (envelopeReportedTotal / moreByReportedTotal) over page length, falling back to the length heuristic only when no total is reported. The press cannot derive any of this from the OpenAPI spec, and a reprint regenerates the profiler defaults and the length-only heuristic, silently reintroducing both truncations, which is why these markers are asserted.",

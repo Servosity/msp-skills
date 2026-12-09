@@ -77,46 +77,43 @@ func TestSyncForbiddenResourceIsSkippedThenReattempted(t *testing.T) {
 		t.Fatalf("opening the local store: %v", err)
 	}
 	defer db.Close()
-	for _, resource := range defaultSyncResources() {
-		refused := &syncRefusingFake{status: 403}
-		res := syncResource(context.Background(), refused, db, resource, "", false, 0, false, false, &syncUserParams{}, io.Discard)
-		if refused.calls == 0 {
-			continue // needs parent context or a required argument: never reached the vendor
-		}
-		if res.Err != nil || res.ForbiddenKey == "" {
-			t.Fatalf("%s: a 403 gave Err=%v ForbiddenKey=%q, want a recorded skip", resource, res.Err, res.ForbiddenKey)
-		}
-		outcomes := &syncOutcomes{}
-		outcomes.note(db, res, false)
-		got, err := db.SyncCoverage()
-		if err != nil {
-			t.Fatalf("reading sync coverage: %v", err)
-		}
-		if want := []string{res.ForbiddenKey}; !reflect.DeepEqual(got.SkippedForbidden, want) || len(got.Incomplete) != 0 {
-			t.Fatalf("%s after a 403: coverage = %+v, want skipped %v and nothing incomplete", resource, got, want)
-		}
-		if !strings.Contains(outcomes.summaryJSON(), resource) {
-			t.Fatalf("%s: the summary does not name the skip: %s", resource, outcomes.summaryJSON())
-		}
-
-		failing := &syncRefusingFake{status: 500}
-		res = syncResource(context.Background(), failing, db, resource, "", false, 0, false, false, &syncUserParams{}, io.Discard)
-		if res.Err == nil {
-			t.Fatalf("%s: a 500 did not fail the resource", resource)
-		}
-		outcomes = &syncOutcomes{}
-		outcomes.note(db, res, false)
-		got, err = db.SyncCoverage()
-		if err != nil {
-			t.Fatalf("reading sync coverage: %v", err)
-		}
-		if len(got.SkippedForbidden) != 0 || len(got.Incomplete) != 1 {
-			t.Fatalf("%s after a 500: coverage = %+v, want one incomplete resource and no skip", resource, got)
-		}
-		if !strings.Contains(outcomes.summaryJSON(), `"failed":["`+resource+`"]`) {
-			t.Fatalf("%s: the summary does not name the failure: %s", resource, outcomes.summaryJSON())
-		}
-		return
+	const resource = "actions"
+	refused := &syncRefusingFake{status: 403}
+	res := syncResource(context.Background(), refused, db, resource, "", false, 0, false, false, &syncUserParams{}, io.Discard)
+	if refused.calls == 0 {
+		t.Fatal("actions sync did not reach the fixture")
 	}
-	t.Skip("no default resource reaches the vendor without parent context")
+	if res.Err != nil || res.ForbiddenKey == "" {
+		t.Fatalf("%s: a 403 gave Err=%v ForbiddenKey=%q, want a recorded skip", resource, res.Err, res.ForbiddenKey)
+	}
+	outcomes := &syncOutcomes{}
+	outcomes.note(db, res, false)
+	got, err := db.SyncCoverage()
+	if err != nil {
+		t.Fatalf("reading sync coverage: %v", err)
+	}
+	if want := []string{res.ForbiddenKey}; !reflect.DeepEqual(got.SkippedForbidden, want) || len(got.Incomplete) != 0 {
+		t.Fatalf("%s after a 403: coverage = %+v, want skipped %v and nothing incomplete", resource, got, want)
+	}
+	if !strings.Contains(outcomes.summaryJSON(), resource) {
+		t.Fatalf("%s: the summary does not name the skip: %s", resource, outcomes.summaryJSON())
+	}
+
+	failing := &syncRefusingFake{status: 500}
+	res = syncResource(context.Background(), failing, db, resource, "", false, 0, false, false, &syncUserParams{}, io.Discard)
+	if res.Err == nil {
+		t.Fatalf("%s: a 500 did not fail the resource", resource)
+	}
+	outcomes = &syncOutcomes{}
+	outcomes.note(db, res, false)
+	got, err = db.SyncCoverage()
+	if err != nil {
+		t.Fatalf("reading sync coverage: %v", err)
+	}
+	if len(got.SkippedForbidden) != 0 || len(got.Incomplete) != 1 {
+		t.Fatalf("%s after a 500: coverage = %+v, want one incomplete resource and no skip", resource, got)
+	}
+	if !strings.Contains(outcomes.summaryJSON(), `"failed":["`+resource+`"]`) {
+		t.Fatalf("%s: the summary does not name the failure: %s", resource, outcomes.summaryJSON())
+	}
 }

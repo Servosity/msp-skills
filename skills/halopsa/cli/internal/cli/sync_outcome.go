@@ -30,8 +30,9 @@ func syncForbiddenKey(w *accessWarning, pagesFetched int, stateKey string) strin
 // syncOutcomes names, for one run, the resources the token may not read and
 // the ones that failed, so a sync that exits 0 still says which is which.
 type syncOutcomes struct {
-	skippedForbidden []string
-	failed           []string
+	skippedForbidden      []string
+	forbiddenMarkFailures []string
+	failed                []string
 }
 
 // note records one finished resource. Only the results loop calls it.
@@ -48,6 +49,7 @@ func (o *syncOutcomes) note(db *store.Store, res syncResult, dryRun bool) {
 		return
 	}
 	if err := db.MarkSyncForbidden(res.ForbiddenKey); err != nil {
+		o.forbiddenMarkFailures = append(o.forbiddenMarkFailures, res.Resource)
 		fmt.Fprintf(os.Stderr, "warning: %s stays partial in the local store: recording its forbidden skip failed: %v\n", res.Resource, err)
 	}
 }
@@ -60,6 +62,10 @@ func (o *syncOutcomes) fields() map[string][]string {
 		sort.Strings(o.skippedForbidden)
 		out["skipped_forbidden"] = o.skippedForbidden
 	}
+	if len(o.forbiddenMarkFailures) > 0 {
+		sort.Strings(o.forbiddenMarkFailures)
+		out["forbidden_mark_failures"] = o.forbiddenMarkFailures
+	}
 	if len(o.failed) > 0 {
 		sort.Strings(o.failed)
 		out["failed"] = o.failed
@@ -71,7 +77,7 @@ func (o *syncOutcomes) fields() map[string][]string {
 func (o *syncOutcomes) summaryJSON() string {
 	var b strings.Builder
 	fields := o.fields()
-	for _, key := range []string{"skipped_forbidden", "failed"} {
+	for _, key := range []string{"skipped_forbidden", "failed", "forbidden_mark_failures"} {
 		if names, ok := fields[key]; ok {
 			encoded, _ := json.Marshal(names)
 			fmt.Fprintf(&b, `,"%s":%s`, key, encoded)

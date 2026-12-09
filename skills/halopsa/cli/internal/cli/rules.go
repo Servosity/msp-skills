@@ -17,7 +17,7 @@ func newNovelRulesCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "rules",
 		Short:       "Work with rules",
-		Example:     "  halopsa-cli rules dump --workflow 'New Ticket' '>' rules-audit.txt",
+		Example:     "  halopsa-cli rules dump --workflow 'New Ticket' > rules-audit.txt",
 		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}

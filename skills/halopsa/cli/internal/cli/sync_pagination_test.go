@@ -111,43 +111,38 @@ func TestCursorPinnedByUser(t *testing.T) {
 		name      string
 		params    map[string]string
 		cursorKey string
-		intended  string
 		want      bool
 	}{
 		{
 			name:      "user pinned page_no while the walk wanted page 3",
 			params:    map[string]string{"page_no": "1", "page_size": "100"},
 			cursorKey: "page_no",
-			intended:  "3",
 			want:      true,
 		},
 		{
-			name:      "walk's own cursor is not an override",
-			params:    map[string]string{"page_no": "3", "page_size": "100"},
+			name:      "an explicit first page is pinned",
+			params:    map[string]string{"page_no": "1"},
 			cursorKey: "page_no",
-			intended:  "3",
-			want:      false,
+			want:      true,
 		},
 		{
 			name:      "unrelated user param is not an override",
-			params:    map[string]string{"page_no": "1", "mine": "true"},
+			params:    map[string]string{"mine": "true"},
 			cursorKey: "page_no",
-			intended:  "1",
 			want:      false,
 		},
 		{
 			name:      "no cursor param configured",
 			params:    map[string]string{"page_no": "1"},
 			cursorKey: "",
-			intended:  "1",
 			want:      false,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := cursorPinnedByUser(tc.params, tc.cursorKey, tc.intended); got != tc.want {
-				t.Fatalf("cursorPinnedByUser(%v, %q, %q) = %v, want %v",
-					tc.params, tc.cursorKey, tc.intended, got, tc.want)
+			if got := cursorPinnedByUser(tc.params, tc.cursorKey); got != tc.want {
+				t.Fatalf("cursorPinnedByUser(%v, %q) = %v, want %v",
+					tc.params, tc.cursorKey, got, tc.want)
 			}
 		})
 	}
@@ -163,7 +158,7 @@ func TestUserParamsOverrideCursorParam(t *testing.T) {
 	if params["page_no"] != "1" {
 		t.Fatalf("expected --param page_no=1 to win over the walk's cursor, got %q", params["page_no"])
 	}
-	if !cursorPinnedByUser(params, "page_no", "3") {
+	if !cursorPinnedByUser(up.flatGlobal, "page_no") {
 		t.Fatal("the override must be detected as a pinned cursor")
 	}
 }

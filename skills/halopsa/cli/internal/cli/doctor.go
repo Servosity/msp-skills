@@ -774,7 +774,7 @@ func doctorExitForFailOn(failOn string, report map[string]any) error {
 			// phrases below put those sections on the same gates. An empty
 			// base_url ("not configured (set base_url in config file)") stays
 			// off the gate so an unconfigured first run is not a CI failure.
-			if strings.HasPrefix(low, "warn") {
+			if strings.HasPrefix(low, "warn") || (k == "credentials" && strings.HasPrefix(low, "scope-limited")) {
 				worstWarn = true
 			} else if strings.HasPrefix(low, "error") || strings.HasPrefix(low, "refused:") || strings.HasPrefix(low, "rejected") || strings.Contains(low, "error") || strings.Contains(low, "unreachable") || strings.Contains(low, "invalid") || strings.Contains(low, "missing") || strings.Contains(low, "not configured (base_url is a placeholder)") {
 				worstError = true
