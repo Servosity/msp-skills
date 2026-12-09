@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"sherweb-pp-cli/internal/cliutil"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +36,20 @@ func savedConfig(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
 	}
-	return string(b)
+	credsPath, err := cliutil.CredentialsFilePathForConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	creds, err := os.ReadFile(credsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Credentials belong in the private sidecar alone. Scan both files for
+	// environment-derived input so moving a leak between them fails the test.
+	if strings.Contains(string(b), "client_secret") || strings.Contains(string(b), "access_token") {
+		t.Fatal("ordinary settings contain credential fields")
+	}
+	return string(b) + "\n" + string(creds)
 }
 
 // The reported defect: a token mint on an ordinary authenticated command wrote

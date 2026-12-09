@@ -52,7 +52,11 @@ Add (or merge with your existing `mcpServers` block):
         "SHERWEB_SUBSCRIPTION_KEY": "<your-sherweb_subscription_key>",
         "SHERWEB_TOKEN_URL": "https://api.sherweb.com/auth/oidc/connect/token",
         "SHERWEB_NO_CONFIG_WRITE": "",
-        "SHERWEB_MCP_READ_ONLY": "1"
+        "SHERWEB_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SHERWEB_MCP_HTTP_TOKEN": "",
+        "SHERWEB_NO_LOCAL_DATA": "",
+        "SHERWEB_USER_AGENT": ""
       }
     }
   }
@@ -100,7 +104,11 @@ Configuration**) and add:
         "SHERWEB_SUBSCRIPTION_KEY": "<your-sherweb_subscription_key>",
         "SHERWEB_TOKEN_URL": "https://api.sherweb.com/auth/oidc/connect/token",
         "SHERWEB_NO_CONFIG_WRITE": "",
-        "SHERWEB_MCP_READ_ONLY": "1"
+        "SHERWEB_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SHERWEB_MCP_HTTP_TOKEN": "",
+        "SHERWEB_NO_LOCAL_DATA": "",
+        "SHERWEB_USER_AGENT": ""
       }
     }
   }
@@ -128,7 +136,11 @@ Claude Desktop:
         "SHERWEB_SUBSCRIPTION_KEY": "<your-sherweb_subscription_key>",
         "SHERWEB_TOKEN_URL": "https://api.sherweb.com/auth/oidc/connect/token",
         "SHERWEB_NO_CONFIG_WRITE": "",
-        "SHERWEB_MCP_READ_ONLY": "1"
+        "SHERWEB_MCP_READ_ONLY": "1",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "SHERWEB_MCP_HTTP_TOKEN": "",
+        "SHERWEB_NO_LOCAL_DATA": "",
+        "SHERWEB_USER_AGENT": ""
       }
     }
   }
