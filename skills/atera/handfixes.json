@@ -856,6 +856,11 @@
      "file": "cli/internal/cli/legacy_sync_routes_test.go",
      "contains": "assertSyncedRows(t, dbPath, \"tickets-lastmodified\", \"41\")",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "!allow[dep.StorageResource]",
+     "code_only": true
     }
    ]
   },

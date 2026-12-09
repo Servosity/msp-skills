@@ -164,6 +164,21 @@ Resource scoping:
 			// "filter to A, but apply param to B if it gets synced" still
 			// catch typos without false positives. A typo must fail before
 			// config, credentials, or a database are opened.
+			// The legacy agent and contract selectors named both a flat list and
+			// its customer walk. Carry their resource filters into the walk's
+			// independent checkpoint, giving explicit walk filters precedence.
+			if userParams != nil {
+				for _, dep := range dependentResourceDefs() {
+					for key, value := range userParams.perResource[dep.StorageResource] {
+						if userParams.perResource[dep.Name] == nil {
+							userParams.perResource[dep.Name] = map[string]string{}
+						}
+						if _, ok := userParams.perResource[dep.Name][key]; !ok {
+							userParams.perResource[dep.Name][key] = value
+						}
+					}
+				}
+			}
 			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
 				return usageErr(err)
 			}
@@ -2846,7 +2861,7 @@ func syncDependentResources(ctx context.Context, c interface {
 	}
 	var results []syncResult
 	for _, dep := range dependentResourceDefs() {
-		if len(allow) > 0 && !allow[dep.ParentTable] && !allow[dep.Name] {
+		if len(allow) > 0 && !allow[dep.ParentTable] && !allow[dep.Name] && !allow[dep.StorageResource] {
 			continue
 		}
 		res := syncDependentResource(ctx, c, db, dep, sinceTS, full, maxPages, latestOnly, prune, userParams, syncEvents, concurrency)
@@ -3203,7 +3218,7 @@ func syncOneParent(
 			}
 			outcome.countProven = true
 		}
-		if !hasMore || shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit) {
+		if !hasMore || (nextCursor == "" && shortPageEndsPagination(pageSize.cursorType, len(items), pageSize.limit)) {
 			outcome.complete = true
 			break
 		}

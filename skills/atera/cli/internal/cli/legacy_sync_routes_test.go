@@ -56,7 +56,11 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 			fmt.Fprint(w, `{"items":[{"CustomerID":37}]}`)
 			return
 		case "/agents/customer/37":
-			fmt.Fprint(w, `{"items":[{"AgentID":71}]}`)
+			if r.URL.Query().Get("page") == "2" {
+				fmt.Fprint(w, `{"items":[{"AgentID":73}],"nextLink":null}`)
+			} else {
+				fmt.Fprint(w, `{"items":[{"AgentID":71}],"nextLink":"/agents/customer/37?page=2"}`)
+			}
 			return
 		case "/contracts/customer/37":
 			fmt.Fprint(w, `{"items":[{"ContractID":72}]}`)
@@ -119,12 +123,24 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	}
 	requests = make(map[string][]string)
 	run("--resources", "customers")
-	for _, path := range []string{"/agents/customer/37", "/contracts/customer/37"} {
-		if len(requests[path]) != 1 {
+	for path, count := range map[string]int{"/agents/customer/37": 2, "/contracts/customer/37": 1} {
+		if len(requests[path]) != count {
 			t.Fatalf("customer walk %s: %v", path, requests)
 		}
 	}
-	assertSyncedRows(t, dbPath, "agents", "71")
+	assertSyncedRows(t, dbPath, "agents", "71", "73")
+	requests = make(map[string][]string)
+	run("--resources", "agents", "--resource-param", "agents:itemsInPage=20")
+	if len(requests["/agents"]) != 1 || len(requests["/agents/customer/37"]) != 2 || len(requests["/contracts/customer/37"]) != 0 {
+		t.Fatalf("agents selector: %v", requests)
+	}
+	for _, q := range requests["/agents/customer/37"] {
+		v, _ := url.ParseQuery(q)
+		if v.Get("itemsInPage") != "20" {
+			t.Fatalf("agent child page size: %s", q)
+		}
+	}
+
 	assertSyncedRows(t, dbPath, "contracts", "72")
 	db, err := store.Open(dbPath)
 	if err != nil {
