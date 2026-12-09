@@ -17,7 +17,12 @@
       "env": {
         "PANDADOC_API_KEY": "${user_config.pandadoc_api_key}",
         "PANDADOC_BASE_URL": "${user_config.pandadoc_base_url}",
-        "PANDADOC_MCP_READ_ONLY": "${user_config.pandadoc_mcp_read_only}"
+        "PANDADOC_MCP_READ_ONLY": "${user_config.pandadoc_mcp_read_only}",
+        "PANDADOC_MCP_HTTP_TOKEN": "${user_config.pandadoc_mcp_http_token}",
+        "PANDADOC_NO_LOCAL_DATA": "${user_config.pandadoc_no_local_data}",
+        "PANDADOC_USER_AGENT": "${user_config.pandadoc_user_agent}",
+        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}",
+        "PANDADOC_MCP_UPLOAD_ROOT": "${user_config.pandadoc_mcp_upload_root}"
       }
     }
   },
@@ -42,6 +47,40 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: pandadoc_execute, sync and import are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
+    },
+    "pandadoc_mcp_http_token": {
+      "type": "string",
+      "title": "MCP HTTP transport bearer token",
+      "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+      "required": false,
+      "sensitive": true
+    },
+    "pandadoc_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "pandadoc_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on PandaDoc requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
+    },
+    "printing_press_client_profile": {
+      "type": "string",
+      "title": "Client profile (optional)",
+      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
+      "required": false,
+      "sensitive": true
+    },
+    "pandadoc_mcp_upload_root": {
+      "type": "string",
+      "title": "MCP upload folder (optional)",
+      "description": "Optional. Leave blank. Reserved for MCP file uploads: the PandaDoc MCP server refuses every upload in this release (a user CSV, a catalog file, a product image or PDF) and names the CLI command to run instead, so the server never opens a local path and this setting has no effect.",
+      "required": false,
+      "sensitive": false
     }
   },
   "compatibility": {
@@ -52,10 +91,10 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T04:17:44.74806Z",
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T21:41:00.460501Z",
     "spec_checksum": "sha256:5c23e9b9d531c3babd5fdfeb5cac4942e0152b6af931f207e8df2ea1862ac696",
     "spec_format": "openapi3"
   }

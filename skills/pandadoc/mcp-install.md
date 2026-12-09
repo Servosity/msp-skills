@@ -47,7 +47,12 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "PANDADOC_API_KEY": "<your-pandadoc_api_key>",
         "PANDADOC_BASE_URL": "https://api.pandadoc.com/public/v1",
-        "PANDADOC_MCP_READ_ONLY": "1"
+        "PANDADOC_MCP_READ_ONLY": "1",
+        "PANDADOC_MCP_HTTP_TOKEN": "",
+        "PANDADOC_NO_LOCAL_DATA": "",
+        "PANDADOC_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "PANDADOC_MCP_UPLOAD_ROOT": ""
       }
     }
   }
@@ -90,7 +95,12 @@ Configuration**) and add:
       "env": {
         "PANDADOC_API_KEY": "<your-pandadoc_api_key>",
         "PANDADOC_BASE_URL": "https://api.pandadoc.com/public/v1",
-        "PANDADOC_MCP_READ_ONLY": "1"
+        "PANDADOC_MCP_READ_ONLY": "1",
+        "PANDADOC_MCP_HTTP_TOKEN": "",
+        "PANDADOC_NO_LOCAL_DATA": "",
+        "PANDADOC_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "PANDADOC_MCP_UPLOAD_ROOT": ""
       }
     }
   }
@@ -113,7 +123,12 @@ Claude Desktop:
       "env": {
         "PANDADOC_API_KEY": "<your-pandadoc_api_key>",
         "PANDADOC_BASE_URL": "https://api.pandadoc.com/public/v1",
-        "PANDADOC_MCP_READ_ONLY": "1"
+        "PANDADOC_MCP_READ_ONLY": "1",
+        "PANDADOC_MCP_HTTP_TOKEN": "",
+        "PANDADOC_NO_LOCAL_DATA": "",
+        "PANDADOC_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": "",
+        "PANDADOC_MCP_UPLOAD_ROOT": ""
       }
     }
   }

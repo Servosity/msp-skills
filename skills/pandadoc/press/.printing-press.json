@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-06-13T04:17:44.74806Z",
-  "printing_press_version": "4.24.0",
+  "schema_version": 2,
+  "generated_at": "2026-12-09T21:41:00.460501Z",
+  "printing_press_version": "4.35.6",
   "api_name": "pandadoc",
   "display_name": "PandaDoc",
   "cli_name": "pandadoc-pp-cli",
@@ -18,9 +18,11 @@
   "owner": "dstevens",
   "printer": "dstevens",
   "printer_name": "Damien Stevens",
+  "spec_path": "spec.yaml",
   "spec_format": "openapi3",
+  "spec_source": "official",
   "spec_checksum": "sha256:5c23e9b9d531c3babd5fdfeb5cac4942e0152b6af931f207e8df2ea1862ac696",
-  "run_id": "20260613-041539",
+  "run_id": "20261209-214100",
   "category": "sales-and-crm",
   "description": "Every PandaDoc endpoint, plus an offline document pipeline no other PandaDoc tool has \u2014 stalled deals, aging, recipient engagement, and open quote value from a local store.",
   "mcp_binary": "pandadoc-pp-mcp",
@@ -93,49 +95,5 @@
       "command": "reminder-gaps",
       "description": "Find sent-but-incomplete documents that have no active auto-reminder set \u2014 queries the live API per document (needs PANDADOC_API_KEY)."
     }
-  ],
-  "scorecard": {
-    "api_name": "pandadoc",
-    "steinberger": {
-      "output_modes": 10,
-      "auth": 10,
-      "error_handling": 10,
-      "terminal_ux": 10,
-      "readme": 10,
-      "doctor": 10,
-      "agent_native": 10,
-      "mcp_quality": 8,
-      "mcp_description_quality": 0,
-      "mcp_token_efficiency": 0,
-      "mcp_remote_transport": 10,
-      "mcp_tool_design": 10,
-      "mcp_surface_strategy": 10,
-      "local_cache": 10,
-      "cache_freshness": 5,
-      "breadth": 10,
-      "vision": 10,
-      "workflows": 10,
-      "insight": 10,
-      "agent_workflow_readiness": 9,
-      "path_validity": 10,
-      "auth_protocol": 10,
-      "data_pipeline_integrity": 10,
-      "sync_correctness": 10,
-      "type_fidelity": 5,
-      "dead_code": 5,
-      "live_api_verification": 0,
-      "total": 97,
-      "percentage": 97
-    },
-    "competitor_scores": null,
-    "overall_grade": "A",
-    "gap_report": [
-      "MCP: 124 tools (0 public, 124 auth-required) \u2014 readiness: full"
-    ],
-    "unscored_dimensions": [
-      "mcp_description_quality",
-      "mcp_token_efficiency",
-      "live_api_verification"
-    ]
-  }
+  ]
 }
