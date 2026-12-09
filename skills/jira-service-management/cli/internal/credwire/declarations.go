@@ -78,6 +78,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:spacefast-page-key", Allowed: []string{"https://api.spacefast.com"}},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:JIRA_SERVICE_MANAGEMENT_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "env:JIRA_SERVICE_MANAGEMENT_EMAIL", Reason: "the Atlassian account's email; Atlassian answers repeat it (reporter, author, emailAddress), and it authenticates nothing without the API token"},
 		{Source: "config:service_management_email", Reason: "the Atlassian account's email; Atlassian answers repeat it (reporter, author, emailAddress), and it authenticates nothing without the API token"},
 		{Source: "basic-user", Reason: "the user of the Basic credential is the account's email (see config:service_management_email)"},

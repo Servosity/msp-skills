@@ -67,6 +67,7 @@ var Declarations = credkit.Declarations{
 		{Source: "profile:value", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:DATTO_RMM_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:client_id", Reason: "a stored token's binding: 32 hex digits, fingerprints of the API host and key (config.DattoTokenBinding), never the key"},
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:ca_cert", Reason: "path to a PEM trust bundle, not a credential"},

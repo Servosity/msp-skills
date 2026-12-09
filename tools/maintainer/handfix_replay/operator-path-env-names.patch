@@ -1,0 +1,18 @@
+--- a/source
++++ b/source
+@@ -814,5 +814,6 @@
+ // untouched, so a blank CA_CERT still does not override the configured bundle.
+ func anchorOperatorPathValue(key, wd, value string) string {
+-	if key == "SSL_CERT_DIR" {
++	switch key {
++	case "SSL_CERT_DIR":
+ 		sep := string(os.PathListSeparator)
+ 		parts := strings.Split(value, sep)
+@@ -821,6 +822,5 @@
+ 		}
+ 		return strings.Join(parts, sep)
+-	}
+-	if key == "{{PREFIX}}_CA_CERT" || key == "GOOGLE_APPLICATION_CREDENTIALS" {
++	case "{{PREFIX}}_CA_CERT", "GOOGLE_APPLICATION_CREDENTIALS":
+ 		trimmed := strings.TrimSpace(value)
+ 		if trimmed == "" {

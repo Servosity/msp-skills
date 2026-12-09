@@ -739,23 +739,17 @@
    "retire_at": "4.35.6",
    "recipe": "unpaged-mcp-read",
    "reason": "Oversized unpaged MCP GET lists can be resumed with a local offset. The handler consumes the cursor before routing and pages only reads that are safe to repeat.",
-   "proof": "TestUnpagedReadContinuesAfterBudget checks continuation, exact IDs and platform metadata. TestLocalMetadataKeepsTerminalSliceResumable walks byte-boundary pages with platform metadata and checks exact records and exhaustion.",
+   "proof": "TestUnpagedReadContinuesAfterBudget checks continuation and exact IDs. The metadata-page-budget recipe separately preserves metadata-boundary traversal.",
    "native_asserts": [
     {
      "file": "cli/internal/mcp/code_orch.go",
-     "contains": "bound.EndpointLocalPageResponse(",
+     "contains": "delete(params, bound.LocalPageCursorParam)",
      "min_count": 1,
      "code_only": true
     },
     {
      "file": "cli/internal/mcp/bound/bound.go",
      "contains": "func EndpointLocalPageResponse(",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/code_orch.go",
-     "contains": "bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)",
      "min_count": 1,
      "code_only": true
     }
@@ -883,7 +877,7 @@
    "retire_at": "4.36.2",
    "recipe": "mcp-variadic-positionals",
    "reason": "Variadic MCP positionals accept an array and preserve one CLI argument per item. Each item passes the existing read-only and flag checks.",
-   "proof": "TestVariadicPositionalsPreserveItemBoundaries passes a two-item array including a string containing a space.",
+   "proof": "TestVariadicPositionalsPreserveItemBoundaries passes a two-item array including a string containing a space. TestPositionalInputRepresentations also checks JSON input, fixed arrays, numeric aliases and invalid shapes.",
    "native_asserts": [
     {
      "file": "cli/internal/mcp/cobratree/typemap.go",
@@ -960,12 +954,6 @@
     {
      "file": "cli/internal/client/client.go",
      "contains": "path = cliutil.AnchorMCPOperatorPath(path)",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/cobratree/shellout.go",
-     "contains": "case \"SSL_CERT_DIR\":",
      "min_count": 1,
      "code_only": true
     }
@@ -1088,6 +1076,27 @@
    "proof": "The listener authenticates before processing the request body and maintains its existing TLS, bind and request-size protections.",
    "gates": [],
    "upstream": "cli-printing-press #5210, v4.34.1"
+  },
+  "metadata-page-budget": {
+   "verdict": "replay",
+   "recipe": "metadata-page-budget",
+   "reason": "Fit read collections and platform metadata together using the original request cursor.",
+   "proof": "TestMetadataPageTraversal follows bare, wrapped and two-array responses to exact exhaustion.",
+   "gates": []
+  },
+  "operator-path-env-names": {
+   "verdict": "replay",
+   "recipe": "operator-path-env-names",
+   "reason": "Keep path-valued child environment names distinct and classify the server working directory.",
+   "proof": "TestOperatorPathValuesKeepBlankAndListSemantics checks relative file paths, blanks and path lists.",
+   "gates": []
+  },
+  "typed-positional-inputs": {
+   "verdict": "replay",
+   "recipe": "typed-positional-inputs",
+   "reason": "Validate each positional value, preserving JSON argument boundaries and the numeric precision of typed Go callers.",
+   "proof": "TestPositionalInputRepresentations traverses wire JSON, typed slices, fixed arrays and invalid shapes.",
+   "gates": []
   }
  },
  "floors": [

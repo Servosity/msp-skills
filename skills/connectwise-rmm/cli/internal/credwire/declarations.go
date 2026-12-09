@@ -86,6 +86,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:spacefast-page-key", Allowed: []string{"https://api.spacefast.com"}},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:CONNECTWISE_RMM_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// Keys of config.toml that are not credentials.
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:token_url", Reason: "the token endpoint URL; a credential inside it is held as userinfo and query:<name>"},

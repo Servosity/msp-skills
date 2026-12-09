@@ -81,6 +81,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:AUTOTASK_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:AUTOTASK_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// The UserName, from every source it is read from or sent through. zone
 		// reads AUTOTASK_USERNAME and --user for the same login name.
 		{Source: "env:AUTOTASK_PSA_USER_NAME", Reason: "the Autotask API user's login name, an email address in the tenant's own domain; Autotask answers repeat it and its domain (Resources, Contacts), and it authenticates nothing without Secret"},

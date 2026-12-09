@@ -101,6 +101,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:APPLE_BUSINESS_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:APPLE_BUSINESS_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// config:<key> for every key in cliutil.NotCredentials and
 		// cliutil.PrivateKeyFields, which the per-read hold treats the same way
 		// (TestIdentifiersMatchTheHold).

@@ -32,6 +32,7 @@ var Declarations = credkit.Declarations{
 	BaseURL: credkit.BaseURL{ConfigKey: "base_url", Env: "ZAMMAD_BASE_URL", Default: "https://your-instance.zammad.com/api/v1"},
 	Origins: []credkit.Origin{{Source: "*", Allowed: []string{"base_url"}}},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:ZAMMAD_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:ca_cert", Reason: "a path to a CA certificate file"},
 		{Source: "config:tls_server_name", Reason: "a TLS host name"},
 		{Source: "config:token_expiry", Reason: "a timestamp"},

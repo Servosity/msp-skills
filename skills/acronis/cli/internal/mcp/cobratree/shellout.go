@@ -313,85 +313,86 @@ func rawArgsField(args map[string]any) (string, error) {
 }
 
 func positionalTexts(positional positionalArg, value any) ([]string, error) {
-	if seq, ok := asPositionalSequence(value); ok {
-		if !positional.Variadic {
-			return nil, positionalShapeError(positional.InputName, false, value)
+	var items []any
+	switch v := value.(type) {
+	case []any:
+		items = v
+	case []string:
+		items = make([]any, len(v))
+		for i, item := range v {
+			items[i] = item
 		}
-		return expandPositionalSequence(positional.InputName, seq)
-	}
-	text, ok := formatPositionalScalar(value)
-	if !ok {
-		return nil, positionalShapeError(positional.InputName, positional.Variadic, value)
-	}
-	if strings.TrimSpace(text) == "" {
-		return nil, nil
-	}
-	return []string{text}, nil
-}
-
-// []byte and json.RawMessage are blobs. Expanding them would turn each byte
-// into its own argv token instead of rejecting a value the schema cannot honor.
-func asPositionalSequence(value any) (reflect.Value, bool) {
-	switch value.(type) {
 	case []byte, json.RawMessage:
-		return reflect.Value{}, false
+		return nil, positionalShapeError(positional.InputName, positional.Variadic, value)
+	default:
+		if text, ok := formatPositionalScalar(value); ok {
+			if strings.TrimSpace(text) == "" {
+				return nil, nil
+			}
+			return []string{text}, nil
+		}
+		var ok bool
+		items, ok = typedPositionalItems(value)
+		if !ok {
+			return nil, positionalShapeError(positional.InputName, positional.Variadic, value)
+		}
 	}
-	rv := reflect.ValueOf(value)
-	if !rv.IsValid() {
-		return reflect.Value{}, false
+	if !positional.Variadic {
+		return nil, positionalShapeError(positional.InputName, false, value)
 	}
-	if rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array {
-		return rv, true
-	}
-	return reflect.Value{}, false
-}
-
-func expandPositionalSequence(name string, seq reflect.Value) ([]string, error) {
-	texts := make([]string, 0, seq.Len())
-	for i := 0; i < seq.Len(); i++ {
-		item := seq.Index(i).Interface()
+	texts := make([]string, 0, len(items))
+	for i, item := range items {
 		if item == nil {
 			continue
 		}
 		text, ok := formatPositionalScalar(item)
 		if !ok {
-			return nil, positionalItemShapeError(name, i, item)
+			return nil, positionalItemShapeError(positional.InputName, i, item)
 		}
-		if strings.TrimSpace(text) == "" {
-			continue
+		if strings.TrimSpace(text) != "" {
+			texts = append(texts, text)
 		}
-		texts = append(texts, text)
 	}
 	return texts, nil
 }
 
-func formatPositionalScalar(value any) (string, bool) {
-	switch tv := value.(type) {
-	case string:
-		return tv, true
-	case bool:
-		return strconv.FormatBool(tv), true
-	case json.Number:
-		return tv.String(), true
-	}
-	rv := reflect.ValueOf(value)
-	if !rv.IsValid() {
-		return "", false
-	}
-	switch rv.Kind() {
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		return strconv.FormatInt(rv.Int(), 10), true
-	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-		return strconv.FormatUint(rv.Uint(), 10), true
-	case reflect.Float32, reflect.Float64:
-		bits := 64
-		if rv.Kind() == reflect.Float32 {
-			bits = 32
+// Go callers can supply named slices or fixed arrays of arbitrary length.
+// Only their elements are read. The scalar decoder validates each element.
+func typedPositionalItems(value any) ([]any, bool) {
+	v := reflect.ValueOf(value)
+	switch v.Kind() {
+	case reflect.Array, reflect.Slice:
+		items := make([]any, v.Len())
+		for i := range items {
+			items[i] = v.Index(i).Interface()
 		}
-		return strconv.FormatFloat(rv.Float(), 'f', -1, bits), true
-	default:
-		return "", false
+		return items, true
 	}
+	return nil, false
+}
+
+func formatPositionalScalar(value any) (string, bool) {
+	switch v := value.(type) {
+	case string:
+		return v, true
+	case bool:
+		return strconv.FormatBool(v), true
+	case json.Number:
+		return v.String(), true
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64), true
+	}
+	// Preserve Go callers' numeric aliases, widths and float precision.
+	v := reflect.ValueOf(value)
+	switch {
+	case v.CanInt():
+		return strconv.FormatInt(v.Int(), 10), true
+	case v.CanUint():
+		return strconv.FormatUint(v.Uint(), 10), true
+	case v.CanFloat():
+		return strconv.FormatFloat(v.Float(), 'f', -1, v.Type().Bits()), true
+	}
+	return "", false
 }
 
 func positionalShapeError(name string, variadic bool, value any) error {
@@ -407,11 +408,10 @@ func positionalItemShapeError(name string, index int, value any) error {
 }
 
 func positionalValueKind(value any) string {
-	rv := reflect.ValueOf(value)
-	if !rv.IsValid() {
+	if value == nil {
 		return "an empty value"
 	}
-	switch rv.Kind() {
+	switch reflect.TypeOf(value).Kind() {
 	case reflect.Slice, reflect.Array:
 		return "an array"
 	case reflect.Map:

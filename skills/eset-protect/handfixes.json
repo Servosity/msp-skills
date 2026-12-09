@@ -7303,26 +7303,8 @@
      "code_only": true
     },
     {
-     "file": "cli/internal/mcp/bound/bound.go",
-     "contains": "if out, ok := fitMetadataPage(envelope, meta, localStart); ok {",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
      "file": "cli/internal/mcp/bound/unpaged_read_test.go",
      "contains": "func TestUnpagedReadContinuesAfterBudget(",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/code_orch.go",
-     "contains": "text = bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/bound/unpaged_read_test.go",
-     "contains": "func TestLocalMetadataKeepsTerminalSliceResumable(",
      "min_count": 1,
      "code_only": true
     }
@@ -7551,6 +7533,12 @@
      "contains": "return seedLocalQueryHome(t, home)",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/eset_local_query_test.go",
+     "contains": "seedLocalQueryHome(t, autoHome)",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -7607,18 +7595,6 @@
     {
      "file": "cli/internal/mcp/cobratree/shellout_test.go",
      "contains": "\"--save-to=custom\"",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/cobratree/operator_path_value_test.go",
-     "contains": "func TestOperatorPathValuesKeepBlankAndListSemantics(",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/cobratree/shellout.go",
-     "contains": "case \"ESET_PROTECT_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
      "min_count": 1,
      "code_only": true
     }
@@ -7741,6 +7717,87 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "operator-path-env-names",
+   "class": "generated-runtime",
+   "summary": "Keep path-valued child environment names distinct and classify the server working directory.",
+   "why": "TestOperatorPathValuesKeepBlankAndListSemantics checks relative file paths, blanks and path lists.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/cobratree/operator_path_value_test.go",
+     "contains": "func TestOperatorPathValuesKeepBlankAndListSemantics(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/credwire/declarations.go",
+     "contains": "{Source: \"env:ESET_PROTECT_MCP_SERVER_CWD\", Reason: \"server working directory used to resolve operator-supplied paths in the mirror child\"},",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "case \"SSL_CERT_DIR\":",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "case \"ESET_PROTECT_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "metadata-page-budget",
+   "class": "generated-runtime",
+   "summary": "Fit read collections and platform metadata together using the original request cursor.",
+   "why": "TestMetadataPageTraversal follows bare, wrapped and two-array responses to exact exhaustion.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "return mcplib.NewToolResultText(bound.LocalReadPage(data,",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageTraversal(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "typed-positional-inputs",
+   "summary": "Validate each positional value, preserving JSON argument boundaries and the numeric precision of typed Go callers.",
+   "why": "TestPositionalInputRepresentations traverses wire JSON, typed slices, fixed arrays and invalid shapes.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/cobratree/variadic_positionals_test.go",
+     "contains": "func TestPositionalInputRepresentations(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "func typedPositionalItems(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "class": "generated-runtime"
   }
  ],
  "retired": [

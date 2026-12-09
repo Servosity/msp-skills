@@ -3533,16 +3533,16 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 			RequestCursor:  requestCursor,
 		})
 	} else if unpagedRead && !gated {
-		text = bound.EndpointLocalPageResponse(method, data, localCursor)
+		var metadata any
+		if platformSession != nil {
+			metadata = platformSession.OutputMetadata()
+		}
+		return mcplib.NewToolResultText(bound.LocalReadPage(data, localCursor, metadata)), nil
 	} else {
 		text = bound.EndpointResponse(method, data)
 	}
 	if platformSession != nil {
-		if unpagedRead && !gated {
-			text = bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)
-		} else {
-			text = bound.WithMetadata(text, platformSession.OutputMetadata())
-		}
+		text = bound.WithMetadata(text, platformSession.OutputMetadata())
 	}
 	return mcplib.NewToolResultText(text), nil
 }

@@ -2186,7 +2186,7 @@
    "asserts": [
     {
      "file": "cli/internal/cli/deliver.go",
-     "contains": "httpClient.Transport = webhookRedirectTransport{httpClient.Transport}",
+     "contains": "httpClient.Transport = webhookRedirectTransport{http.DefaultTransport}",
      "min_count": 1,
      "code_only": true
     },
@@ -2445,18 +2445,6 @@
      "contains": "\"--save-to=custom\"",
      "min_count": 1,
      "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/cobratree/operator_path_value_test.go",
-     "contains": "func TestOperatorPathValuesKeepBlankAndListSemantics(",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/cobratree/shellout.go",
-     "contains": "case \"NINJAONE_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
-     "min_count": 1,
-     "code_only": true
     }
    ]
   },
@@ -2589,6 +2577,54 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "operator-path-env-names",
+   "class": "generated-runtime",
+   "summary": "Keep path-valued child environment names distinct and classify the server working directory.",
+   "why": "TestOperatorPathValuesKeepBlankAndListSemantics checks relative file paths, blanks and path lists.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/cobratree/operator_path_value_test.go",
+     "contains": "func TestOperatorPathValuesKeepBlankAndListSemantics(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "case \"SSL_CERT_DIR\":",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "case \"NINJAONE_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "typed-positional-inputs",
+   "summary": "Validate each positional value, preserving JSON argument boundaries and the numeric precision of typed Go callers.",
+   "why": "TestPositionalInputRepresentations traverses wire JSON, typed slices, fixed arrays and invalid shapes.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/cobratree/variadic_positionals_test.go",
+     "contains": "func TestPositionalInputRepresentations(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "func typedPositionalItems(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "class": "generated-runtime"
   }
  ],
  "retired": [

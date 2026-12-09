@@ -59,6 +59,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:tls-key", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:RUNZERO_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:client_id", Reason: "the OAuth client's identifier, sent beside its secret; runZero repeats an account's client_id on every object it returns, so holding it would withhold every result"},
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:ca_cert", Reason: "path to a PEM trust bundle, not a credential"},

@@ -12,11 +12,7 @@ import (
 type webhookRedirectTransport struct{ inner http.RoundTripper }
 
 func (t webhookRedirectTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	inner := t.inner
-	if inner == nil {
-		inner = http.DefaultTransport
-	}
-	resp, err := inner.RoundTrip(req)
+	resp, err := t.inner.RoundTrip(req)
 	if err != nil || resp.StatusCode < 300 || resp.StatusCode >= 400 {
 		return resp, err
 	}

@@ -12,9 +12,9 @@
    "why": "Checked 2026-11-16. cloudally: RegisterTools calls dropNonReadOnlyTools after every registration when CLOUDALLY_MCP_READ_ONLY is set (internal/mcp/tools.go; ledger id mcp-read-only-switch-drops-write-tools). quotewerks: dropNonReadOnlyTools in internal/mcp/read_only_endpoints.go runs before cobratree.RegisterAll, which filters its own tools (ledger id mcp-read-only-drops-endpoint-writes). Both are the rule press #5191 added: ListTools, then DeleteTools on every tool whose readOnlyHint is not true."
   },
   "5396": {
-   "not_affected": "The unpaged _read dispatcher is absent or already provides continuation.",
-   "slugs": ["acronis", "afi", "aws-billing", "backup-radar", "betterstack", "blumira", "connectwise-automate", "connectwise-control", "cork", "cove", "domain-cert-tracker", "dropsuite", "gradient", "hook-security", "keeper", "knowbe4", "microsoft-graph", "mspbots", "nerdio", "ninjaone", "pax8", "riverside-fm", "rocketcyber", "superops", "synology", "td-synnex", "vsphere", "warranty", "windows-server", "xero"],
-   "why": "Nerdio and NinjaOne route _pp_cursor through the existing unpaged-list-mcp-continuation hand-fix, including a request-scope check and tests for wrapped lists and large items. The other named connectors have no codeOrchInvoke dispatcher or corresponding _read tool."
+   "not_affected": "The generated unpaged _read dispatcher is absent.",
+   "slugs": ["acronis", "afi", "aws-billing", "backup-radar", "betterstack", "blumira", "connectwise-automate", "connectwise-control", "cork", "cove", "domain-cert-tracker", "dropsuite", "gradient", "hook-security", "keeper", "knowbe4", "microsoft-graph", "mspbots", "pax8", "riverside-fm", "rocketcyber", "superops", "synology", "td-synnex", "vsphere", "warranty", "windows-server", "xero"],
+   "why": "These named connectors have no codeOrchInvoke dispatcher or corresponding _read tool. Nerdio and NinjaOne use request-bound cursors and remain open for the metadata-boundary case."
   },
   "5323": {
    "not_affected": "No reachable rotating refresh exchange or generated client-credentials mint affected by this upstream change.",

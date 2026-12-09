@@ -107,6 +107,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:WARRANTY_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:WARRANTY_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "env:WARRANTY_APPLE_CLIENT_ID", Reason: "starts BUSINESSAPI., a word vendors' coverage names carry; client.HoldAppleCredentials holds the unique part as minted:apple-client-id"},
 		{Source: "field:client_id", Reason: "the client ID as sent: Dell's is held from the environment or config, and the unique part of Apple's by client.HoldAppleCredentials"},
 		{Source: "env:WARRANTY_APPLE_PRIVATE_KEY", Reason: "usually the key file's path, and every path under the same directory would be withheld with it; client.HoldAppleCredentials holds the key the value names, inline or in that file, as minted:apple-key"},

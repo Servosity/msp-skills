@@ -3052,15 +3052,68 @@ def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
               "\t\ttext = bound.EndpointLocalPageResponse(method, data, localCursor)\n" + tail)
     p.edit(hid, rel, "page only refetchable GETs", tail, branch,
            "text = bound.EndpointLocalPageResponse(method, data, localCursor)", scope="codeOrchInvoke")
-    if not apply_source_patch(p, hid, bound, "unpaged-metadata-offset"):
-        return {}
-    metadata = "text = bound.WithMetadata(text, platformSession.OutputMetadata())"
-    replacement = "if unpagedRead && !gated {\n\t\t\ttext = bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)\n\t\t} else {\n\t\t\t" + metadata + "\n\t\t}"
-    p.edit(hid, rel, "carry the incoming unpaged offset through metadata fitting", metadata,
-           replacement, "bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)", scope="codeOrchInvoke")
     test = "unpaged_read_test.go.tmpl"
     write_template(p, hid, "cli/internal/mcp/bound/unpaged_read_test.go", render(test), test,
                    "local cursor regression")
+    return {}
+
+
+def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/mcp/code_orch.go"
+    src = p.read(rel) or ""
+    if "bound.EndpointLocalPageResponse(" in src:
+        call = re.search(r'text = bound\.EndpointLocalPageResponse\(method, data, (\w+)\)', src)
+        if not call:
+            p.hand(hid, "reconcile the connector's request-bound local cursor")
+            return {}
+        marker = "bound.LocalReadPage(data, " + call[1] + ", metadata)"
+        p.edit(hid, rel, "fit the original read and metadata together", call[0],
+               "var metadata any\n\t\tif platformSession != nil {\n\t\t\tmetadata = platformSession.OutputMetadata()\n\t\t}\n\t\treturn mcplib.NewToolResultText(" + marker + "), nil",
+               marker, scope="codeOrchInvoke")
+    tools = "cli/internal/mcp/tools.go"
+    body = func_text(p.read(tools) or "", "mcpToolPageResultTextWithPlatform")
+    if body and "bound.EndpointPageWithMetadata(" not in body:
+        original = "result := bound.EndpointPageResponse(method, data, bound.PageOptions{"
+        p.edit(hid, tools, "retain page options for platform metadata fitting", original,
+               "opts := bound.PageOptions{", "opts := bound.PageOptions{", scope="mcpToolPageResultTextWithPlatform")
+        before = "\t})\n\tif platformSession != nil {\n\t\tresult = bound.WithMetadata(result, platformSession.OutputMetadata())\n\t}"
+        after = "\t}\n\tvar metadata any\n\tif platformSession != nil {\n\t\tmetadata = platformSession.OutputMetadata()\n\t}\n\tresult := bound.EndpointPageWithMetadata(method, data, opts, metadata)"
+        p.edit(hid, tools, "fit a terminal typed read against its incoming cursor", before, after,
+               "bound.EndpointPageWithMetadata(method, data, opts, metadata)", scope="mcpToolPageResultTextWithPlatform")
+    for name in ("metadata_page.go", "metadata_page_test.go"):
+        template = name + ".tmpl"
+        write_template(p, hid, "cli/internal/mcp/bound/" + name, render(template), template, "fit complete MCP pages")
+    if p.slug == "rewst":
+        template = "rewst_metadata_dispatch_test.go.tmpl"
+        write_template(p, hid, "cli/internal/mcp/metadata_dispatch_test.go", render(template),
+                       template, "full read dispatch regression")
+    return {}
+
+
+def r_operator_path_env(p: Plan, hid: str, entry: dict) -> dict:
+    prefix = env_prefix(p)
+    if not prefix:
+        p.hand(hid, "cannot identify path-valued environment names")
+        return {}
+    shell = "cli/internal/mcp/cobratree/shellout.go"
+    body = func_text(p.read(shell) or "", "anchorOperatorPathValue")
+    if 'case "SSL_CERT_DIR":' not in body:
+        if not apply_source_patch(p, hid, shell, "operator-path-env-names", PREFIX=prefix):
+            return {}
+    if p.exists("cli/internal/credkit/declare.go"):
+        declaration = next((rel for rel in ("cli/internal/credwire/declarations.go",
+                                            "cli/internal/cli/credkit_wiring.go")
+                            if "Identifiers: []credkit.Identifier{" in (p.read(rel) or "")), None)
+        if not declaration:
+            p.hand(hid, "cannot find the connector's credential identifier declarations")
+            return {}
+        anchor = "Identifiers: []credkit.Identifier{"
+        identifier = '{Source: "env:' + prefix + '_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},'
+        p.edit(hid, declaration, "classify the mirror child's working directory", anchor,
+               anchor + "\n\t\t" + identifier, identifier)
+    name = "operator_path_value_test.go"
+    write_template(p, hid, "cli/internal/mcp/cobratree/" + name, render(name + ".tmpl", **{"{{PREFIX}}": prefix}),
+                   name + ".tmpl", "operator path environment regression")
     return {}
 
 
@@ -3076,10 +3129,16 @@ def r_webhook_redirect(p: Plan, hid: str, entry: dict) -> dict:
     rel = "cli/internal/cli/deliver.go"
     test = "cli/internal/cli/deliver_download_test.go"
     call = "\tresp, err := httpClient.Do(req)"
-    guard = "httpClient.Transport = webhookRedirectTransport{httpClient.Transport}"
     scope = "deliverWebhook"
     if "return sendOffHost(" in (p.read(rel) or ""):
         rel, scope = "cli/internal/cli/comet_guard.go", "sendOffHost"
+    body = func_text(p.read(rel) or "", scope)
+    transport = re.search(r"Transport:\s*(credkit\.Transport\(nil\)|cliutil\.OutboundGuard\(nil\)),", body)
+    if not transport and ("Transport:" in body or p.exists("cli/internal/credkit/declare.go")):
+        p.hand(hid, f"{rel}: identify the outbound transport before wrapping this client")
+        return {}
+    inner = "httpClient.Transport" if transport else "http.DefaultTransport"
+    guard = f"httpClient.Transport = webhookRedirectTransport{{{inner}}}"
     p.edit(hid, rel, "redact redirect before the HTTP client parses it", call,
            "\t" + guard + "\n" + call, guard, scope=scope)
     name = "webhook_redirect.go.tmpl"
@@ -3088,6 +3147,8 @@ def r_webhook_redirect(p: Plan, hid: str, entry: dict) -> dict:
     after = 'strings.Contains(msg, "/taken") || !strings.Contains(msg, "http://example.invalid") || !strings.Contains(msg, "307")'
     p.edit(hid, test, "check that only the origin is displayed", before, after, after,
            scope="TestDeliverWebhookRejectsUnvalidatedLocation")
+    if p.slug == "apple-business":
+        apply_source_patch(p, hid, "cli/internal/cli/credkit_seam_test.go", "webhook-apple-test-transport")
     return {}
 
 
@@ -3145,6 +3206,15 @@ def r_variadic_positionals(p: Plan, hid: str, entry: dict) -> dict:
     apply_source_patch(p, hid, prefix + "typemap.go", "5487-typemap")
     name = "variadic_positionals_test.go.tmpl"
     write_template(p, hid, prefix + "variadic_positionals_test.go", render(name), name, "array argument regression")
+    return {}
+
+
+def r_typed_positional_inputs(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/mcp/cobratree/shellout.go"
+    apply_source_patch(p, hid, rel, "typed-positional-inputs")
+    name = "variadic_positionals_test.go.tmpl"
+    write_template(p, hid, "cli/internal/mcp/cobratree/variadic_positionals_test.go",
+                   render(name), name, "positional input shape regressions")
     return {}
 
 
@@ -3267,9 +3337,6 @@ def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
                 return m[0]
             return m[1] + body + m[1] + "\tnil, // no registered command in this fixture\n" + m[3]
         p.write(rel, calls.sub(with_command, fixture), "adapt direct handler fixtures")
-    test_file = "operator_path_value_test.go"
-    write_template(p, hid, package + test_file, render(test_file + ".tmpl", **{"{{PREFIX}}": prefix}),
-                   test_file + ".tmpl", "operator path environment regression")
     return {}
 
 
@@ -3468,6 +3535,9 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "typed-positional-inputs": r_typed_positional_inputs,
+    "metadata-page-budget": r_metadata_page,
+    "operator-path-env-names": r_operator_path_env,
     "mcp-listener-origin-token": atomic_replay(r_mcp_http_listener),
     "novel-group-parent": atomic_replay(r_novel_group_parent),
     "root-help-display-name": atomic_replay(r_display_name),
