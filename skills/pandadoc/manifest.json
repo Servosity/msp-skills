@@ -3,7 +3,7 @@
   "name": "pandadoc-mcp",
   "display_name": "PandaDoc",
   "version": "0.1.11",
-  "description": "Every PandaDoc endpoint, plus an offline document pipeline no other PandaDoc tool has \u2014 stalled deals, aging, recipient engagement, and open quote value from a local store.",
+  "description": "Every PandaDoc endpoint, plus an offline document pipeline no other PandaDoc tool has — stalled deals, aging, recipient engagement, and open quote value from a local store.",
   "author": {
     "name": "Servosity Inc."
   },
@@ -21,7 +21,6 @@
         "PANDADOC_MCP_HTTP_TOKEN": "${user_config.pandadoc_mcp_http_token}",
         "PANDADOC_NO_LOCAL_DATA": "${user_config.pandadoc_no_local_data}",
         "PANDADOC_USER_AGENT": "${user_config.pandadoc_user_agent}",
-        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}",
         "PANDADOC_MCP_UPLOAD_ROOT": "${user_config.pandadoc_mcp_upload_root}"
       }
     }
@@ -67,13 +66,6 @@
       "title": "User-Agent header",
       "description": "Overrides the User-Agent the CLI sends on PandaDoc requests. Leave blank to use the CLI's own built-in User-Agent.",
       "required": false
-    },
-    "printing_press_client_profile": {
-      "type": "string",
-      "title": "Client profile (optional)",
-      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
-      "required": false,
-      "sensitive": true
     },
     "pandadoc_mcp_upload_root": {
       "type": "string",

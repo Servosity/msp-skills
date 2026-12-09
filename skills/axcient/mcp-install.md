@@ -50,8 +50,7 @@ Add (or merge with your existing `mcpServers` block):
         "AXCIENT_MCP_READ_ONLY": "1",
         "AXCIENT_MCP_HTTP_TOKEN": "",
         "AXCIENT_NO_LOCAL_DATA": "",
-        "AXCIENT_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "AXCIENT_USER_AGENT": ""
       }
     }
   }
@@ -97,8 +96,7 @@ Configuration**) and add:
         "AXCIENT_MCP_READ_ONLY": "1",
         "AXCIENT_MCP_HTTP_TOKEN": "",
         "AXCIENT_NO_LOCAL_DATA": "",
-        "AXCIENT_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "AXCIENT_USER_AGENT": ""
       }
     }
   }
@@ -124,8 +122,7 @@ Claude Desktop:
         "AXCIENT_MCP_READ_ONLY": "1",
         "AXCIENT_MCP_HTTP_TOKEN": "",
         "AXCIENT_NO_LOCAL_DATA": "",
-        "AXCIENT_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "AXCIENT_USER_AGENT": ""
       }
     }
   }

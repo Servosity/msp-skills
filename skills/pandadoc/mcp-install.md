@@ -51,7 +51,6 @@ Add (or merge with your existing `mcpServers` block):
         "PANDADOC_MCP_HTTP_TOKEN": "",
         "PANDADOC_NO_LOCAL_DATA": "",
         "PANDADOC_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "PANDADOC_MCP_UPLOAD_ROOT": ""
       }
     }
@@ -99,7 +98,6 @@ Configuration**) and add:
         "PANDADOC_MCP_HTTP_TOKEN": "",
         "PANDADOC_NO_LOCAL_DATA": "",
         "PANDADOC_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "PANDADOC_MCP_UPLOAD_ROOT": ""
       }
     }
@@ -127,7 +125,6 @@ Claude Desktop:
         "PANDADOC_MCP_HTTP_TOKEN": "",
         "PANDADOC_NO_LOCAL_DATA": "",
         "PANDADOC_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "PANDADOC_MCP_UPLOAD_ROOT": ""
       }
     }

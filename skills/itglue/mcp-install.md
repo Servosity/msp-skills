@@ -50,8 +50,7 @@ Add (or merge with your existing `mcpServers` block):
         "ITGLUE_MCP_READ_ONLY": "1",
         "ITGLUE_MCP_HTTP_TOKEN": "",
         "ITGLUE_NO_LOCAL_DATA": "",
-        "ITGLUE_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "ITGLUE_USER_AGENT": ""
       }
     }
   }
@@ -97,8 +96,7 @@ Configuration**) and add:
         "ITGLUE_MCP_READ_ONLY": "1",
         "ITGLUE_MCP_HTTP_TOKEN": "",
         "ITGLUE_NO_LOCAL_DATA": "",
-        "ITGLUE_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "ITGLUE_USER_AGENT": ""
       }
     }
   }
@@ -124,8 +122,7 @@ Claude Desktop:
         "ITGLUE_MCP_READ_ONLY": "1",
         "ITGLUE_MCP_HTTP_TOKEN": "",
         "ITGLUE_NO_LOCAL_DATA": "",
-        "ITGLUE_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": ""
+        "ITGLUE_USER_AGENT": ""
       }
     }
   }

@@ -49,7 +49,6 @@ Add (or merge with your existing `mcpServers` block):
         "ROOTLY_API_TOKEN": "<your-rootly_api_token>",
         "ROOTLY_BASE_URL": "https://api.rootly.com",
         "ROOTLY_MCP_READ_ONLY": "1",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "ROOTLY_MCP_HTTP_TOKEN": "",
         "ROOTLY_NO_LOCAL_DATA": "",
         "ROOTLY_USER_AGENT": ""
@@ -97,7 +96,6 @@ Configuration**) and add:
         "ROOTLY_API_TOKEN": "<your-rootly_api_token>",
         "ROOTLY_BASE_URL": "https://api.rootly.com",
         "ROOTLY_MCP_READ_ONLY": "1",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "ROOTLY_MCP_HTTP_TOKEN": "",
         "ROOTLY_NO_LOCAL_DATA": "",
         "ROOTLY_USER_AGENT": ""
@@ -125,7 +123,6 @@ Claude Desktop:
         "ROOTLY_API_TOKEN": "<your-rootly_api_token>",
         "ROOTLY_BASE_URL": "https://api.rootly.com",
         "ROOTLY_MCP_READ_ONLY": "1",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "ROOTLY_MCP_HTTP_TOKEN": "",
         "ROOTLY_NO_LOCAL_DATA": "",
         "ROOTLY_USER_AGENT": ""

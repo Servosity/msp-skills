@@ -1216,6 +1216,56 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "unsupported-client-profile",
+   "status": "active",
+   "summary": "Refuse explicit tenant selection when no identity adapter is registered.",
+   "why": "Each installed entry point must reject the selection before using ordinary credentials. Expose the install field only after a production adapter verifies the tenant.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "requireProfileAdapter(flags.clientProfileName)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "return requireProfileAdapter(\"\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "return nil, requireProfileAdapter(\"\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "if err := requireProfileAdapter(\"\"); err != nil {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/platform_client.go",
+     "contains": "strings.TrimSpace(os.Getenv(\"PRINTING_PRESS_CLIENT_PROFILE\")) != \"\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "if registeredPlatformSource == nil || strings.TrimSpace(os.Getenv(mcpBoundProfileEnv))",
+     "code_only": true
+    },
+    {
+     "file": "manifest.json",
+     "not_contains": "PRINTING_PRESS_CLIENT_PROFILE"
+    },
+    {
+     "file": "server.json",
+     "not_contains": "PRINTING_PRESS_CLIENT_PROFILE"
+    },
+    {
+     "file": "mcp-install.md",
+     "not_contains": "PRINTING_PRESS_CLIENT_PROFILE"
+    }
+   ]
   }
  ],
  "retired": [

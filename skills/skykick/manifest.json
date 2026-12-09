@@ -22,7 +22,6 @@
         "SKYKICK_TOKEN_URL": "${user_config.skykick_token_url}",
         "SKYKICK_NO_CONFIG_WRITE": "${user_config.skykick_no_config_write}",
         "SKYKICK_MCP_READ_ONLY": "${user_config.skykick_mcp_read_only}",
-        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}",
         "SKYKICK_MCP_HTTP_TOKEN": "${user_config.skykick_mcp_http_token}",
         "SKYKICK_NO_LOCAL_DATA": "${user_config.skykick_no_local_data}",
         "SKYKICK_USER_AGENT": "${user_config.skykick_user_agent}"
@@ -78,13 +77,6 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: sync, import and every write tool are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
-    },
-    "printing_press_client_profile": {
-      "type": "string",
-      "title": "Client profile (optional)",
-      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
-      "required": false,
-      "sensitive": true
     },
     "skykick_mcp_http_token": {
       "type": "string",

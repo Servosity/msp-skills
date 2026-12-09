@@ -258,7 +258,7 @@ func bindPlatformClient(c *client.Client, flags *rootFlags) error {
 // live identity gate.
 func BindMCPServerProfile() error {
 	if registeredPlatformSource == nil {
-		return nil
+		return requireProfileAdapter("")
 	}
 	session, err := platform.PrepareProfileSource("", "pandadoc-cli", registeredPlatformSource.Source)
 	if err != nil {
@@ -274,7 +274,7 @@ func BindMCPServerProfile() error {
 // local-store MCP tool invocations.
 func VerifyMCPInvocation(ctx context.Context) (*platform.Session, error) {
 	if registeredPlatformSource == nil {
-		return nil, nil
+		return nil, requireProfileAdapter("")
 	}
 	bound := strings.TrimSpace(os.Getenv(mcpBoundProfileEnv))
 	if bound == "" {
@@ -307,6 +307,9 @@ func VerifyMCPInvocation(ctx context.Context) (*platform.Session, error) {
 // resulting tenant/cache namespace to that invocation's HTTP client.
 func BindMCPClient(ctx context.Context, c *client.Client) (*platform.Session, error) {
 	if registeredPlatformSource == nil {
+		if err := requireProfileAdapter(""); err != nil {
+			return nil, err
+		}
 		// A generated package has no provider identity adapter until the
 		// published CLI registers one. Still reuse an already verified internal
 		// middleware session so generated MCP conformance can prove the typed
@@ -342,7 +345,21 @@ func BindMCPClient(ctx context.Context, c *client.Client) (*platform.Session, er
 	return session, nil
 }
 
+// An unregistered connector can use its ordinary credentials only when the
+// caller has not selected a tenant identity.
+func requireProfileAdapter(explicit string) error {
+	if registeredPlatformSource == nil && (strings.TrimSpace(explicit) != "" ||
+		strings.TrimSpace(os.Getenv("PRINTING_PRESS_CLIENT_PROFILE")) != "" ||
+		strings.TrimSpace(os.Getenv(mcpBoundProfileEnv)) != "") {
+		return errors.New("cannot verify the selected client profile: this connector has no tenant identity adapter")
+	}
+	return nil
+}
+
 func enforceMCPBoundProfile(cmd *cobra.Command, flags *rootFlags) error {
+	if err := requireProfileAdapter(flags.clientProfileName); err != nil {
+		return err
+	}
 	bound := strings.TrimSpace(os.Getenv(mcpBoundProfileEnv))
 	if bound == "" {
 		return nil

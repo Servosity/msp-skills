@@ -3,7 +3,7 @@
   "name": "axcient-mcp",
   "display_name": "Axcient x360Recover",
   "version": "0.2.22",
-  "description": "Every x360Recover endpoint, plus the fleet-wide backup-health answers the API alone can't give \u2014 offline, joined, and agent-ready.",
+  "description": "Every x360Recover endpoint, plus the fleet-wide backup-health answers the API alone can't give — offline, joined, and agent-ready.",
   "author": {
     "name": "Servosity Inc."
   },
@@ -20,8 +20,7 @@
         "AXCIENT_MCP_READ_ONLY": "${user_config.axcient_mcp_read_only}",
         "AXCIENT_MCP_HTTP_TOKEN": "${user_config.axcient_mcp_http_token}",
         "AXCIENT_NO_LOCAL_DATA": "${user_config.axcient_no_local_data}",
-        "AXCIENT_USER_AGENT": "${user_config.axcient_user_agent}",
-        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}"
+        "AXCIENT_USER_AGENT": "${user_config.axcient_user_agent}"
       }
     }
   },
@@ -66,13 +65,6 @@
       "title": "User-Agent header",
       "description": "Overrides the User-Agent the CLI sends on Axcient x360Recover requests. Leave blank to use the CLI's own built-in User-Agent.",
       "required": false
-    },
-    "printing_press_client_profile": {
-      "type": "string",
-      "title": "Client profile (optional)",
-      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
-      "required": false,
-      "sensitive": true
     }
   },
   "compatibility": {

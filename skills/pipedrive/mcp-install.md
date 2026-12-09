@@ -51,7 +51,6 @@ Add (or merge with your existing `mcpServers` block):
         "PIPEDRIVE_MCP_HTTP_TOKEN": "",
         "PIPEDRIVE_NO_LOCAL_DATA": "",
         "PIPEDRIVE_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "PIPEDRIVE_MCP_UPLOAD_ROOT": ""
       }
     }
@@ -99,7 +98,6 @@ Configuration**) and add:
         "PIPEDRIVE_MCP_HTTP_TOKEN": "",
         "PIPEDRIVE_NO_LOCAL_DATA": "",
         "PIPEDRIVE_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "PIPEDRIVE_MCP_UPLOAD_ROOT": ""
       }
     }
@@ -127,7 +125,6 @@ Claude Desktop:
         "PIPEDRIVE_MCP_HTTP_TOKEN": "",
         "PIPEDRIVE_NO_LOCAL_DATA": "",
         "PIPEDRIVE_USER_AGENT": "",
-        "PRINTING_PRESS_CLIENT_PROFILE": "",
         "PIPEDRIVE_MCP_UPLOAD_ROOT": ""
       }
     }

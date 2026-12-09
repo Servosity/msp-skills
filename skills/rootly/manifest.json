@@ -19,7 +19,6 @@
         "ROOTLY_API_TOKEN": "${user_config.rootly_api_token}",
         "ROOTLY_BASE_URL": "${user_config.rootly_base_url}",
         "ROOTLY_MCP_READ_ONLY": "${user_config.rootly_mcp_read_only}",
-        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}",
         "ROOTLY_MCP_HTTP_TOKEN": "${user_config.rootly_mcp_http_token}",
         "ROOTLY_NO_LOCAL_DATA": "${user_config.rootly_no_local_data}",
         "ROOTLY_USER_AGENT": "${user_config.rootly_user_agent}"
@@ -54,13 +53,6 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: rootly_execute, sync and import are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
-    },
-    "printing_press_client_profile": {
-      "type": "string",
-      "title": "Client profile (optional)",
-      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
-      "required": false,
-      "sensitive": true
     },
     "rootly_mcp_http_token": {
       "type": "string",
