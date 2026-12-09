@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-05",
+  "generated_at": "2026-12-09",
   "skills": [
     {
       "name": "msp-skills-concierge",
@@ -965,7 +965,7 @@
       "cli_binary": "halopsa-cli",
       "mcp_binary": "halopsa-mcp",
       "version": "0.2.26",
-      "printing_press_version": "4.24.0",
+      "printing_press_version": "4.35.6",
       "license": "Apache-2.0",
       "vendor": "HaloPSA",
       "vendor_trademark_owner": "Halo Service Solutions Ltd.",
