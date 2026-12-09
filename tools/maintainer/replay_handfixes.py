@@ -3294,6 +3294,9 @@ def r_novel_group_parent(p: Plan, hid: str, entry: dict) -> dict:
 
     for assertion in entry["asserts"]:
         rel = assertion["file"]
+        if rel == "cli/internal/mcp/appdirect_confirm_registered_test.go":
+            apply_source_patch(p, hid, rel, "group-registration-fixture")
+            continue
         text = p.read(rel) or ""
         assignment = 'cmd.Annotations["pp:parent-group"] = "true"'
         if assertion.get("contains") == assignment:

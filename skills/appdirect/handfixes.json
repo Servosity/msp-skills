@@ -2461,6 +2461,12 @@
      "contains": "\"pp:parent-group\": \"true\", \"pp:typed-exit-codes\": \"0,2\"",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/appdirect_confirm_registered_test.go",
+     "contains": "if _, exposed := tools[parent]; exposed {",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }
