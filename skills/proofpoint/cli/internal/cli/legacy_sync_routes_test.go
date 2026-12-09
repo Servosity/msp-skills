@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"proofpoint-pp-cli/internal/store"
 	"slices"
 	"sync"
 	"testing"
@@ -66,14 +67,16 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	t.Setenv("PROOFPOINT_BASE_URL", server.URL)
 	t.Setenv("PROOFPOINT_SERVICE_PRINCIPAL", "local-fixture")
 	t.Setenv("PROOFPOINT_API_SECRET", "local-fixture-secret")
-	run := func(args ...string) {
+	run := func(args ...string) string {
+		dbPath := filepath.Join(t.TempDir(), "data.db")
 		t.Helper()
 		cmd := RootCmd()
-		args = append([]string{"sync", "--concurrency", "1", "--db", filepath.Join(t.TempDir(), "data.db")}, args...)
+		args = append([]string{"sync", "--concurrency", "1", "--db", dbPath}, args...)
 		cmd.SetArgs(args)
 		if err := cmd.Execute(); err != nil {
 			t.Fatalf("sync failed: %v", err)
 		}
+		return dbPath
 	}
 	run("--param", "sinceSeconds=300")
 	for _, path := range []string{"/siem/messages/blocked", "/siem/messages/delivered"} {
@@ -88,7 +91,8 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	if len(requests["/siem/all"]) != 0 || len(requests["/forensics"]) != 0 {
 		t.Fatalf("unexpected default feed: %v", requests)
 	}
-	run("--resources", "siem", "--param", "sinceSeconds=600")
+	dbPath := run("--resources", "siem", "--param", "sinceSeconds=600")
+	assertSyncedRows(t, dbPath, "siem", "click-one", "message-one")
 	if len(requests["/siem/all"]) != 1 || len(requests["/siem/messages/blocked"]) != 1 {
 		t.Fatalf("explicit aggregate sync requests = %v", requests)
 	}
@@ -105,5 +109,21 @@ func TestAggregateSIEMEnvelopes(t *testing.T) {
 	}
 	if _, err := aggregateSIEMEvents([]byte(`{"queryEndTime":"now"}`)); err == nil {
 		t.Fatal("missing event arrays accepted")
+	}
+}
+
+func assertSyncedRows(t *testing.T, path, resource string, ids ...string) {
+	t.Helper()
+	db, err := store.OpenReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, id := range ids {
+		var count int
+		err := db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type = ? AND id = ?", resource, id).Scan(&count)
+		if err != nil || count != 1 {
+			t.Errorf("stored %s/%s count = %d, error %v", resource, id, count, err)
+		}
 	}
 }
