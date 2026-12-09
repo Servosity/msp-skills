@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-06-13T03:19:18.26979Z",
-  "printing_press_version": "4.24.0",
+  "schema_version": 2,
+  "generated_at": "2026-12-09T21:30:05.504579Z",
+  "printing_press_version": "4.35.6",
   "api_name": "atera",
   "display_name": "Atera",
   "cli_name": "atera-pp-cli",
@@ -18,9 +18,11 @@
   "owner": "dstevens",
   "printer": "dstevens",
   "printer_name": "Damien Stevens",
+  "spec_path": "spec.json",
   "spec_format": "openapi3",
+  "spec_source": "official",
   "spec_checksum": "sha256:a279a94be1fd27a783eeaff0260b4a8e61cd209bbcd5067e5da4f14e7a7a1bfd",
-  "run_id": "20260613-031101",
+  "run_id": "20260612-231936-reprint424",
   "category": "monitoring",
   "description": "Every Atera RMM + PSA endpoint, plus a local SQLite mirror that answers fleet-health, SLA, and book-of-business questions no single API call can.",
   "mcp_binary": "atera-pp-mcp",
@@ -30,6 +32,7 @@
   "auth_type": "api_key",
   "auth_preference": "Account API",
   "auth_env_vars": [
+    "ATERA_API_KEY",
     "ATERA_ACCOUNT_API"
   ],
   "auth_env_var_specs": [
@@ -102,50 +105,5 @@
       "command": "agents noisy",
       "description": "Rank the machines and customers generating the most alerts over a window \u2014 the chronic problem devices."
     }
-  ],
-  "scorecard": {
-    "api_name": "atera",
-    "steinberger": {
-      "output_modes": 10,
-      "auth": 10,
-      "error_handling": 10,
-      "terminal_ux": 10,
-      "readme": 10,
-      "doctor": 10,
-      "agent_native": 10,
-      "mcp_quality": 8,
-      "mcp_description_quality": 0,
-      "mcp_token_efficiency": 0,
-      "mcp_remote_transport": 10,
-      "mcp_tool_design": 10,
-      "mcp_surface_strategy": 10,
-      "local_cache": 10,
-      "cache_freshness": 5,
-      "breadth": 10,
-      "vision": 9,
-      "workflows": 10,
-      "insight": 10,
-      "agent_workflow_readiness": 9,
-      "path_validity": 10,
-      "auth_protocol": 0,
-      "data_pipeline_integrity": 7,
-      "sync_correctness": 10,
-      "type_fidelity": 4,
-      "dead_code": 5,
-      "live_api_verification": 0,
-      "total": 92,
-      "percentage": 92
-    },
-    "competitor_scores": null,
-    "overall_grade": "A",
-    "gap_report": [
-      "MCP: 140 tools (0 public, 140 auth-required) \u2014 readiness: full"
-    ],
-    "unscored_dimensions": [
-      "mcp_description_quality",
-      "mcp_token_efficiency",
-      "auth_protocol",
-      "live_api_verification"
-    ]
-  }
+  ]
 }

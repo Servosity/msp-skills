@@ -18,7 +18,11 @@
         "ATERA_ACCOUNT_API": "${user_config.atera_account_api}",
         "ATERA_API_KEY": "${user_config.atera_api_key}",
         "ATERA_BASE_URL": "${user_config.atera_base_url}",
-        "ATERA_MCP_READ_ONLY": "${user_config.atera_mcp_read_only}"
+        "ATERA_MCP_READ_ONLY": "${user_config.atera_mcp_read_only}",
+        "ATERA_MCP_HTTP_TOKEN": "${user_config.atera_mcp_http_token}",
+        "ATERA_NO_LOCAL_DATA": "${user_config.atera_no_local_data}",
+        "ATERA_USER_AGENT": "${user_config.atera_user_agent}",
+        "PRINTING_PRESS_CLIENT_PROFILE": "${user_config.printing_press_client_profile}"
       }
     }
   },
@@ -50,6 +54,33 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: atera_execute, sync and import are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
+    },
+    "atera_mcp_http_token": {
+      "type": "string",
+      "title": "MCP HTTP transport bearer token",
+      "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+      "required": false,
+      "sensitive": true
+    },
+    "atera_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "atera_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on Atera requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
+    },
+    "printing_press_client_profile": {
+      "type": "string",
+      "title": "Client profile (optional)",
+      "description": "Only for tenant-gated multi-client deployments: binds the MCP server to an existing Printing Press client profile. Leave blank for a single-tenant install.",
+      "required": false,
+      "sensitive": true
     }
   },
   "compatibility": {
@@ -60,10 +91,10 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T03:19:18.26979Z",
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T21:30:05.504579Z",
     "spec_checksum": "sha256:a279a94be1fd27a783eeaff0260b4a8e61cd209bbcd5067e5da4f14e7a7a1bfd",
     "spec_format": "openapi3"
   }

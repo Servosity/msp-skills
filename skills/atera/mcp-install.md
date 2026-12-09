@@ -48,7 +48,11 @@ Add (or merge with your existing `mcpServers` block):
         "ATERA_ACCOUNT_API": "<your-atera_account_api>",
         "ATERA_API_KEY": "<your-atera_api_key>",
         "ATERA_BASE_URL": "https://app.atera.com/api/v3",
-        "ATERA_MCP_READ_ONLY": "1"
+        "ATERA_MCP_READ_ONLY": "1",
+        "ATERA_MCP_HTTP_TOKEN": "",
+        "ATERA_NO_LOCAL_DATA": "",
+        "ATERA_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -92,7 +96,11 @@ Configuration**) and add:
         "ATERA_ACCOUNT_API": "<your-atera_account_api>",
         "ATERA_API_KEY": "<your-atera_api_key>",
         "ATERA_BASE_URL": "https://app.atera.com/api/v3",
-        "ATERA_MCP_READ_ONLY": "1"
+        "ATERA_MCP_READ_ONLY": "1",
+        "ATERA_MCP_HTTP_TOKEN": "",
+        "ATERA_NO_LOCAL_DATA": "",
+        "ATERA_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -116,7 +124,11 @@ Claude Desktop:
         "ATERA_ACCOUNT_API": "<your-atera_account_api>",
         "ATERA_API_KEY": "<your-atera_api_key>",
         "ATERA_BASE_URL": "https://app.atera.com/api/v3",
-        "ATERA_MCP_READ_ONLY": "1"
+        "ATERA_MCP_READ_ONLY": "1",
+        "ATERA_MCP_HTTP_TOKEN": "",
+        "ATERA_NO_LOCAL_DATA": "",
+        "ATERA_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
