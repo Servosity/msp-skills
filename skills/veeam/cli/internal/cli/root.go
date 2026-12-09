@@ -324,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "veeam-cli",
-		Short: `Veeam CLI — Every Veeam Service Provider Console endpoint as a typed command, plus a local multi-tenant mirror, cross-company…`,
-		Long: `Veeam CLI — Every Veeam Service Provider Console endpoint as a typed command, plus a local multi-tenant mirror, cross-company rollups, and drift detection no per-instance Veeam tool offers.
+		Short: `Veeam Service Provider Console CLI - Every Veeam Service Provider Console endpoint as a typed command, plus a local multi-tenant mirror, cross-company…`,
+		Long: `Veeam Service Provider Console CLI - Every Veeam Service Provider Console endpoint as a typed command, plus a local multi-tenant mirror, cross-company rollups, and drift detection no per-instance Veeam tool offers.
 
 Highlights (not in the official API docs):
   • fleet-health   One-pane cross-company backup health: jobs by last status, agents online/offline, and active alarms per tenant.

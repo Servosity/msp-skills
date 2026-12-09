@@ -1,0 +1,12 @@
+--- a/source
++++ b/source
+@@ -23,5 +23,8 @@
+ 	RegisterTools(s)
+ 	tools := s.ListTools()
+-	if len(tools) < 38 {
++	if _, exposed := tools["pricing"]; exposed {
++		t.Error("help-only pricing parent was registered")
++	}
++	if len(tools) < 37 {
+ 		t.Fatalf("only %d tools registered", len(tools))
+ 	}

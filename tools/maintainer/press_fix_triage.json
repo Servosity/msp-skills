@@ -107,9 +107,9 @@
    "why": "Eight named modules have no generated sync command. AWS Billing finishes its data collection before writing its summary. SuperOps workers return syncResult over a channel and only the consumer writes output. The remaining newer prints already carry sync-event-writer-serialized."
   },
   "5327": {
-   "not_affected": "Both root help descriptions already name the published product.",
-   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "auvik", "avanan", "backup-radar", "betterstack", "blumira", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "fortinet", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
-   "why": "The first lines of the root Cobra Short and Long literal each contain the exact, case-sensitive display_name in this connector manifest."
+   "not_affected": "Both generated root headlines start with the exact published display name.",
+   "slugs": ["action1", "afi", "appdirect", "apple-business", "auvik", "avanan", "backup-radar", "blumira", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-rmm", "cork", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "fortinet", "huntress", "jamf-pro", "jira-service-management", "kaseya-vsa", "liongard", "maxio", "microsoft-graph", "mimecast", "ninjaone", "pax8", "prtg", "rewst", "salesbuildr", "sonicwall", "sophos-central", "superops", "td-synnex", "threatdown", "threecx", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "Compared the title before the CLI separator at the start of both root Cobra literals against the case-sensitive manifest display_name. The separately authored introductions stay listed."
   },
   "5347": {
    "not_affected": "The affected help-only constructors already carry the parent annotation or are absent.",

@@ -739,7 +739,7 @@
    "retire_at": "4.35.6",
    "recipe": "unpaged-mcp-read",
    "reason": "Oversized unpaged MCP GET lists can be resumed with a local offset. The handler consumes the cursor before routing and pages only reads that are safe to repeat.",
-   "proof": "TestUnpagedReadContinuesAfterBudget checks continuation, exact IDs and platform metadata.",
+   "proof": "TestUnpagedReadContinuesAfterBudget checks continuation, exact IDs and platform metadata. TestLocalMetadataKeepsTerminalSliceResumable walks byte-boundary pages with platform metadata and checks exact records and exhaustion.",
    "native_asserts": [
     {
      "file": "cli/internal/mcp/code_orch.go",
@@ -750,6 +750,12 @@
     {
      "file": "cli/internal/mcp/bound/bound.go",
      "contains": "func EndpointLocalPageResponse(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)",
      "min_count": 1,
      "code_only": true
     }
@@ -813,7 +819,7 @@
    "retire_at": "4.36.2",
    "recipe": "read-only-learn-store",
    "reason": "Read-only learning queries use an existing read-only store. Empty stores stay absent and statistics preserve the underlying events.",
-   "proof": "TestLearningsStats_DoesNotPrune checks that the backdated row remains included. Every learning read uses the read-only opener.",
+   "proof": "Learnings stats, learnings candidates, learnings list and playbook list open the store read-only. TestLearningsStats_DoesNotPrune checks that the backdated row remains included. Recall records telemetry separately.",
    "native_asserts": [
     {
      "file": "cli/internal/cli/teach.go",
@@ -925,7 +931,7 @@
    "retire_at": "4.36.2",
    "recipe": "mcp-mirror-local-paths",
    "reason": "Read-only command mirrors validate arguments against their Cobra command and run in an empty working directory. Operator configuration paths retain their server-relative meaning.",
-   "proof": "The child still starts through its connector-specific credential handoff. Direct handler fixtures retain their independent test tree.",
+   "proof": "The child still starts through its connector-specific credential handoff. Direct handler fixtures retain their independent test tree. TestOperatorPathValuesKeepBlankAndListSemantics checks operator path settings in the child environment.",
    "native_asserts": [
     {
      "file": "cli/internal/mcp/cobratree/shellout.go",
@@ -954,6 +960,12 @@
     {
      "file": "cli/internal/client/client.go",
      "contains": "path = cliutil.AnchorMCPOperatorPath(path)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "case \"SSL_CERT_DIR\":",
      "min_count": 1,
      "code_only": true
     }

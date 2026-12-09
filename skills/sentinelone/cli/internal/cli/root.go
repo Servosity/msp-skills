@@ -323,8 +323,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "sentinelone-cli",
-		Short: `Sentinelone CLI — Every SentinelOne v2.1 endpoint plus offline cross-tenant fleet health and threat triage.`,
-		Long: `Sentinelone CLI — Every SentinelOne v2.1 endpoint plus offline cross-tenant fleet health and threat triage.
+		Short: `SentinelOne CLI - Every SentinelOne v2.1 endpoint plus offline cross-tenant fleet health and threat triage.`,
+		Long: `SentinelOne CLI - Every SentinelOne v2.1 endpoint plus offline cross-tenant fleet health and threat triage.
 
 Highlights (not in the official API docs):
   • whatchanged   One answer to 'what changed across all my tenants since I logged off?' — new and resolved threats, new and removed agents, agents that went offline or were isolated, agent version changes, and protection-mode flips. Needs at least 2 syncs o…

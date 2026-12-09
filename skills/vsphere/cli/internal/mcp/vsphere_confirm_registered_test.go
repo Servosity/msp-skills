@@ -20,11 +20,11 @@ var provenReads = map[string]bool{
 	"appliance_version": true, "cluster_get": true, "cluster_list": true, "context": true,
 	"datacenter_get": true, "datacenter_list": true, "datastore_get": true, "datastore_list": true,
 	"folder_list": true, "host_list": true, "learnings_candidates": true, "learnings_list": true,
-	"learnings_stats": true, "licence": true, "licence_exposure": true, "migration": true,
+	"learnings_stats": true, "licence_exposure": true,
 	"migration_blockers": true, "migration_capacity": true, "migration_proxmox_map": true,
 	"network_list": true, "playbook_list": true, "recall": true, "resource_pool_get": true,
-	"resource_pool_list": true, "rvtools": true, "rvtools_export": true, "search": true,
-	"session_get": true, "snapshots": true, "snapshots_audit": true, "sql": true,
+	"resource_pool_list": true, "rvtools_export": true, "search": true,
+	"session_get": true, "snapshots_audit": true, "sql": true,
 	"tagging_association_list": true, "tagging_category_get": true, "tagging_category_list": true,
 	"tagging_tag_get": true, "tagging_tag_list": true, "vi_datastore_summary": true,
 	"vi_host_summary": true, "vi_service_instance_content": true, "vi_vm_layout-ex": true,
@@ -48,6 +48,11 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 	s := server.NewMCPServer("mirror-confirm", "test")
 	RegisterTools(s)
 	tools := s.ListTools()
+	for _, group := range []string{"licence", "migration", "rvtools", "snapshots"} {
+		if _, exposed := tools[group]; exposed {
+			t.Errorf("help-only %s parent was registered", group)
+		}
+	}
 	if len(tools) < 40 {
 		t.Fatalf("only %d tools registered", len(tools))
 	}

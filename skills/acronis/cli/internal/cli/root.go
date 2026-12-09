@@ -325,8 +325,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "acronis-cli",
-		Short: `Acronis CLI — The first real CLI for the Acronis Cyber Protect Cloud platform — every tenant, agent, and usage metric mirrored…`,
-		Long: `Acronis CLI — The first real CLI for the Acronis Cyber Protect Cloud platform — every tenant, agent, and usage metric mirrored locally, with cross-tenant rollups no single API call returns.
+		Short: `Acronis Cyber Protect Cloud CLI - The first real CLI for the Acronis Cyber Protect Cloud platform — every tenant, agent, and usage metric mirrored…`,
+		Long: `Acronis Cyber Protect Cloud CLI - The first real CLI for the Acronis Cyber Protect Cloud platform — every tenant, agent, and usage metric mirrored locally, with cross-tenant rollups no single API call returns.
 
 Highlights (not in the official API docs):
   • health   See backup success / failure / stale across your entire book of customer tenants in one table.

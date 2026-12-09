@@ -322,8 +322,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "immybot-cli",
-		Short: `Immybot CLI — Every ImmyBot endpoint typed, plus a local mirror that joins what the web UI keeps per tenant.`,
-		Long: `Immybot CLI — Every ImmyBot endpoint typed, plus a local mirror that joins what the web UI keeps per tenant.
+		Short: `ImmyBot CLI - Every ImmyBot endpoint typed, plus a local mirror that joins what the web UI keeps per tenant.`,
+		Long: `ImmyBot CLI - Every ImmyBot endpoint typed, plus a local mirror that joins what the web UI keeps per tenant.
 
 Highlights (not in the official API docs):
   • session-triage   Group the last window's failed maintenance actions by normalized root cause instead of reading the same error on forty machines.

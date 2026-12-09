@@ -324,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "pagerduty-cli",
-		Short: `Pagerduty CLI — Every PagerDuty incident, on-call and service operation from the terminal, plus a local SQLite mirror that answers…`,
-		Long: `Pagerduty CLI — Every PagerDuty incident, on-call and service operation from the terminal, plus a local SQLite mirror that answers cross-entity questions — MTTA/MTTR, on-call coverage gaps, responder load — that neither the API nor the web UI can.
+		Short: `PagerDuty CLI - Every PagerDuty incident, on-call and service operation from the terminal, plus a local SQLite mirror that answers…`,
+		Long: `PagerDuty CLI - Every PagerDuty incident, on-call and service operation from the terminal, plus a local SQLite mirror that answers cross-entity questions — MTTA/MTTR, on-call coverage gaps, responder load — that neither the API nor the web UI can.
 
 Highlights (not in the official API docs):
   • pulse   One offline call shows what's hot right now: open incidents bucketed by service, urgency and status with how long each has gone unacknowledged, sorted by SLA risk.

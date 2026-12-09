@@ -276,6 +276,20 @@ func textWithinBudget(out, redacted string) string {
 // Printing Press compaction as a truncation reason, and never returns a result
 // above the MCP text budget.
 func WithMetadata(result string, metadata any) string {
+	return withMetadata(result, metadata, -1)
+}
+
+// WithLocalPageMetadata retains the offset supplied by the caller. A terminal
+// slice has no outgoing cursor until platform metadata makes it too large.
+func WithLocalPageMetadata(result string, metadata any, cursor string) string {
+	state, err := decodeEndpointCursor(cursor)
+	if err != nil || state.UpstreamCursor != "" {
+		return WithMetadata(result, metadata)
+	}
+	return withMetadata(result, metadata, state.Offset)
+}
+
+func withMetadata(result string, metadata any, localStart int) string {
 	metadataRaw, err := json.Marshal(metadata)
 	if err != nil {
 		return result
@@ -307,10 +321,10 @@ func WithMetadata(result string, metadata any) string {
 			delete(obj, "_pp_truncated")
 		}
 	}
-	return marshalMetadataEnvelope(map[string]any{"data": payload, "meta": meta}, meta, result)
+	return marshalMetadataEnvelope(map[string]any{"data": payload, "meta": meta}, meta, result, localStart)
 }
 
-func marshalMetadataEnvelope(envelope map[string]any, meta map[string]any, original string) string {
+func marshalMetadataEnvelope(envelope map[string]any, meta map[string]any, original string, localStart int) string {
 	if out, err := json.Marshal(envelope); err == nil && len(out) <= MaxBytes {
 		return string(out)
 	}
@@ -324,7 +338,7 @@ func marshalMetadataEnvelope(envelope map[string]any, meta map[string]any, origi
 	// A page that already fit on its own can overflow once platform metadata
 	// is wrapped around it. Shrink that page and keep its cursor. Replacing
 	// it with a non-resumable preview would drop the rest of the list.
-	if out, ok := fitMetadataPage(envelope, meta); ok {
+	if out, ok := fitMetadataPage(envelope, meta, localStart); ok {
 		return out
 	}
 	limit := maxPreviewBytes
@@ -356,13 +370,13 @@ func marshalMetadataEnvelope(envelope map[string]any, meta map[string]any, origi
 // platform wrapper is added. The cursor is rewound by the number of items
 // removed so the next call does not skip them. A cursor that does not point
 // just past this page is left alone.
-func fitMetadataPage(envelope map[string]any, meta map[string]any) (string, bool) {
+func fitMetadataPage(envelope map[string]any, meta map[string]any, localStart int) (string, bool) {
 	payload, ok := envelope["data"].(map[string]any)
 	if !ok {
 		return "", false
 	}
 	cursor, _ := payload["next_cursor"].(string)
-	if strings.TrimSpace(cursor) == "" {
+	if localStart < 0 && strings.TrimSpace(cursor) == "" {
 		return "", false
 	}
 	if preview, ok := payload["item_preview"].(string); ok && preview != "" {
@@ -374,11 +388,16 @@ func fitMetadataPage(envelope map[string]any, meta map[string]any) (string, bool
 	if field == "" || len(items) == 0 {
 		return "", false
 	}
-	state, err := decodeEndpointCursor(cursor)
-	if err != nil || state.Offset < len(items) {
-		return "", false
+	state := endpointCursor{Version: 1}
+	start := localStart
+	if start < 0 {
+		var err error
+		state, err = decodeEndpointCursor(cursor)
+		if err != nil || state.Offset < len(items) {
+			return "", false
+		}
+		start = state.Offset - len(items)
 	}
-	start := state.Offset - len(items)
 	for n := len(items) - 1; n >= 1; n-- {
 		clone := cloneMetadataMap(payload)
 		clone[field] = items[:n]
@@ -402,7 +421,7 @@ func fitMetadataPage(envelope map[string]any, meta map[string]any) (string, bool
 	if err != nil {
 		return "", false
 	}
-	return fitMetadataItemPreview(payload, meta, field, raw, start+1, state, cursor)
+	return fitMetadataItemPreview(payload, meta, field, raw, start+1, state, cursor, cursor != "" || len(items) > 1)
 }
 
 func fitMetadataPreview(payload map[string]any, meta map[string]any, preview string) (string, bool) {
@@ -424,7 +443,7 @@ func fitMetadataPreview(payload map[string]any, meta map[string]any, preview str
 	}
 }
 
-func fitMetadataItemPreview(payload map[string]any, meta map[string]any, field string, item []byte, nextOffset int, state endpointCursor, fallback string) (string, bool) {
+func fitMetadataItemPreview(payload map[string]any, meta map[string]any, field string, item []byte, nextOffset int, state endpointCursor, fallback string, more bool) (string, bool) {
 	next := encodeEndpointCursor(endpointCursor{
 		Version:        state.Version,
 		Offset:         nextOffset,
@@ -441,7 +460,11 @@ func fitMetadataItemPreview(payload map[string]any, meta map[string]any, field s
 		clone := cloneMetadataMap(payload)
 		clone[field] = []any{}
 		clone["item_preview"] = previewString(item, limit)
-		clone["next_cursor"] = next
+		if more {
+			clone["next_cursor"] = next
+		} else {
+			delete(clone, "next_cursor")
+		}
 		if _, exists := clone["returned_count"]; exists {
 			clone["returned_count"] = 0
 		}

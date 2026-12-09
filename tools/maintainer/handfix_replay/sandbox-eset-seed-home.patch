@@ -1,0 +1,13 @@
+--- a/source
++++ b/source
+@@ -117,5 +117,9 @@
+ func localQuerySeed(t *testing.T) string {
+ 	t.Helper()
+-	home := testenv.Isolate(t)
++	return seedLocalQueryHome(t, testenv.Isolate(t))
++}
++
++func seedLocalQueryHome(t *testing.T, home string) string {
++	t.Helper()
+ 	pin := RootCmd()
+ 	pin.SetOut(io.Discard)

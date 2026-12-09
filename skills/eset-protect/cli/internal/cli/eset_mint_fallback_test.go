@@ -21,6 +21,7 @@ import (
 // holds three devices when seed is true.
 func mintFallbackEnv(t *testing.T, tokenURL, apiURL string, seed bool) string {
 	t.Helper()
+	home := testenv.Isolate(t)
 	esetTokenURLOverride = tokenURL
 	t.Cleanup(func() { esetTokenURLOverride = "" })
 	respondClearHarness(t)
@@ -31,9 +32,9 @@ func mintFallbackEnv(t *testing.T, tokenURL, apiURL string, seed bool) string {
 	t.Setenv("ESET_PROTECT_PASSWORD", "right-password")
 	t.Setenv(cliutil.DogfoodEnvVar, "")
 	if seed {
-		return localQuerySeed(t)
+		return seedLocalQueryHome(t, home)
 	}
-	return testenv.Isolate(t)
+	return home
 }
 
 func mintFallbackRun(t *testing.T, home string, args ...string) (string, string, error) {

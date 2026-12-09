@@ -323,8 +323,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "datto-rmm-cli",
-		Short: `Datto Rmm CLI — Every Datto RMM API operation, plus a local SQLite fleet store and fleet-wide analytics no other Datto tool has.`,
-		Long: `Datto Rmm CLI — Every Datto RMM API operation, plus a local SQLite fleet store and fleet-wide analytics no other Datto tool has.
+		Short: `Datto RMM CLI - Every Datto RMM API operation, plus a local SQLite fleet store and fleet-wide analytics no other Datto tool has.`,
+		Long: `Datto RMM CLI - Every Datto RMM API operation, plus a local SQLite fleet store and fleet-wide analytics no other Datto tool has.
 
 Highlights (not in the official API docs):
   • fleet stale   Lists every device across all customer sites that hasn't checked in within a chosen window, so you catch dead agents before the customer does.

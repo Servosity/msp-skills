@@ -3626,7 +3626,11 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		text = bound.EndpointResponse(method, data)
 	}
 	if platformSession != nil {
-		text = bound.WithMetadata(text, platformSession.OutputMetadata())
+		if unpagedRead && !gated {
+			text = bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)
+		} else {
+			text = bound.WithMetadata(text, platformSession.OutputMetadata())
+		}
 	}
 	return mcplib.NewToolResultText(text), nil
 }

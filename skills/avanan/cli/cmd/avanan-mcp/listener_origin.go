@@ -13,14 +13,8 @@ import (
 
 const httpAllowedOriginsEnvVar = "AVANAN_MCP_HTTP_ALLOWED_ORIGINS"
 
-func withListenerOrigin(allowed map[string]struct{}, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !requestOriginPermitted(r, allowed) {
-			http.Error(w, "forbidden origin", http.StatusForbidden)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+func requireBearerAuthWithOrigins(expected string, allowed map[string]struct{}, next http.Handler) http.Handler {
+	return requireBearerAuthWithOriginLimits(expected, allowed, next, mcpHTTPMaxBodyBytes, mcpHTTPBodyReadDeadline)
 }
 
 // parseHTTPOrigin accepts only an http(s) scheme://host[:port] value.

@@ -323,8 +323,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "connectwise-control-cli",
-		Short: `Connectwise Control CLI — Manage ConnectWise Control (ScreenConnect) sessions, users and the audit log from one CLI.`,
-		Long: `Connectwise Control CLI — Manage ConnectWise Control (ScreenConnect) sessions, users and the audit log from one CLI.
+		Short: `ConnectWise Control CLI - Manage ConnectWise Control (ScreenConnect) sessions, users and the audit log from one CLI.`,
+		Long: `ConnectWise Control CLI - Manage ConnectWise Control (ScreenConnect) sessions, users and the audit log from one CLI.
 
 Highlights (not in the official API docs):
   • sessions stale   List sessions whose guest has not connected for at least --days (default 30), oldest first, plus sessions with no recorded connection.

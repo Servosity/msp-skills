@@ -325,8 +325,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "crowdstrike-cli",
-		Short: `CrowdStrike CLI — Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions…`,
-		Long: `CrowdStrike CLI — Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions across all your tenants at once — something no other Falcon tool (including the official MCP server) does.
+		Short: `CrowdStrike Falcon CLI - Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions…`,
+		Long: `CrowdStrike Falcon CLI - Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions across all your tenants at once — something no other Falcon tool (including the official MCP server) does.
 
 Highlights (not in the official API docs):
   • fleet sync   Pull hosts, alerts, vulnerabilities, policies, and the Flight Control fabric from every child tenant into one local store keyed by CID. Requires a parent-CID API client with Flight Control (MSSP) sco…

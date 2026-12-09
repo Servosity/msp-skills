@@ -324,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "kaseya-bms-cli",
-		Short: `Kaseya Bms CLI — The first dedicated CLI and MCP server for Kaseya BMS - the full PSA surface plus offline sync, full-text search, and…`,
-		Long: `Kaseya Bms CLI — The first dedicated CLI and MCP server for Kaseya BMS - the full PSA surface plus offline sync, full-text search, and the queue, contract-burn, and unbilled-revenue analytics the web grid can't compute.
+		Short: `Kaseya BMS CLI - The first dedicated CLI and MCP server for Kaseya BMS - the full PSA surface plus offline sync, full-text search, and…`,
+		Long: `Kaseya BMS CLI - The first dedicated CLI and MCP server for Kaseya BMS - the full PSA surface plus offline sync, full-text search, and the queue, contract-burn, and unbilled-revenue analytics the web grid can't compute.
 
 Highlights (not in the official API docs):
   • queue-health   See open ticket volume by queue, priority, and status in one shot, with stale counts flagged before the morning standup.

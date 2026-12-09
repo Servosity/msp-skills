@@ -327,8 +327,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "servosity-cli",
-		Short: `Servosity Msp CLI — The first MSP-fleet CLI for backup. Every Servosity API endpoint as a typed command, plus a local mirror that lets you…`,
-		Long: `Servosity Msp CLI — The first MSP-fleet CLI for backup. Every Servosity API endpoint as a typed command, plus a local mirror that lets you ask questions the dashboard can't — across your whole book of clients.
+		Short: `Servosity CLI - The first MSP-fleet CLI for backup. Every Servosity API endpoint as a typed command, plus a local mirror that lets you…`,
+		Long: `Servosity CLI - The first MSP-fleet CLI for backup. Every Servosity API endpoint as a typed command, plus a local mirror that lets you ask questions the dashboard can't — across your whole book of clients.
 
 Highlights (not in the official API docs):
   • attention   One screen across your whole book of clients. Merges open issues, stale backups into a per-company ranked view, then persists the result so tomorrow's drift command can compare.

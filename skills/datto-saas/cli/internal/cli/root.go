@@ -324,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "datto-saas-cli",
-		Short: `Datto Saas CLI — Every Datto SaaS Protection (Backupify) client in one local database: seat audits, protection gaps, backup health…`,
-		Long: `Datto Saas CLI — Every Datto SaaS Protection (Backupify) client in one local database: seat audits, protection gaps, backup health ranking, exit inventories and plan-first bulk seat changes.
+		Short: `Datto SaaS Protection CLI - Every Datto SaaS Protection (Backupify) client in one local database: seat audits, protection gaps, backup health…`,
+		Long: `Datto SaaS Protection CLI - Every Datto SaaS Protection (Backupify) client in one local database: seat audits, protection gaps, backup health ranking, exit inventories and plan-first bulk seat changes.
 
 Highlights (not in the official API docs):
   • seats bulk-plan   Turn a seat selection into ready-to-run License, Pause or Unlicense batches, grouped by subscription and seat type and capped at 100 ids, without sending anything.

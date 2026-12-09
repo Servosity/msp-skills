@@ -3052,6 +3052,12 @@ def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
               "\t\ttext = bound.EndpointLocalPageResponse(method, data, localCursor)\n" + tail)
     p.edit(hid, rel, "page only refetchable GETs", tail, branch,
            "text = bound.EndpointLocalPageResponse(method, data, localCursor)", scope="codeOrchInvoke")
+    if not apply_source_patch(p, hid, bound, "unpaged-metadata-offset"):
+        return {}
+    metadata = "text = bound.WithMetadata(text, platformSession.OutputMetadata())"
+    replacement = "if unpagedRead && !gated {\n\t\t\ttext = bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)\n\t\t} else {\n\t\t\t" + metadata + "\n\t\t}"
+    p.edit(hid, rel, "carry the incoming unpaged offset through metadata fitting", metadata,
+           replacement, "bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)", scope="codeOrchInvoke")
     test = "unpaged_read_test.go.tmpl"
     write_template(p, hid, "cli/internal/mcp/bound/unpaged_read_test.go", render(test), test,
                    "local cursor regression")
@@ -3102,6 +3108,10 @@ def r_read_only_learn(p: Plan, hid: str, entry: dict) -> dict:
     for stem in ("teach", "teach_playbook", "learnings_candidates", "learnings_stats", "learnings_stats_test"):
         apply_source_patch(p, hid, prefix + stem + ".go", "read-only-" + stem,
                            DBNAME=database[1], MODULE=p.module)
+    if p.slug == "superops":
+        for package in ("cli", "mcp"):
+            apply_source_patch(p, hid, f"cli/internal/{package}/superops_tenant_identity_test.go",
+                               "read-only-superops-" + package)
     return {}
 
 
@@ -3122,6 +3132,8 @@ def r_test_rate(p: Plan, hid: str, entry: dict) -> dict:
     main = "func TestMain(m *testing.M) {"
     p.edit(hid, "cli/internal/cli/root_test.go", "run fixture requests without rate pacing",
            main, main + "\n\tdefaultRateLimit = 0", "defaultRateLimit = 0", scope="TestMain")
+    if p.slug == "netsapiens":
+        apply_source_patch(p, hid, "cli/internal/cli/netsapiens_fleet_test.go", "test-rate-netsapiens-queue")
     return {}
 
 
@@ -3180,6 +3192,11 @@ def r_auth_test_env(p: Plan, hid: str, entry: dict) -> dict:
     test = "cli/internal/cliutil/darwin_acl_live_test.go"
     if p.exists(test):
         apply_source_patch(p, hid, test, "darwin-system-chmod")
+    for assertion in entry["asserts"]:
+        if assertion["file"].endswith("/eset_mint_fallback_test.go"):
+            apply_source_patch(p, hid, assertion["file"], "sandbox-eset-mint-fixture")
+    if p.slug == "eset-protect":
+        apply_source_patch(p, hid, "cli/internal/cli/eset_local_query_test.go", "sandbox-eset-seed-home")
     return {}
 
 
@@ -3250,6 +3267,9 @@ def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
                 return m[0]
             return m[1] + body + m[1] + "\tnil, // no registered command in this fixture\n" + m[3]
         p.write(rel, calls.sub(with_command, fixture), "adapt direct handler fixtures")
+    test_file = "operator_path_value_test.go"
+    write_template(p, hid, package + test_file, render(test_file + ".tmpl", **{"{{PREFIX}}": prefix}),
+                   test_file + ".tmpl", "operator path environment regression")
     return {}
 
 
@@ -3294,8 +3314,9 @@ def r_novel_group_parent(p: Plan, hid: str, entry: dict) -> dict:
 
     for assertion in entry["asserts"]:
         rel = assertion["file"]
-        if rel == "cli/internal/mcp/appdirect_confirm_registered_test.go":
-            apply_source_patch(p, hid, rel, "group-registration-fixture")
+        if rel.endswith("_confirm_registered_test.go"):
+            name = "group-registration-fixture" if p.slug == "appdirect" else "group-registration-" + p.slug
+            apply_source_patch(p, hid, rel, name)
             continue
         text = p.read(rel) or ""
         assignment = 'cmd.Annotations["pp:parent-group"] = "true"'
@@ -3340,7 +3361,7 @@ def r_mcp_http_listener(p: Plan, hid: str, entry: dict) -> dict:
     if not name:
         p.hand(hid, f"{main}: cannot identify the listener credential variable")
         return {}
-    composed = any(a.get("contains") == "withListenerOrigin(allowedOrigins, requireBearerAuth(" for a in entry["asserts"])
+    composed = any(a["file"].endswith("/listener_origin.go") for a in entry["asserts"])
     if composed:
         # Place the origin check outside the connector's existing auth, body
         # limits, and custom credential middleware. Preserve the entire chain.
@@ -3352,25 +3373,26 @@ def r_mcp_http_listener(p: Plan, hid: str, entry: dict) -> dict:
         p.edit(hid, main, "load the operator's origin allowlist", anchor,
                "allowedOrigins, err := loadAllowedHTTPOrigins()" + gate[1] + "\n\t\t" + anchor,
                "allowedOrigins, err := loadAllowedHTTPOrigins()")
-        line = re.search(r'(?m)^\t\thttpSrv := newMCPHTTPServer\(bindAddr, (requireBearerAuth\(token, .+\))\)$', src)
-        if line:
-            chain = line[1]
-            p.edit(hid, main, "guard the existing listener handler", line[0],
-                   line[0].replace(chain, "withListenerOrigin(allowedOrigins, " + chain + ")"),
-                   "withListenerOrigin(allowedOrigins, requireBearerAuth(")
-        elif "withListenerOrigin(allowedOrigins, requireBearerAuth(" not in src:
-            p.hand(hid, f"{main}: cannot identify the configured MCP HTTP middleware")
+        before = "newMCPHTTPServer(bindAddr, requireBearerAuth(token, "
+        after = "newMCPHTTPServer(bindAddr, requireBearerAuthWithOrigins(token, allowedOrigins, "
+        p.edit(hid, main, "pass allowed origins through the protected HTTP handler", before, after, after)
+        variant = "preflight" if "func mcpHTTPPreflight(" in src else "refusal"
+        if not apply_source_patch(p, hid, main, "5210-" + variant):
             return {}
         name_template = "listener_origin.go.tmpl"
         write_template(p, hid, main.removesuffix("main.go") + "listener_origin.go",
                        render(name_template, **{"{{PREFIX}}": name[1]}), name_template, "listener origin policy")
+        origin_test = "listener_origin_test.go"
+        write_template(p, hid, main.removesuffix("main.go") + origin_test, render(origin_test + ".tmpl"),
+                       origin_test + ".tmpl", "benign configured listener origin regression")
     if composed or "requestOriginPermitted(r, allowed)" in src:
         # Some connectors already carry the origin gate with custom settings.
         # Preserve the existing handler and require the native token length.
         old = 'if token == "" {\n\t\treturn "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)'
         new = 'const mcpHTTPTokenMinLength = 32\n\tif len(token) < mcpHTTPTokenMinLength {\n\t\treturn "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)'
-        p.edit(hid, main, "require a full-length listener token", old, new, "len(token) < mcpHTTPTokenMinLength",
-               scope="requireHTTPCallerToken")
+        if "err = requireUnguessableHTTPCallerToken(token)" not in src:
+            p.edit(hid, main, "require a full-length listener token", old, new, "len(token) < mcpHTTPTokenMinLength",
+                   scope="requireHTTPCallerToken")
     elif not apply_source_patch(p, hid, main, "5210-main", PREFIX=name[1], BINARY=Path(main).parent.name):
         return {}
     shell = "cli/internal/mcp/cobratree/shellout.go"

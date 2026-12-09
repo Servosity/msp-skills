@@ -324,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "tactical-rmm-cli",
-		Short: `Tactical Rmm CLI — Every Tactical RMM endpoint as a typed command, plus an offline SQLite mirror and cross-entity fleet queries the web…`,
-		Long: `Tactical Rmm CLI — Every Tactical RMM endpoint as a typed command, plus an offline SQLite mirror and cross-entity fleet queries the web UI can't express.
+		Short: `Tactical RMM CLI - Every Tactical RMM endpoint as a typed command, plus an offline SQLite mirror and cross-entity fleet queries the web…`,
+		Long: `Tactical RMM CLI - Every Tactical RMM endpoint as a typed command, plus an offline SQLite mirror and cross-entity fleet queries the web UI can't express.
 
 Highlights (not in the official API docs):
   • fleet health   Whole-fleet posture in one command: online/offline/overdue agents, failing checks, pending reboots, outstanding patches, active alerts.

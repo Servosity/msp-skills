@@ -759,15 +759,15 @@ func anchorOperatorPathEnv(env []string, wd string) []string {
 // way the CLI trims them before use. Empty and whitespace-only values are left
 // untouched, so a blank CA_CERT still does not override the configured bundle.
 func anchorOperatorPathValue(key, wd, value string) string {
-	if key == "SSL_CERT_DIR" {
+	switch key {
+	case "SSL_CERT_DIR":
 		sep := string(os.PathListSeparator)
 		parts := strings.Split(value, sep)
 		for i, part := range parts {
 			parts[i] = cliutil.AnchorAgainstDir(wd, part)
 		}
 		return strings.Join(parts, sep)
-	}
-	if key == "HUBSPOT_CA_CERT" || key == "GOOGLE_APPLICATION_CREDENTIALS" {
+	case "HUBSPOT_CA_CERT", "GOOGLE_APPLICATION_CREDENTIALS":
 		trimmed := strings.TrimSpace(value)
 		if trimmed == "" {
 			return value

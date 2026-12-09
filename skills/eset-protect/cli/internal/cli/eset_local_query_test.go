@@ -116,7 +116,11 @@ func localQueryFindCommand(root *cobra.Command, endpoint string) *cobra.Command 
 // three devices and three policy assignments, and returns the home.
 func localQuerySeed(t *testing.T) string {
 	t.Helper()
-	home := testenv.Isolate(t)
+	return seedLocalQueryHome(t, testenv.Isolate(t))
+}
+
+func seedLocalQueryHome(t *testing.T, home string) string {
+	t.Helper()
 	pin := RootCmd()
 	pin.SetOut(io.Discard)
 	pin.SetErr(io.Discard)

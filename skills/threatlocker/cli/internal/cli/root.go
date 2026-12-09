@@ -322,8 +322,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "threatlocker-cli",
-		Short: `Threatlocker CLI — Every ThreatLocker Portal API feature, plus the write operations the read-only tools lack and a cross-tenant offline…`,
-		Long: `Threatlocker CLI — Every ThreatLocker Portal API feature, plus the write operations the read-only tools lack and a cross-tenant offline store no other ThreatLocker tool has.
+		Short: `ThreatLocker CLI - Every ThreatLocker Portal API feature, plus the write operations the read-only tools lack and a cross-tenant offline…`,
+		Long: `ThreatLocker CLI - Every ThreatLocker Portal API feature, plus the write operations the read-only tools lack and a cross-tenant offline store no other ThreatLocker tool has.
 
 Highlights (not in the official API docs):
   • approvals triage   One ranked queue of every pending application approval across all your managed customer tenants, grouped by file hash so duplicate requests collapse into one row.

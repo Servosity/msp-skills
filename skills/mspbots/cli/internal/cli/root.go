@@ -317,8 +317,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "mspbots-cli",
-		Short: `Mspbots CLI — The first MSPbots tool anywhere — readable filters, alias-named resources, full exports, and the KPI history MSPbots…`,
-		Long: `Mspbots CLI — The first MSPbots tool anywhere — readable filters, alias-named resources, full exports, and the KPI history MSPbots itself doesn't keep.
+		Short: `MSPbots CLI - The first MSPbots tool anywhere — readable filters, alias-named resources, full exports, and the KPI history MSPbots…`,
+		Long: `MSPbots CLI - The first MSPbots tool anywhere — readable filters, alias-named resources, full exports, and the KPI history MSPbots itself doesn't keep.
 
 Highlights (not in the official API docs):
   • registry   Name your bound datasets and widgets once, then use readable aliases everywhere instead of 19-digit resource IDs.

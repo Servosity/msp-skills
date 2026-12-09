@@ -324,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "netsapiens-cli",
-		Short: `Netsapiens CLI — Every NetSapiens v2 endpoint plus a reseller-wide fleet view: seat limits, offline phones, unrouted numbers and E911…`,
-		Long: `Netsapiens CLI — Every NetSapiens v2 endpoint plus a reseller-wide fleet view: seat limits, offline phones, unrouted numbers and E911 gaps across every client at once.
+		Short: `NetSapiens CLI - Every NetSapiens v2 endpoint plus a reseller-wide fleet view: seat limits, offline phones, unrouted numbers and E911…`,
+		Long: `NetSapiens CLI - Every NetSapiens v2 endpoint plus a reseller-wide fleet view: seat limits, offline phones, unrouted numbers and E911 gaps across every client at once.
 
 Highlights (not in the official API docs):
   • fleet seats   From the synced mirror (run sync first): each client domain's users, call queues, auto attendants and conferences against their limits, plus device, number, call and SMS counts, with over-limit and n…

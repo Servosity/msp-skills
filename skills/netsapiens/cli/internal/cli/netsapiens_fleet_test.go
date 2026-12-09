@@ -590,7 +590,7 @@ func TestQueueDiscoveryAndTotalFailure(t *testing.T) {
 	out.Reset()
 	cmd.SetOut(&out)
 	cmd.SetErr(&errb)
-	cmd.SetArgs([]string{"fleet", "queues", "--max-domains", "2", "--db", filepath.Join(t.TempDir(), "none.db"), "--json"})
+	cmd.SetArgs([]string{"fleet", "queues", "--max-domains", "2", "--no-cache", "--db", filepath.Join(t.TempDir(), "none.db"), "--json"})
 	if err := cmd.Execute(); err == nil {
 		t.Fatalf("every domain failed, want a non-zero exit; stdout=%s", out.String())
 	}

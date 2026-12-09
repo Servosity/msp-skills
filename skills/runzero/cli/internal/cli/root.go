@@ -325,8 +325,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "runzero-cli",
-		Short: `Runzero CLI — Every runZero query, plus a local SQLite copy of your whole attack surface that diffs over time, joins assets to…`,
-		Long: `Runzero CLI — Every runZero query, plus a local SQLite copy of your whole attack surface that diffs over time, joins assets to vulnerabilities offline, and costs zero API quota to re-slice.
+		Short: `runZero CLI - Every runZero query, plus a local SQLite copy of your whole attack surface that diffs over time, joins assets to…`,
+		Long: `runZero CLI - Every runZero query, plus a local SQLite copy of your whole attack surface that diffs over time, joins assets to vulnerabilities offline, and costs zero API quota to re-slice.
 
 Highlights (not in the official API docs):
   • diff   Show which assets, services, ports, and software appeared or disappeared between two local syncs.

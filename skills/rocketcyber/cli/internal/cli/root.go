@@ -317,8 +317,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "rocketcyber-cli",
-		Short: `Rocketcyber CLI — The first CLI and MCP server for RocketCyber Managed SOC, with triage and posture analytics no console page or API…`,
-		Long: `Rocketcyber CLI — The first CLI and MCP server for RocketCyber Managed SOC, with triage and posture analytics no console page or API call computes.
+		Short: `RocketCyber CLI - The first CLI and MCP server for RocketCyber Managed SOC, with triage and posture analytics no console page or API…`,
+		Long: `RocketCyber CLI - The first CLI and MCP server for RocketCyber Managed SOC, with triage and posture analytics no console page or API call computes.
 
 Highlights (not in the official API docs):
   • triage   One ranked board of open incidents, event verdict counts, and offline agents across every client account.

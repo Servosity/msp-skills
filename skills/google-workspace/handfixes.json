@@ -4065,13 +4065,25 @@
     },
     {
      "file": "cli/internal/mcp/bound/bound.go",
-     "contains": "if out, ok := fitMetadataPage(envelope, meta); ok {",
+     "contains": "if out, ok := fitMetadataPage(envelope, meta, localStart); ok {",
      "min_count": 1,
      "code_only": true
     },
     {
      "file": "cli/internal/mcp/bound/unpaged_read_test.go",
      "contains": "func TestUnpagedReadContinuesAfterBudget(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "text = bound.WithLocalPageMetadata(text, platformSession.OutputMetadata(), localCursor)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/unpaged_read_test.go",
+     "contains": "func TestLocalMetadataKeepsTerminalSliceResumable(",
      "min_count": 1,
      "code_only": true
     }
@@ -4244,6 +4256,18 @@
      "contains": "\"--save-to=custom\"",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/operator_path_value_test.go",
+     "contains": "func TestOperatorPathValuesKeepBlankAndListSemantics(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "case \"GOOGLE_WORKSPACE_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -4387,8 +4411,14 @@
    "asserts": [
     {
      "file": "cli/internal/cli/root.go",
-     "contains": "Google Workspace Admin CLI - ",
-     "min_count": 2,
+     "contains": "Short: `Google Workspace Admin CLI - ",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "Long: `Google Workspace Admin CLI - ",
+     "min_count": 1,
      "code_only": true
     }
    ]

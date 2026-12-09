@@ -323,8 +323,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "abnormal-cli",
-		Short: `Abnormal CLI — The full Abnormal Security REST API as an agent-native CLI — with a local threat store, ranked SOC triage, and…`,
-		Long: `Abnormal CLI — The full Abnormal Security REST API as an agent-native CLI — with a local threat store, ranked SOC triage, and one-shot reporting no SOAR pack offers.
+		Short: `Abnormal Security CLI - The full Abnormal Security REST API as an agent-native CLI — with a local threat store, ranked SOC triage, and…`,
+		Long: `Abnormal Security CLI - The full Abnormal Security REST API as an agent-native CLI — with a local threat store, ranked SOC triage, and one-shot reporting no SOAR pack offers.
 
 Highlights (not in the official API docs):
   • triage   Surface the newest, highest-severity, still-unremediated threats first so an analyst starts the shift on what actually matters.
