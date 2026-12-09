@@ -200,7 +200,7 @@ the "Install for Hermes" / "Install for OpenClaw" sections in [README.md](./READ
 
 For the simplest path overall, use Claude Desktop or the Claude Code / Codex Skill.
 
-Manual install examples set `HALOPSA_MCP_READ_ONLY=1`. One-click bundles preserve the existing tool set when the setting is blank. Set `1` for read-only tools or `0` to enable confirmed writes, then restart. A confirmed `attachment.create-image` request accepts inline base64 content. Set `HALOPSA_MCP_UPLOAD_ROOT` to allow file-backed uploads from a chosen directory. Leave `PRINTING_PRESS_CLIENT_PROFILE` blank until this connector supports tenant identity verification.
+Manual install examples set `HALOPSA_MCP_READ_ONLY=1`. One-click bundles preserve the existing tool set when the setting is blank. Set `1` for read-only tools or `0` to enable confirmed writes, then restart. With `HALOPSA_MCP_UPLOAD_ROOT` blank, a confirmed `attachment.create-image` request accepts inline base64 file content. Set the variable to an existing directory to read regular files confined to it. Each file can contain up to 100 MiB decoded. The HTTP transport also limits the entire encoded request to 4 MiB. Leave `PRINTING_PRESS_CLIENT_PROFILE` blank until this connector supports tenant identity verification.
 
 ## Troubleshooting
 

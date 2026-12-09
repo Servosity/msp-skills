@@ -104,7 +104,7 @@
         },
         {
           "name": "HALOPSA_MCP_UPLOAD_ROOT",
-          "description": "Optional directory for file-backed MCP uploads. File reads must stay under this directory. A confirmed attachment.create-image write can also accept inline base64 content.",
+          "description": "Optional. With this setting blank, a confirmed attachment.create-image upload accepts base64 file content. Set an existing directory to read regular files inside it, including by relative path. Paths and symlinks that escape the directory are refused. The decoded file limit is 100 MiB. The HTTP transport also limits the whole encoded request to 4 MiB.",
           "isRequired": false,
           "isSecret": false
         },
