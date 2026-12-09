@@ -3674,7 +3674,7 @@ def replay_custom_tail(p: Plan, hid: str, rel: str) -> bool:
     if not call:
         p.hand(hid, f"{rel}: identify the custom poll before wiring its JSON output")
         return False
-    annotation = '"pp:no-error-path-probe": "true"'
+    annotation = '"mcp:hidden": "true"' if p.slug == "watchguard" else '"pp:no-error-path-probe": "true"'
     p.edit(hid, rel, "mark tail as a live command", annotation, annotation + ', "pp:data-source": "live"',
            '"pp:data-source": "live"', scope="newTailCmd")
     client = "c, err := flags.newClient()"

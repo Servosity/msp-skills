@@ -292,7 +292,7 @@ captured: they control profile/config resolution and would never apply).`,
 			// Must stay a superset of ApplyProfileToFlags' reserved map for
 			// root flags: capturing a flag that apply refuses to overlay
 			// would store values that never take effect.
-			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "stdin": true, "dry-run": true}
+			skip := map[string]bool{"dry-run": true, "profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "stdin": true}
 			credentialFlags := []string{}
 			visit := func(fl *pflag.Flag) {
 				if fl.Changed && credentialLikeRunProfileFlag(fl.Name) {

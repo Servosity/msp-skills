@@ -8,13 +8,24 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"jamf-pro-pp-cli/internal/cliutil"
 )
 
 func TestPreviewBeforeLocalStore(t *testing.T) {
+	restore, err := cliutil.SetHomeOverride(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(restore)
+	profilePath, err := profileReadPath()
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	for _, args := range [][]string{{"profile", "delete", "fixture"}, {"search", "fixture"}, {"sync"}} {
+	for _, args := range [][]string{{"profile", "save", "fixture"}, {"profile", "delete", "fixture"}, {"search", "fixture"}, {"sync"}} {
 		cmd, rest, err := RootCmd().Find(args)
-		if err != nil || cmd == nil || cmd.RunE == nil || (cmd.Name() != "delete" && cmd.Name() != args[0]) {
+		if err != nil || cmd == nil || cmd.RunE == nil || (cmd.Name() != "save" && cmd.Name() != "delete" && cmd.Name() != args[0]) {
 			continue
 		}
 		// Use a fresh root per invocation so its inherited flags belong to this run.
@@ -50,5 +61,8 @@ func TestPreviewBeforeLocalStore(t *testing.T) {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Fatalf("%v: preview opened %s: %v", args, path, err)
 		}
+	}
+	if _, err := os.Stat(filepath.Dir(profilePath)); !os.IsNotExist(err) {
+		t.Fatalf("preview created a config directory at %s: %v", filepath.Dir(profilePath), err)
 	}
 }

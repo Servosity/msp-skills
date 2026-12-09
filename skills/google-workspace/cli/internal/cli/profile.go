@@ -291,7 +291,7 @@ captured: they control profile/config resolution and would never apply).`,
 			// Must stay a superset of ApplyProfileToFlags' reserved map for
 			// root flags: capturing a flag that apply refuses to overlay
 			// would store values that never take effect.
-			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "yes": true, "dry-run": true} // Hand-fix (handfixes.json profile-never-confirms): --yes is never stored
+			skip := map[string]bool{"dry-run": true, "profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "yes": true} // Hand-fix (handfixes.json profile-never-confirms): --yes is never stored
 			credentialFlags := []string{}
 			visited := map[string]bool{}
 			visit := func(fl *pflag.Flag) {

@@ -29,7 +29,7 @@ func newTailCmd(flags *rootFlags) *cobra.Command {
 		// hand-fix (handfixes.json tail-redacts-secrets): a poll loop that never
 		// returns is not an MCP tool (follow defaults to true and the MCP argv
 		// builder dropped follow:false, so every MCP call polled forever).
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:no-error-path-probe": "true", "pp:data-source": "live", "mcp:hidden": "true"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:no-error-path-probe": "true", "mcp:hidden": "true", "pp:data-source": "live"},
 		Long: `Tail streams live data changes by polling the API at configurable intervals.
 Changes are emitted as NDJSON to stdout for piping to other tools.
 Gracefully shuts down on SIGTERM/SIGINT.
