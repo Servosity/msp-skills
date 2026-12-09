@@ -53,7 +53,7 @@ func savedConfig(t *testing.T, path string) string {
 	}
 	// Credentials belong in the private sidecar alone. Scan both files for
 	// environment-derived input so moving a leak between them fails the test.
-	if strings.Contains(string(b), "client_secret") || strings.Contains(string(b), "access_token") {
+	if strings.Contains(string(b), "client_id") || strings.Contains(string(b), "client_secret") || strings.Contains(string(b), "access_token") {
 		t.Fatal("ordinary settings contain credential fields")
 	}
 	return string(b) + "\n" + string(creds)
@@ -155,5 +155,81 @@ func TestPartialExplicitCredentials(t *testing.T) {
 	}
 	if strings.Contains(got, "env-secret") {
 		t.Errorf("env-supplied secret was persisted:\n%s", got)
+	}
+}
+
+func TestRepeatedTokenSavesPreserveSidecarClient(t *testing.T) {
+	cfg, path := loadWithEnvCreds(t, "environment-value")
+	cfg.MarkCredentialsExplicit(true, true)
+	if err := cfg.SaveTokens("saved-id", "saved-value", "initial", "", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"first", "second"} {
+		if err := cfg.SaveTokens(cfg.ClientID, cfg.ClientSecret, v, "", time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	side, ok, err := cliutil.LoadCredentialsForConfig(path)
+	if err != nil || !ok || side.ClientID != "saved-id" || side.ClientSecret != "saved-value" || side.AccessToken != "second" {
+		t.Fatal("stored client did not survive consecutive saves", err)
+	}
+}
+
+func TestProfileLogoutAndRefreshStayWithActiveLogin(t *testing.T) {
+	isolateCredentials(t)
+	root := t.TempDir()
+	path := filepath.Join(root, "profile.toml")
+	const base = "https://example.test/api"
+	if err := os.WriteFile(path, []byte("base_url = \""+base+"\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	lockOwnerOnly(t, path)
+	if err := cliutil.SaveCredentials(&cliutil.Credentials{BaseURL: base, RefreshToken: "global-refresh", AccessToken: "global-access"}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil || cfg.RefreshToken != "global-refresh" {
+		t.Fatal("missing global fallback", err)
+	}
+	stale := *cfg
+	if err := cfg.ClearTokens(); err != nil {
+		t.Fatal(err)
+	}
+	if err := stale.SaveMintedToken("old-id", "old-value", "late-mint", time.Time{}); err == nil {
+		t.Fatal("late mint persisted after logout")
+	}
+	fresh, err := Load(path)
+	if err != nil || fresh.RefreshToken != "" || fresh.AccessToken != "" {
+		t.Fatal("logout allowed fallback", err)
+	}
+	if err := cfg.WithOAuthRefreshLock("global-refresh", func(_ []*cliutil.Credentials, _ func() error, _ func(string) error) error {
+		t.Fatal("stale refresh after logout")
+		return nil
+	}); err == nil {
+		t.Fatal("logged-out refresh was allowed")
+	}
+	global, ok, err := cliutil.LoadCredentials()
+	if err != nil || !ok || global.RefreshToken != "global-refresh" {
+		t.Fatal("logout changed separate global login", err)
+	}
+	if err := os.WriteFile(path, []byte("base_url = \""+base+"\"\naccess_token = \"profile-access\"\nrefresh_token = \"profile-refresh\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources, err := cfg.oauthRefreshSources("")
+	if err != nil || len(sources) != 1 {
+		t.Fatal("unrelated global login entered refresh sources", err)
+	}
+	before := cfg.StoreScopeCredential()
+	cfg.StageOAuthTokens("", "", "new-access", "new-refresh", time.Time{})
+	if got := cfg.StoreScopeCredential(); got != before {
+		t.Fatal("rotation changed store identity")
 	}
 }

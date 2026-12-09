@@ -1838,6 +1838,328 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "profile-login-storage",
+   "summary": "Keep credentials, logout, refresh and store ownership bound to the active login.",
+   "why": "A profile can share an origin with a different login. Rotating tokens and environment overrides must preserve the profile's stored identity and sidecar values.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "if cfg.CredentialRouteBlocked()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "set-token accepts the token on stdin only",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/auth.go",
+     "contains": "cfg.CredentialSavePath()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "c.TemplateVars = nil",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "untrusted config names base_url; credentials were not applied",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "active = c.credentials()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "if opened.PermErr != nil",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "c.withCredentialFileLock(c.clearTokensLocked)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "!credentialsRefused && !c.LoggedOut",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "func (c *Config) SaveMintedToken(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "c.storeScopeWithRefresh(\"refresh_login_id=\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "if state.LoggedOut",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "decided && owned",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cfg.PreviousStoreScopeCredential()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "readStoreOwner(unscoped + \".owner\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_envsecret_test.go",
+     "contains": "TestRepeatedTokenSavesPreserveSidecarClient",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_envsecret_test.go",
+     "contains": "TestProfileLogoutAndRefreshStayWithActiveLogin",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_perms_test.go",
+     "contains": "TestLooseConfigDropsSavedTemplateRouting",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials.go",
+     "contains": "root.OpenFile(name, os.O_RDONLY|NonblockingReadFlag",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_unix.go",
+     "contains": "os.O_RDONLY|unix.O_NONBLOCK",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_unix.go",
+     "contains": "fileName, syscall.O_RDONLY|unix.O_NONBLOCK",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_unix.go",
+     "contains": "return OpenedConfig{}, fmt.Errorf(\"file is not a regular file",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_windows.go",
+     "contains": "const NonblockingReadFlag = 0",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_windows.go",
+     "contains": "return OpenedConfig{}, fmt.Errorf(\"file is not a regular file",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "bounded-http-and-private-cache",
+   "summary": "Bound attempts and diagnostics, respect preview policy and publish complete cache entries.",
+   "why": "Credential-bearing requests need explicit redirect and replay decisions. Readers must see completed bytes and their corresponding metadata.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "delete(req.Header, name)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "preview[name] = \"****\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "cliutil.AtomicWritePrivateFile(cacheFile, data",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "platformCacheMetadataMatches(cacheFile, data)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "if binaryResponse || c.NoCache || c.DryRun",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "http.NewRequestWithContext(requestCtx, method",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "c.authHeader(opCtx)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "c.mintClientCredentials(opCtx",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "http.StatusUnauthorized && canRetryAmbiguousFailure",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "diagnosticSecrets = append(diagnosticSecrets, values...)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "c.Config.SaveMintedToken(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/url.go",
+     "contains": "value, ok := vars[key]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/platform_rate_limit_test.go",
+     "contains": "TestEndpointBudgetStopsOnLastAllowedResponse",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/platform_rate_limit_test.go",
+     "contains": "TestMultipartPreviewKeepsOrdinaryFieldsAndMasksCredentials",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/platform_rate_limit_test.go",
+     "contains": "TestReadDiagnosticKeepsEndpointQueryOffError",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/platform_rate_limit_test.go",
+     "contains": "TestResponseCacheHonorsPolicyAndBodyDigest",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/platform_rate_limit_test.go",
+     "contains": "TestBoundedWriteUsesOperationDeadlineAndStopsOn401",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "mcp-listener-and-upload-limits",
+   "summary": "Enforce exact origins, route and body budgets and safely open confined upload sources.",
+   "why": "A body refusal must be emitted before closing a partially received body. The HTTP envelope budget is smaller than the decoded file budget.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/cmd/halopsa-mcp/main.go",
+     "contains": "r.URL.EscapedPath() != \"/mcp\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/halopsa-mcp/main.go",
+     "contains": "rejectMCPHTTPRequest(w, http.StatusUnauthorized",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/halopsa-mcp/main.go",
+     "contains": "http.MaxBytesReader(w, r.Body",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/halopsa-mcp/main.go",
+     "contains": "strings.EqualFold(header[:len(prefix)], prefix)",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/halopsa-mcp/main.go",
+     "contains": "addr.String(), addr.Unmap().IsLoopback()",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/halopsa-mcp/main.go",
+     "contains": "return strings.ToLower(host), false, true",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/halopsa-mcp/http_auth_test.go",
+     "contains": "TestListenerRouteAndBearerScheme",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "\"http_max_request_bytes\":",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "changes state; call halopsa_execute with confirm set to boolean true\", method, ep.Path",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "r.OpenFile(rel, os.O_RDONLY|cliutil.NonblockingReadFlag",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "spacefast-private-recoverable-publish",
+   "summary": "Keep new pages private by default and recover anonymous publication and claimed-page updates.",
+   "why": "A retry of an anonymous creation needs identical request bytes, a stable key and a secret principal. A claimed page can require a one-time credential exchange.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/deliver_spacefast.go",
+     "contains": "payload[\"access\"] = \"private\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/deliver_spacefast.go",
+     "contains": "wire := prior.Pending",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/deliver_spacefast.go",
+     "contains": "prior.Pending = wire",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/deliver_spacefast.go",
+     "contains": "api+\"/v1/claim/exchange\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/deliver_spacefast.go",
+     "contains": "time.Since(wire.Created) >= 24*time.Hour",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/deliver_spacefast.go",
+     "contains": "prior.ExchangeKey = spacefastRandomHex(16)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/deliver_spacefast_test.go",
+     "contains": "TestSpacefastReplaysCreationAndContinuesClaimedPage",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

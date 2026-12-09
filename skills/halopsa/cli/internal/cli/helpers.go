@@ -4753,7 +4753,7 @@ const defaultDBScopeHashLen = 12
 var defaultDBScopeState struct {
 	sync.RWMutex
 	hash            string
-	legacyHash      string
+	legacyHashes    []string
 	label           string
 	claimSuppressed bool
 }
@@ -4764,23 +4764,22 @@ func configureDefaultDBScope(configPath string) {
 		setDefaultDBScopeIdentity("", "", "")
 		return
 	}
-	setDefaultDBScopeIdentity(cfg.StoreScopeCredential(), cfg.StoreScopeLegacyCredential(), cfg.BaseURL)
+	setDefaultDBScopeIdentity(cfg.StoreScopeCredential(), cfg.StoreScopeLegacyCredential(), cfg.BaseURL, cfg.PreviousStoreScopeCredential())
 }
 
-func setDefaultDBScopeIdentity(credential, legacyCredential, baseURL string) {
+func setDefaultDBScopeIdentity(credential, legacyCredential, baseURL string, previous ...string) {
 	credential = strings.TrimSpace(credential)
 	legacyCredential = strings.TrimSpace(legacyCredential)
 	scopeHash := hashDefaultDBScope(credential)
-	legacyHash := ""
-	if legacyCredential != "" && legacyCredential != credential {
-		if hashed := hashDefaultDBScope(legacyCredential); hashed != "" && hashed != scopeHash {
-			legacyHash = hashed
+	var legacyHashes []string
+	for _, prior := range append(previous, legacyCredential) {
+		if h := hashDefaultDBScope(prior); h != "" && h != scopeHash {
+			legacyHashes = append(legacyHashes, h)
 		}
 	}
-
 	defaultDBScopeState.Lock()
 	defaultDBScopeState.hash = scopeHash
-	defaultDBScopeState.legacyHash = legacyHash
+	defaultDBScopeState.legacyHashes = legacyHashes
 	defaultDBScopeState.label = storeScopeLabel(baseURL)
 	defaultDBScopeState.Unlock()
 }
@@ -4807,10 +4806,10 @@ func storeScopeLabel(baseURL string) string {
 	return "this credential"
 }
 
-func currentDefaultDBScope() (hash, legacyHash, label string) {
+func currentDefaultDBScope() (hash string, legacyHashes []string, label string) {
 	defaultDBScopeState.RLock()
 	defer defaultDBScopeState.RUnlock()
-	return defaultDBScopeState.hash, defaultDBScopeState.legacyHash, defaultDBScopeState.label
+	return defaultDBScopeState.hash, defaultDBScopeState.legacyHashes, defaultDBScopeState.label
 }
 
 func currentDefaultDBClaimSuppressed() bool {
@@ -5001,13 +5000,33 @@ func removeSameStoreFile(src, dst string, removeSrc bool) {
 	_ = os.Remove(dst)
 }
 
+// Read a bounded regular owner marker from a single descriptor.
+func readStoreOwner(path string) (string, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|cliutil.NonblockingReadFlag, 0) // #nosec G304 -- app-owned SQLite owner marker.
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() || info.Size() > 128 {
+		return "", fmt.Errorf("invalid database ownership marker")
+	}
+	b, err := io.ReadAll(io.LimitReader(f, 129))
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(b)), nil
+}
+
 // claimLegacyUnscopedDB lets one scope adopt data.db. The owner marker is
 // published with a hard link so it cannot appear empty. Any link failure
-// other than a lost race declines the claim and leaves the file shared.
+// other than a lost race declines the claim; the caller uses its scoped file.
 func claimLegacyUnscopedDB(dir, unscoped, scopeHash, label string) (owned, decided bool) {
 	markerPath := unscoped + ".owner"
-	if data, err := os.ReadFile(markerPath); err == nil {
-		got := strings.TrimSpace(string(data))
+	if got, err := readStoreOwner(markerPath); err == nil {
 		if got == "" {
 			return false, false
 		}
@@ -5045,11 +5064,10 @@ func claimLegacyUnscopedDB(dir, unscoped, scopeHash, label string) (owned, decid
 		if !os.IsExist(err) {
 			return false, false
 		}
-		data, readErr := os.ReadFile(markerPath)
+		got, readErr := readStoreOwner(markerPath)
 		if readErr != nil {
 			return false, false
 		}
-		got := strings.TrimSpace(string(data))
 		if got == "" {
 			return false, false
 		}
@@ -5077,12 +5095,12 @@ func defaultDBPath(name string) string {
 
 func defaultDBPathInDir(dir string) string {
 	unscoped := filepath.Join(dir, "data.db")
-	scopeHash, legacyHash, label := currentDefaultDBScope()
+	scopeHash, legacyHashes, label := currentDefaultDBScope()
 	if scopeHash != "" {
 		scoped := filepath.Join(dir, "data-"+scopeHash+".db")
 		_, scopedErr := os.Stat(scoped)
 		scopedExists := scopedErr == nil
-		if legacyHash != "" {
+		for _, legacyHash := range legacyHashes {
 			legacy := filepath.Join(dir, "data-"+legacyHash+".db")
 			if _, err := os.Stat(legacy); err == nil {
 				// Preview suppression covers the unscoped claim below. Adopting
@@ -5105,12 +5123,20 @@ func defaultDBPathInDir(dir string) string {
 			return scoped
 		}
 		if _, err := os.Stat(unscoped); err != nil {
-			if !os.IsNotExist(err) {
-				return unscoped
-			}
 			return scoped
 		}
-		if owned, decided := claimLegacyUnscopedDB(dir, unscoped, scopeHash, label); !decided || owned {
+		// A pre-rotation owner marker can also identify this login.
+		if owner, err := readStoreOwner(unscoped + ".owner"); err == nil {
+			for _, legacyHash := range legacyHashes {
+				if legacyHash == owner {
+					if path, ok := adoptLegacyScopedStore(scoped, unscoped); ok {
+						return path
+					}
+					return scoped
+				}
+			}
+		}
+		if owned, decided := claimLegacyUnscopedDB(dir, unscoped, scopeHash, label); decided && owned {
 			return unscoped
 		}
 		return scoped

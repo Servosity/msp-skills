@@ -92,7 +92,7 @@ func unixFileUID(fi os.FileInfo) (uint32, bool) {
 // read from it. A symlink is followed once, at open, so the verdict and the
 // bytes cannot come from different files.
 func ReadOpenedConfig(path string) (OpenedConfig, error) {
-	f, err := os.Open(path) // #nosec G304 -- app-derived config path; verdict and bytes share this descriptor.
+	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK, 0) // #nosec G304 -- app-derived config path; verdict and bytes share this descriptor.
 	if err != nil {
 		return OpenedConfig{}, err
 	}
@@ -103,7 +103,7 @@ func ReadOpenedConfig(path string) (OpenedConfig, error) {
 	}
 	var permErr error
 	if !fi.Mode().IsRegular() {
-		permErr = fmt.Errorf("file is not a regular file: %s", path)
+		return OpenedConfig{}, fmt.Errorf("file is not a regular file: %s", path)
 	} else if permErr = verifyUnixPrivateFile(fi, path); permErr == nil {
 		permErr = rejectDarwinForeignFile(f, path, "file", darwinACLScopeFile)
 	}
@@ -118,7 +118,7 @@ func ReadOpenedConfig(path string) (OpenedConfig, error) {
 }
 
 func readGlobalCredentialBytes(path string) ([]byte, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0) // #nosec G304 -- app-owned credentials path; O_NOFOLLOW refuses a swapped-in symlink.
+	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK|syscall.O_NOFOLLOW, 0) // #nosec G304 -- app-owned credentials path; O_NOFOLLOW refuses a swapped-in symlink.
 	if err != nil {
 		if isSymlinkOpenErr(err) {
 			return nil, &credentialTrustError{msg: fmt.Sprintf("credentials file %s is a symlink", path), present: true}
@@ -156,7 +156,7 @@ func readExplicitCredentialBytes(path string) ([]byte, error) {
 	if err := verifyUnixCredentialDir(dataFile, dataInfo, filepath.Join(profileDir, dataName)); err != nil {
 		return nil, &credentialTrustError{msg: err.Error(), present: true}
 	}
-	credFile, err := openatNoFollow(int(dataFile.Fd()), fileName, syscall.O_RDONLY)
+	credFile, err := openatNoFollow(int(dataFile.Fd()), fileName, syscall.O_RDONLY|unix.O_NONBLOCK)
 	if err != nil {
 		return nil, err
 	}
@@ -168,6 +168,9 @@ func readVerifiedCredential(f *os.File, path string) ([]byte, error) {
 	fi, err := f.Stat()
 	if err != nil {
 		return nil, err
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, &credentialTrustError{msg: fmt.Sprintf("%s is not a regular file", path), present: true}
 	}
 	if err := verifyUnixPrivateFile(fi, path); err != nil {
 		return credentialPermFailure(f, err)
@@ -223,3 +226,6 @@ func verifyPrivateCredentialFile(f *os.File, path string) error {
 	}
 	return rejectDarwinForeignFile(f, path, "file", darwinACLScopeFile)
 }
+
+// NonblockingReadFlag allows a descriptor type check before reading a local file.
+const NonblockingReadFlag = unix.O_NONBLOCK

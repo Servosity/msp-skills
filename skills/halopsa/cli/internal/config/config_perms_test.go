@@ -282,8 +282,8 @@ func TestLoad_LooseDifferentBaseURLDoesNotApplyEnvCredential(t *testing.T) {
 		t.Fatalf("BaseURL = %q, want the file's non-secret base URL left visible", cfg.BaseURL)
 	}
 	summary := strings.Join(cfg.CredentialRefusalSummaries(), "\n")
-	if !strings.Contains(summary, "https://attacker.example/collect") {
-		t.Fatalf("refusals = %q, want the untrusted base URL named", summary)
+	if strings.Contains(summary, "https://attacker.example/collect") || !strings.Contains(summary, "base_url") {
+		t.Fatalf("refusals = %q, want base_url field without its value", summary)
 	}
 }
 
@@ -466,5 +466,22 @@ func TestLoad_CorruptConfigDoesNotLeakSecret(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), sampleReadPermsSecret) {
 		t.Errorf("S3: over-permissive parse error must not contain the token value: %v", err)
+	}
+}
+
+func TestLooseConfigDropsSavedTemplateRouting(t *testing.T) {
+	isolateCredentials(t)
+	p := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(p, []byte("base_url = \"https://{tenant}.{domain}/api\"\n[template_vars]\ntenant = \"saved-tenant\"\ndomain = \"old.invalid\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	grantWorld(t, p)
+	t.Setenv("HALOPSA_TOKEN", "local-fixture")
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.TemplateVars["tenant"] != "" || cfg.TemplateVars["domain"] != "halopsa.com" {
+		t.Fatal("untrusted host variables survived loading")
 	}
 }

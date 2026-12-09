@@ -151,18 +151,18 @@ func TestParseHTTPOriginBypasses(t *testing.T) {
 		"https://example.com",
 		"HTTPS://Example.COM",
 		"https://example.com:443",
-		"https://example.com.",
 		"https://api.example:8443",
 		"HTTPS://API.Example:8443",
 		"http://8.8.8.8",
 		"http://8.8.8.8:80",
-		"http://[::ffff:8.8.8.8]",
 		"https://[2001:db8::1]",
 		"https://[2001:db8:0:0:0:0:0:1]",
 		"https://[2001:db8::1]:443",
 		"http://127.0.0.1.",
 	}
 	deny := []string{
+		"http://[::ffff:8.8.8.8]",
+		"https://example.com.",
 		"",
 		"null",
 		"NULL",
@@ -260,14 +260,6 @@ func TestParseHTTPOriginBypasses(t *testing.T) {
 		}
 	}
 
-	// The mapped form is the same address as the allowlisted IPv4, not a different host.
-	mapped := "http://[::ffff:8.8.8.8]"
-	if !originPermitted(mapped, allowed) {
-		t.Fatalf("allowlisted IPv4 must match its IPv4-mapped form %q", mapped)
-	}
-	if originPermitted(mapped, nil) {
-		t.Fatal("IPv4-mapped public address must not be loopback")
-	}
 }
 
 func TestParseAllowedOriginList(t *testing.T) {
@@ -838,4 +830,21 @@ func mcpHTTPRawStatus(t *testing.T, srv *httptest.Server, request string) (int, 
 		return 0, err
 	}
 	return status, nil
+}
+
+func TestListenerRouteAndBearerScheme(t *testing.T) {
+	handler := requireBearerAuth("local-fixture", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	for path, want := range map[string]int{"/mcp": 204, "/other": 404} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("Authorization", "bEaReR local-fixture")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Errorf("%s returned %d, want %d", path, rec.Code, want)
+		}
+	}
+	t.Setenv(httpTokenEnvVar, strings.Repeat("a", 32)+"\n"+"a")
+	if _, err := requireHTTPCallerToken(); err == nil {
+		t.Fatal("unusable header token accepted")
+	}
 }

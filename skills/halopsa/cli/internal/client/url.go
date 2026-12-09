@@ -147,7 +147,7 @@ func pathEscapedAuthVars(path string, vars map[string]string) map[string]string 
 			continue
 		}
 		key := match[1]
-		if value, ok := escaped[key]; ok && value != "" {
+		if value, ok := vars[key]; ok && value != "" {
 			escaped[key] = url.PathEscape(value)
 		}
 	}

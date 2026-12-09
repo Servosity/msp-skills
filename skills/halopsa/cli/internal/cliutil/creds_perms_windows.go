@@ -69,7 +69,7 @@ func ReadOpenedConfig(path string) (OpenedConfig, error) {
 	}
 	var permErr error
 	if !fi.Mode().IsRegular() {
-		permErr = fmt.Errorf("file is not a regular file: %s", path)
+		return OpenedConfig{}, fmt.Errorf("file is not a regular file: %s", path)
 	} else {
 		permErr = verifyWindowsHandle(f, path)
 	}
@@ -161,3 +161,6 @@ func verifyPrivateCredentialDir(f *os.File, path string) error {
 func verifyPrivateCredentialFile(f *os.File, path string) error {
 	return verifyWindowsHandle(f, path)
 }
+
+// NonblockingReadFlag allows a descriptor type check before reading a local file.
+const NonblockingReadFlag = 0

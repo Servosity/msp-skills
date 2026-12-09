@@ -25,6 +25,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -79,12 +80,23 @@ func parseSpacefastTarget(target string) (spacefastTarget, error) {
 }
 
 // spacefastDelivery is what this CLI remembers about a page it published.
+type spacefastWireRequest struct {
+	ContentType string    `json:"content_type"`
+	Body        []byte    `json:"body"`
+	Key         string    `json:"idempotency_key,omitempty"`
+	Principal   string    `json:"principal,omitempty"`
+	Created     time.Time `json:"created,omitempty"`
+	InputHash   string    `json:"input_hash,omitempty"`
+}
+
 type spacefastDelivery struct {
-	SpaceID  string `json:"space_id"`
-	Key      string `json:"key,omitempty"` // anonymous pages only (sfc_…)
-	URL      string `json:"url,omitempty"`
-	ClaimURL string `json:"claim_url,omitempty"`
-	Account  bool   `json:"account,omitempty"` // published with SPACEFAST_TOKEN
+	Pending     *spacefastWireRequest `json:"pending,omitempty"`
+	ExchangeKey string                `json:"exchange_key,omitempty"`
+	SpaceID     string                `json:"space_id"`
+	Key         string                `json:"key,omitempty"` // anonymous pages only (sfc_…)
+	URL         string                `json:"url,omitempty"`
+	ClaimURL    string                `json:"claim_url,omitempty"`
+	Account     bool                  `json:"account,omitempty"` // published with SPACEFAST_TOKEN
 }
 
 // spacefastScope names where a remembered page lives: the API address, the
@@ -111,22 +123,26 @@ func spacefastDeliveryPath(stateKey string) (dir, name string, err error) {
 	return filepath.Join(base, spacefastStateDir), hex.EncodeToString(sum[:16]) + ".json", nil
 }
 
-func loadSpacefastDelivery(stateKey string) (spacefastDelivery, bool) {
+func loadSpacefastDelivery(stateKey string) (spacefastDelivery, error) {
 	var d spacefastDelivery
 	dir, name, err := spacefastDeliveryPath(stateKey)
 	if err != nil {
-		return d, false
+		return d, err
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return d, false
+		return d, err
 	}
 	defer root.Close()
 	data, err := root.ReadFile(name)
-	if err != nil || json.Unmarshal(data, &d) != nil {
-		return spacefastDelivery{}, false
+	if errors.Is(err, os.ErrNotExist) {
+		return d, nil
 	}
-	return d, true
+	if err != nil {
+		return d, err
+	}
+	err = json.Unmarshal(data, &d)
+	return d, err
 }
 
 // rememberSpacefastDelivery writes one page's record atomically (temp file
@@ -161,13 +177,31 @@ func deliverSpacefast(target string, body []byte) error {
 	}
 	stateKey := spacefastScope(api, token, team) + "|" + t.Name
 
-	prior, havePrior := loadSpacefastDelivery(stateKey)
+	dir, name, err := spacefastDeliveryPath(stateKey)
+	if err != nil {
+		return err
+	}
+	root, err := openDownloadDirectory(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return cliutil.WithFileLock(filepath.Join(dir, name), func() error {
+		return publishSpacefastDelivery(stateKey, api, token, team, t, body)
+	})
+}
+
+func publishSpacefastDelivery(stateKey, api, token, team string, t spacefastTarget, body []byte) error {
+	prior, err := loadSpacefastDelivery(stateKey)
+	if err != nil {
+		return fmt.Errorf("reading saved Spacefast delivery: %w", err)
+	}
+	havePrior := prior.SpaceID != ""
 	// An anonymous page can only be updated with the key it was created with.
-	if havePrior && (prior.SpaceID == "" || (token == "" && prior.Key == "")) {
-		havePrior = false
+	if havePrior && token == "" && prior.Key == "" {
+		return errors.New("saved anonymous Spacefast page has no update credential")
 	}
 
-	page := renderSpacefastPage(t.Name, body)
 	payload := map[string]any{
 		"source": map[string]any{
 			"kind":    "agent",
@@ -186,20 +220,71 @@ func deliverSpacefast(target string, body []byte) error {
 		if team != "" {
 			payload["teamId"] = team
 		}
-		if t.Public && token != "" {
-			payload["access"] = "public"
+		if token != "" {
+			payload["access"] = "private"
+			if t.Public {
+				payload["access"] = "public"
+			}
 		}
 	}
 
-	receipt, err := spacefastPublish(api, bearer, payload, map[string][]byte{
-		"index.html": page,
-		"data.json":  spacefastDataFile(body),
-	})
-	if err != nil {
-		return err
+	wire := prior.Pending
+	inputHash := fmt.Sprintf("%x", sha256.Sum256(body))
+	if wire == nil {
+		wire, err = spacefastEncode(payload, map[string][]byte{"index.html": renderSpacefastPage(t.Name, body), "data.json": spacefastDataFile(body)})
+		if err != nil {
+			return err
+		}
+		if bearer == "" {
+			wire.Key = spacefastRandomHex(16)
+			wire.Principal = spacefastRandomHex(32)
+			wire.Created = time.Now().UTC()
+			wire.InputHash = inputHash
+			prior.Pending = wire
+			if err := rememberSpacefastDelivery(stateKey, prior); err != nil {
+				return err
+			}
+		}
+	} else if wire.Created.IsZero() || time.Since(wire.Created) >= 24*time.Hour {
+		return errors.New("pending Spacefast publish is outside the 24-hour replay window; verify the existing page before starting a new publication")
 	}
-
-	d := spacefastDelivery{SpaceID: receipt.Space.ID, Account: token != ""}
+	var receipt *spacefastReceipt
+	if prior.ExchangeKey == "" {
+		receipt, err = spacefastPublish(api, bearer, wire)
+		if errors.Is(err, errSpacefastClaimAvailable) && havePrior && token == "" && !prior.Account {
+			prior.ExchangeKey = spacefastRandomHex(16)
+			if err = rememberSpacefastDelivery(stateKey, prior); err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+	}
+	if prior.ExchangeKey != "" {
+		exchanged, err := spacefastRequest(api+"/v1/claim/exchange", prior.Key, &spacefastWireRequest{Key: prior.ExchangeKey})
+		if err != nil {
+			return err
+		}
+		if exchanged.Space.ID != prior.SpaceID || exchanged.Credential.AccessToken == "" {
+			return errors.New("Spacefast credential exchange did not identify the saved page and replacement key")
+		}
+		prior.Key, prior.URL, prior.ClaimURL, prior.ExchangeKey = exchanged.Credential.AccessToken, exchanged.Space.LiveURL, "", ""
+		prior.Account = true
+		if err := rememberSpacefastDelivery(stateKey, prior); err != nil {
+			return err
+		}
+		receipt, err = spacefastPublish(api, prior.Key, wire)
+		if err != nil {
+			return err
+		}
+	}
+	if havePrior && receipt.Space.ID != prior.SpaceID {
+		return errors.New("Spacefast receipt identified a different page")
+	}
+	if !havePrior && token == "" && (receipt.Claim == nil || receipt.Claim.Key == "") {
+		return errors.New("anonymous Spacefast receipt is missing its page credential")
+	}
+	d := spacefastDelivery{SpaceID: receipt.Space.ID, Account: token != "" || prior.Account}
 	if havePrior {
 		d.Key, d.ClaimURL = prior.Key, prior.ClaimURL
 	}
@@ -222,9 +307,13 @@ func deliverSpacefast(target string, body []byte) error {
 		d.URL = receipt.Version.ImmutableURL
 	}
 	if err := rememberSpacefastDelivery(stateKey, d); err != nil {
-		fmt.Fprintf(os.Stderr, "warning: published, but could not remember the page for later updates: %v\n", err)
+		return fmt.Errorf("published, but could not remember the page for later updates: %w", err)
 	}
 
+	if wire.InputHash != "" && wire.InputHash != inputHash {
+		// Recover the earlier creation before applying this invocation's output.
+		return publishSpacefastDelivery(stateKey, api, token, team, t, body)
+	}
 	verb := "Published"
 	if havePrior {
 		verb = "Updated"
@@ -243,6 +332,9 @@ func deliverSpacefast(target string, body []byte) error {
 }
 
 type spacefastReceipt struct {
+	Credential struct {
+		AccessToken string `json:"accessToken"`
+	} `json:"credential"`
 	Space struct {
 		ID      string `json:"id"`
 		LiveURL string `json:"liveUrl"`
@@ -278,7 +370,7 @@ func spacefastPlaintextCredentialError(u *url.URL) error {
 	return fmt.Errorf("refusing to send Spacefast credentials over plaintext http to %s; use https", host)
 }
 
-func spacefastPublish(api, bearer string, payload map[string]any, files map[string][]byte) (*spacefastReceipt, error) {
+func spacefastEncode(payload map[string]any, files map[string][]byte) (*spacefastWireRequest, error) {
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 	meta, err := json.Marshal(payload)
@@ -320,25 +412,37 @@ func spacefastPublish(api, bearer string, payload map[string]any, files map[stri
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, api+"/v1/publish", &buf)
+	return &spacefastWireRequest{Body: buf.Bytes(), ContentType: mw.FormDataContentType()}, nil
+}
+
+var errSpacefastClaimAvailable = errors.New("Spacefast page is ready for credential exchange")
+
+func spacefastPublish(api, bearer string, wire *spacefastWireRequest) (*spacefastReceipt, error) {
+	return spacefastRequest(api+"/v1/publish", bearer, wire)
+}
+
+func spacefastRequest(endpoint, bearer string, wire *spacefastWireRequest) (*spacefastReceipt, error) {
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(wire.Body))
 	if err != nil {
 		return nil, fmt.Errorf("building Spacefast request: %w", err)
 	}
-	req.Header.Set("Content-Type", mw.FormDataContentType())
+	if wire.ContentType != "" {
+		req.Header.Set("Content-Type", wire.ContentType)
+	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", spacefastClientVersion)
-	if bearer != "" {
-		if err := spacefastPlaintextCredentialError(req.URL); err != nil {
-			return nil, err
-		}
-		req.Header.Set("Authorization", "Bearer "+bearer)
-	} else {
-		// Anonymous publishes need a caller-held principal to make the
-		// idempotency key safe to retry.
-		req.Header.Set("Idempotency-Key", spacefastRandomHex(16))
-		req.Header.Set("X-Spacefast-Idempotency-Principal", spacefastRandomHex(32))
+	if err := spacefastPlaintextCredentialError(req.URL); err != nil {
+		return nil, err
 	}
-
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	if wire.Key != "" {
+		req.Header.Set("Idempotency-Key", wire.Key)
+	}
+	if wire.Principal != "" {
+		req.Header.Set("X-Spacefast-Idempotency-Principal", wire.Principal)
+	}
 	httpClient := &http.Client{
 		Timeout: 120 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
@@ -358,7 +462,10 @@ func spacefastPublish(api, bearer string, payload map[string]any, files map[stri
 			Code   string `json:"code"`
 		}
 		_ = json.Unmarshal(raw, &problem)
-		msg := spacefastFirstNonEmpty(problem.Detail, problem.Title, strings.TrimSpace(string(raw)))
+		if problem.Code == "space_claimed_credential_available" {
+			return nil, errSpacefastClaimAvailable
+		}
+		msg := spacefastFirstNonEmpty(problem.Title, http.StatusText(resp.StatusCode))
 		msg = spacefastTruncate(msg, 300)
 		return nil, fmt.Errorf("Spacefast returned %s: %s", resp.Status, msg)
 	}
@@ -376,9 +483,7 @@ func spacefastPublish(api, bearer string, payload map[string]any, files map[stri
 
 func spacefastRandomHex(n int) string {
 	b := make([]byte, n)
-	if _, err := rand.Read(b); err != nil {
-		return fmt.Sprintf("%x", time.Now().UnixNano())
-	}
+	_, _ = rand.Read(b) // crypto/rand.Read always fills the buffer on supported Go versions.
 	return hex.EncodeToString(b)
 }
 

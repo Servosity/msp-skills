@@ -19493,9 +19493,11 @@ func codeOrchEndpointMetadata(ep *codeOrchEndpoint) map[string]any {
 	}
 	if ep.Multipart {
 		out["multipart"] = map[string]any{
-			"file_params":    ep.FileParams,
-			"file_value":     "base64-encoded file content",
-			"filename_param": "optional <param>_filename sets the upload filename (servers may sniff format by extension); defaults to the parameter name",
+			"file_params":            ep.FileParams,
+			"file_value":             "base64-encoded file content",
+			"http_max_request_bytes": HTTPMaxRequestBytes,
+			"max_decoded_file_bytes": mcpMaxUploadBytes,
+			"filename_param":         "optional <param>_filename sets the upload filename (servers may sniff format by extension); defaults to the parameter name",
 		}
 	}
 	return out
@@ -19768,7 +19770,7 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		}
 	} else if gated {
 
-		return mcplib.NewToolResultError(fmt.Sprintf("resolved %s %s changes state; call halopsa_execute with confirm set to boolean true", method, resolvedPath)), nil
+		return mcplib.NewToolResultError(fmt.Sprintf("resolved %s %s changes state; call halopsa_execute with confirm set to boolean true", method, ep.Path)), nil
 
 	}
 	path = resolvedPath

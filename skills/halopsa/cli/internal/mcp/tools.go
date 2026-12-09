@@ -246,6 +246,9 @@ const mcpUploadRootEnvVar = "HALOPSA_MCP_UPLOAD_ROOT"
 // param and the size of a file read out of the opt-in upload root. There is no
 // env override; raise this constant if a legitimate workload needs larger
 // uploads.
+// HTTPMaxRequestBytes bounds the complete JSON-RPC envelope over HTTP.
+const HTTPMaxRequestBytes = 4 << 20
+
 const mcpMaxUploadBytes = 100 << 20 // 100 MiB
 
 // resolveMCPMultipartFile converts an MCP-supplied binary multipart value into
@@ -313,7 +316,7 @@ func resolveMCPUploadFromRoot(field, root, raw string) (string, func(), error) {
 		rel = rr
 	}
 	rel = filepath.ToSlash(rel)
-	f, err := r.Open(rel)
+	f, err := r.OpenFile(rel, os.O_RDONLY|cliutil.NonblockingReadFlag, 0)
 	if err != nil {
 		return "", nil, fmt.Errorf("open multipart file parameter %q (%q) under upload root: %w", field, raw, err)
 	}

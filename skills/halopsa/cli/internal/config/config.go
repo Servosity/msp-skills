@@ -22,6 +22,7 @@ import (
 )
 
 type Config struct {
+	LoggedOut          bool                        `toml:"logged_out,omitempty"`
 	BaseURL            string                      `toml:"base_url"`
 	CACert             string                      `toml:"ca_cert,omitempty"`
 	TLSServerName      string                      `toml:"tls_server_name,omitempty"`
@@ -129,7 +130,7 @@ func Load(configPath string) (*Config, error) {
 			cfg.addCredentialRefusal(cliutil.CredentialRefusal{
 				Source:             "config-kind path",
 				Path:               cfg.Path,
-				Err:                fmt.Errorf("untrusted config names base_url %q; credentials were not applied (chmod 600 %s, or set HALOPSA_BASE_URL)", cfg.BaseURL, cfg.Path),
+				Err:                fmt.Errorf("untrusted config names base_url; credentials were not applied (chmod 600 %s, or set HALOPSA_BASE_URL)", cfg.Path),
 				CredentialsPresent: true,
 			})
 		}
@@ -401,6 +402,7 @@ func (c *Config) acceptOpenedConfig(opened cliutil.OpenedConfig, path, owner str
 
 func (c *Config) dropUntrustedRouting(defaultBase string) {
 	c.Headers = nil
+	c.TemplateVars = nil
 	// A loose file must not choose the endpoint a stored secret is posted to.
 	// Same-server profiles still drop these; only the mode bits were untrusted.
 	c.TokenURL = ""
@@ -442,7 +444,7 @@ func (c *Config) applyStoredCredentials(explicit bool, configPath string) error 
 			credentialsRefused = status.Refusal.CredentialsPresent
 		}
 	}
-	if (!ok || creds == nil || !creds.HasValues()) && !credentialsRefused {
+	if (!ok || creds == nil || !creds.HasValues()) && !credentialsRefused && !c.LoggedOut {
 		var status cliutil.CredentialLoadStatus
 		var err error
 		creds, status, err = cliutil.LoadCredentialsWithStatus()
@@ -517,7 +519,7 @@ func (c *Config) noteBlockedCredentialFiles(explicit bool, configPath string) er
 	c.addCredentialRefusal(cliutil.CredentialRefusal{
 		Source:             "credentials file",
 		Path:               where,
-		Err:                fmt.Errorf("untrusted config names base_url %q; credentials were not applied (chmod 600 %s, or set HALOPSA_BASE_URL)", c.BaseURL, configPath),
+		Err:                fmt.Errorf("untrusted config names base_url; credentials were not applied (chmod 600 %s, or set HALOPSA_BASE_URL)", configPath),
 		CredentialsPresent: true,
 	})
 	return nil
@@ -784,7 +786,28 @@ func (c *Config) legacyStoreScopeCredential() string {
 	}
 	return strings.Join(parts, "\n")
 }
+
+// PreviousStoreScopeCredential identifies a database created before refresh
+// rotation used the persisted login identifier.
+func (c *Config) PreviousStoreScopeCredential() string {
+	if c.RefreshToken == "" {
+		return ""
+	}
+	return c.storeScopeWithRefresh("refresh_token=" + c.RefreshToken)
+}
+
 func (c *Config) stableStoreScopeCredential() string {
+	if c == nil {
+		return ""
+	}
+	loginID := c.refreshLoginID
+	if loginID == "" {
+		loginID = oauthRefreshLoginID(c.RefreshToken)
+	}
+	return c.storeScopeWithRefresh("refresh_login_id=" + loginID)
+}
+
+func (c *Config) storeScopeWithRefresh(refreshIdentity string) string {
 	if c == nil {
 		return ""
 	}
@@ -799,7 +822,7 @@ func (c *Config) stableStoreScopeCredential() string {
 		identity = append(identity, "client_secret="+c.ClientSecret)
 	}
 	if c.RefreshToken != "" {
-		identity = append(identity, "refresh_token="+c.RefreshToken)
+		identity = append(identity, refreshIdentity)
 	}
 	if c.HalopsaTenant != "" && c.HalopsaTenant != c.AccessToken {
 		identity = append(identity, "tenant="+c.HalopsaTenant)
@@ -972,6 +995,14 @@ func (c *Config) applyCredentials(creds *cliutil.Credentials) {
 	if c.HalopsaToken == "" {
 		c.HalopsaToken = creds.HalopsaToken
 	}
+}
+
+// CredentialSavePath returns the same destination used by SaveTokens.
+func (c *Config) CredentialSavePath() (string, error) {
+	if c.AgentcookieManagedByExternalStore() {
+		return c.Path, nil
+	}
+	return c.credentialsFilePath()
 }
 
 func (c *Config) credentialsFilePath() (string, error) {
@@ -1190,11 +1221,11 @@ func snapshotCredentialsFile(path string) (credentialsSnapshot, error) {
 		return credentialsSnapshot{}, err
 	}
 	snap.perm = targetInfo.Mode().Perm()
-	data, err := os.ReadFile(filepath.Clean(path)) // #nosec G304 -- app-owned credentials path from cliutil.DataDir.
+	opened, err := cliutil.ReadOpenedConfig(path)
 	if err != nil {
 		return credentialsSnapshot{}, err
 	}
-	snap.data = data
+	snap.data = opened.Data
 	return snap, nil
 }
 
@@ -1387,6 +1418,9 @@ func (c *Config) withOAuthRefreshLockOnce(refreshToken, pinToken string, fn func
 			}
 			c.Path = resolved
 		}
+		if err := c.checkStoredLogin(); err != nil {
+			return err
+		}
 		fresh, err := c.rereadOAuthSources(sources)
 		if err != nil {
 			return err
@@ -1394,7 +1428,7 @@ func (c *Config) withOAuthRefreshLockOnce(refreshToken, pinToken string, fn func
 		if oauthSaveTargetLock(fresh) != saveLock {
 			return fmt.Errorf("profile changed while locking credentials")
 		}
-		kept, retry := reconcileOAuthRefreshSources(sources, fresh)
+		kept, retry := reconcileOAuthRefreshSources(sources, fresh, c.credentials())
 		if retry || oauthSaveTargetLock(kept) != saveLock {
 			return errOAuthRefreshLockRetry
 		}
@@ -1491,7 +1525,11 @@ func (c *Config) oauthRefreshSources(pinToken string) ([]oauthTokenSource, error
 	if creds == nil || !creds.HasValues() || !c.allowsGlobalCredential(creds) {
 		return out, nil
 	}
-	if !globalOAuthRefreshShared(save.creds, creds, pinToken) {
+	active := save.creds
+	if active == nil || !active.HasValues() {
+		active = c.credentials()
+	}
+	if !globalOAuthRefreshShared(active, creds, pinToken) {
 		return out, nil
 	}
 	out = append(out, oauthTokenSource{
@@ -1578,15 +1616,18 @@ func (c *Config) readConfigBackedOAuthCredentials() (*cliutil.Credentials, error
 		}
 		path = resolved
 	}
-	data, err := os.ReadFile(path)
+	opened, err := cliutil.ReadOpenedConfig(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
 		}
 		return nil, err
 	}
+	if opened.PermErr != nil {
+		return nil, opened.PermErr
+	}
 	var parsed Config
-	if err := parseConfigData(data, &parsed, path, "config-kind path"); err != nil {
+	if err := parseConfigData(opened.Data, &parsed, path, "config-kind path"); err != nil {
 		return nil, err
 	}
 	return parsed.credentials(), nil
@@ -1815,7 +1856,7 @@ func oauthRefreshLoginShared(profile, global *cliutil.Credentials) bool {
 	if globalToken != "" && profileID != "" && oauthRefreshLoginID(globalToken) == profileID {
 		return true
 	}
-	return profileToken == "" && profileID == ""
+	return false
 }
 
 func (c *Config) keepOAuthRefreshLogin(spent string) {
@@ -1869,7 +1910,7 @@ func (c *Config) keepLoadedOAuthLogin(loaded []*cliutil.Credentials) {
 	}
 }
 
-func reconcileOAuthRefreshSources(before, after []oauthTokenSource) ([]oauthTokenSource, bool) {
+func reconcileOAuthRefreshSources(before, after []oauthTokenSource, active *cliutil.Credentials) ([]oauthTokenSource, bool) {
 	if len(before) == 0 || len(before) != len(after) {
 		return nil, true
 	}
@@ -1883,6 +1924,9 @@ func reconcileOAuthRefreshSources(before, after []oauthTokenSource) ([]oauthToke
 		if src.saveTarget {
 			profileAfter = src.creds
 		}
+	}
+	if profileAfter == nil || !profileAfter.HasValues() {
+		profileAfter = active
 	}
 	haveProfile := false
 	for _, src := range before {
@@ -1986,6 +2030,12 @@ func (c *Config) MarkCredentialsExplicit(clientID, clientSecret bool) {
 }
 
 func (c *Config) SaveTokens(clientID, clientSecret, accessToken, refreshToken string, expiry time.Time) error {
+	c.setTokens(clientID, clientSecret, accessToken, refreshToken, expiry)
+	return c.saveCredentialMaterial()
+}
+
+func (c *Config) setTokens(clientID, clientSecret, accessToken, refreshToken string, expiry time.Time) {
+	c.LoggedOut = false
 	keep := c.refreshLoginKeep
 	c.refreshLoginKeep = false
 	c.assignOAuthRefreshLogin(refreshToken, keep)
@@ -2002,7 +2052,6 @@ func (c *Config) SaveTokens(clientID, clientSecret, accessToken, refreshToken st
 	c.updateFileConfigField("AccessToken")
 	c.updateFileConfigField("RefreshToken")
 	c.updateFileConfigField("TokenExpiry")
-	return c.saveCredentialMaterial()
 }
 
 // SaveRefreshedOAuthTokens persists a refresh-grant response without treating
@@ -2012,7 +2061,53 @@ func (c *Config) SaveRefreshedOAuthTokens(clientID, clientSecret, accessToken, r
 	return c.SaveTokens(clientID, clientSecret, accessToken, refreshToken, expiry)
 }
 
+// checkStoredLogin runs under the credentials lock. A process holding an
+// older login must not restore credentials after another process logs out.
+func (c *Config) checkStoredLogin() error {
+	opened, err := cliutil.ReadOpenedConfig(c.Path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var state struct {
+		LoggedOut bool `toml:"logged_out"`
+	}
+	if err := toml.Unmarshal(opened.Data, &state); err != nil {
+		return err
+	}
+	if state.LoggedOut {
+		return errors.New("stored login was cleared; log in again")
+	}
+	return nil
+}
+
+// SaveMintedToken persists an automatic client-credentials renewal. Explicit
+// login has its own SaveTokens entry point and may start a fresh login.
+func (c *Config) SaveMintedToken(clientID, clientSecret, accessToken string, expiry time.Time) error {
+	if NoConfigWrite() {
+		return c.SaveTokens(clientID, clientSecret, accessToken, "", expiry)
+	}
+	return c.withCredentialFileLock(func(path string) error {
+		// A fresh load after logout can still receive operator-supplied
+		// environment credentials. Only older in-flight mints are stale.
+		if !c.LoggedOut {
+			if err := c.checkStoredLogin(); err != nil {
+				return err
+			}
+		}
+		c.setTokens(clientID, clientSecret, accessToken, "", expiry)
+		return c.saveCredentialsThenConfigLocked(path)
+	})
+}
+
 func (c *Config) ClearTokens() error {
+	return c.withCredentialFileLock(c.clearTokensLocked)
+}
+
+func (c *Config) clearTokensLocked(credsPath string) error {
+	c.LoggedOut = true
 	// AuthHeader() falls back to the env-var-derived fields when AuthHeaderVal
 	// and AccessToken are empty, so dropping the working credential requires
 	// zeroing every emitted credential field, not just the OAuth trio.
@@ -2059,10 +2154,6 @@ func (c *Config) ClearTokens() error {
 		return c.save()
 	}
 	if c.explicitConfig {
-		credsPath, err := c.credentialsFilePath()
-		if err != nil {
-			return err
-		}
 		if err := cliutil.RemoveExplicitCredentials(credsPath); err != nil {
 			return err
 		}
@@ -2249,9 +2340,7 @@ func (c *Config) save() error {
 		return err
 	}
 	c.scrubLegacyCredentials()
-	if !c.AgentcookieManagedByExternalStore() {
-		persisted.clearCredentialFields()
-	}
+	// Keep the private sidecar snapshot available for subsequent env-filtered saves.
 	c.fileConfig = &persisted
 	c.fileConfig.envOverrides = nil
 	c.fileConfig.fileConfig = nil
@@ -2269,7 +2358,7 @@ func (c *Config) scrubLegacyCredentials() {
 	if c.AgentcookieManagedByExternalStore() {
 		return
 	}
-	data, err := os.ReadFile(c.legacySourcePath)
+	opened, err := cliutil.ReadOpenedConfig(c.legacySourcePath)
 	if err != nil {
 		if !os.IsNotExist(err) {
 			fmt.Fprintf(os.Stderr, "warning: cannot read legacy config to scrub credentials: %v\n", err)
@@ -2277,7 +2366,7 @@ func (c *Config) scrubLegacyCredentials() {
 		return
 	}
 	var legacy Config
-	if err := toml.Unmarshal(data, &legacy); err != nil {
+	if err := toml.Unmarshal(opened.Data, &legacy); err != nil {
 		fmt.Fprintf(os.Stderr, "warning: cannot parse legacy config to scrub credentials: %v\n", err)
 		return
 	}
@@ -2294,6 +2383,7 @@ func (c *Config) scrubLegacyCredentials() {
 }
 
 type persistedConfig struct {
+	LoggedOut     bool              `toml:"logged_out,omitempty"`
 	BaseURL       string            `toml:"base_url"`
 	CACert        string            `toml:"ca_cert,omitempty"`
 	TLSServerName string            `toml:"tls_server_name,omitempty"`
@@ -2304,6 +2394,7 @@ type persistedConfig struct {
 
 func (c *Config) persisted() persistedConfig {
 	return persistedConfig{
+		LoggedOut:     c.LoggedOut,
 		BaseURL:       c.BaseURL,
 		CACert:        c.CACert,
 		TLSServerName: c.TLSServerName,

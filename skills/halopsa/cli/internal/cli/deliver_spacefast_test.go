@@ -223,6 +223,9 @@ func TestDeliverSpacefastScopesPagesByTeam(t *testing.T) {
 	if len(fake.payloads) != 3 {
 		t.Fatalf("got %d publishes, want 3", len(fake.payloads))
 	}
+	if fake.payloads[0]["access"] != "private" || fake.payloads[2]["access"] != nil {
+		t.Fatal("wrong creation or update access policy")
+	}
 	if _, ok := fake.payloads[1]["space"]; !ok || fake.payloads[1]["teamId"] != "team-b" {
 		t.Errorf("a different team should create its own page, got %v", fake.payloads[1])
 	}
@@ -237,8 +240,8 @@ func TestDeliverSpacefastScopesPagesByTeam(t *testing.T) {
 		t.Errorf("anonymous delivery must not reuse an account page, got %v auth=%q", fake.payloads[3], fake.auths[3])
 	}
 	for _, team := range []string{"team-a", "team-b"} {
-		d, ok := loadSpacefastDelivery(spacefastScope(srv.URL, "sf_test_token", team) + "|shared-name")
-		if !ok {
+		d, err := loadSpacefastDelivery(spacefastScope(srv.URL, "sf_test_token", team) + "|shared-name")
+		if err != nil || d.SpaceID == "" {
 			t.Fatalf("no saved page for %s", team)
 		}
 		raw, _ := json.Marshal(d)
@@ -271,8 +274,8 @@ func TestDeliverSpacefastConcurrentDeliveriesKeepEveryPage(t *testing.T) {
 		}
 	}
 	for i := 0; i < n; i++ {
-		d, ok := loadSpacefastDelivery(spacefastScope(srv.URL, "", "") + fmt.Sprintf("|page-%d", i))
-		if !ok || d.Key == "" {
+		d, err := loadSpacefastDelivery(spacefastScope(srv.URL, "", "") + fmt.Sprintf("|page-%d", i))
+		if err != nil || d.Key == "" {
 			t.Errorf("page-%d lost its saved key", i)
 		}
 	}
@@ -293,7 +296,59 @@ func TestSpacefastRefusesPlaintextCredentials(t *testing.T) {
 			t.Errorf("%s: should be allowed, got %v", raw, err)
 		}
 	}
-	if _, err := spacefastPublish("http://example.com", "secret-token", map[string]any{}, nil); err == nil || !strings.Contains(err.Error(), "plaintext") {
+	if _, err := spacefastPublish("http://example.com", "secret-token", &spacefastWireRequest{}); err == nil || !strings.Contains(err.Error(), "plaintext") {
 		t.Errorf("spacefastPublish to non-loopback http with a token = %v, want plaintext refusal", err)
+	}
+}
+
+func TestSpacefastReplaysCreationAndContinuesClaimedPage(t *testing.T) {
+	var calls int
+	var firstBody, firstType, firstPrincipal, firstKey string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		switch calls {
+		case 1:
+			firstBody, firstType = string(b), r.Header.Get("Content-Type")
+			firstPrincipal, firstKey = r.Header.Get("X-Spacefast-Idempotency-Principal"), r.Header.Get("Idempotency-Key")
+			w.WriteHeader(503)
+		case 2:
+			if string(b) != firstBody || r.Header.Get("Content-Type") != firstType || len(firstPrincipal) != 64 || r.Header.Get("X-Spacefast-Idempotency-Principal") != firstPrincipal || firstKey == "" || r.Header.Get("Idempotency-Key") != firstKey {
+				t.Error("creation replay changed")
+			}
+			io.WriteString(w, `{"data":{"space":{"id":"page1"},"claim":{"key":"fixture-claim"}}}`)
+		case 3:
+			if r.Header.Get("Authorization") != "Bearer fixture-claim" {
+				t.Error("missing saved page key")
+			}
+			w.WriteHeader(400)
+			io.WriteString(w, `{"code":"space_claimed_credential_available"}`)
+		case 4:
+			if r.URL.Path != "/v1/claim/exchange" || r.Header.Get("Idempotency-Key") == "" {
+				t.Error("exchange request")
+			}
+			io.WriteString(w, `{"data":{"space":{"id":"page1"},"credential":{"accessToken":"fixture-replacement"}}}`)
+		default:
+			if r.URL.Path != "/v1/publish" || r.Header.Get("Authorization") != "Bearer fixture-replacement" {
+				t.Error("update used wrong credential")
+			}
+			io.WriteString(w, `{"data":{"space":{"id":"page1","liveUrl":"https://example.test/page"}}}`)
+		}
+	}))
+	defer srv.Close()
+	spacefastTestEnv(t, srv.URL)
+	if err := deliverSpacefast("demo-page", []byte("first")); err == nil {
+		t.Fatal("expected unavailable service")
+	}
+	for _, body := range []string{"first", "second", "third"} {
+		if err := deliverSpacefast("demo-page", []byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 6 {
+		t.Fatalf("got %d exchanges and publishes", calls)
 	}
 }

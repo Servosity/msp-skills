@@ -1,0 +1,30 @@
+# HaloPSA credential and transport behavior
+
+Preserve the runtime and fixture assertions in the credential and transport entries
+of handfixes.json when replacing generated code. The source templates at Printing
+Press v4.35.6 still produce the previous behavior.
+
+Credential storage must distinguish profile, global, and externally managed
+logins. Logout shares the refresh lock and prevents an old renewal from
+restoring the cleared login. A persisted refresh login ID survives rotation.
+Only a confirmed owner may open an existing unscoped database. Load and refresh
+must judge credentials on the descriptor read, after rejecting special files.
+Untrusted settings cannot select host variables for a trusted credential.
+
+Preserve a single bounded HTTP operation deadline with the streaming exception,
+the endpoint attempt ceiling, and the per-operation replay decision. Keep
+credential fields out of previews, redirected requests, and diagnostic URLs.
+Publish complete cache entries atomically and validate the body digest on a
+platform cache hit. Run maintenance only after the cache policy is available.
+
+The HTTP MCP listener admits only its MCP route, distinguishes exact browser
+origins, and returns body and auth refusals promptly. Publish the HTTP envelope
+limit in upload discovery. Open local upload files without blocking before
+validating their type inside the upload root.
+
+Create authenticated Spacefast pages with explicit private access unless public
+access was requested. Save an anonymous creation's exact multipart request,
+secret replay principal and idempotency key privately before sending it.
+Serialize operations on the same page. Keep the pending request until the
+receipt is durably recorded. Consume the claimed-page continuation through the
+documented exchange, persist the replacement key, then retry the same space.

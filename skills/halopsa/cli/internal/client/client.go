@@ -117,7 +117,6 @@ func (c *Client) BindPlatformSession(session *platform.Session) error {
 	}
 	c.platformSession = session
 	c.cacheDir = session.Paths.CacheDir
-	c.sweepExpiredCache()
 	c.platformLimiters = map[string]*platform.EndpointLimiter{}
 	c.platformBudgets = map[string]platform.EndpointBudget{}
 	return nil
@@ -454,7 +453,10 @@ func newRateLimiter(rateLimit float64) *cliutil.AdaptiveLimiter {
 // ErrRedirectUnsupportedScheme is returned when a redirect target is not http or https.
 var ErrRedirectUnsupportedScheme = errors.New("refusing redirect: unsupported scheme")
 
-// ErrRedirectProtocolDowngrade is returned when any hop in the chain moves from https to http.
+// ErrRedirectCredential protects a body or URL credential on a foreign redirect.
+var ErrRedirectCredential = errors.New("refusing cross-origin redirect with credential or request body")
+
+// ErrRedirectProtocolDowngrade is returned when any hop moves from HTTPS to HTTP.
 var ErrRedirectProtocolDowngrade = errors.New("refusing redirect: https to http downgrade")
 
 // ErrRedirectPrivateDestination is returned when a redirect leaves the origin
@@ -1055,13 +1057,23 @@ func requestCarriesCredential(req *http.Request, jar http.CookieJar, authHeader 
 
 func valuesHavePassword(vals url.Values) bool {
 	for key, values := range vals {
-		if !isPasswordField(key) {
+		if !isCredentialField(key) {
 			continue
 		}
 		for _, value := range values {
 			if strings.TrimSpace(value) != "" {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+func isCredentialField(name string) bool {
+	key := foldHeaderName(name)
+	for _, ending := range []string{"password", "passphrase", "token", "secret", "apikey", "authorization", "credential", "codeverifier", "devicecode"} {
+		if strings.HasSuffix(key, ending) {
+			return true
 		}
 	}
 	return false
@@ -1152,7 +1164,7 @@ func jsonMapHasPassword(obj map[string]any, depth int) bool {
 }
 
 func terminalTransportRefusal(err error) bool {
-	return errors.Is(err, ErrPlaintextCredential) ||
+	return errors.Is(err, ErrRedirectCredential) || errors.Is(err, ErrPlaintextCredential) ||
 		errors.Is(err, ErrRedirectPrivateDestination) ||
 		errors.Is(err, ErrRedirectProtocolDowngrade) ||
 		errors.Is(err, ErrRedirectUnsupportedScheme)
@@ -1160,6 +1172,8 @@ func terminalTransportRefusal(err error) bool {
 
 func terminalSentinel(err error) error {
 	switch {
+	case errors.Is(err, ErrRedirectCredential):
+		return ErrRedirectCredential
 	case errors.Is(err, ErrPlaintextCredential):
 		return ErrPlaintextCredential
 	case errors.Is(err, ErrRedirectPrivateDestination):
@@ -1171,28 +1185,6 @@ func terminalSentinel(err error) error {
 	default:
 		return err
 	}
-}
-
-// redirectLeavesOrigin reports whether a redirect hop should drop custom
-// credentials. Host is compared against the original request so a foreign
-// hop (A -> B -> B) cannot re-stamp A's credential onto B. Same-host
-// http -> https keeps the credential. Once any hop in the chain was
-// https, later plaintext hops must not re-stamp; comparing only the
-// original URL and the immediate predecessor misses
-// http -> https -> http -> http.
-func redirectLeavesOrigin(next *url.URL, via []*http.Request) bool {
-	if next.Host != via[0].URL.Host {
-		return true
-	}
-	if next.Scheme == "https" {
-		return false
-	}
-	for _, hop := range via {
-		if hop.URL.Scheme == "https" {
-			return true
-		}
-	}
-	return false
 }
 
 // CurrentTemplateVars returns a copy of the resolved base-URL and path
@@ -1224,7 +1216,6 @@ func New(cfg *config.Config, timeout time.Duration, rateLimit float64) *Client {
 		ccMu:                  &sync.Mutex{},
 		ccMintedUnknownExpiry: &atomic.Bool{},
 	}
-	c.sweepExpiredCache()
 	if httpClient == nil {
 		// Hand-fix (handfixes.json secret-echo-decoded-funnel): the backstops withhold this client's credentials too.
 		c.holdCredentials()
@@ -1253,16 +1244,21 @@ func New(cfg *config.Config, timeout time.Duration, rateLimit float64) *Client {
 		// Never carry credential material across a host change or protocol
 		// downgrade. Go strips Authorization and Cookie in common cases, but
 		// custom headers and URL query values need explicit removal here.
-		if redirectLeavesOrigin(req.URL, via) {
-			req.Header.Del("Authorization")
-		}
-		// Re-stamp only when the hop stays on the origin. Custom headers
-		// are never in the set Go removes automatically, so this gate
-		// has to do the work itself.
-		if !redirectLeavesOrigin(req.URL, via) {
-			if h, err := c.authHeader(req.Context()); err == nil && h != "" {
-				req.Header.Set("Authorization", h)
+		if redirectTargetLeavesOrigin(req.URL, via) {
+			// Only standard representation headers are portable. Operator-defined
+			// headers can carry credentials under arbitrary names.
+			for name := range req.Header {
+				switch http.CanonicalHeaderKey(name) {
+				case "Accept", "Accept-Encoding", "Content-Type", "User-Agent":
+				default:
+					delete(req.Header, name)
+				}
 			}
+			if requestReplaysBody(req) || req.URL.User != nil || valuesHavePassword(req.URL.Query()) {
+				return ErrRedirectCredential
+			}
+		} else if h, err := c.authHeader(req.Context()); err == nil && h != "" {
+			req.Header.Set("Authorization", h)
 		}
 		return redirectPlaintextRefused(req, via, httpClient.Jar)
 	}
@@ -1353,7 +1349,14 @@ func (c *Client) GetWithHeadersNoCacheValues(ctx context.Context, path string, p
 }
 
 func (c *Client) responseCacheEnabled(binaryResponse bool) bool {
-	return !binaryResponse && !c.NoCache && !c.DryRun && c.cacheDir != ""
+	if binaryResponse || c.NoCache || c.DryRun || c.cacheDir == "" {
+		return false
+	}
+	if last, ok := responseCacheSweptAt.Load(c.cacheDir); !ok || time.Since(last.(time.Time)) > responseCacheTTL {
+		responseCacheSweptAt.Store(c.cacheDir, time.Now())
+		c.sweepExpiredCache()
+	}
+	return true
 }
 
 func (c *Client) plaintextCredentialTarget(path string, params map[string]string, headers map[string]string) bool {
@@ -1688,11 +1691,8 @@ func (c *Client) readCacheWithHeaders(path string, params map[string]string, hea
 	if err != nil || time.Since(info.ModTime()) > responseCacheTTL {
 		return nil, false
 	}
-	if c.platformSession != nil && !c.platformCacheMetadataMatches(cacheFile) {
-		return nil, false
-	}
-	data, err := os.ReadFile(filepath.Clean(cacheFile)) // #nosec G304 -- app-derived cache path from sha256 cache key.
-	if err != nil {
+	data, err := os.ReadFile(filepath.Clean(cacheFile)) // #nosec G304 -- hash-derived cache path
+	if err != nil || (c.platformSession != nil && !c.platformCacheMetadataMatches(cacheFile, data)) {
 		return nil, false
 	}
 	// A leftover 0644 file can still be inside the TTL after upgrade; tighten before returning.
@@ -1709,12 +1709,11 @@ func (c *Client) writeCacheWithHeaders(path string, params map[string]string, he
 	_ = os.MkdirAll(resourceDir, 0o700)
 	cacheFile := filepath.Join(resourceDir, c.cacheKeyFor(http.MethodGet, path, params, headers, nil)+".json")
 	ensureCachePerms(resourceDir, cacheFile)
-	// Drop the leftover inode so an already-open 0644 FD keeps the old body.
-	_ = os.Remove(cacheFile)
-	_ = os.WriteFile(cacheFile, []byte(data), 0o600)
-	ensureCachePerms(resourceDir, cacheFile)
+	if err := cliutil.AtomicWritePrivateFile(cacheFile, data, 0o600, 0o700); err != nil {
+		return
+	}
 	if c.platformSession != nil {
-		c.writePlatformCacheMetadata(cacheFile)
+		c.writePlatformCacheMetadata(cacheFile, data)
 	}
 	sweepCacheNamespaceAfterWrite(resourceDir, time.Now())
 }
@@ -1788,6 +1787,7 @@ func ensureCachePerms(resourceDir, cacheFile string) {
 }
 
 type platformCacheMetadata struct {
+	BodySHA256            string            `json:"body_sha256"`
 	FetchedAt             time.Time         `json:"fetched_at"`
 	ExpiresAt             time.Time         `json:"expires_at"`
 	Profile               string            `json:"client_profile"`
@@ -1797,7 +1797,7 @@ type platformCacheMetadata struct {
 	CredentialFingerprint string            `json:"credential_fingerprint"`
 }
 
-func (c *Client) platformCacheMetadataMatches(cacheFile string) bool {
+func (c *Client) platformCacheMetadataMatches(cacheFile string, body []byte) bool {
 	data, err := os.ReadFile(filepath.Clean(cacheFile + ".platform.json")) // #nosec G304 -- cache path is derived from a SHA-256 key.
 	if err != nil {
 		return false
@@ -1807,16 +1807,17 @@ func (c *Client) platformCacheMetadataMatches(cacheFile string) bool {
 		return false
 	}
 	session := c.platformSession
-	return session != nil && metadata.Profile == session.ProfileName && metadata.Source == session.Source &&
+	return session != nil && metadata.BodySHA256 == fmt.Sprintf("%x", sha256.Sum256(body)) && metadata.Profile == session.ProfileName && metadata.Source == session.Source &&
 		metadata.CredentialFingerprint == session.CredentialFingerprint &&
 		canonicalStringMap(metadata.ExpectedIdentity) == canonicalStringMap(session.ExpectedIdentity) &&
 		canonicalStringMap(metadata.ObservedIdentity) == canonicalStringMap(session.ObservedIdentity)
 }
 
-func (c *Client) writePlatformCacheMetadata(cacheFile string) {
+func (c *Client) writePlatformCacheMetadata(cacheFile string, body []byte) {
 	now := time.Now().UTC()
 	metadata := platformCacheMetadata{
-		FetchedAt: now, ExpiresAt: now.Add(responseCacheTTL),
+		BodySHA256: fmt.Sprintf("%x", sha256.Sum256(body)),
+		FetchedAt:  now, ExpiresAt: now.Add(responseCacheTTL),
 		Profile: c.platformSession.ProfileName, Source: c.platformSession.Source,
 		ExpectedIdentity:      c.platformSession.ExpectedIdentity,
 		ObservedIdentity:      c.platformSession.ObservedIdentity,
@@ -1824,7 +1825,7 @@ func (c *Client) writePlatformCacheMetadata(cacheFile string) {
 	}
 	data, err := json.Marshal(metadata)
 	if err == nil {
-		_ = os.WriteFile(cacheFile+".platform.json", data, 0o600)
+		_ = cliutil.AtomicWritePrivateFile(cacheFile+".platform.json", data, 0o600, 0o700)
 	}
 }
 
@@ -2159,32 +2160,10 @@ func sleepContext(ctx context.Context, wait time.Duration) error {
 	}
 }
 
-// Exhausted 429 retries are a pacing signal, not a command failure. Sleep
-// the last Retry-After so the attempt can continue while the operation
-// deadline still has time; a non-positive wait falls back to one second
-// so Retry-After: 0 cannot tight-loop.
-func (c *Client) waitForRateLimitRefill(ctx context.Context, wait time.Duration) error {
-	if wait <= 0 {
-		wait = time.Second
-	}
-	fmt.Fprintf(os.Stderr, "rate-limit budget empty, waiting %s for refill\n", wait)
-	if err := sleepContext(ctx, wait); err != nil {
-		return fmt.Errorf("timed out waiting %s for rate-limit budget to refill: %w", wait, err)
-	}
-	return nil
-}
-
-// One --timeout (or the caller's deadline) covers refill waits, limiter
-// pacing, and retry sleeps. A fresh timeout per wait would let a
-// persistently 429ing endpoint run indefinitely. The HTTP request keeps
-// the caller's ctx so unmarked binary streams can outlive the default
-// whole-call budget.
+// One timeout covers bounded requests, limiter waits, and retry sleeps.
 func (c *Client) bindOperationDeadline(ctx context.Context) (context.Context, context.CancelFunc) {
 	if ctx == nil {
 		ctx = context.Background()
-	}
-	if _, ok := ctx.Deadline(); ok {
-		return ctx, func() {}
 	}
 	if timeout := c.ConfiguredTimeout(); timeout > 0 {
 		return context.WithTimeout(ctx, timeout)
@@ -2202,9 +2181,6 @@ func (c *Client) bindUploadOperationDeadline(ctx context.Context, allowance time
 	}
 	if ctx == nil {
 		ctx = context.Background()
-	}
-	if _, ok := ctx.Deadline(); ok {
-		return ctx, func() {}
 	}
 	if maxRetries < 0 {
 		maxRetries = 0
@@ -2291,7 +2267,11 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 				// Do not open FileFields: --dry-run must preview without IO.
 				preview := make(map[string]string, len(multipartBody.Fields)+len(multipartBody.FileFields))
 				for name, value := range multipartBody.Fields {
-					preview[name] = value
+					if isCredentialField(name) {
+						preview[name] = "****"
+					} else {
+						preview[name] = value
+					}
 				}
 				for name, filePath := range multipartBody.FileFields {
 					preview[name] = "@" + filePath
@@ -2321,21 +2301,6 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 		}
 	}
 
-	// Resolve auth material before the dry-run branch so --dry-run can preview
-	// exactly what would be sent. Uses only cached credentials; a token that
-	// requires a network refresh will be re-fetched on the live request path,
-	// not during dry-run.
-	authHeader, err := c.authHeader(ctx)
-	cliutil.FunnelHold(authHeader) // Hand-fix (handfixes.json secret-echo-decoded-funnel): a minted token is held from here on
-	if err != nil {
-		return nil, 0, err
-	}
-
-	// Build the request for dry-run display or actual execution
-	if c.DryRun {
-		return c.dryRun(method, targetURL, path, params, bodyBytes, headerOverrides, authHeader)
-	}
-
 	maxRetries := clientMaxRetries()
 	// Retry only operations that are safe to replay after an ambiguous
 	// transport failure or server error; a write may already have committed
@@ -2362,13 +2327,44 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 		maxRetries = retryPolicy.MaxAttempts - 1
 	}
 	uploadAllowance := uploadTransferAllowance(isFileUpload, len(bodyBytes))
-	// Bound waits and retries once. Do not attach this deadline to the
-	// HTTP request: unmarked binary transfers drop the whole-call
-	// Timeout and must keep streaming after --timeout's default budget.
+	// A bounded request shares its deadline with limiter waits and recovery.
+	// Binary streams retain their separate idle deadline.
 	// File uploads may spend --timeout plus the transfer allowance on the
 	// wire per attempt, so their shared budget grows to match.
 	opCtx, cancel := c.bindUploadOperationDeadline(ctx, uploadAllowance, maxRetries)
 	defer cancel()
+	// Resolve auth material before the dry-run branch so --dry-run can preview
+	// exactly what would be sent. Uses only cached credentials; a token that
+	// requires a network refresh will be re-fetched on the live request path,
+	// not during dry-run.
+	authHeader, err := c.authHeader(opCtx)
+	cliutil.FunnelHold(authHeader) // Hand-fix (handfixes.json secret-echo-decoded-funnel): a minted token is held from here on
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Build the request for dry-run display or actual execution
+	if c.DryRun {
+		return c.dryRun(method, targetURL, path, params, bodyBytes, headerOverrides, authHeader)
+	}
+
+	diagnosticSecrets := []string{authHeader}
+	if parsed, err := url.Parse(targetURL); err == nil {
+		for name, values := range parsed.Query() {
+			if isCredentialField(name) {
+				diagnosticSecrets = append(diagnosticSecrets, values...)
+			}
+		}
+	}
+	for name, value := range params {
+		if isCredentialField(name) {
+			diagnosticSecrets = append(diagnosticSecrets, value)
+		}
+	}
+	requestCtx := opCtx
+	if (!c.timeoutExplicit && c.wantsBinaryResponse(headerOverrides)) || (c.timeoutExplicit && c.HTTPClient != nil && c.HTTPClient.Timeout == 0) {
+		requestCtx = ctx
+	}
 	retryStarted := time.Now()
 	retryWithinBudget := func(wait time.Duration) bool {
 		return retryPolicy.RetryBudget > 0 && time.Since(retryStarted)+wait <= retryPolicy.RetryBudget+uploadAllowance*time.Duration(maxRetries+1)
@@ -2393,7 +2389,7 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			bodyReader = strings.NewReader(string(bodyBytes))
 		}
 
-		req, err := http.NewRequestWithContext(ctx, method, targetURL, bodyReader)
+		req, err := http.NewRequestWithContext(requestCtx, method, targetURL, bodyReader)
 		if err != nil {
 			return nil, 0, fmt.Errorf("creating request: %w", err)
 		}
@@ -2499,10 +2495,10 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return nil, 0, ctxErr
 			}
-			lastErr = fmt.Errorf("%s %s: %w", method, c.displayURL(path, authHeader), c.maskError(err, authHeader))
+			lastErr = fmt.Errorf("%s %s: %w", method, c.displayURL(path, diagnosticSecrets...), c.maskError(err, diagnosticSecrets...))
 			// A redirect or plaintext refusal will not succeed on replay.
 			if terminalTransportRefusal(err) {
-				return nil, 0, fmt.Errorf("%s %s: %s: %w", method, c.displayURL(path, authHeader), c.maskCredentialText(err.Error(), authHeader), terminalSentinel(err))
+				return nil, 0, fmt.Errorf("%s %s: %s: %w", method, c.displayURL(path, diagnosticSecrets...), c.maskCredentialText(err.Error(), diagnosticSecrets...), terminalSentinel(err))
 			}
 			// Transient network failure (connection reset, DNS blip, request
 			// timeout). Back off before retrying — same exponential schedule as
@@ -2513,7 +2509,7 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 				if !retryWithinBudget(wait) {
 					return nil, 0, lastErr
 				}
-				fmt.Fprintf(os.Stderr, "network error (%v), retrying in %s (attempt %d/%d)\n", c.maskError(err, authHeader), wait, attempt+1, maxRetries)
+				fmt.Fprintf(os.Stderr, "network error (%v), retrying in %s (attempt %d/%d)\n", c.maskError(err, diagnosticSecrets...), wait, attempt+1, maxRetries)
 				if serr := sleepContext(opCtx, wait); serr != nil {
 					return nil, 0, serr
 				}
@@ -2566,7 +2562,11 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			}
 			if !htmlResponse {
 				if summary, ok := summarizeHTMLDocument(respBody); ok {
-					return nil, resp.StatusCode, fmt.Errorf("%s %s: expected JSON, API returned HTML instead of JSON: %s", method, c.displayURL(path, authHeader), c.shownSummary(respBody, summary, authHeader))
+					if len(diagnosticSecrets) > 1 {
+						respBody = []byte(c.maskCredentialText(string(respBody), diagnosticSecrets...))
+						summary = c.maskCredentialText(summary, diagnosticSecrets...)
+					}
+					return nil, resp.StatusCode, fmt.Errorf("%s %s: expected JSON, API returned HTML instead of JSON: %s", method, c.displayURL(path, diagnosticSecrets...), c.shownSummary(respBody, summary, authHeader))
 				}
 			}
 			return json.RawMessage(sanitizeJSONResponse(respBody)), resp.StatusCode, nil
@@ -2576,6 +2576,10 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			respBody = sanitizeJSONResponse(respBody)
 		}
 
+		if len(diagnosticSecrets) > 1 {
+			// Mask endpoint input before truncation can split a reflected value.
+			respBody = []byte(c.maskCredentialText(string(respBody), diagnosticSecrets...))
+		}
 		bodyText := c.shownErrorBody(respBody, authHeader)
 		if resp.StatusCode == http.StatusForbidden {
 			bodyText = cliutil.AnnotateTransportBlock(bodyText, resp.Header, respBody)
@@ -2583,15 +2587,15 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 
 		apiErr := &APIError{
 			Method:     method,
-			Path:       c.displayURL(path, authHeader),
+			Path:       c.displayURL(path, diagnosticSecrets...),
 			StatusCode: resp.StatusCode,
-			Body:       c.maskCredentialText(bodyText, authHeader),
+			Body:       c.maskCredentialText(bodyText, diagnosticSecrets...),
 		}
 		// OAuth providers can expire or revoke tokens early. The
 		// client_credentials grant issues no refresh token, so recovery from
 		// an unauthorized response is a fresh mint: re-mint once and retry;
 		// a 401 that survives a fresh token surfaces as the real error.
-		if resp.StatusCode == http.StatusUnauthorized && !refreshedAfterUnauthorized && attempt < maxRetries && c.Config != nil && !(cliutil.IsVerifyEnv() && !cliutil.IsVerifyLiveHTTPEnv()) {
+		if resp.StatusCode == http.StatusUnauthorized && canRetryAmbiguousFailure && !refreshedAfterUnauthorized && attempt < maxRetries && c.Config != nil && !c.Config.CredentialRouteBlocked() && !(cliutil.IsVerifyEnv() && !cliutil.IsVerifyLiveHTTPEnv()) {
 			// Resolve the credential pair, validate it, mint, and (without
 			// tier routing) read the refreshed header inside one critical
 			// section, so a concurrent mint persisting Config fields cannot
@@ -2605,9 +2609,10 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 					c.unlockTokenState()
 					return nil, resp.StatusCode, authPlaceholderCredentialError(c.Config)
 				}
-				mintErr := c.mintClientCredentials(ctx, clientID, clientSecret)
+				mintErr := c.mintClientCredentials(opCtx, clientID, clientSecret)
 				if mintErr == nil {
 					authHeader = c.Config.AuthHeader()
+					diagnosticSecrets[0] = authHeader
 				}
 				c.unlockTokenState()
 				if mintErr != nil {
@@ -2620,12 +2625,7 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			c.unlockTokenState()
 		}
 
-		// Rate limited: classify before provider decoding. The server-driven
-		// 429 / Retry-After retry policy is unchanged (maxRetries, RetryBudget,
-		// RetryAfterDelay). Unsafe-to-replay writes still return the shared
-		// typed error. After that policy is exhausted, wait for the local
-		// politeness budget to refill — bounded by ctx / --timeout — instead
-		// of failing the command while time remains.
+		// Preserve the final typed response when either retry budget runs out.
 		if resp.StatusCode == http.StatusTooManyRequests {
 			c.limiter.OnRateLimit()
 			wait := platform.RetryAfterDelay(resp.Header.Get("Retry-After"), attempt, time.Now().UTC(), nil)
@@ -2634,21 +2634,10 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 					c.platformSession.RecordRateLimitRetry(wait)
 				}
 				fmt.Fprintf(os.Stderr, "rate limited, waiting %s (attempt %d/%d, rate adjusted to %.1f req/s)\n", wait, attempt+1, maxRetries, c.limiter.Rate())
-				if err := sleepContext(opCtx, wait); err != nil {
-					return nil, 0, err
+				if err := sleepContext(opCtx, wait); err == nil {
+					lastErr = apiErr
+					continue
 				}
-				lastErr = apiErr
-				continue
-			}
-			if canRetryAmbiguousFailure && maxRetries > 0 && attempt >= maxRetries {
-				if c.platformSession != nil {
-					c.platformSession.RecordRateLimitWait(wait)
-				}
-				if err := c.waitForRateLimitRefill(opCtx, wait); err != nil {
-					return nil, 0, err
-				}
-				lastErr = apiErr
-				continue
 			}
 			requestID := resp.Header.Get("X-Request-ID")
 			if requestID == "" {
@@ -2690,7 +2679,7 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 
 func safeEndpointClass(method, path string) string {
 	path = strings.TrimSpace(path)
-	if parsed, err := url.Parse(path); err == nil && parsed.IsAbs() {
+	if parsed, err := url.Parse(path); err == nil {
 		path = parsed.EscapedPath()
 	}
 	segments := strings.Split(strings.Trim(path, "/"), "/")
@@ -2725,7 +2714,11 @@ func (c *Client) dryRun(method, targetURL, path string, params map[string]string
 			if queryPrinted {
 				sep = "&"
 			}
-			fmt.Fprintf(os.Stderr, "  %s%s=%s\n", sep, k, c.maskCredentialText(params[k], authHeader))
+			value := params[k]
+			if isCredentialField(k) {
+				value = maskToken(value)
+			}
+			fmt.Fprintf(os.Stderr, "  %s%s=%s\n", sep, k, c.maskCredentialText(value, authHeader))
 			queryPrinted = true
 		}
 	}
@@ -3041,7 +3034,7 @@ func (c *Client) mintClientCredentials(ctx context.Context, clientID, clientSecr
 		expiry = time.Now().Add(time.Duration(tokenResp.ExpiresIn) * time.Second)
 	}
 	c.Config.AuthHeaderVal = "" // force AuthHeader() to use the new AccessToken path
-	if err := c.Config.SaveTokens(clientID, clientSecret, tokenResp.AccessToken, "", expiry); err != nil {
+	if err := c.Config.SaveMintedToken(clientID, clientSecret, tokenResp.AccessToken, expiry); err != nil {
 		return fmt.Errorf("saving minted token: %w", err)
 	}
 	if c.ccMintedUnknownExpiry == nil {
@@ -3565,7 +3558,8 @@ func (e maskedError) Error() string {
 }
 
 func (c *Client) displayURL(rawURL string, extraCredentials ...string) string {
-	return c.maskCredentialText(rawURL, extraCredentials...)
+	route, _, _ := strings.Cut(rawURL, "?")
+	return c.maskCredentialText(route, extraCredentials...)
 }
 
 func (c *Client) maskError(err error, extraCredentials ...string) error {

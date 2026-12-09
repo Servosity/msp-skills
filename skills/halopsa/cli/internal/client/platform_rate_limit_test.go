@@ -7,8 +7,13 @@ package client
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -124,4 +129,136 @@ func platformRateLimitTestClient(t *testing.T, server *httptest.Server) (*Client
 		t.Fatal(err)
 	}
 	return client, session
+}
+
+func TestEndpointBudgetStopsOnLastAllowedResponse(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.Header().Set("Retry-After", "0")
+		w.Header().Set("X-Request-ID", "local-request")
+		w.WriteHeader(429)
+	}))
+	defer srv.Close()
+	c, _ := platformRateLimitTestClient(t, srv)
+	_, err := c.GetWithHeadersValues(context.Background(), "/Ticket", url.Values{"status": {"open"}}, nil)
+	var limited *platform.RateLimitedError
+	if !errors.As(err, &limited) || limited.Attempts != 2 || limited.EndpointClass != "GET /Ticket" || limited.RequestID != "local-request" || calls.Load() != 2 {
+		t.Fatalf("requests %d, result %v", calls.Load(), err)
+	}
+}
+
+func TestReadDiagnosticKeepsEndpointQueryOffError(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if len(r.URL.Query()["label"]) != 2 || r.URL.Query().Get("passphrase") != "local fixture" {
+			t.Error("query encoding changed")
+		}
+		w.WriteHeader(403)
+		io.WriteString(w, "local fixture")
+	}))
+	defer srv.Close()
+	c, _ := platformRateLimitTestClient(t, srv)
+	_, err := c.GetWithHeadersValues(context.Background(), "/Ticket", url.Values{"label": {"one", "two"}, "passphrase": {"local fixture"}}, nil)
+	var api *APIError
+	if !errors.As(err, &api) || api.Path != "/Ticket" || api.StatusCode != 403 || strings.Contains(api.Error(), "local fixture") {
+		t.Fatalf("expected sanitized route and status, got %v", err)
+	}
+}
+
+func TestResponseCacheHonorsPolicyAndBodyDigest(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	defer srv.Close()
+	c, _ := platformRateLimitTestClient(t, srv)
+	dir := c.cacheResourceDir("/Ticket")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	expired := filepath.Join(dir, "expired.json")
+	if err := os.WriteFile(expired, []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().Add(-2 * responseCacheTTL)
+	if err := os.Chtimes(expired, past, past); err != nil {
+		t.Fatal(err)
+	}
+	c.DryRun = true
+	if c.responseCacheEnabled(false) {
+		t.Fatal("dry run enabled cache")
+	}
+	c.NoCache, c.DryRun = true, false
+	if c.responseCacheEnabled(false) {
+		t.Fatal("no-cache enabled cache")
+	}
+	if _, err := os.Stat(expired); err != nil {
+		t.Fatal(err)
+	}
+	c.NoCache = false
+	if !c.responseCacheEnabled(false) {
+		t.Fatal("live cache disabled")
+	}
+	if _, err := os.Stat(expired); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("live use did not sweep")
+	}
+	c.writeCache("/Ticket", nil, []byte("[]"))
+	if _, ok := c.readCache("/Ticket", nil); !ok {
+		t.Fatal("valid cache missed")
+	}
+	file := filepath.Join(dir, c.cacheKey("/Ticket", nil)+".json")
+	if err := os.WriteFile(file, []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := c.readCache("/Ticket", nil); ok {
+		t.Fatal("mismatched sidecar accepted")
+	}
+}
+
+type fixtureRoundTrip func(*http.Request) (*http.Response, error)
+
+func (f fixtureRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestBoundedWriteUsesOperationDeadlineAndStopsOn401(t *testing.T) {
+	cfg := &config.Config{BaseURL: "https://fixture.example.test", ClientID: "fixture-app", ClientSecret: "fixture-key", AccessToken: "fixture-access", TokenExpiry: time.Now().Add(time.Hour)}
+	c := New(cfg, time.Minute, 0)
+	calls := 0
+	c.HTTPClient.Transport = fixtureRoundTrip(func(r *http.Request) (*http.Response, error) {
+		calls++
+		if _, ok := r.Context().Deadline(); !ok {
+			t.Error("bounded write has no operation deadline")
+		}
+		if r.URL.Path != "/Ticket" {
+			t.Errorf("unexpected route %s", r.URL.Path)
+		}
+		return &http.Response{StatusCode: 401, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("{}"))}, nil
+	})
+	_, status, err := c.Post(context.Background(), "/Ticket", map[string]string{"label": "fixture"})
+	if calls != 1 || status != 401 || err == nil {
+		t.Fatalf("calls=%d, status=%d, err=%v", calls, status, err)
+	}
+}
+
+func TestMultipartPreviewKeepsOrdinaryFieldsAndMasksCredentials(t *testing.T) {
+	c, _ := newClientWithRecorder(t)
+	c.DryRun = true
+	file, err := os.CreateTemp(t.TempDir(), "preview")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	defer func() { os.Stderr = old; _ = file.Close() }()
+	os.Stderr = file
+	_, _, err = c.PostMultipartWithHeaders(context.Background(), "/Ticket", map[string]string{"label": "plain fixture", "passphrase": "private fixture"}, map[string]string{"upload": "missing.txt"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(file.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "private fixture") || !strings.Contains(string(data), "plain fixture") || !strings.Contains(string(data), "@missing.txt") {
+		t.Fatal("incorrect field visibility in preview")
+	}
+	path, err := ResolveTemplateURL("https://example.test/{id}/{id}", map[string]string{"id": "a/b"})
+	if err != nil || path != "https://example.test/a%2Fb/a%2Fb" {
+		t.Fatal("repeated path variable was escaped more than once", err)
+	}
 }

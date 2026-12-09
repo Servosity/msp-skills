@@ -47,7 +47,7 @@ const (
 	httpTokenEnvVar = "HALOPSA_MCP_HTTP_TOKEN"
 
 	mcpHTTPTokenMinLength   = 32
-	mcpHTTPMaxBodyBytes     = 4 << 20
+	mcpHTTPMaxBodyBytes     = mcptools.HTTPMaxRequestBytes
 	mcpHTTPBodyReadDeadline = 30 * time.Second
 )
 
@@ -140,6 +140,9 @@ func requireHTTPCallerToken() (string, error) {
 	if len(token) < mcpHTTPTokenMinLength {
 		return "", fmt.Errorf("%s must be set to a bearer token of at least %d characters before starting --transport http", httpTokenEnvVar, mcpHTTPTokenMinLength)
 	}
+	if !originBytesAllowed(token) {
+		return "", fmt.Errorf("%s must contain only visible ASCII token characters", httpTokenEnvVar)
+	}
 	return token, nil
 }
 
@@ -207,13 +210,17 @@ func requireBearerAuthWithOrigins(expected string, allowed map[string]struct{}, 
 
 func requireBearerAuthWithLimits(expected string, allowed map[string]struct{}, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.EscapedPath() != "/mcp" {
+			rejectMCPHTTPRequest(w, http.StatusNotFound, "not found")
+			return
+		}
 		if !requestOriginPermitted(r, allowed) {
-			http.Error(w, "forbidden origin", http.StatusForbidden)
+			rejectMCPHTTPRequest(w, http.StatusForbidden, "forbidden origin")
 			return
 		}
 		if !bearerTokenMatches(r.Header.Get("Authorization"), expected) {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="mcp"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			rejectMCPHTTPRequest(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
 		if err := bufferMCPRequestBody(w, r, maxBytes, readTimeout); err != nil {
@@ -238,9 +245,8 @@ func bufferMCPRequestBody(w http.ResponseWriter, r *http.Request, maxBytes int64
 			deadlineSet = true
 		}
 	}
-	limited := http.MaxBytesReader(nil, r.Body, maxBytes)
+	limited := http.MaxBytesReader(w, r.Body, maxBytes)
 	body, err := io.ReadAll(limited)
-	_ = limited.Close()
 	if err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
@@ -254,6 +260,7 @@ func bufferMCPRequestBody(w http.ResponseWriter, r *http.Request, maxBytes int64
 		rejectMCPHTTPRequest(w, http.StatusBadRequest, "reading request body")
 		return err
 	}
+	_ = limited.Close()
 	if deadlineSet {
 		_ = rc.SetReadDeadline(time.Time{})
 	}
@@ -281,15 +288,16 @@ func rejectMCPHTTPRequest(w http.ResponseWriter, status int, message string) {
 		http.Error(w, message, status)
 		return
 	}
-	fmt.Fprintf(bufrw, "HTTP/1.1 %d %s\r\nConnection: close\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: %d\r\n\r\n%s",
-		status, http.StatusText(status), len(body), body)
+	fmt.Fprintf(bufrw, "HTTP/1.1 %d %s\r\n", status, http.StatusText(status))
+	_ = w.Header().Write(bufrw)
+	fmt.Fprintf(bufrw, "Connection: close\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: %d\r\n\r\n%s", len(body), body)
 	_ = bufrw.Flush()
 	_ = conn.Close()
 }
 
 func bearerTokenMatches(header, expected string) bool {
 	const prefix = "Bearer "
-	if expected == "" || !strings.HasPrefix(header, prefix) {
+	if expected == "" || len(header) < len(prefix) || !strings.EqualFold(header[:len(prefix)], prefix) {
 		return false
 	}
 	got := strings.TrimSpace(header[len(prefix):])
@@ -413,16 +421,16 @@ func canonicalOriginHost(host string, bracketed bool) (string, bool, bool) {
 		}
 	}
 	if strings.EqualFold(trimmed, "localhost") {
-		return "localhost", true, true
+		return strings.ToLower(host), true, true
 	}
 	if addr, err := netip.ParseAddr(trimmed); err == nil {
-		return canonicalOriginIP(addr.String())
+		return strings.ToLower(host), addr.Unmap().IsLoopback(), true
 	}
 	lowered := strings.ToLower(trimmed)
 	if !validOriginDNSHost(lowered) {
 		return "", false, false
 	}
-	return lowered, false, true
+	return strings.ToLower(host), false, true
 }
 
 func canonicalOriginIP(host string) (string, bool, bool) {
@@ -430,10 +438,7 @@ func canonicalOriginIP(host string) (string, bool, bool) {
 	if err != nil || addr.Zone() != "" {
 		return "", false, false
 	}
-	// IPv4-mapped IPv6 is the same address as the embedded IPv4, so the
-	// allowlist cannot be bypassed by writing the other form.
-	addr = addr.Unmap()
-	return addr.String(), addr.IsLoopback(), true
+	return addr.String(), addr.Unmap().IsLoopback(), true
 }
 
 func validOriginDNSHost(host string) bool {

@@ -92,6 +92,9 @@ Credentials default to HALOPSA_CLIENT_ID (Client ID) and HALOPSA_CLIENT_SECRET (
 				return configErr(err)
 			}
 
+			if cfg.CredentialRouteBlocked() {
+				return authErr(fmt.Errorf("untrusted config cannot route login credentials; secure %s or set HALOPSA_BASE_URL", cfg.Path))
+			}
 			tokenURL := cfg.TokenURL
 			if tokenURL == "" {
 				tokenURL = "https://{tenant}.{domain}/auth/token"
@@ -281,7 +284,12 @@ func newAuthSetTokenCmd(flags *rootFlags) *cobra.Command {
 		Long: "Save an API token to the credentials file (override the OAuth flow).\n\n" +
 			"The token is read from stdin so it never appears in process arguments or shell history.",
 		Example: "  echo \"$TOKEN\" | halopsa-cli auth set-token\n  halopsa-cli auth set-token < token-file",
-		Args:    cobra.NoArgs,
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return fmt.Errorf("set-token accepts the token on stdin only")
+			}
+			return nil
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Hand-fix (handfixes.json no-config-write-switch): a command whose whole purpose is to write a credential
 			// must not silently do nothing, so it refuses and names the variable.
@@ -296,16 +304,20 @@ func newAuthSetTokenCmd(flags *rootFlags) *cobra.Command {
 			if err != nil {
 				return configErr(err)
 			}
+			savePath, err := cfg.CredentialSavePath()
+			if err != nil {
+				return configErr(err)
+			}
 			cfg.AuthHeaderVal = ""
 			// Hand-fix (handfixes.json dry-run-never-mints): a preview saves nothing.
 			if flags.dryRun {
-				fmt.Fprintf(cmd.ErrOrStderr(), "would save the token to %s\n(dry run - nothing saved)\n", cfg.Path)
+				fmt.Fprintf(cmd.ErrOrStderr(), "would save the token to %s\n(dry run - nothing saved)\n", savePath)
 				return nil
 			}
 			if err := cfg.SaveTokens("", "", token, "", cfg.TokenExpiry); err != nil {
 				return configErr(fmt.Errorf("saving token: %w", err))
 			}
-			savePath := credentialSavePath(cfg)
+
 			// JSON envelope: {saved, config_path, credentials_path}.
 			if flags.asJSON {
 				out := map[string]any{
@@ -321,19 +333,6 @@ func newAuthSetTokenCmd(flags *rootFlags) *cobra.Command {
 			return nil
 		},
 	}
-}
-
-func credentialSavePath(cfg *config.Config) string {
-	if cfg != nil && cfg.AgentcookieManagedByExternalStore() {
-		return cfg.Path
-	}
-	if path, err := cliutil.CredentialsFilePath(); err == nil {
-		return path
-	}
-	if cfg != nil {
-		return cfg.Path
-	}
-	return ""
 }
 
 func newAuthLogoutCmd(flags *rootFlags) *cobra.Command {

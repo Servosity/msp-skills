@@ -685,7 +685,7 @@ func openNoFollowRegular(root *os.Root, name, path string) (*os.File, error) {
 	if !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("%s is not a regular file", path)
 	}
-	f, err := root.Open(name) // #nosec G304 -- credentials file inside the pinned profile directory.
+	f, err := root.OpenFile(name, os.O_RDONLY|NonblockingReadFlag, 0) // #nosec G304 -- credentials file inside the pinned profile directory.
 	if err != nil {
 		return nil, err
 	}
