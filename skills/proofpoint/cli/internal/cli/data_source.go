@@ -676,12 +676,13 @@ func writeMutationResponseToStore(ctx context.Context, resourceType string, data
 // that name.
 var syncOwnedPartitions = map[string]struct{}{
 	"campaign":                {},
-	"people":                  {},
-	"people-vap":              {},
+	"people-top-clickers":                  {},
+	"people":              {},
 	"siem":                    {},
 	"siem-clicks-blocked":     {},
 	"siem-clicks-permitted":   {},
 	"siem-issues":             {},
+	"siem-messages-blocked":   {},
 	"siem-messages-delivered": {},
 }
 

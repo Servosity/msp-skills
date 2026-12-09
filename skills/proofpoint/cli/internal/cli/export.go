@@ -42,10 +42,12 @@ large datasets as it has no memory pressure.`,
 			validResources := map[string]bool{
 				"campaign": true,
 				"people":   true,
+				"siem":     true,
 			}
 			validResourceList := []string{
 				"campaign",
 				"people",
+				"siem",
 			}
 			resource := args[0]
 			if !validResources[resource] {

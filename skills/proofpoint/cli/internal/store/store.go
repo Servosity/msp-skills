@@ -2932,6 +2932,7 @@ func (s *Store) UpsertUrl(data json.RawMessage) error {
 var resourceIDFieldOverrides = map[string]string{
 	"campaign":                "id",
 	"siem":                    "GUID",
+	"siem-messages-blocked":   "GUID",
 	"siem-messages-delivered": "GUID",
 }
 

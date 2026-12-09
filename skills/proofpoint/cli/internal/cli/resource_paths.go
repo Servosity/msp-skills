@@ -23,7 +23,8 @@ type resourceReadConfig struct {
 
 var resourceReadPaths = map[string]string{ // #nosec G101 -- endpoint paths, not credentials.
 	"campaign": "/campaign/ids",
-	"people":   "/people/top-clickers",
+	"people":   "/people/vap",
+	"siem":     "/siem/all",
 }
 
 var resourceDetailPaths = map[string]string{ // #nosec G101 -- endpoint paths, not credentials.
@@ -38,6 +39,7 @@ var resourceWritePaths = map[string]string{ // #nosec G101 -- endpoint paths, no
 var resourceReadConfigs = map[string]resourceReadConfig{
 	"campaign": {responsePath: "campaigns", paginationType: "page", cursorParam: "page", limitParam: "", nextCursorPath: "", hasMoreField: "", pageSize: 100},
 	"people":   {responsePath: "", paginationType: "page", cursorParam: "page", limitParam: "", nextCursorPath: "", hasMoreField: "", pageSize: 100},
+	"siem":     {responsePath: "", pageSize: 100},
 }
 
 func resourceReadPath(resource string) (string, error) {

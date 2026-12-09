@@ -698,6 +698,12 @@ func syncResource(ctx context.Context, c interface {
 
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
+		if resource == "siem" {
+			data, err = aggregateSIEMEvents(data)
+			if err != nil {
+				return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
+			}
+		}
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
@@ -1371,7 +1377,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "",
 			limit:          100,
 		}
-	case "people":
+	case "people-top-clickers":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
@@ -1380,7 +1386,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			limitParam:     "",
 			limit:          100,
 		}
-	case "people-vap":
+	case "people":
 		return paginationDefaults{
 			cursorParam:    "page",
 			cursorType:     "page",
@@ -1431,9 +1437,9 @@ func resourceSupportsPagination(resource string) bool {
 	switch resource {
 	case "campaign":
 		return true
-	case "people":
+	case "people-top-clickers":
 		return true
-	case "people-vap":
+	case "people":
 		return true
 	}
 	return false
@@ -1452,6 +1458,8 @@ func syncResourceSinceParam(resource string) string {
 	case "siem-clicks-permitted":
 		return "sinceSeconds"
 	case "siem-issues":
+		return "sinceSeconds"
+	case "siem-messages-blocked":
 		return "sinceSeconds"
 	case "siem-messages-delivered":
 		return "sinceSeconds"
@@ -1472,13 +1480,13 @@ func syncResourceParamDefaults(resource string) map[string]string {
 			"size": "100",
 			"page": "1",
 		}
-	case "people":
+	case "people-top-clickers":
 		return map[string]string{
 			"window": "30",
 			"size":   "100",
 			"page":   "1",
 		}
-	case "people-vap":
+	case "people":
 		return map[string]string{
 			"window": "30",
 			"size":   "1000",
@@ -1497,6 +1505,10 @@ func syncResourceParamDefaults(resource string) map[string]string {
 			"format": "json",
 		}
 	case "siem-issues":
+		return map[string]string{
+			"format": "json",
+		}
+	case "siem-messages-blocked":
 		return map[string]string{
 			"format": "json",
 		}
@@ -2473,7 +2485,7 @@ func parseRestSyncTimestamp(value string) (time.Time, bool) {
 
 func defaultSyncResources() []string {
 	return []string{
-		"siem",
+		"siem-messages-blocked",
 		"siem-messages-delivered",
 	}
 }
@@ -2483,13 +2495,15 @@ func defaultSyncResources() []string {
 // validation to reject misspellings before they become silent no-ops.
 func knownSyncResourceNames() []string {
 	names := []string{
+		"forensics",
 		"campaign",
+		"people-top-clickers",
 		"people",
-		"people-vap",
 		"siem",
 		"siem-clicks-blocked",
 		"siem-clicks-permitted",
 		"siem-issues",
+		"siem-messages-blocked",
 		"siem-messages-delivered",
 	}
 	return names
@@ -2517,13 +2531,15 @@ func describeResourceFailure(count int, label string, resources []string) string
 // this preserves the actual endpoint path like "/ISteamApps/GetAppList/v2".
 func syncResourcePath(resource string) (string, error) {
 	paths := map[string]string{ // #nosec G101 -- endpoint paths, not credentials.
+		"forensics":               "/forensics",
 		"campaign":                "/campaign/ids",
-		"people":                  "/people/top-clickers",
-		"people-vap":              "/people/vap",
-		"siem":                    "/siem/messages/blocked",
+		"people-top-clickers":     "/people/top-clickers",
+		"people":                  "/people/vap",
+		"siem":                    "/siem/all",
 		"siem-clicks-blocked":     "/siem/clicks/blocked",
 		"siem-clicks-permitted":   "/siem/clicks/permitted",
 		"siem-issues":             "/siem/issues",
+		"siem-messages-blocked":   "/siem/messages/blocked",
 		"siem-messages-delivered": "/siem/messages/delivered",
 	}
 	if p, ok := paths[resource]; ok {
@@ -2634,6 +2650,7 @@ func syncHTMLRequestHeaders(resource, parentResource string) map[string]string {
 var resourceIDFieldOverrides = map[string]string{
 	"campaign":                "id",
 	"siem":                    "GUID",
+	"siem-messages-blocked":   "GUID",
 	"siem-messages-delivered": "GUID",
 }
 
@@ -2753,6 +2770,7 @@ func syncResourceHasDateWindow(resource string) bool {
 var flatReconcileModes = map[string]string{
 	"campaign":                "flat_global",
 	"siem":                    "flat_global",
+	"siem-messages-blocked":   "flat_global",
 	"siem-messages-delivered": "flat_global",
 }
 

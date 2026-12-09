@@ -82,6 +82,32 @@ func extractEnvelopeEvents(data json.RawMessage, key string) ([]json.RawMessage,
 	return items, nil
 }
 
+// The aggregate feed has four event arrays and a scalar queryEndTime.
+func aggregateSIEMEvents(data json.RawMessage) (json.RawMessage, error) {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return nil, fmt.Errorf("decoding aggregate SIEM feed: %w", err)
+	}
+	events := make([]json.RawMessage, 0)
+	found := false
+	for _, key := range []string{"clicksBlocked", "clicksPermitted", "messagesBlocked", "messagesDelivered"} {
+		raw, ok := envelope[key]
+		if !ok {
+			continue
+		}
+		found = true
+		var rows []json.RawMessage
+		if err := json.Unmarshal(raw, &rows); err != nil {
+			return nil, fmt.Errorf("decoding SIEM %s: %w", key, err)
+		}
+		events = append(events, rows...)
+	}
+	if !found {
+		return nil, fmt.Errorf("aggregate SIEM response has no event arrays")
+	}
+	return json.Marshal(events)
+}
+
 type backfillResourceResult struct {
 	Resource      string `json:"resource"`
 	Events        int    `json:"events"`
