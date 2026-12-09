@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("press", type=Path)
     parser.add_argument("version", choices=("4.35.6", "4.36.2"))
+    parser.add_argument("--typed-only", action="store_true", help="exercise the endpoint-mirror print without orchestration")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="press-metadata-") as tmp:
         root = Path(tmp)
@@ -24,18 +25,34 @@ def main():
         skill.mkdir(parents=True)
         subprocess.run([str(args.press.resolve()), "generate", "--name", "probe", "--spec",
                         str(HERE / "metadata_page_fixture.yaml"), "--output", str(cli), "--owner", "Fixture",
-                        "--mcp-orchestration", "code", "--validate=false"], check=True)
+                        "--mcp-orchestration", "endpoint-mirror" if args.typed_only else "code", "--validate=false"], check=True)
         meta = json.loads((cli / ".printing-press.json").read_text())
         assert meta["printing_press_version"] == args.version
         (skill / "press").mkdir()
         (skill / "press/.printing-press.json").write_text(json.dumps(meta))
         (skill / "manifest.json").write_text(json.dumps({"slug": "probe", "printing_press_version": args.version,
                                                         "press_provenance": {"printing_press_version": args.version}}))
-        ids = {"metadata-page-budget", "unpaged-mcp-read"}
+        ids = {"metadata-page-budget"} if args.typed_only else {"metadata-page-budget", "unpaged-mcp-read"}
         reference = json.loads((HERE.parents[2] / "skills/rewst/handfixes.json").read_text())
         entries = [e for e in reference["handfixes"] if e["id"] in ids]
         for entry in entries:
             entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith("/metadata_dispatch_test.go")]
+            if args.typed_only:
+                entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith("/code_orch.go")]
+        # Expected-site damage must never be mistaken for a typed-only print.
+        dispatcher = "cli/internal/mcp/code_orch.go"
+        entry = next(e for e in entries if e["id"] == "metadata-page-budget")
+        assert (skill / dispatcher).exists() != args.typed_only
+        for missing, expected in ((dispatcher, {"asserts": [{"file": dispatcher}]}),
+                                  ("cli/internal/mcp/tools.go", entry)):
+            damaged = replay.Plan(root, "probe", "HEAD", {})
+            damaged.texts[missing] = None
+            replay.r_metadata_page(damaged, "metadata-page-budget", expected)
+            assert damaged.needs_hand, missing
+        damaged = replay.Plan(root, "probe", "HEAD", {})
+        damaged.texts[dispatcher] = "package mcp\n"
+        replay.r_metadata_page(damaged, "metadata-page-budget", entry)
+        assert damaged.needs_hand, "partial dispatcher"
         ledger = skill / "handfixes.json"
         ledger.write_text(json.dumps({"slug": "probe", "handfixes": entries}, indent=2) + "\n")
         registry = json.loads((HERE.parent / "fleet_handfixes.json").read_text())
@@ -51,14 +68,20 @@ def main():
                 if dest.suffix == ".go":
                     subprocess.run(["gofmt", "-w", str(dest)], check=True)
         actual = json.loads(ledger.read_text())
-        assert [e["id"] for e in actual["retired"]] == ["unpaged-mcp-read"]
+        assert [e["id"] for e in actual.get("retired", [])] == ([] if args.typed_only else ["unpaged-mcp-read"])
         assert [e["id"] for e in actual["handfixes"]] == ["metadata-page-budget"]
         again = replay.plan_connector(root, "probe", "HEAD", registry)
         assert not again.needs_hand and not again.made, (again.needs_hand, again.made)
         assert not replay.failing_asserts(again, actual["handfixes"][0]["asserts"])
-        assert not replay.failing_asserts(again, registry["handfixes"]["unpaged-mcp-read"]["native_asserts"])
+        if not args.typed_only:
+            assert not replay.failing_asserts(again, registry["handfixes"]["unpaged-mcp-read"]["native_asserts"])
         mcp = cli / "internal/mcp"
-        (mcp / "metadata_release_test.go").write_text((HERE / "metadata_release_dispatch_test.go.tmpl").read_text())
+        if args.typed_only:
+            test = replay.render("metadata_typed_dispatch_test.go.tmpl", **{"{{MODULE}}": "probe-pp-cli", "{{TOOL}}": "records_list",
+                                                                         "{{PREFIX}}": "PROBE", "{{PATH}}": "/records"})
+        else:
+            test = (HERE / "metadata_release_dispatch_test.go.tmpl").read_text()
+        (mcp / "metadata_release_test.go").write_text(test)
         modern = args.version == "4.36.2"
         (mcp / "metadata_version_test.go").write_text("package mcp\nconst releaseCarriesTotals = " + str(modern).lower() + "\n")
         # The fixture installs a budget for each synthetic endpoint in this throwaway module.
@@ -84,7 +107,7 @@ func MetadataPageFixtureSession(cacheDir string) *Session {
 }
 ''')
         subprocess.run(["go", "test", "-mod=mod", "-p", "2", "-count=1", "-v", "./internal/mcp/bound",
-                        "./internal/mcp", "-run", "^Test(MetadataPage|ReleaseMetadataDispatch)"], cwd=cli, check=True)
+                        "./internal/mcp", "-run", "^Test(MetadataPage|ReleaseMetadataDispatch|TypedOnlyReleaseDispatch)"], cwd=cli, check=True)
 
 
 if __name__ == "__main__":

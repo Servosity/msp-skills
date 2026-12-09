@@ -3058,9 +3058,7 @@ def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
-def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
-    rel = "cli/internal/mcp/code_orch.go"
-    tools = "cli/internal/mcp/tools.go"
+def replay_metadata_dispatch(p: Plan, hid: str, rel: str) -> None:
     scope = "codeOrchInvoke"
     src = func_text(p.read(rel) or "", scope)
     if "readPageEligible :=" not in src:
@@ -3085,7 +3083,7 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
                          r'withSinglePageTotal\(bound\.PageOptions\{[^{}]*}, data, ep.Page, query, path\))\)', src)
         if not call or "RequestCursor:" not in call[1]:
             p.hand(hid, "reconcile the dispatcher's native options for a paged read")
-            return {}
+            return
         options = call[1]
         if "HasMoreField:" not in options:
             options = options.replace("RequestCursor:", "HasMoreField: ep.Page.HasMoreField,\n\t\t\tRequestCursor:")
@@ -3105,7 +3103,7 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
         local = re.search(r'text = bound\.EndpointLocalPageResponse\(method, data, (\w+)\)', src)
         if not local:
             p.hand(hid, "reconcile the connector's request-bound local cursor")
-            return {}
+            return
         result = "return mcplib.NewToolResultText(bound.LocalReadPage(data, " + local[1] + ", metadata)), nil"
         p.edit(hid, rel, "fit the local read with its original offset", local[0], result, result, scope=scope)
     old = 'out["cursor_param"] = ep.Page.CursorParam\n\t}'
@@ -3113,8 +3111,32 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
            old + ' else if ep.Method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.NextCursorPath == "" {\n'
            '\t\tout["cursor_param"] = bound.LocalPageCursorParam\n\t}', 'out["cursor_param"] = bound.LocalPageCursorParam',
            scope="codeOrchEndpointMetadata")
-    body = func_text(p.read(tools) or "", "mcpToolPageResultTextWithPlatform")
-    if body and "bound.EndpointPageWithMetadata(" not in body:
+
+
+def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/mcp/code_orch.go"
+    tools = "cli/internal/mcp/tools.go"
+    tool_source = p.read(tools) or ""
+    register = code_only(tools, func_text(tool_source, "RegisterTools"))
+    body = func_text(tool_source, "mcpToolPageResultTextWithPlatform")
+    if not body or not register:
+        p.hand(hid, f"{tools}: missing typed page renderer or tool registration")
+        return {}
+    dispatcher = p.read(rel)
+    if dispatcher is None:
+        expected = any(a.get("file") == rel for a in entry.get("asserts", []))
+        if expected or "RegisterCodeOrchestrationTools(" in register or "makeAPIHandler(" not in register:
+            p.hand(hid, f"{rel}: expected orchestration dispatcher is missing")
+            return {}
+    elif not func_text(dispatcher, "codeOrchInvoke"):
+        p.hand(hid, f"{rel}: incomplete orchestration dispatcher")
+        return {}
+    else:
+        problems = len(p.needs_hand)
+        replay_metadata_dispatch(p, hid, rel)
+        if len(p.needs_hand) != problems:
+            return {}
+    if "bound.EndpointPageWithMetadata(" not in body:
         # Keep the native options expression, including withSinglePageTotal in newer prints.
         m = re.search(r'result := bound.EndpointPageResponse\(method, data, (.*?)\)\n\tif platformSession != nil \{\n\t\tresult = bound.WithMetadata\(result, platformSession.OutputMetadata\(\)\)\n\t}', body, re.S)
         if not m:
@@ -3142,13 +3164,13 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
     else:
         helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE|TOTAL_MORE)\n', "", helper)
     if p.slug == "cisco-meraki":
-        if "cli.AnnotateMerakiNextPage(text, linkNext(), codeOrchTakesPerPage(ep))" not in src:
+        if not dispatcher or "cli.AnnotateMerakiNextPage(text, linkNext(), codeOrchTakesPerPage(ep))" not in dispatcher:
             p.hand(hid, "reconcile the Meraki Link header annotation with the page budget")
             return {}
         branch = "if readPageEligible && !gated"
         p.edit(hid, rel, "budget the existing Link header annotations on every slice", branch,
                "if linkNext != nil {\n\t\tmetadata = merakiPageMetadata(metadata, linkNext(), codeOrchTakesPerPage(ep))\n\t}\n\t" + branch,
-               "metadata = merakiPageMetadata(", scope=scope)
+               "metadata = merakiPageMetadata(", scope="codeOrchInvoke")
         helper = helper.replace("// LocalReadPage fits", "// AnnotatedMetadata includes connector annotations in each candidate page's budget.\n"
                                 "type AnnotatedMetadata struct {\n\tOutput   any\n\tAnnotate func(map[string]any)\n}\n\n// LocalReadPage fits")
         helper = helper.replace("var meta map[string]json.RawMessage", "annotations, _ := metadata.(AnnotatedMetadata)\n"
