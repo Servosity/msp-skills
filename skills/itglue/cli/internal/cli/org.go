@@ -1,5 +1,8 @@
 // Copyright 2026 Servosity Inc. and msp-skills contributors. Licensed under Apache-2.0. See LICENSE.
-// Hand-written novel feature parent. See internal/cli/itglue_records.go for shared helpers.
+// Novel command scaffold. Implement the RunE body before shipping.
+// generate --force preserves implemented bodies; untouched TODO scaffolds may refresh.
+// pp:data-source auto
+// Supported strategies: auto, local, live, or computed. Change this default deliberately.
 
 package cli
 
@@ -12,15 +15,12 @@ import (
 // children read the synced SQLite mirror and make zero API calls.
 func newNovelOrgCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "org",
-		Short: "Organization-level offline views from the local store",
-		Long: `Organization-level offline views assembled from the local SQLite mirror.
-
-Use 'org show <id>' to pull the full local picture for one client. For live API
-reads and writes on organization records, use 'organizations' instead.`,
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Use:         "org",
+		Short:       "Work with org",
+		Example:     "  itglue-cli org show 12345 --agent",
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
-	cmd.AddCommand(newNovelOrgShowCmd(flags))
+	addNovelCommandIfAbsent(cmd, newNovelOrgShowCmd(flags))
 	return cmd
 }

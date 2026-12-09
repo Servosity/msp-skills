@@ -47,7 +47,11 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "ITGLUE_API_KEY": "<your-itglue_api_key>",
         "ITGLUE_BASE_URL": "https://api.itglue.com",
-        "ITGLUE_MCP_READ_ONLY": "1"
+        "ITGLUE_MCP_READ_ONLY": "1",
+        "ITGLUE_MCP_HTTP_TOKEN": "",
+        "ITGLUE_NO_LOCAL_DATA": "",
+        "ITGLUE_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -90,7 +94,11 @@ Configuration**) and add:
       "env": {
         "ITGLUE_API_KEY": "<your-itglue_api_key>",
         "ITGLUE_BASE_URL": "https://api.itglue.com",
-        "ITGLUE_MCP_READ_ONLY": "1"
+        "ITGLUE_MCP_READ_ONLY": "1",
+        "ITGLUE_MCP_HTTP_TOKEN": "",
+        "ITGLUE_NO_LOCAL_DATA": "",
+        "ITGLUE_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -113,7 +121,11 @@ Claude Desktop:
       "env": {
         "ITGLUE_API_KEY": "<your-itglue_api_key>",
         "ITGLUE_BASE_URL": "https://api.itglue.com",
-        "ITGLUE_MCP_READ_ONLY": "1"
+        "ITGLUE_MCP_READ_ONLY": "1",
+        "ITGLUE_MCP_HTTP_TOKEN": "",
+        "ITGLUE_NO_LOCAL_DATA": "",
+        "ITGLUE_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
