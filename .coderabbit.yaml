@@ -6353,7 +6353,7 @@ reviews:
     - "!skills/pipedrive/cli/internal/cli/leads*.go"
     - "!skills/pipedrive/cli/internal/cli/learn*.go"
     - "!skills/pipedrive/cli/internal/cli/learnings*.go"
-    - "!skills/pipedrive/cli/internal/cli/legacy*.go"
+    - "!skills/pipedrive/cli/internal/cli/legacy-teams*.go"
     - "!skills/pipedrive/cli/internal/cli/local*.go"
     - "!skills/pipedrive/cli/internal/cli/mailbox*.go"
     - "!skills/pipedrive/cli/internal/cli/meetings*.go"
