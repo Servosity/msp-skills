@@ -47,7 +47,11 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "AXCIENT_API_KEY": "<your-axcient_api_key>",
         "AXCIENT_BASE_URL": "https://axapi.axcient.com/x360recover",
-        "AXCIENT_MCP_READ_ONLY": "1"
+        "AXCIENT_MCP_READ_ONLY": "1",
+        "AXCIENT_MCP_HTTP_TOKEN": "",
+        "AXCIENT_NO_LOCAL_DATA": "",
+        "AXCIENT_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -90,7 +94,11 @@ Configuration**) and add:
       "env": {
         "AXCIENT_API_KEY": "<your-axcient_api_key>",
         "AXCIENT_BASE_URL": "https://axapi.axcient.com/x360recover",
-        "AXCIENT_MCP_READ_ONLY": "1"
+        "AXCIENT_MCP_READ_ONLY": "1",
+        "AXCIENT_MCP_HTTP_TOKEN": "",
+        "AXCIENT_NO_LOCAL_DATA": "",
+        "AXCIENT_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -113,7 +121,11 @@ Claude Desktop:
       "env": {
         "AXCIENT_API_KEY": "<your-axcient_api_key>",
         "AXCIENT_BASE_URL": "https://axapi.axcient.com/x360recover",
-        "AXCIENT_MCP_READ_ONLY": "1"
+        "AXCIENT_MCP_READ_ONLY": "1",
+        "AXCIENT_MCP_HTTP_TOKEN": "",
+        "AXCIENT_NO_LOCAL_DATA": "",
+        "AXCIENT_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }

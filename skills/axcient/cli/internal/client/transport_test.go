@@ -13,7 +13,10 @@ import (
 // transport-layer header wait follows --timeout, and a client built without a
 // jar still keeps a session's cookies.
 func TestHTTPClientIsStandardTransport(t *testing.T) {
-	c := newHTTPClient(42*time.Second, nil)
+	c, err := newHTTPClient(42*time.Second, nil, tlsSettings{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	tr, ok := c.Transport.(*http.Transport)
 	if !ok {
 		t.Fatalf("transport is %T, want *http.Transport", c.Transport)

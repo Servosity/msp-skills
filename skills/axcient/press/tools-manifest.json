@@ -523,5 +523,37 @@
         }
       ]
     }
+  ],
+  "novel_features": [
+    {
+      "name": "Fleet backup-health sweep",
+      "command": "health",
+      "description": "See every device fleet-wide whose latest backup job failed or went stale, grouped by client, in one command."
+    },
+    {
+      "name": "Client backup-status rollup",
+      "command": "client-rollup",
+      "description": "One row per client: devices total, failing, stale, RPO-breach, and AutoVerify-fail counts — the dashboard view MSPs build by hand today."
+    },
+    {
+      "name": "Compliance evidence export",
+      "command": "compliance",
+      "description": "Per-device compliance rows pairing newest restore-point age with AutoVerify boot-proof results and an RPO pass/fail verdict, exportable as CSV or JSON."
+    },
+    {
+      "name": "RPO breach report",
+      "command": "rpo",
+      "description": "Flag devices whose newest restore point is older than a recovery-point objective threshold, grouped by client."
+    },
+    {
+      "name": "Per-client usage reconciliation",
+      "command": "billing",
+      "description": "Roll up protected-system counts and storage usage for every client into one exportable table for invoice reconciliation."
+    },
+    {
+      "name": "Appliance-device assignment map",
+      "command": "appliance-map",
+      "description": "Show which devices each appliance protects alongside each device's latest backup-job state."
+    }
   ]
 }

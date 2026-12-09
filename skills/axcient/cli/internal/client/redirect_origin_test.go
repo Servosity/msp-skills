@@ -28,7 +28,14 @@ func TestRedirectKeepsKeyOnlyOnSameOrigin(t *testing.T) {
 	} {
 		hop, _ := http.NewRequest("GET", tc.to, nil)
 		hop.Header.Set("X-Api-Key", key) // Go copies a custom header to every hop
-		if err := c.HTTPClient.CheckRedirect(hop, []*http.Request{start}); err != nil {
+		err := c.HTTPClient.CheckRedirect(hop, []*http.Request{start})
+		if hop.URL.Scheme == "http" {
+			if err == nil {
+				t.Fatal("HTTPS downgrade accepted")
+			}
+			continue
+		}
+		if err != nil {
 			t.Fatalf("%s: %v", tc.to, err)
 		}
 		if got := hop.Header.Get("X-Api-Key") != ""; got != tc.want {
