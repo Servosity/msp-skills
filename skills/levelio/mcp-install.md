@@ -47,7 +47,10 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "LEVELIO_BASE_URL": "https://api.level.io",
         "LEVEL_API_TOKEN": "<your-level_api_token>",
-        "LEVELIO_MCP_READ_ONLY": "1"
+        "LEVELIO_MCP_READ_ONLY": "1",
+        "LEVELIO_NO_LOCAL_DATA": "",
+        "LEVELIO_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -90,7 +93,10 @@ Configuration**) and add:
       "env": {
         "LEVELIO_BASE_URL": "https://api.level.io",
         "LEVEL_API_TOKEN": "<your-level_api_token>",
-        "LEVELIO_MCP_READ_ONLY": "1"
+        "LEVELIO_MCP_READ_ONLY": "1",
+        "LEVELIO_NO_LOCAL_DATA": "",
+        "LEVELIO_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
@@ -113,7 +119,10 @@ Claude Desktop:
       "env": {
         "LEVELIO_BASE_URL": "https://api.level.io",
         "LEVEL_API_TOKEN": "<your-level_api_token>",
-        "LEVELIO_MCP_READ_ONLY": "1"
+        "LEVELIO_MCP_READ_ONLY": "1",
+        "LEVELIO_NO_LOCAL_DATA": "",
+        "LEVELIO_USER_AGENT": "",
+        "PRINTING_PRESS_CLIENT_PROFILE": ""
       }
     }
   }
