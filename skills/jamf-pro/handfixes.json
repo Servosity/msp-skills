@@ -2278,8 +2278,8 @@
      "code_only": true
     },
     {
-     "file": "cli/internal/mcp/bound/bound.go",
-     "contains": "opts.PageWindow.Read(data)",
+     "file": "cli/internal/mcp/bound/numeric_page.go",
+     "contains": "func NumericPageWithMetadata(",
      "min_count": 1,
      "code_only": true
     },
@@ -2299,6 +2299,16 @@
      "file": "cli/internal/mcp/jamf_list_window_test.go",
      "contains": "func TestJamfTotalOnlyRead(",
      "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "bound.NumericPageWithMetadata(method, data, opts, metadata,",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/numeric_page_test.go",
+     "contains": "func TestNumericPagePreservesPlatformMetadata(",
      "code_only": true
     }
    ]

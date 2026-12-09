@@ -26,6 +26,7 @@ import (
 	"fmt"
 	neturl "net/url"
 	"sort"
+	"strconv"
 	"strings"
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
@@ -13979,8 +13980,19 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 			ReadOnly:             true,
 			ExternalContinuation: ep.Page.ExternalContinuation,
 			RequestCursor:        requestCursor,
-			Window:               pageWindow,
-			Suffix:               cursorSuffix,
+		}
+		if pageWindow != nil {
+			total, nextOffset, more, valid := pageWindow.Read(data)
+			if valid {
+				next := ""
+				if more {
+					next = strconv.Itoa(nextOffset) + cursorSuffix
+				}
+				current := strconv.Itoa(pageWindow.Start) + cursorSuffix
+				if page, ok := bound.NumericPageWithMetadata(method, data, opts, metadata, "data", total, current, next); ok {
+					return mcplib.NewToolResultText(page), nil
+				}
+			}
 		}
 		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil
 	} else if unpagedRead && !gated {

@@ -9,12 +9,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"veeam-pp-cli/internal/vspcpage"
 )
 
 const (
@@ -55,9 +52,6 @@ const (
 // and ExternalContinuation apply to read-only non-GET lists. GET paging leaves
 // them unset so an existing GET response shape is unchanged.
 type PageOptions struct {
-	Window               *vspcpage.Window
-	Suffix               string
-	knownTotal           bool
 	Cursor               string
 	CursorParam          string
 	NextCursorPath       string
@@ -545,14 +539,6 @@ func boundedSingleArrayPageObjectNote(data json.RawMessage, opts PageOptions, no
 	arrayField := ""
 	var items []json.RawMessage
 	for key, raw := range obj {
-		// errors is a sibling array in a successful VSPC list. Preserve it in
-		// the response while selecting data as the only page of records.
-		if opts.Window != nil && key == "errors" {
-			var errors []json.RawMessage
-			if json.Unmarshal(raw, &errors) == nil && len(errors) == 0 {
-				continue
-			}
-		}
 		trimmed := strings.TrimSpace(string(raw))
 		if len(trimmed) == 0 || trimmed[0] != '[' {
 			continue
@@ -571,15 +557,6 @@ func boundedSingleArrayPageObjectNote(data json.RawMessage, opts PageOptions, no
 		return nil, false
 	}
 	nextUpstream := extractStringPath(data, opts.NextCursorPath)
-	if opts.Window != nil && arrayField == "data" {
-		if _, next, more, ok := opts.Window.Read(data); ok {
-			opts.knownTotal = true
-			opts.RequestCursor = strconv.Itoa(opts.Window.Start) + opts.Suffix
-			if more {
-				nextUpstream = strconv.Itoa(next) + opts.Suffix
-			}
-		}
-	}
 	if nextUpstream != "" {
 		if state, err := decodeEndpointCursor(opts.Cursor); err == nil && nextUpstream == state.UpstreamCursor {
 			nextUpstream = ""
@@ -777,9 +754,6 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 			out["item_preview"] = itemPreview
 		}
 		nextCursor = presentedPageCursor(nextCursor, opts)
-		if opts.knownTotal {
-			out["has_more"] = nextCursor != ""
-		}
 		if nextCursor != "" {
 			out["truncated"] = true
 			out["_pp_truncated"] = true
@@ -797,7 +771,7 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 	}
 
 	currentUpstream := state.UpstreamCursor
-	if currentUpstream == "" || opts.knownTotal {
+	if currentUpstream == "" {
 		currentUpstream = opts.RequestCursor
 	}
 	out := fitJSONPageItems(items, start, currentUpstream, nextUpstream, build)

@@ -9,12 +9,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"jamf-pro-pp-cli/internal/jamfpage"
 )
 
 const (
@@ -55,9 +52,6 @@ const (
 // and ExternalContinuation apply to read-only non-GET lists. GET paging leaves
 // them unset so an existing GET response shape is unchanged.
 type PageOptions struct {
-	PageWindow           *jamfpage.Window
-	CursorSuffix         string
-	pageCountKnown       bool
 	Cursor               string
 	CursorParam          string
 	NextCursorPath       string
@@ -563,15 +557,6 @@ func boundedSingleArrayPageObjectNote(data json.RawMessage, opts PageOptions, no
 		return nil, false
 	}
 	nextUpstream := extractStringPath(data, opts.NextCursorPath)
-	if opts.PageWindow != nil && arrayField == "results" {
-		if _, more, ok := opts.PageWindow.Read(data); ok {
-			opts.pageCountKnown = true
-			opts.RequestCursor = strconv.Itoa(opts.PageWindow.Number) + opts.CursorSuffix
-			if more {
-				nextUpstream = strconv.Itoa(opts.PageWindow.Number+1) + opts.CursorSuffix
-			}
-		}
-	}
 	if nextUpstream != "" {
 		if state, err := decodeEndpointCursor(opts.Cursor); err == nil && nextUpstream == state.UpstreamCursor {
 			nextUpstream = ""
@@ -769,9 +754,6 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 			out["item_preview"] = itemPreview
 		}
 		nextCursor = presentedPageCursor(nextCursor, opts)
-		if opts.pageCountKnown {
-			out["has_more"] = nextCursor != ""
-		}
 		if nextCursor != "" {
 			out["truncated"] = true
 			out["_pp_truncated"] = true
@@ -789,7 +771,7 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 	}
 
 	currentUpstream := state.UpstreamCursor
-	if currentUpstream == "" || opts.pageCountKnown {
+	if currentUpstream == "" {
 		currentUpstream = opts.RequestCursor
 	}
 	out := fitJSONPageItems(items, start, currentUpstream, nextUpstream, build)

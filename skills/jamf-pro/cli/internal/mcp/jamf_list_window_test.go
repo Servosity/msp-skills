@@ -84,6 +84,11 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 		return r
 	}
 	first := read(map[string]any{"page-size": 51, "filter": "city==London"}, false)
+	for i, row := range first.Rows {
+		if row != i {
+			t.Fatalf("row %d came back as %d", i, row)
+		}
+	}
 	if !first.More || first.Next == "" || len(first.Rows) != 50 {
 		t.Fatalf("first: %+v", first)
 	}
