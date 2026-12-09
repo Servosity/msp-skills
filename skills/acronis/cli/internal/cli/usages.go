@@ -16,7 +16,7 @@ func newNovelUsagesCmd(flags *rootFlags) *cobra.Command {
 		Use:         "usages",
 		Short:       "Work with usages",
 		Example:     "  acronis-cli usages drift --from 2026-04-01 --to 2026-05-01 --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelUsagesSnapshotCmd(flags))

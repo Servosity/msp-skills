@@ -2069,6 +2069,10 @@ func extractPaginationFromEnvelope(envelope map[string]json.RawMessage, cursorPa
 				nextCursor = c
 				break
 			}
+			if c := cursorFromNextObject(inner, cursorParam, cursorKeys); c != "" {
+				nextCursor = c
+				break
+			}
 		}
 	}
 

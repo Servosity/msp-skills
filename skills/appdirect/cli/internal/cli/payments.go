@@ -16,7 +16,7 @@ func newNovelPaymentsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "payments",
 		Short:       "Work with payments",
 		Example:     "  appdirect-cli payments unpaid --since 7d --json",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelPaymentsUnpaidCmd(flags))

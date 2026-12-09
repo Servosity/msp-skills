@@ -16,7 +16,7 @@ func newNovelE911Cmd(flags *rootFlags) *cobra.Command {
 		Use:         "e911",
 		Short:       "Work with e911",
 		Example:     "  zoom-phone-cli e911 audit --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelE911AuditCmd(flags))

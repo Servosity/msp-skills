@@ -16,7 +16,7 @@ func newNovelListsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "lists",
 		Short:       "Fleet-wide allow and block list lookups across every client policy",
 		Example:     "  dnsfilter-cli lists where example.com --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelListsWhereCmd(flags))

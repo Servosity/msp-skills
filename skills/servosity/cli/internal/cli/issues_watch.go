@@ -572,7 +572,7 @@ func newEventsCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "events",
 		Short:       "Read the Servosity issue events 'issues watch' recorded",
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	var since int64

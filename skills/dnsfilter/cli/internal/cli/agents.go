@@ -16,7 +16,7 @@ func newNovelAgentsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "agents",
 		Short:       "Roaming client fleet views: agent version drift and silent or unprotected clients",
 		Example:     "  dnsfilter-cli agents drift --bad-version 3.1.0 --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelAgentsDriftCmd(flags))

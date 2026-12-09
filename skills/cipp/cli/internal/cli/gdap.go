@@ -16,7 +16,7 @@ func newNovelGdapCmd(flags *rootFlags) *cobra.Command {
 		Use:         "gdap",
 		Short:       "Check GDAP delegated-admin relationships for upcoming expiry and uncovered tenants",
 		Example:     "  cipp-cli gdap expiring --days 30 --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelGdapExpiringCmd(flags))

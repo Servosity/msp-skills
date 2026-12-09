@@ -16,7 +16,7 @@ func newNovelApplecareCmd(flags *rootFlags) *cobra.Command {
 		Use:         "applecare",
 		Short:       "Fleet AppleCare coverage reports from the local store",
 		Example:     "  apple-business-cli applecare expiring --within 90d --group-by order --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelApplecareExpiringCmd(flags))

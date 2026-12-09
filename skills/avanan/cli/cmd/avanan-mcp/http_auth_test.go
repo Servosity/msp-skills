@@ -100,12 +100,12 @@ func TestRequireHTTPCallerToken(t *testing.T) {
 	if _, err := requireHTTPCallerToken(); err == nil {
 		t.Fatal("whitespace token env must fail")
 	}
-	t.Setenv(httpTokenEnvVar, "shared-secret")
+	t.Setenv(httpTokenEnvVar, "test-fixture-listener-token-32-characters")
 	got, err := requireHTTPCallerToken()
 	if err != nil {
 		t.Fatalf("set token env: %v", err)
 	}
-	if got != "shared-secret" {
+	if got != "test-fixture-listener-token-32-characters" {
 		t.Fatalf("requireHTTPCallerToken() = %q, want shared-secret", got)
 	}
 }

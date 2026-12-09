@@ -107,6 +107,11 @@ func run() int {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
 			return 1
 		}
+		allowedOrigins, err := loadAllowedHTTPOrigins()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
+			return 1
+		}
 		bindAddr, loopback := classifyHTTPBind(*addr)
 		if err := requireTLSForNonLoopback(*addr, loopback, *tlsCert, *tlsKey); err != nil {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
@@ -117,7 +122,7 @@ func run() int {
 			return 1
 		}
 		inner := server.NewStreamableHTTPServer(s)
-		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuth(token, inner))
+		httpSrv := newMCPHTTPServer(bindAddr, withListenerOrigin(allowedOrigins, requireBearerAuth(token, inner)))
 		fmt.Fprintf(os.Stderr, "avanan-mcp serving MCP over streamable HTTP at %s (Authorization: Bearer $%s)\n", bindAddr, httpTokenEnvVar)
 		if *tlsCert != "" {
 			err = httpSrv.ListenAndServeTLS(*tlsCert, *tlsKey)
@@ -148,8 +153,9 @@ func defaultTransport() string {
 
 func requireHTTPCallerToken() (string, error) {
 	token := strings.TrimSpace(os.Getenv(httpTokenEnvVar))
-	if token == "" {
-		return "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)
+	const mcpHTTPTokenMinLength = 32
+	if len(token) < mcpHTTPTokenMinLength {
+		return "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)
 	}
 	return token, nil
 }

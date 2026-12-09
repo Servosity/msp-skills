@@ -110,18 +110,6 @@ func shellOutToCLI(cliPath func() (string, error), commandPath []string, blocked
 	}
 }
 
-// guardMirroredMCPCall re-reads the read-only switch at call time. Registration
-// already drops mutating tools when the switch is on; this refuses a handler
-// that was registered before the switch flipped, without spawning the CLI.
-func guardMirroredMCPCall(cmd *cobra.Command, next server.ToolHandlerFunc) server.ToolHandlerFunc {
-	return func(ctx context.Context, req mcplib.CallToolRequest) (*mcplib.CallToolResult, error) {
-		if msg := mirroredMCPReadOnlyRefusal(cmd, req.GetArguments()); msg != "" {
-			return boundedToolResultError(msg), nil
-		}
-		return next(ctx, req)
-	}
-}
-
 var cobraResolveMu sync.Mutex
 
 // argsResolveTo reports whether the companion's Cobra tree would run cmd for
@@ -214,6 +202,18 @@ func leavesWorkDir(s string) bool {
 		}
 	}
 	return false
+}
+
+// guardMirroredMCPCall re-reads the read-only switch at call time. Registration
+// already drops mutating tools when the switch is on; this refuses a handler
+// that was registered before the switch flipped, without spawning the CLI.
+func guardMirroredMCPCall(cmd *cobra.Command, next server.ToolHandlerFunc) server.ToolHandlerFunc {
+	return func(ctx context.Context, req mcplib.CallToolRequest) (*mcplib.CallToolResult, error) {
+		if msg := mirroredMCPReadOnlyRefusal(cmd, req.GetArguments()); msg != "" {
+			return boundedToolResultError(msg), nil
+		}
+		return next(ctx, req)
+	}
 }
 
 func mirroredMCPReadOnlyRefusal(cmd *cobra.Command, args map[string]any) string {
@@ -831,6 +831,9 @@ func mcpChildEnviron() []string {
 	base := os.Environ()
 	env := make([]string, 0, len(base)+1)
 	for _, entry := range base {
+		if key, _, ok := strings.Cut(entry, "="); ok && strings.EqualFold(key, "SENTINELONE_MCP_HTTP_TOKEN") {
+			continue
+		}
 		if strings.HasPrefix(entry, prefix) {
 			continue
 		}

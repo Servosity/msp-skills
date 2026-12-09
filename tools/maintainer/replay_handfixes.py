@@ -3228,10 +3228,14 @@ def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
                    "false, positionalWriteSinkIndexes(cmd))", "false, positionalWriteSinkIndexes(cmd), cmd)",
                    "false, positionalWriteSinkIndexes(cmd), cmd)")
     test = package + "shellout_test.go"
-    for before, after in [('"save-to": "/tmp/custom"', '"save-to": "custom"'),
-                          ('"--save-to=/tmp/custom"', '"--save-to=custom"')]:
-        p.edit(hid, test, "use relative paths in the successful read-only fixture",
-               before, after, after, scope="TestWriteSinkFlagsStayOutOfMCPSchemaAndArgv")
+    fixture = p.read(test) or ""
+    spans = func_spans(fixture, "TestWriteSinkFlagsStayOutOfMCPSchemaAndArgv")
+    if len(spans) != 1:
+        p.hand(hid, f"{test}: cannot find the successful read-only path fixture")
+        return {}
+    start, end = spans[0]
+    cases = fixture[start:end].replace('"/tmp/custom"', '"custom"').replace('"--save-to=/tmp/custom"', '"--save-to=custom"')
+    p.write(test, fixture[:start] + cases + fixture[end:], "use relative paths in successful read-only fixtures")
     # Older test fixtures construct this internal handler directly. They have
     # no attached Cobra tree. Production callers above always pass the tree.
     for f in sorted((p.skill / package).glob("*_test.go")):
@@ -3273,6 +3277,157 @@ def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+PARENT_ANNOTATIONS = re.compile(
+    r'(Annotations:\s*map\[string\]string\{)(?![^}\n]*"pp:parent-group")'
+    r'([^}\n]*)(\},\s*RunE:\s*parentNoSubcommandRunE\(flags\),)'
+)
+
+
+def r_novel_group_parent(p: Plan, hid: str, entry: dict) -> dict:
+    def mark_parent(match):
+        fields = match[2]
+        if '"pp:typed-exit-codes":' in fields:
+            fields = fields.replace('"pp:typed-exit-codes":', '"pp:parent-group": "true", "pp:typed-exit-codes":', 1)
+        else:
+            fields = '"pp:parent-group": "true", ' + fields
+        return match[1] + fields + match[3]
+
+    for assertion in entry["asserts"]:
+        rel = assertion["file"]
+        text = p.read(rel) or ""
+        assignment = 'cmd.Annotations["pp:parent-group"] = "true"'
+        if assertion.get("contains") == assignment:
+            constructors = [m[1] for m in re.finditer(r"(?m)^func (new\w+Cmd)\(", text)
+                            if "parentNoSubcommandRunE(flags)" in func_text(text, m[1])]
+            if len(constructors) != 1:
+                p.hand(hid, f"{rel}: cannot identify the custom grouping constructor")
+                continue
+            body = func_text(text, constructors[0])
+            init = "" if "Annotations:" in body else "\tcmd.Annotations = make(map[string]string)\n"
+            p.edit(hid, rel, "annotate the assembled grouping command", "\treturn cmd",
+                   init + "\t" + assignment + "\n\treturn cmd", assignment, scope=constructors[0])
+            continue
+        fixed = PARENT_ANNOTATIONS.sub(mark_parent, text)
+        if fixed != text:
+            p.write(rel, fixed, "classify the help-only novel grouping command")
+    return {}
+
+
+def r_display_name(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/root.go"
+    text = p.read(rel) or ""
+    display = json.loads(p.read("manifest.json") or "{}").get("display_name")
+    if not display or any(c in display for c in ('\n', '\r', '`', '"', '\\')):
+        p.hand(hid, "the manifest has no display name usable in the root help")
+        return {}
+    # Change only the generated headline prefix shared by Short and Long.
+    field = re.compile(r'(?m)^(\s*(?:Short|Long):\s*`)[^`\n]+? CLI (?:' + EMDASH + r'|-) ')
+    updated, count = field.subn(lambda m: m[1] + display + " CLI - ", text)
+    if count != 2:
+        p.hand(hid, f"{rel}: cannot identify both generated root headlines")
+        return {}
+    p.write(rel, updated, "use the published connector display name in both root headlines")
+    return {}
+
+
+def r_mcp_http_listener(p: Plan, hid: str, entry: dict) -> dict:
+    main = next(a["file"] for a in entry["asserts"] if a["file"].endswith("/main.go"))
+    src = p.read(main) or ""
+    name = re.search(r'httpTokenEnvVar\s*= "([A-Z0-9_]+)_MCP_HTTP_TOKEN"', src)
+    if not name:
+        p.hand(hid, f"{main}: cannot identify the listener credential variable")
+        return {}
+    composed = any(a.get("contains") == "withListenerOrigin(allowedOrigins, requireBearerAuth(" for a in entry["asserts"])
+    if composed:
+        # Place the origin check outside the connector's existing auth, body
+        # limits, and custom credential middleware. Preserve the entire chain.
+        anchor = "bindAddr, loopback := classifyHTTPBind(*addr)"
+        gate = re.search(r"token, err := requireHTTPCallerToken\(\).*?(\n\t\tif err != nil \{.*?\n\t\t\})", src, re.S)
+        if not gate:
+            p.hand(hid, f"{main}: cannot preserve the connector's startup error handling")
+            return {}
+        p.edit(hid, main, "load the operator's origin allowlist", anchor,
+               "allowedOrigins, err := loadAllowedHTTPOrigins()" + gate[1] + "\n\t\t" + anchor,
+               "allowedOrigins, err := loadAllowedHTTPOrigins()")
+        line = re.search(r'(?m)^\t\thttpSrv := newMCPHTTPServer\(bindAddr, (requireBearerAuth\(token, .+\))\)$', src)
+        if line:
+            chain = line[1]
+            p.edit(hid, main, "guard the existing listener handler", line[0],
+                   line[0].replace(chain, "withListenerOrigin(allowedOrigins, " + chain + ")"),
+                   "withListenerOrigin(allowedOrigins, requireBearerAuth(")
+        elif "withListenerOrigin(allowedOrigins, requireBearerAuth(" not in src:
+            p.hand(hid, f"{main}: cannot identify the configured MCP HTTP middleware")
+            return {}
+        name_template = "listener_origin.go.tmpl"
+        write_template(p, hid, main.removesuffix("main.go") + "listener_origin.go",
+                       render(name_template, **{"{{PREFIX}}": name[1]}), name_template, "listener origin policy")
+    if composed or "requestOriginPermitted(r, allowed)" in src:
+        # Some connectors already carry the origin gate with custom settings.
+        # Preserve the existing handler and require the native token length.
+        old = 'if token == "" {\n\t\treturn "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)'
+        new = 'const mcpHTTPTokenMinLength = 32\n\tif len(token) < mcpHTTPTokenMinLength {\n\t\treturn "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)'
+        p.edit(hid, main, "require a full-length listener token", old, new, "len(token) < mcpHTTPTokenMinLength",
+               scope="requireHTTPCallerToken")
+    elif not apply_source_patch(p, hid, main, "5210-main", PREFIX=name[1], BINARY=Path(main).parent.name):
+        return {}
+    shell = "cli/internal/mcp/cobratree/shellout.go"
+    anchor = "\tfor _, entry := range base {"
+    test_key = f'strings.EqualFold(key, "{name[1]}_MCP_HTTP_TOKEN")'
+    p.edit(hid, shell, "keep the listener credential out of mirror children", anchor,
+           anchor + '\n\t\tif key, _, ok := strings.Cut(entry, "="); ok && ' + test_key + ' {\n\t\t\tcontinue\n\t\t}', test_key, scope="mcpChildEnviron")
+    test = main.removesuffix("main.go") + "http_auth_test.go"
+    txt = p.read(test) or ""
+    # Direct handler fixtures use an explicit empty origin allowlist.
+    if not composed:
+        txt = txt.replace('requireBearerAuthWithLimits("secret", http.HandlerFunc(',
+                      'requireBearerAuthWithLimits("secret", nil, http.HandlerFunc(')
+    spans = func_spans(txt, "TestRequireHTTPCallerToken")
+    if len(spans) != 1:
+        p.hand(hid, f"{test}: cannot identify the listener token fixture")
+        return {}
+    start, end = spans[0]
+    txt = txt[:start] + txt[start:end].replace('"shared-secret"', '"test-fixture-listener-token-32-characters"') + txt[end:]
+    p.write(test, txt, "adapt valid listener-token fixtures")
+    return {}
+
+
+def r_live_which(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/which.go"
+    example = re.search(r"(?m)^  ([\w.-]+) which --limit 1 ", p.read(rel) or "")
+    if not example:
+        p.hand(hid, f"{rel}: cannot identify the executable in the which example")
+        return {}
+    if apply_source_patch(p, hid, rel, "5489-which", BINARY=example[1]):
+        name = "which_live_tree_test.go"
+        write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "live tree ranking")
+    return {}
+
+
+def r_runtime_exit_codes(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/cli/root.go", "5490-root"):
+        return {}
+    if apply_source_patch(p, hid, "cli/internal/client/client.go", "5490-client"):
+        name = "positional_validation_class_test.go"
+        write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "positional exit code")
+    return {}
+
+
+def r_nested_next_cursor(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/sync.go"
+    before = """			if c := findCursorInMap(inner, cursorKeys); c != "" {
+				nextCursor = c
+				break
+			}"""
+    nested = before.replace("findCursorInMap(inner, cursorKeys)", "cursorFromNextObject(inner, cursorParam, cursorKeys)")
+    after = before + "\n" + nested
+    p.edit(hid, rel, "read next object after the scalar wrapper cursor", before, after,
+           "cursorFromNextObject(inner, cursorParam, cursorKeys)", scope="extractPaginationFromEnvelope")
+    for name in ("nested_next_cursor", "nested_next_cursor_test"):
+        file = name + ".go"
+        write_template(p, hid, "cli/internal/cli/" + file, render(file + ".tmpl"), file + ".tmpl", "nested cursor")
+    return {}
+
+
 def atomic_replay(recipe):
     """Keep this fix's planned edits together when a connector has diverged."""
     def apply(p: Plan, hid: str, entry: dict) -> dict:
@@ -3288,6 +3443,12 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "mcp-listener-origin-token": atomic_replay(r_mcp_http_listener),
+    "novel-group-parent": atomic_replay(r_novel_group_parent),
+    "root-help-display-name": atomic_replay(r_display_name),
+    "which-live-command-tree": atomic_replay(r_live_which),
+    "runtime-exit-codes": atomic_replay(r_runtime_exit_codes),
+    "nested-sync-next-cursor": atomic_replay(r_nested_next_cursor),
     "analytics-read-only": atomic_replay(r_analytics),
     "mcp-mirror-local-paths": atomic_replay(r_mirror_local_paths),
     "mcp-variadic-positionals": atomic_replay(r_variadic_positionals),

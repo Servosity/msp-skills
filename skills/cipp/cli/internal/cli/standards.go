@@ -16,7 +16,7 @@ func newNovelStandardsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "standards",
 		Short:       "Track CIPP Standards setting changes between stored fanout snapshots",
 		Example:     "  cipp-cli standards drift --since 7d --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelStandardsDriftCmd(flags))

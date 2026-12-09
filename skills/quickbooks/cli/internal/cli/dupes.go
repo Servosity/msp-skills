@@ -16,7 +16,7 @@ func newNovelDupesCmd(flags *rootFlags) *cobra.Command {
 		Long: "Fuzzy-match customers or vendors by normalized display name and email to catch\n" +
 			"duplicate records (\"Acme Inc\" vs \"Acme, Inc.\") before they fragment AR/AP.\n" +
 			"Cross-record comparison over the full synced set. Run `sync` first.",
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelDupesCustomersCmd(flags))

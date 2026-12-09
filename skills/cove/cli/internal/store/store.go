@@ -4233,7 +4233,7 @@ func (s *Store) readSyncScope(resourceType, scopeKey string, bind bool) (string,
 		return "", time.Time{}, 0, nil
 	}
 	_, err = s.db.Exec(
-		`UPDATE sync_state SET scope_key = ?, last_cursor = '', last_synced_at = NULL, total_count = 0, last_attempt_complete = 1 WHERE resource_type = ?`,
+		`UPDATE sync_state SET scope_key = ?, last_cursor = '', last_synced_at = NULL, total_count = 0, last_attempt_complete = 0 WHERE resource_type = ?`,
 		scopeKey, resourceType,
 	)
 	return "", time.Time{}, 0, err

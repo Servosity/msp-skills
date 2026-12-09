@@ -17,9 +17,9 @@
    "why": "Nerdio and NinjaOne route _pp_cursor through the existing unpaged-list-mcp-continuation hand-fix, including a request-scope check and tests for wrapped lists and large items. The other named connectors have no codeOrchInvoke dispatcher or corresponding _read tool."
   },
   "5323": {
-   "not_affected": "No reachable rotating refresh-token exchange in these clients.",
-   "slugs": ["abnormal", "acronis", "afi", "appdirect", "apple-business", "autotask", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "cipp", "cisco-umbrella", "comet-backup", "connectwise-control", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "exchange-online", "gradient", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "prtg", "rewst", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "superops", "synology", "threatlocker", "threecx", "vsphere", "warranty", "windows-server", "zammad", "zoom-phone"],
-   "why": "Checked the caller of the generated refreshAccessToken method and refresh_token grant construction across production client and CLI packages. Client-credentials acquisition and an uncalled generated method do not redeem a rotating refresh token. Action1, ESET Protect and QuickBooks have custom refresh grants and remain listed for cross-profile locking."
+   "not_affected": "No reachable rotating refresh exchange or generated client-credentials mint affected by this upstream change.",
+   "slugs": ["abnormal", "acronis", "afi", "autotask", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "cipp", "comet-backup", "connectwise-control", "cove", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "exchange-online", "gradient", "hubspot", "hudu", "huntress", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mspbots", "netsapiens", "pagerduty", "prtg", "rewst", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "superops", "synology", "threatlocker", "vsphere", "windows-server", "zammad"],
+   "why": "Checked the caller of the generated refreshAccessToken method and refresh_token grant construction across production client and CLI packages. An uncalled generated method does not redeem a rotating refresh token. Custom rotating refresh grants and generated client-credentials mint paths remain listed for the separate profile-lock and token-error masking requirements."
   },
   "5282": {
    "not_affected": "Its delivery handler emits a status or a fixed cause without rendering a redirect Location.",
@@ -92,8 +92,9 @@
    "why": "Checked the CLI package for the analytics Cobra command and constructor. BetterStack has separate handwritten store readers, and AFI and DNSFilter have customized commands. Those three are outside this exemption."
   },
   "5499": {
-   "ported": "hubspot-paging-next-after",
-   "why": "HubSpot records paging.next.after cursor handling in its connector ledger. TestNBSyncReadsEveryHubSpotPage and TestNBLiveAllReadsEveryHubSpotPage exercise the two walkers."
+   "not_affected": "Already handles the nested cursor, uses a different service pagination contract, or has no generated sync walker.",
+   "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "exchange-online", "hubspot", "keeper", "mspbots", "riverside-fm", "superops"],
+   "why": "HubSpot carries hubspot-paging-next-after and tests both sync and live pagination. SuperOps reads GraphQL listInfo and Relay, AWS Billing calls AWS-specific collectors, and the other eight named modules have no generated sync command. The other 74 newer prints carry nested-sync-next-cursor."
   },
   "5385": {
    "not_affected": "The Go module already requires Go 1.26.11.",
@@ -104,6 +105,16 @@
    "not_affected": "There is no concurrently borrowed sync event writer.",
    "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "exchange-online", "keeper", "mspbots", "riverside-fm", "superops"],
    "why": "Eight named modules have no generated sync command. AWS Billing finishes its data collection before writing its summary. SuperOps workers return syncResult over a channel and only the consumer writes output. The remaining newer prints already carry sync-event-writer-serialized."
+  },
+  "5327": {
+   "not_affected": "Both root help descriptions already name the published product.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "auvik", "avanan", "backup-radar", "betterstack", "blumira", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "fortinet", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "The first lines of the root Cobra Short and Long literal each contain the exact, case-sensitive display_name in this connector manifest."
+  },
+  "5347": {
+   "not_affected": "The affected help-only constructors already carry the parent annotation or are absent.",
+   "slugs": ["abnormal", "afi", "autotask", "avanan", "aws-billing", "betterstack", "blackpoint", "blumira", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "datto-saas", "dropsuite", "fortinet", "google-workspace", "huntress", "immybot", "kaseya-bms", "kaseya-vsa", "keeper", "liongard", "ninjaone", "proxmox", "prtg", "rewst", "riverside-fm", "rocketcyber", "sentinelone", "sonicwall", "veeam", "watchguard", "windows-server", "xero"],
+   "why": "The generated parentNoSubcommandRunE command literals were checked for pp:parent-group. The walker skips commandGroup and classify.go recognizes this annotation."
   }
  }
 }

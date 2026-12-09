@@ -16,7 +16,7 @@ func newNovelDealsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "deals",
 		Short:       "Work with deals",
 		Example:     "  hubspot-cli deals forecast --pipeline default --json",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelDealsForecastCmd(flags))

@@ -983,6 +983,99 @@
    ],
    "gates": [],
    "upstream": "cli-printing-press #5427, #5438 (v4.35.8 includes both)."
+  },
+  "nested-sync-next-cursor": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "nested-sync-next-cursor",
+   "reason": "Sync follows an object-valued next cursor inside a pagination wrapper after looking for the scalar cursor.",
+   "proof": "A real wrapper field takes precedence over a link and an empty wrapper stays exhausted.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "cursorFromNextObject(inner, cursorParam, cursorKeys)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "func cursorFromNextObject(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5499, v4.36.2"
+  },
+  "which-live-command-tree": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "which-live-command-tree",
+   "reason": "The which ranker includes runnable commands, aliases and curated descriptions from the live Cobra tree.",
+   "proof": "An exact path and an alias-qualified path resolve an uncurated nested command.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/which.go",
+     "contains": "index := whichCommandIndex(cmd.Root())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/which.go",
+     "contains": "func whichIncludeCommand(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5489, v4.36.2"
+  },
+  "runtime-exit-codes": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "runtime-exit-codes",
+   "reason": "Cobra positional validation uses the usage error class. A persistent 429 returns the typed rate-limit error after a bounded refill.",
+   "proof": "The root wraps Args validators without wrapping RunE. The transport retains cancellation semantics and permits only one refill retry.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "wrapPositionalUsageErrors(rootCmd)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "rateLimitRefills < maxRateLimitRefills",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5490, v4.36.2"
+  },
+  "novel-group-parent": {
+   "verdict": "replay",
+   "recipe": "novel-group-parent",
+   "reason": "Help-only novel grouping commands are explicitly marked as parents. Their runnable children remain discoverable.",
+   "proof": "The existing Cobra walker classifies the parent annotation before adding a tool. The ledger pins each affected generated constructor.",
+   "gates": [],
+   "upstream": "cli-printing-press #5347, v4.35.3"
+  },
+  "root-help-display-name": {
+   "verdict": "replay",
+   "recipe": "root-help-display-name",
+   "reason": "The root help opens with the connector display name from its published manifest.",
+   "proof": "Both the short and long root headlines carry the published vendor name.",
+   "gates": [],
+   "upstream": "cli-printing-press #5327, v4.35.2"
+  },
+  "mcp-listener-origin-token": {
+   "verdict": "replay",
+   "recipe": "mcp-listener-origin-token",
+   "reason": "The MCP HTTP listener validates Origin against its configured allowlist and requires a bearer of at least 32 characters. Mirror children omit the listener token.",
+   "proof": "The listener authenticates before processing the request body and maintains its existing TLS, bind and request-size protections.",
+   "gates": [],
+   "upstream": "cli-printing-press #5210, v4.34.1"
   }
  },
  "floors": [

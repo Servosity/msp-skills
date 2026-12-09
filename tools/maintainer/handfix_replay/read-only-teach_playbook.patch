@@ -46,3 +46,5 @@
 +					"rows":   len(rows),
 +				})
 +			}
+ 
+ 			if flags.asJSON || !isTerminal(cmd.OutOrStdout()) {

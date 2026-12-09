@@ -833,6 +833,9 @@ func mcpChildEnviron() []string {
 	base := os.Environ()
 	env := make([]string, 0, len(base)+1)
 	for _, entry := range base {
+		if key, _, ok := strings.Cut(entry, "="); ok && strings.EqualFold(key, "SUPEROPS_MCP_HTTP_TOKEN") {
+			continue
+		}
 		if strings.HasPrefix(entry, prefix) {
 			continue
 		}

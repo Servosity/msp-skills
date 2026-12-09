@@ -16,7 +16,7 @@ func newNovelCompanyCmd(flags *rootFlags) *cobra.Command {
 		Use:         "company",
 		Short:       "Work with company",
 		Example:     "  pax8-cli company show '<companyId>' --agent --select subscriptions.productName,subscriptions.quantity",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelCompanyShowCmd(flags)) // pax8 handfix: dogfood path walk follows AddCommand only

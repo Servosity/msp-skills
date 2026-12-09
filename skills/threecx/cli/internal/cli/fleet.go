@@ -18,7 +18,7 @@ them in parallel, each with its own credential: health, trunks, licences,
 versions, backups, change history, and any read-only XAPI query (fleet exec).
 Use --only or --tag to narrow a run, or the global --pbx to target one system.`,
 		Example:     "  threecx-cli fleet backups --stale 48h --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newFleetAddCmd(flags))

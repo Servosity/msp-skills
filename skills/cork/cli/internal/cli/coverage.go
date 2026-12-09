@@ -29,5 +29,6 @@ func newNovelCoverageCmd(flags *rootFlags) *cobra.Command {
 		RunE: parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelCoverageGapsCmd(flags))
+	cmd.Annotations["pp:parent-group"] = "true"
 	return cmd
 }

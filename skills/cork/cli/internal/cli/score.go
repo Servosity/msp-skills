@@ -21,7 +21,7 @@ func newNovelScoreCmd(flags *rootFlags) *cobra.Command {
   cork-cli score regressions --since 7d --min-drop 10 --agent
   cork-cli score attribute 00000000-0000-0000-0000-000000000000 --since 30d --agent
 `, "\n"),
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelScoreAttributeCmd(flags))

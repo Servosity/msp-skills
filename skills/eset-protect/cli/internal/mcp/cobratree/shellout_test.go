@@ -526,7 +526,7 @@ func TestWriteSinkFlagsStayOutOfMCPSchemaAndArgv(t *testing.T) {
 			"format":     "json",
 			"to":         "2024-01-01",
 			"feed":       "in.csv",
-			"save-to":    "/tmp/custom",
+			"save-to":    "custom",
 		}, blocked)
 		want := []string{"--feed=in.csv", "--format=json", "--save-to=custom", "--to=2024-01-01"}
 		if !reflect.DeepEqual(got, want) {

@@ -38,7 +38,7 @@ NOT auto-inject it — pass --visa "$(cove-cli auth token)", or prefer
 'cove-cli call <Method>', which injects the visa for you. N-able removed the older
 per-user "API access" checkbox; API Users cannot sign in to the console.
 `, "\n"),
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newCoveAuthLoginCmd(flags))

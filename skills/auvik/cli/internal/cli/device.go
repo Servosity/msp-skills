@@ -16,7 +16,7 @@ func newNovelDeviceCmd(flags *rootFlags) *cobra.Command {
 		Use:         "device",
 		Short:       "Work with device",
 		Example:     "  auvik-cli device discovery-gaps --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelDeviceDiscoveryGapsCmd(flags))

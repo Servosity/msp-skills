@@ -16,7 +16,7 @@ func newNovelStatusCmd(flags *rootFlags) *cobra.Command {
 		Use:         "status",
 		Short:       "Work with status",
 		Example:     "  gradient-cli status ready --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelStatusReadyCmd(flags))
