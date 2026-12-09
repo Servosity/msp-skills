@@ -767,7 +767,7 @@
     },
     {
      "file": "cli/internal/store/store.go",
-     "contains": "retireReplayedSIEMRow(tx, id, data)",
+     "contains": "retireReplayedSIEMRow(tx, resourceType, id, data)",
      "code_only": true
     }
    ]

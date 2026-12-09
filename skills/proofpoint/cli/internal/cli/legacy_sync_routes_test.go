@@ -64,7 +64,7 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 				t.Error("missing threatId")
 			}
 			fmt.Fprint(w, `{"reports":[]}`)
-		case "/siem/all":
+		case "/siem/all", "/siem/issues":
 			fmt.Fprint(w, `{"queryEndTime":"2026-10-01T12:00:00Z","clicksBlocked":[{"GUID":"message-one","id":"click-one"},{"GUID":"message-one","id":"click-two"}],"clicksPermitted":[],"messagesBlocked":[{"GUID":"message-one"}],"messagesDelivered":[]}`)
 		default:
 			http.NotFound(w, r)
@@ -116,10 +116,16 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	if err := db.Upsert("siem", "message-one", []byte(`{"GUID":"message-one","id":"click-one"}`)); err != nil {
 		t.Fatal(err)
 	}
+	if err := db.Upsert("siem-issues", "click-one", []byte(`{"GUID":"message-one","id":"click-one"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Upsert("siem", "historical", []byte(`{"GUID":"historical","id":"unreplayed-click"}`)); err != nil {
+		t.Fatal(err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	run("--resources", "siem", "--param", "sinceSeconds=600")
+	run("--full", "--resources", "siem,siem-issues", "--param", "sinceSeconds=600")
 	assertSyncedRows(t, dbPath, "siem", "clicksBlocked:click-one", "clicksBlocked:click-two", "messagesBlocked:message-one")
 	db, err = store.OpenReadOnly(dbPath)
 	if err != nil {
@@ -129,10 +135,14 @@ func TestSyncSendsRequestsToLegacyFeeds(t *testing.T) {
 	if err := db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type='siem' AND json_extract(data,'$.eventType') IS NOT NULL").Scan(&count); err != nil || count != 3 {
 		t.Fatalf("typed events=%d, %v", count, err)
 	}
-	if count, err := db.Count("siem"); err != nil || count != 3 {
+	if count, err := db.Count("siem"); err != nil || count != 4 {
 		t.Fatalf("cached rows=%d, %v", count, err)
 	}
+	if count, err := db.Count("siem-issues"); err != nil || count != 3 {
+		t.Fatalf("issues rows=%d, error=%v", count, err)
+	}
 	db.Close()
+	assertSyncedRows(t, dbPath, "siem", "historical")
 	run("--resources", "forensics", "--resource-param", "forensics:threatId=sample")
 	if len(requests["/forensics"]) != 1 {
 		t.Fatal("forensics selector omitted")

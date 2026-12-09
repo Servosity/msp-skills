@@ -1548,17 +1548,21 @@ func (s *Store) mergeIncomingResourceData(tx *sql.Tx, resourceType, id string, i
 // Retire a GUID-keyed cache row only when its original event is replayed.
 // Older rows did not record the envelope type. An unrelated click sharing
 // the GUID must survive until its own event is available.
-func retireReplayedSIEMRow(tx *sql.Tx, id string, data json.RawMessage) error {
+func retireReplayedSIEMRow(tx *sql.Tx, resourceType, id string, data json.RawMessage) error {
 	var event struct{ GUID, ID, EventKey string }
 	if err := json.Unmarshal(data, &event); err != nil {
-		return err
+		return nil // A non-event cache write has no legacy event to retire.
 	}
 	if event.GUID == "" || event.EventKey != id || id == event.GUID {
 		return nil
 	}
-	result, err := tx.Exec(`DELETE FROM resources WHERE resource_type='siem' AND id=?
+	legacyID := event.GUID
+	if resourceType == "siem-issues" && event.ID != "" {
+		legacyID = event.ID
+	}
+	result, err := tx.Exec(`DELETE FROM resources WHERE resource_type=? AND id=?
  AND json_extract(data,'$.eventKey') IS NULL AND json_extract(data,'$.GUID')=?
- AND COALESCE(json_extract(data,'$.id'),'')=?`, event.GUID, event.GUID, event.ID)
+ AND COALESCE(json_extract(data,'$.id'),'')=?`, resourceType, legacyID, event.GUID, event.ID)
 	if err != nil {
 		return err
 	}
@@ -1566,16 +1570,18 @@ func retireReplayedSIEMRow(tx *sql.Tx, id string, data json.RawMessage) error {
 	if err != nil || n == 0 {
 		return err
 	}
-	if _, err = tx.Exec("DELETE FROM siem WHERE id=?", event.GUID); err != nil {
-		return err
+	if resourceType == "siem" {
+		if _, err = tx.Exec("DELETE FROM siem WHERE id=?", legacyID); err != nil {
+			return err
+		}
 	}
-	_, err = tx.Exec("DELETE FROM resources_fts WHERE rowid=?", ftsRowID("siem", event.GUID))
+	_, err = tx.Exec("DELETE FROM resources_fts WHERE rowid=?", ftsRowID(resourceType, legacyID))
 	return err
 }
 
 func (s *Store) upsertGenericResourceTx(tx *sql.Tx, resourceType, id string, data json.RawMessage) error {
-	if resourceType == "siem" {
-		if err := retireReplayedSIEMRow(tx, id, data); err != nil {
+	if resourceType == "siem" || resourceType == "siem-issues" {
+		if err := retireReplayedSIEMRow(tx, resourceType, id, data); err != nil {
 			return err
 		}
 	}

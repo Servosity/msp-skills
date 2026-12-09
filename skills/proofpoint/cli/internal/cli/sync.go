@@ -562,6 +562,15 @@ func syncResource(ctx context.Context, c interface {
 			if sinceTS != "" && age > 3600 {
 				return syncResult{Resource: resource, Err: fmt.Errorf("SIEM requests cover at most one hour; use backfill for older events")}
 			}
+			if age > 3600 {
+				// The returned checkpoint covers this rolling window. Surface
+				// the older gap so operators can recover it with backfill.
+				if humanFriendly {
+					fmt.Fprintf(os.Stderr, "  %s: the last sync was over an hour ago; use backfill to recover the earlier SIEM window\n", resource)
+				} else {
+					fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":%q,"reason":"siem_checkpoint_outside_window","message":"Use backfill for the interval between the previous checkpoint and the last hour."}`+"\n", resource)
+				}
+			}
 			seconds = min(3600, max(30, age+30))
 		}
 		effectiveSince = strconv.Itoa(seconds)
