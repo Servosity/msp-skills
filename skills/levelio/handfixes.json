@@ -721,6 +721,24 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "keyset-continuation",
+   "status": "active",
+   "summary": "Follow Level has_more using the last returned ID.",
+   "why": "The keyset API does not return a separate next cursor; a promised successor without an advancing ID cannot prove completeness.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "nextCursor = last.ID",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/vendor_pagination_test.go",
+     "contains": "func TestVendorPagination(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

@@ -668,6 +668,23 @@ func syncResource(ctx context.Context, c interface {
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
+		if pageSize.cursorParam == "starting_after" {
+			// Level returns has_more and derives the next request cursor from
+			// the final device (or other collection item) in wire order.
+			if more, declared := pageExplicitHasMore(data); declared {
+				hasMore = more
+				nextCursor = ""
+				if more {
+					var last struct {
+						ID string `json:"id"`
+					}
+					if len(items) == 0 || json.Unmarshal(items[len(items)-1], &last) != nil || last.ID == "" || last.ID == cursor {
+						return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("%s advertised another page without an advancing final item id", resource), IntegrityFailure: true}
+					}
+					nextCursor = last.ID
+				}
+			}
+		}
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
