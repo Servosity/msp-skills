@@ -11,7 +11,7 @@ require (
 require modernc.org/sqlite v1.37.0
 
 require (
-	github.com/mark3labs/mcp-go v0.57.0
+	github.com/mark3labs/mcp-go v1.8.0
 	golang.org/x/text v0.42.0
 )
 
