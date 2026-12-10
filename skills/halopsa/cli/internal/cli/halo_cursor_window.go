@@ -4,11 +4,17 @@ package cli
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
+	"halopsa-pp-cli/internal/client"
 	"halopsa-pp-cli/internal/store"
 )
 
@@ -31,11 +37,45 @@ type haloCursorWindow struct {
 	pending        map[string][]string
 }
 
-// Older binaries stored a tenant or an empty scope for every result filter.
-// The released CLI also stored bare page tokens. Neither proves the query.
-func legacyHaloScope(state store.HaloSyncState) bool {
+// The hostname is DNS case-insensitive. Path segments and opaque tenant IDs
+// remain case-sensitive. Store a digest of the resolved route to avoid
+// persisting a private base URL and to distinguish two literal base URLs.
+func haloRequestScope(resource string, params *syncUserParams, c any) string {
+	vars := syncClientTemplateVars(c)
+	endpoint := ""
+	if source, ok := c.(interface{ RequestBaseURL() string }); ok {
+		path, _ := syncResourcePath(resource)
+		template := source.RequestBaseURL() + path
+		resolved := client.ResolvedBaseURL(template, vars)
+		if u, err := url.Parse(resolved); err == nil && u.Host != "" && !strings.ContainsAny(resolved, "{}") {
+			if !strings.Contains(u.Hostname(), ":") {
+				u.Host = strings.ToLower(u.Host)
+			}
+			if (u.Scheme == "http" && u.Port() == "80") || (u.Scheme == "https" && u.Port() == "443") {
+				u.Host = strings.TrimSuffix(u.Host, ":"+u.Port())
+			}
+			u.Fragment = ""
+			resolved = u.String()
+			vars = maps.Clone(vars)
+			for name, value := range vars {
+				if value != "" && strings.Contains(template, "{"+name+"}") {
+					vars[name] = "{" + name + "}" // The digest captures its actual position and value.
+				}
+			}
+		}
+		endpoint = fmt.Sprintf("endpoint:%x\n", sha256.Sum256([]byte(resolved)))
+	}
+	return endpoint + syncCheckpointScope(resource, false, params, vars, syncActivePathContext())
+}
+
+// A legacy scope contains no effective route. Even different raw tenant
+// strings can have named the same DNS host or been unused by a base override.
+func legacyHaloScope(state store.HaloSyncState, selected string) bool {
 	if !state.Exists || (state.Cursor == "" && state.Watermark.IsZero() && state.Count == 0 && !state.Complete) {
 		return false
+	}
+	if strings.HasPrefix(selected, "endpoint:") && !strings.HasPrefix(state.Scope, "endpoint:") {
+		return true
 	}
 	for line := range strings.SplitSeq(state.Scope, "\n") {
 		if strings.HasPrefix(line, "query:") {
@@ -45,34 +85,86 @@ func legacyHaloScope(state store.HaloSyncState) bool {
 	return true
 }
 
-// A conflicting known tenant or path selects a different partition. Missing
-// tenant fields, including the released empty scope, cannot establish that.
-func haloScopeChangedTenant(previous, selected string) bool {
-	for oldLine := range strings.SplitSeq(previous, "\n") {
-		key, _, ok := strings.Cut(oldLine, "=")
-		if !ok {
-			continue
-		}
-		for line := range strings.SplitSeq(selected, "\n") {
-			if strings.HasPrefix(line, key+"=") && line != oldLine {
-				return true
+// Conflicting opaque tenant IDs at one recorded endpoint cannot establish
+// whether it is safe to resume the old tenant or start a wider walk.
+func haloAmbiguousTenant(previous, selected string) bool {
+	if previous == selected {
+		return false
+	}
+	prevEndpoint, prevScope, ok := strings.Cut(previous, "\n")
+	endpoint, scope, _ := strings.Cut(selected, "\n")
+	if !ok || !strings.HasPrefix(endpoint, "endpoint:") || prevEndpoint != endpoint {
+		return false
+	}
+	tenantLines := func(s string) []string {
+		var result []string
+		for line := range strings.SplitSeq(s, "\n") {
+			if !strings.HasPrefix(line, "query:") {
+				result = append(result, line)
 			}
 		}
+		return result
 	}
-	return false
+	return !slices.Equal(tenantLines(prevScope), tenantLines(scope))
 }
 
-func haloLegacyScopeError(resource, sinceParam string, state store.HaloSyncState) error {
-	choice := "rerun with --full and the intended filters to start on page one"
-	if sinceParam != "" {
-		choice += ", or use --since to choose a date window"
-		if window, ok := readHaloCursor(state.Cursor); ok {
-			if _, err := time.Parse(time.RFC3339, window.Since); err == nil {
-				choice += fmt.Sprintf(" (to use the saved start, pass --param %s=%s with the intended filters)", sinceParam, window.Since)
+type haloLegacyScopeError struct {
+	resource, sinceParam, savedDate string
+	ambiguousTenant                 bool
+}
+
+func newHaloLegacyScopeError(resource, sinceParam string, state store.HaloSyncState) *haloLegacyScopeError {
+	e := &haloLegacyScopeError{resource: resource, sinceParam: sinceParam}
+	if window, ok := readHaloCursor(state.Cursor); ok && sinceParam != "" {
+		for _, layout := range []string{time.RFC3339, time.DateOnly} {
+			if _, err := time.Parse(layout, window.Since); err == nil {
+				e.savedDate = window.Since
+				break
 			}
 		}
 	}
-	return fmt.Errorf("%s: the older checkpoint did not record its result filters; %s", resource, choice)
+	return e
+}
+
+func (e *haloLegacyScopeError) Error() string {
+	return e.recovery(nil, "")
+}
+
+var haloSafeCommandArg = regexp.MustCompile(`^[a-zA-Z0-9_./:=@+-]+$`)
+
+func (e *haloLegacyScopeError) recovery(flags *rootFlags, db string) string {
+	args := []string{"halopsa-cli", "sync", "--resources", e.resource}
+	if e.savedDate != "" {
+		args = append(args, "--param", e.sinceParam+"="+e.savedDate)
+	} else {
+		args = append(args, "--full")
+	}
+	if db != "" {
+		args = append(args, "--db", db)
+	}
+	if flags != nil {
+		for _, option := range [][2]string{{"--home", flags.homePath}, {"--config", flags.configPath}, {"--profile", flags.runProfileName}, {"--client-profile", flags.clientProfileName}} {
+			if option[1] != "" {
+				args = append(args, option[0], option[1])
+			}
+		}
+	}
+	for i, arg := range args {
+		if !haloSafeCommandArg.MatchString(arg) {
+			args[i] = "'" + strings.ReplaceAll(arg, "'", "'\"'\"'") + "'"
+		}
+	}
+	choice := "run " + strings.Join(args, " ") + " with the intended filters"
+	if e.savedDate != "" {
+		choice += " to use the saved start, or replace the date parameter with --full to select all dates"
+	} else if e.sinceParam != "" {
+		choice += ", or replace --full with --since to select a date window"
+	}
+	reason := "the older checkpoint did not identify its endpoint and result filters"
+	if e.ambiguousTenant {
+		reason = "the stored tenant ID changed at the same endpoint"
+	}
+	return e.resource + ": " + reason + "; " + choice
 }
 
 func (window *haloCursorWindow) observe(resource string, ids []string) {

@@ -108,7 +108,7 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 			// A full archive keeps each prior watermark until its replacement completes.
 			if full {
 				for _, resource := range resources {
-					scope := syncCheckpointScope(resource, false, nil, syncClientTemplateVars(c), syncActivePathContext())
+					scope := haloRequestScope(resource, nil, c)
 					if err := s.MarkSyncAttemptIncompleteIfCurrent(resource, scope); err != nil {
 						return fmt.Errorf("marking archive attempt for %s: %w", resource, err)
 					}
@@ -118,6 +118,10 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 			for _, resource := range resources {
 				res := syncResource(archiveCtx, c, s, resource, "", full, archiveMaxPages, false, false, nil, syncEventWriter)
 				if res.Err != nil {
+					var legacy *haloLegacyScopeError
+					if errors.As(res.Err, &legacy) {
+						return fmt.Errorf("%s; then rerun the original workflow archive command", legacy.recovery(flags, dbPath))
+					}
 					res.Err = workflowArchiveTimeoutError(archiveTimeout, res.Err)
 					if res.IntegrityFailure || isSyncStatePersistenceError(res.Err) {
 						return fmt.Errorf("archiving %s: %w", resource, res.Err)

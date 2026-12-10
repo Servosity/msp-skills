@@ -206,7 +206,7 @@ func TestHaloStrictSyncDistinctStorageCoverage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			scope := syncCheckpointScope(resource, false, &syncUserParams{}, syncClientTemplateVars(cfg), syncActivePathContext())
+			scope := haloRequestScope(resource, &syncUserParams{}, cfg)
 			if _, _, _, err = db.BindSyncScope(resource, scope); err != nil {
 				t.Fatal(err)
 			}
@@ -632,7 +632,7 @@ func TestHaloOlderCheckpointsRequireScopeSelection(t *testing.T) {
 				t.Fatalf("selected walk: %+v requests=%v", r, api.requests)
 			}
 			got, err = db.ReadHaloSyncState(tc.resource)
-			if err != nil || !got.Complete || got.Cursor != "" || legacyHaloScope(got) || got.Count != 2 {
+			if err != nil || !got.Complete || got.Cursor != "" || legacyHaloScope(got, got.Scope) || got.Count != 2 {
 				t.Fatalf("completed state: %+v err=%v", got, err)
 			}
 			if row, err := db.Get(tc.resource, "99"); err != nil || len(row) == 0 {
@@ -645,5 +645,52 @@ func TestHaloOlderCheckpointsRequireScopeSelection(t *testing.T) {
 				t.Fatalf("stale rebind: err=%v after=%+v readErr=%v", err, after, readErr)
 			}
 		})
+	}
+}
+
+type haloEndpointPages struct {
+	haloReviewPages
+	base, tenant string
+}
+
+func (p *haloEndpointPages) RequestBaseURL() string { return p.base }
+func (p *haloEndpointPages) CurrentTemplateVars() map[string]string {
+	return map[string]string{"tenant": p.tenant}
+}
+
+func TestHaloScopeUsesEffectiveEndpoint(t *testing.T) {
+	const resource = "appointment"
+	for _, tc := range []struct {
+		name, a, b, oldTenant, newTenant string
+		equal                            bool
+	}{
+		{"DNS case", "https://{tenant}", "https://{tenant}:443", "LOCALHOST", "localhost", true},
+		{"case-sensitive path", "https://example.test/{tenant}", "https://example.test/{tenant}", "ACME", "acme", false},
+		{"opaque ID", "https://example.test", "https://example.test", "ACME", "acme", false},
+		{"overridden base URL", "https://a.example.test", "https://b.example.test", "ACME", "ACME", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			left := haloRequestScope(resource, nil, &haloEndpointPages{base: tc.a, tenant: tc.oldTenant})
+			right := haloRequestScope(resource, nil, &haloEndpointPages{base: tc.b, tenant: tc.newTenant})
+			if got := haloAmbiguousTenant(left, right); got != (tc.name == "opaque ID") {
+				t.Fatalf("ambiguous tenant=%v", got)
+			}
+			if (left == right) != tc.equal {
+				t.Fatalf("scope equality=%v want=%v", left == right, tc.equal)
+			}
+			prior := store.HaloSyncState{Exists: true, Scope: "template:tenant=" + tc.oldTenant, Cursor: "2"}
+			if !legacyHaloScope(prior, right) {
+				t.Fatal("inferred the historical route from an unbound tenant")
+			}
+		})
+	}
+}
+
+func TestHaloArchiveMigrationNamesTargetedSync(t *testing.T) {
+	e := newHaloLegacyScopeError("appointment", "start_date", store.HaloSyncState{Cursor: `{"token":"2","pages":1,"walk":"legacy","since":"2026-12-01T00:00:00Z"}`})
+	got := e.recovery(&rootFlags{configPath: "config file", homePath: "test-home", runProfileName: "nightly"}, "O'Brien/cache.db")
+	want := `halopsa-cli sync --resources appointment --param start_date=2026-12-01T00:00:00Z --db 'O'"'"'Brien/cache.db' --home test-home --config 'config file' --profile nightly`
+	if !strings.Contains(got, want) {
+		t.Fatalf("recovery=%s", got)
 	}
 }

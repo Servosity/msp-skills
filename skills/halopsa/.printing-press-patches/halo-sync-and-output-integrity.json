@@ -63,10 +63,15 @@
     "TestHaloScopeBindsEffectiveResultFilters",
     "TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate",
     "lines = append(lines, fmt.Sprintf(\"query:%x\"",
-    "haloLegacyScopeError(resource, sinceParam, prior)",
+    "newHaloLegacyScopeError(resource, sinceParam, prior)",
     "current != *c.Start",
     "s.MarkSyncAttemptIncompleteIfCurrent(resource, scope)",
-    "TestHaloOlderCheckpointsRequireScopeSelection"
+    "TestHaloOlderCheckpointsRequireScopeSelection",
+    "u.Host = strings.ToLower(u.Host)",
+    "func haloAmbiguousTenant(",
+    "legacy.recovery(flags, dbPath)",
+    "TestHaloScopeUsesEffectiveEndpoint",
+    "TestHaloArchiveMigrationNamesTargetedSync"
   ],
   "findings_addressed": [
     "PR 759 review 7, 9, 20-24, 27",
@@ -75,6 +80,7 @@
     "Preserve late nested totals, the original window start and integrity accounting for mixed malformed rows on a strict sync",
     "Page-one retries retain the result window, original start, and strongest declared bound before an accepted page commits",
     "Bind checkpoints to the effective result filters and restart without an inferred date when the resource cache disappears",
-    "Require explicit scope selection for unproven older checkpoints and bind the selected query and first retry window atomically while retaining existing rows"
+    "Require explicit scope selection for unproven older checkpoints and bind the selected query and first retry window atomically while retaining existing rows",
+    "Bind walks to their resolved endpoint, keep opaque tenant IDs and paths case-sensitive, and provide an executable archive migration command with the original targets."
   ]
 }

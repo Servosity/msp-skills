@@ -260,7 +260,7 @@
     },
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "haloLegacyScopeError(resource, sinceParam, prior)",
+     "contains": "newHaloLegacyScopeError(resource, sinceParam, prior)",
      "min_count": 1
     },
     {
@@ -276,6 +276,31 @@
     {
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloOlderCheckpointsRequireScopeSelection",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "u.Host = strings.ToLower(u.Host)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "func haloAmbiguousTenant(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/channel_workflow.go",
+     "contains": "legacy.recovery(flags, dbPath)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloScopeUsesEffectiveEndpoint",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloArchiveMigrationNamesTargetedSync",
      "min_count": 1
     }
    ]

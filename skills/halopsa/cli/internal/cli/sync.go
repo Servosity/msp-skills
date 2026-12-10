@@ -249,7 +249,7 @@ Resource scoping:
 			// until the replacement walk proves coverage.
 			if full && !c.DryRun {
 				for _, resource := range resources {
-					scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
+					scopeKey := haloRequestScope(resource, userParams, c)
 					if err := db.MarkSyncAttemptIncompleteIfCurrent(resource, scopeKey); err != nil {
 						return fmt.Errorf("clearing sync state for %s: %w", resource, err)
 					}
@@ -277,7 +277,7 @@ Resource scoping:
 					// a preview must not mutate sync-state (issue #2935).
 					if !c.DryRun {
 						for _, resource := range resources {
-							scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
+							scopeKey := haloRequestScope(resource, userParams, c)
 							if err := db.ClearSyncScopeIfCurrent(resource, scopeKey); err != nil {
 								return fmt.Errorf("clearing sync state for %s: %w", resource, err)
 							}
@@ -363,6 +363,13 @@ Resource scoping:
 				totalSynced += res.Count
 				resourceOutcomes.note(db, res, c.DryRun)
 				if res.Err != nil {
+					var legacy *haloLegacyScopeError
+					if errors.As(res.Err, &legacy) {
+						res.Err = errors.New(legacy.recovery(flags, dbPath))
+						if !humanFriendly {
+							fmt.Fprintln(syncEventWriter, syncErrorJSON(res.Resource, "", res.Err))
+						}
+					}
 					if humanFriendly {
 						fmt.Fprintf(os.Stderr, "  %s: error: %v\n", res.Resource, res.Err)
 					}
@@ -569,7 +576,7 @@ func syncResource(ctx context.Context, c interface {
 	// Resume cursor from sync_state (unless --full cleared it). Read is
 	// side-effect free so a preflight skip or dry-run cannot reset another
 	// tenant's checkpoint. Save the selected scope together with its first window.
-	scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
+	scopeKey := haloRequestScope(resource, userParams, c)
 	prior, stateErr := db.ReadHaloSyncState(resource)
 	if stateErr != nil {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
@@ -579,16 +586,15 @@ func syncResource(ctx context.Context, c interface {
 	userParams.applyTo(resource, overrides, false)
 	sinceOverride, hasSinceOverride := overrides[sinceParam]
 	explicitSince := sinceTS != "" || (sinceParam != "" && hasSinceOverride)
-	legacy := legacyHaloScope(prior)
+	legacy := legacyHaloScope(prior, scopeKey)
+	ambiguousTenant := haloAmbiguousTenant(prior.Scope, scopeKey)
 	selectedDate := sinceTS
 	if hasSinceOverride {
 		selectedDate = sinceOverride
 	}
-	if legacy && !full && !latestOnly && (sinceParam == "" || selectedDate == "") && !haloScopeChangedTenant(prior.Scope, scopeKey) {
-		err := haloLegacyScopeError(resource, sinceParam, prior)
-		if !humanFriendly {
-			fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
-		}
+	if (legacy || ambiguousTenant) && !full && !latestOnly && (sinceParam == "" || selectedDate == "") {
+		err := newHaloLegacyScopeError(resource, sinceParam, prior)
+		err.ambiguousTenant = ambiguousTenant
 		return syncResult{Resource: resource, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 	}
 	var persistedCursor string
@@ -665,7 +671,7 @@ func syncResource(ctx context.Context, c interface {
 	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
 	window.ExplicitSince = explicitSince && effectiveSince != ""
-	window.LegacyRows = legacy || savedWindow.LegacyRows
+	window.LegacyRows = legacy || ambiguousTenant || savedWindow.LegacyRows
 	window.UnfilteredFull = window.UnfilteredFull || (unfilteredFull && effectiveSince == "")
 	if window.StartedAt.IsZero() {
 		window.StartedAt = started.UTC()
