@@ -262,7 +262,7 @@
     "state": "binary-pending",
     "version": "0.1.4",
     "latest_tag": "domain-cert-tracker-v0.1.4",
-    "current_hash": "sha256:e9baef47918c1fa9fea7b8782dab8b62268b85f0711dd88f0b7ed9bd72b02a19",
+    "current_hash": "sha256:ec71fab172e3f33c798c34d361d812cf242b75a647735329fe509eae3df97c40",
     "released_hash": "sha256:b1f09a8aee5df716b65411214168898d45937520f8ad6e11068be178a699613c"
   },
   "domotz": {
