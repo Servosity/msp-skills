@@ -688,9 +688,15 @@ func TestHaloScopeUsesEffectiveEndpoint(t *testing.T) {
 
 func TestHaloArchiveMigrationNamesTargetedSync(t *testing.T) {
 	e := newHaloLegacyScopeError("appointment", "start_date", store.HaloSyncState{Cursor: `{"token":"2","pages":1,"walk":"legacy","since":"2026-12-01T00:00:00Z"}`})
-	got := e.recovery(&rootFlags{configPath: "config file", homePath: "test-home", runProfileName: "nightly"}, "O'Brien/cache.db")
-	want := `halopsa-cli sync --resources appointment --param start_date=2026-12-01T00:00:00Z --db 'O'"'"'Brien/cache.db' --home test-home --config 'config file' --profile nightly`
-	if !strings.Contains(got, want) {
+	flags := &rootFlags{
+		configPath: "config file", homePath: "test-home", runProfileName: "nightly",
+		clientProfileName: "reader", caCert: "operator's CA.pem", tlsServerName: "halo.example",
+	}
+	got := e.recovery(flags, "O'Brien/cache.db")
+	start := "halopsa-cli sync --resources appointment --param start_date=2026-12-01T00:00:00Z --db "
+	posix := start + `'O'"'"'Brien/cache.db' --home test-home --config 'config file' --profile nightly --client-profile reader --ca-cert 'operator'"'"'s CA.pem' --tls-server-name halo.example`
+	powerShell := start + `'O''Brien/cache.db' --home test-home --config 'config file' --profile nightly --client-profile reader --ca-cert 'operator''s CA.pem' --tls-server-name halo.example`
+	if !strings.HasSuffix(got, "\nPOSIX shell:\n"+posix+"\nPowerShell:\n"+powerShell) {
 		t.Fatalf("recovery=%s", got)
 	}
 }

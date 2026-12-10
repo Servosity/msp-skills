@@ -71,6 +71,9 @@
     "func haloAmbiguousTenant(",
     "legacy.recovery(flags, dbPath)",
     "TestHaloScopeUsesEffectiveEndpoint",
+    "{\"--ca-cert\", flags.caCert}",
+    "{\"--tls-server-name\", flags.tlsServerName}",
+    "haloPowerShellQuotes.Replace(arg)",
     "TestHaloArchiveMigrationNamesTargetedSync"
   ],
   "findings_addressed": [

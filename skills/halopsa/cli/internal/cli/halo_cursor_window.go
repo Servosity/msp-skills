@@ -130,7 +130,9 @@ func (e *haloLegacyScopeError) Error() string {
 	return e.recovery(nil, "")
 }
 
-var haloSafeCommandArg = regexp.MustCompile(`^[a-zA-Z0-9_./:=@+-]+$`)
+var haloSafeCommandArg = regexp.MustCompile(`^[a-zA-Z0-9_./:+-][a-zA-Z0-9_./:=@+-]*$`)
+
+var haloPowerShellQuotes = strings.NewReplacer("'", "''", "‘", "'‘", "’", "'’", "‚", "'‚", "‛", "'‛")
 
 func (e *haloLegacyScopeError) recovery(flags *rootFlags, db string) string {
 	args := []string{"halopsa-cli", "sync", "--resources", e.resource}
@@ -143,18 +145,29 @@ func (e *haloLegacyScopeError) recovery(flags *rootFlags, db string) string {
 		args = append(args, "--db", db)
 	}
 	if flags != nil {
-		for _, option := range [][2]string{{"--home", flags.homePath}, {"--config", flags.configPath}, {"--profile", flags.runProfileName}, {"--client-profile", flags.clientProfileName}} {
+		for _, option := range [][2]string{
+			{"--home", flags.homePath},
+			{"--config", flags.configPath},
+			{"--profile", flags.runProfileName},
+			{"--client-profile", flags.clientProfileName},
+			{"--ca-cert", flags.caCert},
+			{"--tls-server-name", flags.tlsServerName},
+		} {
 			if option[1] != "" {
 				args = append(args, option[0], option[1])
 			}
 		}
 	}
+	shArgs, psArgs := slices.Clone(args), slices.Clone(args)
 	for i, arg := range args {
-		if !haloSafeCommandArg.MatchString(arg) {
-			args[i] = "'" + strings.ReplaceAll(arg, "'", "'\"'\"'") + "'"
+		if haloSafeCommandArg.MatchString(arg) {
+			continue
 		}
+		shArgs[i] = "'" + strings.ReplaceAll(arg, "'", "'\"'\"'") + "'"
+		// PowerShell recognizes typographic single quotes as delimiters too.
+		psArgs[i] = "'" + haloPowerShellQuotes.Replace(arg) + "'"
 	}
-	choice := "run " + strings.Join(args, " ") + " with the intended filters"
+	choice := "run sync with the intended filters"
 	if e.savedDate != "" {
 		choice += " to use the saved start, or replace the date parameter with --full to select all dates"
 	} else if e.sinceParam != "" {
@@ -164,7 +177,13 @@ func (e *haloLegacyScopeError) recovery(flags *rootFlags, db string) string {
 	if e.ambiguousTenant {
 		reason = "the stored tenant ID changed at the same endpoint"
 	}
-	return e.resource + ": " + reason + "; " + choice
+	message := e.resource + ": " + reason + "; " + choice
+	sh := strings.Join(shArgs, " ")
+	ps := strings.Join(psArgs, " ")
+	if sh == ps {
+		return message + "\n" + sh
+	}
+	return message + "\nPOSIX shell:\n" + sh + "\nPowerShell:\n" + ps
 }
 
 func (window *haloCursorWindow) observe(resource string, ids []string) {

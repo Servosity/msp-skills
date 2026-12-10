@@ -120,7 +120,7 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 				if res.Err != nil {
 					var legacy *haloLegacyScopeError
 					if errors.As(res.Err, &legacy) {
-						return fmt.Errorf("%s; then rerun the original workflow archive command", legacy.recovery(flags, dbPath))
+						return fmt.Errorf("%s\nThen rerun the original workflow archive command.", legacy.recovery(flags, dbPath))
 					}
 					res.Err = workflowArchiveTimeoutError(archiveTimeout, res.Err)
 					if res.IntegrityFailure || isSyncStatePersistenceError(res.Err) {

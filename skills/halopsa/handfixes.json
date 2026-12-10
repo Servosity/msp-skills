@@ -299,6 +299,21 @@
      "min_count": 1
     },
     {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "{\"--ca-cert\", flags.caCert}",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "{\"--tls-server-name\", flags.tlsServerName}",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "haloPowerShellQuotes.Replace(arg)",
+     "min_count": 1
+    },
+    {
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloArchiveMigrationNamesTargetedSync",
      "min_count": 1
