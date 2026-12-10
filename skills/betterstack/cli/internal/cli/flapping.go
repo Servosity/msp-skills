@@ -39,6 +39,7 @@ func newNovelFlappingCmd(flags *rootFlags) *cobra.Command {
 			if days <= 0 {
 				days = 7
 			}
+			flags := analyticsOutputFlags(cmd, flags)
 			s, err := openAnalyticsStore(cmd, dbPath)
 			if err != nil {
 				return err

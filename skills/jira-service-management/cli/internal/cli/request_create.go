@@ -28,7 +28,7 @@ func newRequestCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "This method creates a customer request in a service desk.",
-		Example:     "  jira-service-management-cli request create --form-answers '{\"1\":{\"text\":\"Answer to a text form field\"},\"2\":{\"date\":\"2023-07-06\"},\"3\":{\"time\":\"14:35\"},\"4\":{\"choices\":[\"5\"]},\"5\":{\"users\":[\"qm:a713c8ea-1075-4e30-9d96-891a7d181739:5ad6d69abfa3980ce712caae\"]}}' --is-adf-request false --request-field-values '{\"description\":\"I need a new *mouse* for my Mac\",\"summary\":\"Request JSD help via REST\"}' --request-participants '[\"qm:a713c8ea-1075-4e30-9d96-891a7d181739:5ad6d69abfa3980ce712caae\"]' --request-type-id 25 --service-desk-id 10",
+		Example:     "  jira-service-management-cli request create --form-answers '{\"1\":{\"text\":\"Answer to a text form field\"},\"2\":{\"date\":\"2023-07-06\"},\"3\":{\"time\":\"14:35\"},\"4\":{\"choices\":[\"5\"]},\"5\":{\"users\":[\"qm:a713c8ea-1075-4e30-9d96-891a7d181739:5ad6d69abfa3980ce712caae\"]}}' --is-adf-request=false --request-field-values '{\"description\":\"I need a new *mouse* for my Mac\",\"summary\":\"Request JSD help via REST\"}' --request-participants '[\"qm:a713c8ea-1075-4e30-9d96-891a7d181739:5ad6d69abfa3980ce712caae\"]' --request-type-id 25 --service-desk-id 10",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "request.create", "pp:method": "POST", "pp:path": "/request"},
 		RunE: func(cmd *cobra.Command, args []string) error {

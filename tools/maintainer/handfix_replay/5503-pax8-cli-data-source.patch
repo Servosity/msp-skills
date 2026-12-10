@@ -1,0 +1,44 @@
+--- a/source
++++ b/source
+@@ -303,5 +303,5 @@
+ 			}
+ 		}
+-		data, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
++		data, page, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
+ 		if err != nil {
+ 			return nil, DataProvenance{}, err
+@@ -315,5 +315,5 @@
+ 			}
+ 		}
+-		return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
++		return data, attachFreshness(DataProvenance{Source: "live", page: page}, flags), nil
+ 	}
+ 	switch flags.dataSource {
+@@ -328,5 +328,5 @@
+ 			}
+ 		}
+-		data, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
++		data, page, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
+ 		if err != nil {
+ 			return nil, DataProvenance{}, err
+@@ -340,5 +340,5 @@
+ 			}
+ 		}
+-		return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
++		return data, attachFreshness(DataProvenance{Source: "live", page: page}, flags), nil
+
+ 	default: // "auto"
+@@ -348,5 +348,5 @@
+ 			}
+ 		}
+-		data, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
++		data, page, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
+ 		if err == nil {
+ 			if isDryRunResponse(c.IsDryRun(), data) {
+@@ -359,5 +359,5 @@
+ 			}
+ 			writeThroughCache(ctx, resourceType, data)
+-			return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
++			return data, attachFreshness(DataProvenance{Source: "live", page: page}, flags), nil
+ 		}
+ 		if !isNetworkError(err) {

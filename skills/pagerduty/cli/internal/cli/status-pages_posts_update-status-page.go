@@ -66,6 +66,9 @@ func newStatusPagesPostsUpdateStatusPageCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <id> <post_id>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("post-status-page-id") {
+					bodyPostStatusPageId = args[0]
+				}
 				if !cmd.Flags().Changed("post-ends-at") && bodyPostEndsAt == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "post-ends-at")
 				}

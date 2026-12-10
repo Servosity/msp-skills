@@ -1,0 +1,14 @@
+--- a/source
++++ b/source
+@@ -188,2 +188,5 @@
+ type APIError struct {
++	// InterstitialVendor contains only the fixed provider name recognized on an HTML probe.
++	InterstitialVendor string `json:"-"`
++
+ 	Method     string
+@@ -2350,2 +2353,5 @@
+ 			Body:       {{MASKED_BODY}},
++		}
++		if htmlResponse && !binaryResponse {
++			apiErr.InterstitialVendor = cliutil.DoctorInterstitialVendor(respBody)
+ 		}

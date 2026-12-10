@@ -22,7 +22,7 @@ func newInfrastructureSetSiteMaintenanceModeCmd(flags *rootFlags) *cobra.Command
 	cmd := &cobra.Command{
 		Use:     "set-site-maintenance-mode <siteUid>",
 		Short:   "Enables or disables the maintenance mode for a site with the specified UID.",
-		Example: "  veeam-cli infrastructure set-site-maintenance-mode 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --maintenance-mode false",
+		Example: "  veeam-cli infrastructure set-site-maintenance-mode 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --maintenance-mode=false",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

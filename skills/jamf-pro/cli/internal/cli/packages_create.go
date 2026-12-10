@@ -52,7 +52,7 @@ func newPackagesCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Create package. Required privilege: Create Packages",
-		Example:     "  jamf-pro-cli packages create --category-id -1 --file-name my-package.pkg --fill-user-template false --os-install false --package-name 'Google Chrome' --priority 3 --reboot-required false --suppress-eula false --suppress-from-dock false --suppress-registration false --suppress-updates false",
+		Example:     "  jamf-pro-cli packages create --category-id -1 --file-name my-package.pkg --fill-user-template=false --os-install=false --package-name 'Google Chrome' --priority 3 --reboot-required=false --suppress-eula=false --suppress-from-dock=false --suppress-registration=false --suppress-updates=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "packages.create", "pp:method": "POST", "pp:path": "/api/v1/packages", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

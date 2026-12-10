@@ -129,6 +129,64 @@ Resource scoping:
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+			syncEventWriter := cmd.OutOrStdout()
+			machineFormat := wantsMachineOutput(flags)
+			if machineFormat {
+				syncEventWriter = cmd.ErrOrStderr()
+			}
+			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+			// writes its events here, and only os.Stdout is safe for concurrent writes.
+			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
+
+			if dryRunOK(flags) {
+				if cmd.Flags().Changed("resources") {
+					c, err := flags.newClient()
+					if err != nil {
+						return err
+					}
+					var missingParamErr error
+					previewed := false
+					for _, resource := range resources {
+						path, err := syncResourcePath(resource)
+						if err != nil {
+							return err
+						}
+						if unresolvedPathKeyRE.MatchString(path) {
+							continue
+						}
+						page := determinePaginationDefaults(resource)
+						params := syncConditionalQueryParams(resource, page, "", sinceTS, syncResourceSortValue(resource))
+						if resourceSupportsPagination(resource) && page.limitParam != "" {
+							params[page.limitParam] = strconv.Itoa(page.limit)
+						}
+						if missing := unfilledRequiredSyncQueryParams(resource, userParams, params); len(missing) > 0 {
+							missingParamErr = reportMissingSyncParams(cmd.ErrOrStderr(), resource, missing, humanFriendly)
+							continue
+						}
+						userParams.applyTo(resource, params, false)
+						if _, err := syncGet(cmd.Context(), c, resource, "", path, params); err != nil {
+							return err
+						}
+						previewed = true
+						if !humanFriendly {
+							fmt.Fprintf(syncEventWriter, "{\"event\":\"sync_dryrun\",\"resource\":%q}\n", resource)
+						}
+					}
+					if !previewed && missingParamErr != nil {
+						return missingParamErr
+					}
+				}
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -145,27 +203,9 @@ Resource scoping:
 			}
 			defer db.Close()
 
-			syncEventWriter := cmd.OutOrStdout()
-			machineFormat := wantsMachineOutput(flags)
-			if machineFormat {
-				syncEventWriter = cmd.ErrOrStderr()
-			}
-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
-			// writes its events here, and only os.Stdout is safe for concurrent writes.
-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
-
 			// If no specific resources, sync top-level resources
 			if len(resources) == 0 {
 				resources = defaultSyncResources()
-			}
-
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
 			}
 
 			// --full drops the resume cursor for the scope this run will walk.
@@ -538,29 +578,13 @@ func syncResource(ctx context.Context, c interface {
 	sortField := syncResourceSortField(resource)
 	sortEffective := false
 	if missing := unfilledRequiredSyncQueryParams(resource, userParams, syncConditionalQueryParams(resource, pageSize, cursor, effectiveSince, sortValue)); len(missing) > 0 {
-		if !humanFriendly {
-			payload := struct {
-				Event    string   `json:"event"`
-				Resource string   `json:"resource"`
-				Reason   string   `json:"reason"`
-				Keys     []string `json:"keys"`
-				Message  string   `json:"message"`
-			}{
-				Event:    "sync_warning",
-				Resource: resource,
-				Reason:   "missing_required_params",
-				Keys:     missing,
-				Message:  fmt.Sprintf("required query params %s are unknown; resource skipped", strings.Join(missing, ", ")),
-			}
-			payloadJSON, _ := json.Marshal(payload)
-			fmt.Fprintf(syncEvents, "%s\n", payloadJSON)
-		} else {
-			fmt.Fprintf(os.Stderr, "  %s skipped (missing required query params: %s)\n",
-				resource, strings.Join(missing, ", "))
+		warningWriter := syncEvents
+		if humanFriendly {
+			warningWriter = os.Stderr
 		}
 		return syncResult{
 			Resource: resource,
-			Warn:     fmt.Errorf("%w for %s: %s", errMissingRequiredQueryParams, resource, strings.Join(missing, ", ")),
+			Warn:     reportMissingSyncParams(warningWriter, resource, missing, humanFriendly),
 			Duration: time.Since(started),
 		}
 	}
@@ -1299,6 +1323,30 @@ func syncResourceSinceParam(resource string) string {
 }
 
 var errMissingRequiredQueryParams = errors.New("missing required query params")
+
+func reportMissingSyncParams(w io.Writer, resource string, missing []string, humanFriendly bool) error {
+	if !humanFriendly {
+		payload := struct {
+			Event    string   `json:"event"`
+			Resource string   `json:"resource"`
+			Reason   string   `json:"reason"`
+			Keys     []string `json:"keys"`
+			Message  string   `json:"message"`
+		}{
+			Event:    "sync_warning",
+			Resource: resource,
+			Reason:   "missing_required_params",
+			Keys:     missing,
+			Message:  fmt.Sprintf("required query params %s are unknown; resource skipped", strings.Join(missing, ", ")),
+		}
+		payloadJSON, _ := json.Marshal(payload)
+		fmt.Fprintf(w, "%s\n", payloadJSON)
+	} else {
+		fmt.Fprintf(w, "  %s skipped (missing required query params: %s)\n",
+			resource, strings.Join(missing, ", "))
+	}
+	return fmt.Errorf("%w for %s: %s", errMissingRequiredQueryParams, resource, strings.Join(missing, ", "))
+}
 
 func syncResourceRequiredQueryParams(resource string) []string {
 	switch resource {

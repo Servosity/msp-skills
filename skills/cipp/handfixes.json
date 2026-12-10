@@ -2772,6 +2772,376 @@
     }
    ],
    "class": "generated-runtime"
+  },
+  {
+   "id": "doctor-blocked-health",
+   "class": "generated-runtime",
+   "summary": "Doctor reports a recognized HTML challenge as an API error in human and JSON output.",
+   "why": "Backport of cli-printing-press #5491. The transport records only the fixed classifier result before error formatting. All fail-on levels consume the structured status.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "apiErr.InterstitialVendor = cliutil.DoctorInterstitialVendor(respBody)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/doctor.go",
+     "contains": "report[\"api\"] = doctorBlockedSection(vendor, 0)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/doctor.go",
+     "contains": "report[\"api\"] = doctorBlockedSection(vendor, status)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/doctor_interstitial.go",
+     "contains": "func DoctorInterstitialVendor(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/doctor_blocked_test.go",
+     "contains": "func TestDoctorBlockedHealthGate(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "framework-json-output",
+   "class": "generated-runtime",
+   "summary": "One-shot JSON tail and disabled learning commands produce a single JSON value.",
+   "why": "Backport of cli-printing-press #5353. Follow mode keeps its event stream. Quiet learning output respects explicit flags and all machine output uses the configured writer.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "if !follow && flags.asJSON",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "enc := json.NewEncoder(cmd.OutOrStdout())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach.go",
+     "contains": "return writeLearningDisabled(cmd, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach_playbook.go",
+     "contains": "return writeLearningDisabled(cmd, flags)",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/learning_output_test.go",
+     "contains": "func TestLearningDisabledOutput(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "preview-before-store",
+   "class": "generated-runtime",
+   "summary": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
+   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "p, err := profileReadPath()",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "\"save profile \"+name",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "\"delete profile \"+name+\" (existence not checked)\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/export.go",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, \"export \"+resource)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/preview_store_test.go",
+     "contains": "func TestPreviewBeforeLocalStore(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "!dryRunActive(flags, cmd.Root())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "dryRunActive(flags, rootCmd) || argsDisableLearn",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "func dryRunActive(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/preview_process_test.go",
+     "contains": "func TestPreviewProcessLeavesHomeEmpty(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "promoted-delete-ignore-missing",
+   "class": "generated-runtime",
+   "summary": "Promoted DELETE commands honor --ignore-missing for an HTTP 404.",
+   "why": "Backport of cli-printing-press #5244. The client status routes only a missing target to the existing delete classifier. Other errors retain the normal API error path.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Use the native promoted delete handler after reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/promoted_exec-api-client.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-api-client.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-app-approval-template.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-app-approval-template.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-app-permission-template.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-app-permission-template.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-assignment-filter.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-assignment-filter.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-cipp-replacemap.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-cipp-replacemap.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-community-repo.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-community-repo.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-custom-role.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-custom-role.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-diagnostics-presets.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-diagnostics-presets.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-domain-action.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-domain-action.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-gdapinvite.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-gdapinvite.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-gdaprole-template.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-gdaprole-template.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-generate-report-builder-report.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-generate-report-builder-report.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-graph-explorer-preset.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-graph-explorer-preset.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-manage-retention-policies.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-manage-retention-policies.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-manage-retention-tags.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-manage-retention-tags.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-report-builder-template.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-report-builder-template.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-tenant-group.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-tenant-group.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-webhook-subscriptions.go",
+     "contains": "if deleteStatus == 404 {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/promoted_exec-webhook-subscriptions.go",
+     "contains": "return classifyDeleteError(cmd.OutOrStdout(), err, flags)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

@@ -1,0 +1,45 @@
+--- a/source
++++ b/source
+@@ -69,23 +69,26 @@
+ 				return usageErr(fmt.Errorf("export needs <alias-or-resourceId>"))
+ 			}
++			if err := validateDataSourceStrategy(flags, "live"); err != nil {
++				return usageErr(err)
++			}
++			if flagFormat != "jsonl" && flagFormat != "csv" {
++				return usageErr(fmt.Errorf("--format must be jsonl or csv, got %q", flagFormat))
++			}
++			if err := validateResourceType(typeOverride, true); err != nil {
++				return usageErr(err)
++			}
++			filters, err := compileWhere(flagWhere)
++			if err != nil {
++				return usageErr(err)
++			}
++			if cliutil.IsDogfoodEnv() && maxPages > 1 {
++				maxPages = 1
++			}
+ 			if dryRunOK(flags) {
++				if flags.asJSON {
++					return writeDryRun(cmd.OutOrStdout(), flags, "export "+args[0])
++				}
+ 				fmt.Fprintf(cmd.OutOrStdout(), "would export %q as %s (up to %d pages of %d rows)\n", args[0], flagFormat, maxPages, pageSize)
+ 				return nil
+-			}
+-			if err := validateDataSourceStrategy(flags, "live"); err != nil {
+-				return usageErr(err)
+-			}
+-			if flagFormat != "jsonl" && flagFormat != "csv" {
+-				return usageErr(fmt.Errorf("--format must be jsonl or csv, got %q", flagFormat))
+-			}
+-			if err := validateResourceType(typeOverride, true); err != nil {
+-				return usageErr(err)
+-			}
+-			filters, err := compileWhere(flagWhere)
+-			if err != nil {
+-				return usageErr(err)
+-			}
+-			if cliutil.IsDogfoodEnv() && maxPages > 1 {
+-				maxPages = 1
+ 			}
+ 			db, err := openMspbotsStore(cmd.Context(), dbPath)

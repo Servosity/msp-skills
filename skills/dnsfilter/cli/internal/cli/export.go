@@ -127,6 +127,21 @@ replaces the destination.`,
 				}
 			}
 
+			config := resourceReadConfigFor(resource)
+			if dryRunOK(flags) {
+				var params map[string]string
+				if !singleItem && config.paginationType != "" {
+					params = resourcePageParams(config, "", 0, limit)
+				}
+				if !singleItem {
+					params = withExportListDefaults(resource, params)
+				}
+				if _, err := c.Get(cmd.Context(), path, params); err != nil {
+					return classifyAPIError(cmd.OutOrStdout(), err, flags)
+				}
+				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)
+			}
+
 			var writer *bufio.Writer
 			var outFile *exportOutput
 			if outputFile != "" && !dryRunOK(flags) { // --dry-run must not create or truncate the -o file
@@ -159,7 +174,6 @@ replaces the destination.`,
 				return nil
 			}
 
-			config := resourceReadConfigFor(resource)
 			allItems := []json.RawMessage{}
 			var singlePayload json.RawMessage
 			count, page, cursor := 0, 0, ""

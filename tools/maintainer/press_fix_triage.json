@@ -2,6 +2,31 @@
  "_comment": "Triage ledger for the press-watch issue's list of press fixes older connectors do not carry (tools/maintainer/verify_watch.py). Keyed by cli-printing-press PR number. {\"ported\": \"<hand-fix id>\"} drops the fix for every connector whose skills/<slug>/handfixes.json records that id (and any slugs listed). {\"not_affected\": \"<reason>\"} drops it for the slugs listed, or for every connector when slugs is absent. \"why\" is free text for the reader. The list only shrinks by triage: port a fix as one fleet hand-fix, or record it here. See tools/maintainer/README.md, press-watch.",
  "schema": 1,
  "fixes": {
+  "5244": {
+   "not_affected": "No promoted DELETE handler exists.",
+   "slugs": ["acronis", "avanan", "cove", "hubspot", "hudu", "huntress", "immybot", "quickbooks", "sentinelone", "servosity", "superops", "threatlocker", "zammad"],
+   "why": "The promoted constructors have neither a DELETE annotation nor a DELETE client call. Ordinary nested DELETE commands have their own classifier."
+  },
+  "5352": {
+   "not_affected": "The registered command examples contain no separated boolean flag and true or false argument.",
+   "slugs": ["acronis", "action1", "afi", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "blumira", "cipp", "cisco-meraki", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hubspot", "hudu", "huntress", "immybot", "kaseya-bms", "keeper", "knowbe4", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "salesbuildr", "sentinelone", "servosity", "sonicwall", "superops", "synology", "tactical-rmm", "td-synnex", "threatlocker", "vsphere", "warranty", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "Enumerated Cobra command paths and their Example strings from the compiled root, including inherited flag types. Native boolean switches and string-valued query switches were checked."
+  },
+  "5295": {
+   "not_affected": "No positional string identifier also identifies a generated request-body object on these connectors.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "autotask", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "cipp", "cisco-umbrella", "comet-backup", "connectwise-control", "cove", "crowdstrike", "datto-rmm", "datto-saas", "domain-cert-tracker", "domotz", "dropsuite", "exchange-online", "gradient", "hubspot", "hudu", "huntress", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "microsoft-graph", "mimecast", "mspbots", "nerdio", "ninjaone", "pax8", "prtg", "quickbooks", "rewst", "rocketcyber", "runzero", "sentinelone", "superops", "synology", "threatlocker", "vsphere", "warranty", "windows-server", "zammad"],
+   "why": "Compared positional replacePathParam bindings with generated string flags and body map assignments in each eligible module. Also compared annotated endpoint path placeholders with assigned map keys after case and punctuation normalization. Autotask has 13 matching attachment parent IDs, all integer body flags. NinjaOne device script run has an integer body ID, and its tag batch-update and node-approval path parameters come from named flags. The upstream default accepts only positional strings. Jamf Pro PUT /api/v3/computer-prestages/{id} and PUT /api/v3/mobile-device-prestages/{id} identify the prestage. LocationInformationV2 and PrestagePurchasingInformationV2 have independent id fields with a -1 example. AccountSettingsRequest identifies its id as the account settings ID. See https://developer.jamf.com/jamf-pro/reference/put_v3-computer-prestages-id and https://developer.jamf.com/jamf-pro/reference/put_v3-mobile-device-prestages-id."
+  },
+  "5393": {
+   "not_affected": "There is no sync command or generated sync page walker.",
+   "slugs": ["bitdefender", "cipp", "comet-backup", "cove", "exchange-online", "keeper", "mspbots", "riverside-fm"],
+   "why": "Compared the compiled root command inventory with the sync command constructors and the syncResource implementation. These modules have no sync traversal that consumes a declared page total."
+  },
+  "5491": {
+   "not_affected": "Doctor verifies the identity service through its native protocol and fails on a challenge response.",
+   "slugs": ["aws-billing", "synology"],
+   "why": "AWS Billing requires STS GetCallerIdentity. TestCallerIdentityRejectsNonSTSResponse exercises the shipped SDK against valid STS XML and HTTP 200 and 403 challenge pages. Synology doctorDSMVerdict requires a successful SYNO.API.Info probe. doctorProbeDSMAPI writes an ERROR verdict for a non-DSM host and the credentials row reports the same failure."
+  },
   "3185": {
    "ported": "fts-index-three-letter-caps",
    "why": "Press v4.25.1 deleted the 3-letter ALL-CAPS drop in shouldIndexSearchString (store.go.tmpl). 12 of the 13 connectors printed on 4.24.0 carry the same deletion under this ledger id (#464). axcient is left listed on purpose: its #149 fix (fts-display-name-three-letter-caps) keeps the drop for keys that are not display names, so a 3-letter ALL-CAPS value in another field is still never indexed."
@@ -87,9 +112,9 @@
    "why": "Checked the CLI package for the analytics Cobra command and constructor. BetterStack has separate handwritten store readers, and AFI and DNSFilter have customized commands. Those three are outside this exemption."
   },
   "5438": {
-   "not_affected": "No generated analytics command or analytics.go store query exists in these modules.",
-   "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "domain-cert-tracker", "exchange-online", "keeper", "mspbots", "quickbooks", "riverside-fm", "salesbuildr", "vsphere", "warranty", "zammad"],
-   "why": "Checked the CLI package for the analytics Cobra command and constructor. BetterStack has separate handwritten store readers, and AFI and DNSFilter have customized commands. Those three are outside this exemption."
+   "not_affected": "The generated analytics --type example is absent.",
+   "slugs": ["aws-billing", "betterstack", "bitdefender", "cipp", "comet-backup", "cove", "domain-cert-tracker", "exchange-online", "keeper", "mspbots", "quickbooks", "riverside-fm", "salesbuildr", "vsphere", "warranty", "zammad"],
+   "why": "Checked the registered Cobra commands. BetterStack exposes separate fixed-purpose queries such as fleet and mttr and has no analytics --type command or example. The other named modules also lack the generated analytics command."
   },
   "5499": {
    "not_affected": "Already handles the nested cursor, uses a different service pagination contract, or has no generated sync walker.",

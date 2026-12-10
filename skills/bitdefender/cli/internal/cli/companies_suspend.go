@@ -22,7 +22,7 @@ func newCompaniesSuspendCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "suspend",
 		Short:       "Suspends an active company account, with the following implications:",
-		Example:     "  bitdefender-cli companies suspend --company-id 5493dcd2b1a43df00b7b23c6 --recursive false",
+		Example:     "  bitdefender-cli companies suspend --company-id 5493dcd2b1a43df00b7b23c6 --recursive=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "companies.suspend", "pp:method": "POST", "pp:path": "/v1.0/jsonrpc/companies#suspendCompany", "pp:requires-input": "true", "pp:happy-args": "--company-id=5493dcd2b1a43df00b7b23c6;--recursive=false"},
 		RunE: func(cmd *cobra.Command, args []string) error {

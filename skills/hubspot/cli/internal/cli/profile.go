@@ -31,6 +31,14 @@ type profileStore struct {
 	Profiles map[string]Profile `json:"profiles"`
 }
 
+func profileReadPath() (string, error) {
+	dir, err := cliutil.ConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "profiles.json"), nil
+}
+
 func profileStorePath() (string, error) {
 	dir, err := cliutil.ConfigDir()
 	if err != nil {
@@ -52,7 +60,7 @@ func legacyProfileStorePath() (string, error) {
 }
 
 func loadProfileStore() (*profileStore, error) {
-	p, err := profileStorePath()
+	p, err := profileReadPath()
 	if err != nil {
 		return nil, err
 	}
@@ -349,6 +357,9 @@ captured: they control profile/config resolution and would never apply).`,
 			if len(skipped) > 0 {
 				fmt.Fprintf(cmd.ErrOrStderr(), "note: not saved into %q (a run profile carries only output, format and filter flags): %s\n", name, strings.Join(skipped, ", "))
 			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "save profile "+name)
+			}
 			s, err := loadProfileStore()
 			if err != nil {
 				return err
@@ -480,6 +491,9 @@ func newProfileDeleteCmd(flags *rootFlags) *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "delete profile "+name+" (existence not checked)")
+			}
 			s, err := loadProfileStore()
 			if err != nil {
 				return err

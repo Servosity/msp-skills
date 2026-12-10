@@ -35,7 +35,7 @@ func newCompaniesCreateCompanyCmd(flags *rootFlags) *cobra.Command {
 		Use:         "create-company",
 		Aliases:     []string{"create"},
 		Short:       "Creates a new company.",
-		Example:     "  pax8-cli companies create-company --address-city Denver --address-country US --address-postal-code 80210 --address-state-or-province Colorado --address-street '48918 Liberty Lane Ave' --bill-on-behalf-of-enabled false --contacts '[{\"email\":\"john.doe@vfc-network-inc-liberty.com\",\"firstName\":\"John\",\"lastName\":\"Doe\",\"phone\":\"555-555-5555\",\"types\":[{\"primary\":true,\"type\":\"Admin\"},{\"primary\":true,\"type\":\"Billing\"},{\"primary\":true,\"type\":\"Technical\"}]}]' --external-id A123 --name 'VFC Network, Inc' --order-approval-required false --phone 123-456-5555 --self-service-allowed false --website vfc-network-inc-liberty.com",
+		Example:     "  pax8-cli companies create-company --address-city Denver --address-country US --address-postal-code 80210 --address-state-or-province Colorado --address-street '48918 Liberty Lane Ave' --bill-on-behalf-of-enabled=false --contacts '[{\"email\":\"john.doe@vfc-network-inc-liberty.com\",\"firstName\":\"John\",\"lastName\":\"Doe\",\"phone\":\"555-555-5555\",\"types\":[{\"primary\":true,\"type\":\"Admin\"},{\"primary\":true,\"type\":\"Billing\"},{\"primary\":true,\"type\":\"Technical\"}]}]' --external-id A123 --name 'VFC Network, Inc' --order-approval-required=false --phone 123-456-5555 --self-service-allowed=false --website vfc-network-inc-liberty.com",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "companies.create-company", "pp:method": "POST", "pp:path": "/companies", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

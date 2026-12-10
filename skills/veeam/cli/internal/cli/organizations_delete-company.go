@@ -21,7 +21,7 @@ func newOrganizationsDeleteCompanyCmd(flags *rootFlags) *cobra.Command {
 		Use:     "delete-company <companyUid>",
 		Aliases: []string{"delete"},
 		Short:   "Deletes a company with the specified UID.",
-		Example: "  veeam-cli organizations delete-company 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --remove-all-agents false",
+		Example: "  veeam-cli organizations delete-company 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --remove-all-agents=false",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(1))
 		},

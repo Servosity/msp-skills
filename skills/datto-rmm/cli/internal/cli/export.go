@@ -77,6 +77,18 @@ large datasets as it has no memory pressure.`,
 				}
 			}
 
+			config := resourceReadConfigFor(resource)
+			if dryRunOK(flags) {
+				var params map[string]string
+				if !singleItem && config.paginationType != "" {
+					params = resourcePageParams(config, "", 0, limit)
+				}
+				if _, err := c.Get(cmd.Context(), path, params); err != nil {
+					return classifyAPIError(cmd.OutOrStdout(), err, flags)
+				}
+				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)
+			}
+
 			// HAND-FIX(export-hands-the-kit-whole-records): no buffered writer.
 			// Records reach the kit as whole records (exportRecords: every
 			// Write ends on a record's newline, and the batch is written
@@ -114,7 +126,6 @@ large datasets as it has no memory pressure.`,
 			}
 
 			records := &exportRecords{w: writer}
-			config := resourceReadConfigFor(resource)
 			allItems := []json.RawMessage{}
 			var singlePayload json.RawMessage
 			count, page, cursor := 0, 0, ""

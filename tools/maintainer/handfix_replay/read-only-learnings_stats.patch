@@ -7,10 +7,10 @@
  )
 @@ -68,3 +66,5 @@
  			}
--			s, err := store.OpenWithContext(cmd.Context(), learnDBPath(dbPath))
+-			s, err := store.OpenWithContext(cmd.Context(), {{PATH}})
 +			// Read-only: do not prune. PruneLearnEvents deletes rows and
 +			// chmods the database through the write lock.
-+			s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))
++			s, ok, err := openLearnReadOnly(cmd.Context(), {{PATH}})
  			if err != nil {
 @@ -72,7 +72,8 @@
  			}

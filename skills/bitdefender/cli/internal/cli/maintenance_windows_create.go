@@ -24,7 +24,7 @@ func newMaintenanceWindowsCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Creates a maintenance window which you can use in Patch Management.",
-		Example:     "  bitdefender-cli maintenance-windows create --allow-change-by-other-users true --name QXPzQWvgtqtI4FlCRSU9z",
+		Example:     "  bitdefender-cli maintenance-windows create --allow-change-by-other-users=true --name QXPzQWvgtqtI4FlCRSU9z",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "maintenance_windows.create", "pp:method": "POST", "pp:path": "/v1.0/jsonrpc/maintenanceWindows#createPatchManagementMaintenanceWindow", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

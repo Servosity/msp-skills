@@ -24,7 +24,7 @@ func newInternalDomainsCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Create an internal domain.",
-		Example:     "  cisco-umbrella-cli internal-domains create --description 'Description of the internal domain' --domain 'The internal domain' --include-all-mobile-devices false --include-all-v-as false --site-ids '[928250,6244410]'",
+		Example:     "  cisco-umbrella-cli internal-domains create --description 'Description of the internal domain' --domain 'The internal domain' --include-all-mobile-devices=false --include-all-v-as=false --site-ids '[928250,6244410]'",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "internal_domains.create", "pp:method": "POST", "pp:path": "/deployments/v2/internaldomains", "pp:requires-input": "true", "pp:happy-args": "--domain=cisco-internal.com"},
 		RunE: func(cmd *cobra.Command, args []string) error {

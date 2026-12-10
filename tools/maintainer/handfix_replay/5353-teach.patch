@@ -1,0 +1,28 @@
+--- a/source
++++ b/source
+@@ -65,4 +65,12 @@
+ 	}
+ 	return noLearnEnabled()
++}
++
++func writeLearningDisabled(cmd *cobra.Command, flags *rootFlags) error {
++	quiet, _ := cmd.Flags().GetBool("quiet")
++	if teachEmitsJSON(flags, quiet, cmd) {
++		return printJSONFiltered(cmd.OutOrStdout(), map[string]any{"disabled": true}, flags)
++	}
++	return nil
+ }
+ 
+@@ -440,9 +448,9 @@
+ 			cmd.SilenceUsage = true
+ 			cmd.SilenceErrors = true
+-			if noLearnActive(flags) {
+-				return nil
+-			}
+ 			if dryRunOK(flags) {
+ 				return writeDryRun(cmd.OutOrStdout(), flags, "teach")
++			}
++			if noLearnActive(flags) {
++				return writeLearningDisabled(cmd, flags)
+ 			}
+ 			if strings.TrimSpace(query) == "" {

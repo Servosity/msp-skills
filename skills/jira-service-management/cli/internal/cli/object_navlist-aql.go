@@ -32,7 +32,7 @@ func newObjectNavlistAqlCmd(flags *rootFlags) *cobra.Command {
 		Use:         "navlist-aql",
 		Short:       "Retrieve a list of objects based on an AQL. Deprecated from 30 September 2024. Please use POST /object/aql instead. (deprecated)",
 		Long:        "Retrieve a list of objects based on an AQL. Deprecated from 30 September 2024. Please use POST /object/aql instead. For more information please see https://developer.atlassian.com/changelog/#CHANGE-1661.\n\nDeprecated: this operation is marked deprecated in the API spec.",
-		Example:     "  jira-service-management-cli object navlist-aql --asc 1 --attributes-to-display-attributes-to-display-ids '[\"135\",\"144\"]' --include-attributes false --object-schema-id 6 --object-type-id 23 --page 1 --ql-query 'objectType = Office AND Name LIKE SYD' --results-per-page 25",
+		Example:     "  jira-service-management-cli object navlist-aql --asc 1 --attributes-to-display-attributes-to-display-ids '[\"135\",\"144\"]' --include-attributes=false --object-schema-id 6 --object-type-id 23 --page 1 --ql-query 'objectType = Office AND Name LIKE SYD' --results-per-page 25",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "object.navlist-aql", "pp:method": "POST", "pp:path": "https://api.atlassian.com/ex/jira/{cloudId}/jsm/assets/workspace/{workspaceId}/v1/object/navlist/aql", "pp:requires-input": "true", "pp:deprecated": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

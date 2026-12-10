@@ -2526,6 +2526,170 @@
     }
    ],
    "class": "generated-runtime"
+  },
+  {
+   "id": "doctor-blocked-health",
+   "class": "generated-runtime",
+   "summary": "Doctor reports a recognized HTML challenge as an API error in human and JSON output.",
+   "why": "Backport of cli-printing-press #5491. The transport records only the fixed classifier result before error formatting. All fail-on levels consume the structured status.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "apiErr.InterstitialVendor = cliutil.DoctorInterstitialVendor(respBody)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/doctor.go",
+     "contains": "report[\"api\"] = doctorBlockedSection(vendor, 0)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/doctor.go",
+     "contains": "report[\"api\"] = doctorBlockedSection(vendor, status)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/doctor_interstitial.go",
+     "contains": "func DoctorInterstitialVendor(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/doctor_blocked_test.go",
+     "contains": "func TestDoctorBlockedHealthGate(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "framework-json-output",
+   "class": "generated-runtime",
+   "summary": "One-shot JSON tail and disabled learning commands produce a single JSON value.",
+   "why": "Backport of cli-printing-press #5353. Follow mode keeps its event stream. Quiet learning output respects explicit flags and all machine output uses the configured writer.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "if !follow && flags.asJSON",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "enc := json.NewEncoder(cmd.OutOrStdout())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach.go",
+     "contains": "return writeLearningDisabled(cmd, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach_playbook.go",
+     "contains": "return writeLearningDisabled(cmd, flags)",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/learning_output_test.go",
+     "contains": "func TestLearningDisabledOutput(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "preview-before-store",
+   "class": "generated-runtime",
+   "summary": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
+   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "p, err := profileReadPath()",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "\"save profile \"+name",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "\"delete profile \"+name+\" (existence not checked)\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/search.go",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, \"search\")",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/search.go",
+     "contains": "--limit must be 0 or greater",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/export.go",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, \"export \"+resource)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "sync (resource eligibility and checkpoints not checked)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/preview_store_test.go",
+     "contains": "func TestPreviewBeforeLocalStore(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "cobra-boolean-examples",
+   "class": "generated-runtime",
+   "summary": "Generated command examples use the registered Cobra boolean syntax.",
+   "why": "Backport of cli-printing-press #5352. The live command tree identifies candidate examples. Native boolean flags and string-backed booleans are distinguished by the actual flag registration, preserving the explicit value on strings.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Use the printed boolean example on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/email_search_search-create.go",
+     "not_contains": "--filters-use-recipient-regex false"
+    },
+    {
+     "file": "cli/internal/cli/email_search_search-create.go",
+     "not_contains": "--filters-use-sender-regex false"
+    },
+    {
+     "file": "cli/internal/cli/email_search_search-remediate-create.go",
+     "not_contains": "--remediate-all true"
+    },
+    {
+     "file": "cli/internal/cli/email_search_search-remediate-create.go",
+     "not_contains": "--submit-d360-case false"
+    }
+   ]
   }
  ],
  "retired": [

@@ -1,0 +1,45 @@
+--- a/source
++++ b/source
+@@ -32,4 +32,12 @@
+ }
+ 
++func profileReadPath() (string, error) {
++	dir, err := cliutil.ConfigDir()
++	if err != nil {
++		return "", err
++	}
++	return filepath.Join(dir, "profiles.json"), nil
++}
++
+ func profileStorePath() (string, error) {
+ 	dir, err := cliutil.ConfigDir()
+@@ -53,5 +61,5 @@
+ 
+ func loadProfileStore() (*profileStore, error) {
+-	p, err := profileStorePath()
++	p, err := profileReadPath()
+ 	if err != nil {
+ 		return nil, err
+@@ -285,5 +293,5 @@
+ 			// root flags: capturing a flag that apply refuses to overlay
+ 			// would store values that never take effect.
+-			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "stdin": true}
++			skip := map[string]bool{"dry-run": true, "profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "stdin": true}
+ 			credentialFlags := []string{}
+ 			visit := func(fl *pflag.Flag) {
+@@ -308,4 +316,7 @@
+ 				return fmt.Errorf("no non-default flags set - pass at least one flag to save into %q", name)
+ 			}
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "save profile "+name)
++			}
+ 			s, err := loadProfileStore()
+ 			if err != nil {
+@@ -439,4 +450,7 @@
+ 		RunE: func(cmd *cobra.Command, args []string) error {
+ 			name := args[0]
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "delete profile "+name+" (existence not checked)")
++			}
+ 			s, err := loadProfileStore()
+ 			if err != nil {

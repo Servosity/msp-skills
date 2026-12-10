@@ -131,6 +131,9 @@ func newProductFamiliesCouponsUpdateCmd(flags *rootFlags) *cobra.Command {
 						nestedCoupon["stackable"] = bodyCouponStackable
 					}
 					if len(nestedCoupon) > 0 {
+						if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("coupon-product-family-id") {
+							nestedCoupon["product_family_id"] = args[0]
+						}
 						bodyMap["coupon"] = nestedCoupon
 					}
 				}

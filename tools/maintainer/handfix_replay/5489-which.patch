@@ -285,11 +285,11 @@
  func newWhichCmd(flags *rootFlags) *cobra.Command {
 @@ -379,3 +597,3 @@
  		},
--		Long: `which resolves a natural-language capability query (for example, "search messages" or "stale tickets") to the best matching command from this CLI's curated feature index.
-+		Long: `which resolves a natural-language capability query (for example, "search messages" or "stale tickets") to the best matching runnable command. Curated features stay in the index as ranking boosts, and an exact command path or name outranks a fuzzy match.
+-		Long: `which resolves a natural-language capability query (for example, {{QUERIES}}) to the best matching command from this CLI's curated feature index.
++		Long: `which resolves a natural-language capability query (for example, {{QUERIES}}) to the best matching runnable command. Curated features stay in the index as ranking boosts, and an exact command path or name outranks a fuzzy match.
  
 @@ -388,14 +606,15 @@
-   {{BINARY}} which --limit 1 "send message"
+   {{BINARY}} which --limit 1 {{LIMIT_QUERY}}
 -  {{BINARY}} which                                # list the full capability index`,
 +  {{BINARY}} which                                # list runnable commands`,
  		RunE: func(cmd *cobra.Command, args []string) error {

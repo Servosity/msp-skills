@@ -21,7 +21,7 @@ func newEndpointInstallersPromotedCmd(flags *rootFlags) *cobra.Command {
 		Use:         "endpoint-installers",
 		Short:       "Retrieves the URL to download an installation package that installs Panda software with the specified managed",
 		Long:        "Retrieves the URL to download an installation package that installs Panda software with the specified managed",
-		Example:     "  watchguard-cli endpoint-installers --platform-id 1 --managed-configuration-id f6c469cf-d2b3-4e53-b2f3-08bb917e4d43 --use-active-directory true",
+		Example:     "  watchguard-cli endpoint-installers --platform-id 1 --managed-configuration-id f6c469cf-d2b3-4e53-b2f3-08bb917e4d43 --use-active-directory=true",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "endpoint_installers.get", "pp:method": "GET", "pp:path": "/rest/endpoint-security/management/api/v1/accounts/{accountId}/installers", "mcp:read-only": "true", "pp:requires-input": "true", "pp:happy-args": "--platform-id=1;--managed-configuration-id=f6c469cf-d2b3-4e53-b2f3-08bb917e4d43;--use-active-directory=true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

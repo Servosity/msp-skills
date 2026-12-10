@@ -67,9 +67,12 @@ func newExecApiClientPromotedCmd(flags *rootFlags) *cobra.Command {
 			if cmd.Flags().Changed("role") || bodyRole != "" {
 				bodyMap["Role"] = bodyRole
 			}
-			data, _, err := c.DeleteWithParamsAndBody(cmd.Context(), path, params, body)
+			data, deleteStatus, err := c.DeleteWithParamsAndBody(cmd.Context(), path, params, body)
 
 			if err != nil {
+				if deleteStatus == 404 {
+					return classifyDeleteError(cmd.OutOrStdout(), err, flags)
+				}
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
 			prov := attachFreshness(DataProvenance{Source: "live"}, flags)

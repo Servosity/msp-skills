@@ -67,6 +67,9 @@ func newStatusPagesSubscriptionsCreateStatusPageCmd(flags *rootFlags) *cobra.Com
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <id>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("subscription-status-page-id") {
+					bodySubscriptionStatusPageId = args[0]
+				}
 				if !cmd.Flags().Changed("subscription-channel") && bodySubscriptionChannel == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "subscription-channel")
 				}

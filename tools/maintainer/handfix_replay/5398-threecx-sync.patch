@@ -1,0 +1,63 @@
+--- a/source
++++ b/source
+@@ -226,28 +226,4 @@
+ 			syncPathContextValues = pathContext
+ 
+-			if dbPath == "" {
+-				dbPath = defaultDBPath("threecx-cli")
+-			}
+-
+-			db, err := store.OpenWithContext(cmd.Context(), dbPath)
+-			if err != nil {
+-				return fmt.Errorf("opening local database: %w", err)
+-			}
+-			defer db.Close()
+-
+-			syncEventWriter := cmd.OutOrStdout()
+-			machineFormat := wantsMachineOutput(flags)
+-			if machineFormat {
+-				syncEventWriter = cmd.ErrOrStderr()
+-			}
+-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+-			// writes its events here, and only os.Stdout is safe for concurrent writes.
+-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
+-
+-			// If no specific resources, sync top-level resources
+-			if len(resources) == 0 {
+-				resources = defaultSyncResources()
+-			}
+-
+ 			// Reject --resource-param keys that don't match a known resource.
+ 			// Validates against the full top-level + dependent set, not the
+@@ -257,4 +233,32 @@
+ 			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+ 				return usageErr(err)
++			}
++
++			if dryRunOK(flags) {
++				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
++			}
++
++			if dbPath == "" {
++				dbPath = defaultDBPath("threecx-cli")
++			}
++
++			db, err := store.OpenWithContext(cmd.Context(), dbPath)
++			if err != nil {
++				return fmt.Errorf("opening local database: %w", err)
++			}
++			defer db.Close()
++
++			syncEventWriter := cmd.OutOrStdout()
++			machineFormat := wantsMachineOutput(flags)
++			if machineFormat {
++				syncEventWriter = cmd.ErrOrStderr()
++			}
++			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
++			// writes its events here, and only os.Stdout is safe for concurrent writes.
++			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
++
++			// If no specific resources, sync top-level resources
++			if len(resources) == 0 {
++				resources = defaultSyncResources()
+ 			}
