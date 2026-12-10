@@ -162,6 +162,31 @@
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloStrictSyncSummaryStreams",
      "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "distinctBeforePage := len(window.distinct)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "db.ReadHaloSyncCoverage(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/store/halo_sync_coverage.go",
+     "contains": "c.Previous)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "ids = append(ids, storageID)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloStrictSyncDistinctStorageCoverage",
+     "min_count": 1
     }
    ]
   },

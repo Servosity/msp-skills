@@ -242,13 +242,12 @@ Resource scoping:
 				resources = defaultSyncResources()
 			}
 
-			// --full drops the resume cursor for the scope this run will walk.
-			// A different tenant keeps its checkpoint until that walk starts,
-			// so a preflight skip cannot wipe it. Dry-run does not write.
+			// --full starts from page one. Retain the last completed watermark
+			// until the replacement walk proves coverage.
 			if full && !c.DryRun {
 				for _, resource := range resources {
 					scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
-					if err := db.ClearSyncScopeIfCurrent(resource, scopeKey); err != nil {
+					if err := db.MarkSyncAttemptIncompleteIfCurrent(resource, scopeKey); err != nil {
 						return fmt.Errorf("clearing sync state for %s: %w", resource, err)
 					}
 				}
@@ -611,12 +610,27 @@ func syncResource(ctx context.Context, c interface {
 	userParams.applyTo(resource, overrides, false)
 	if since, overridden := overrides[sinceParam]; overridden && sinceParam != "" {
 		effectiveSince = since
+	} else if !full && sinceTS == "" && effectiveSince != "" && existingCursor != "" {
+		// A failed unfiltered full walk keeps the previous completed watermark.
+		// Resume the full walk before using that watermark for incremental reads.
+		var saved haloCursorWindow
+		if json.Unmarshal([]byte(existingCursor), &saved) == nil && saved.Walk != "" && saved.UnfilteredFull && saved.Since == "" {
+			effectiveSince = ""
+		}
 	}
 	if full {
 		existingCursor = ""
 	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
+	window.UnfilteredFull = window.UnfilteredFull || (full && effectiveSince == "")
 	cursor := window.Token
+	retryCheckpoint := ""
+	if cursor != "" {
+		retryCheckpoint = existingCursor
+		if err := window.restore(db, resource); err != nil {
+			return syncResult{Resource: resource, Err: fmt.Errorf("reading sync coverage for %s: %w", resource, err), Duration: time.Since(started)}
+		}
+	}
 	pageSize := determinePaginationDefaults(resource)
 	userPinnedCursor := resourceSupportsPagination(resource) && cursorPinnedByUser(overrides, pageSize.cursorParam)
 	sortParam := syncResourceSortParam(resource)
@@ -637,7 +651,9 @@ func syncResource(ctx context.Context, c interface {
 		if err := db.ClearSyncForbidden(resource); err != nil { // Hand-fix (handfixes.json sync-forbidden-not-partial)
 			return syncResult{Resource: resource, Err: fmt.Errorf("clearing the forbidden mark for %s: %w", resource, err), Duration: time.Since(started)}
 		}
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(cursor), existingCount); err != nil {
+		if err := db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{
+			Resource: resource, Scope: scopeKey, Previous: persistedCursor, Cursor: retryCheckpoint, Count: existingCount,
+		}); err != nil {
 			return syncResult{Resource: resource, Err: fmt.Errorf("saving sync progress for %s: starting attempt: %w", resource, err), Duration: time.Since(started)}
 		}
 	}
@@ -675,7 +691,6 @@ func syncResource(ctx context.Context, c interface {
 	reconcileMode := resourceReconcileMode(resource)
 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
 	outcome := partitionOutcome{}
-	totalProof := newDeclaredTotalProof()
 	var seenIDs []string
 
 	for {
@@ -754,13 +769,14 @@ func syncResource(ctx context.Context, c interface {
 		// 144 rows and looked complete. The reported total is authoritative
 		// and endpoint-independent, so trust it when present and fall back to
 		// the length heuristic when it is absent.
-		window.Seen += len(items)
 		if total, ok := envelopeReportedTotal(data); ok {
 			window.Expected = max(window.Expected, total)
 		}
-		moreByReportedTotal := window.Seen < window.Expected
+		window.observeDeclaredCount(data)
+		window.Expected = max(window.Expected, window.Declared)
+		moreByReportedTotal := len(window.distinct) < window.Expected
 		explicitMore, explicitEndKnown := pageExplicitHasMore(data, responsePathForResource(resource, path)...)
-		pageLooksFull := len(items) >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
+
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
@@ -790,24 +806,14 @@ func syncResource(ctx context.Context, c interface {
 			outcome.reason = "contradictory_pagination"
 			break
 		}
-		// Page-int paginator fallback: when the API paginates by integer
-		// ?page=N and emits no body cursor, treat a full page as a signal
-		// to advance numerically. Without this the loop breaks after page
-		// 1 even though more pages exist (the original symptom in #1296).
-		// Guard on cursorType, not cursorParam name, so all canonical
-		// spellings (page / page_number / pageNumber / page[number]) work.
-		// A declared strategy without a request parameter cannot advance safely.
-		if pageSize.cursorParam != "" && pageSize.cursorType == "page" && nextCursor == "" && pageLooksFull && pageAllowsPageIntFallback(data) {
-			nextCursor = nextSyncPageNumber(cursor)
-			hasMore = true
-		}
-		if pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && pageLooksFull && pageAllowsPageIntFallback(data) {
-			currentOffset, _ := strconv.Atoi(cursor)
-			nextCursor = strconv.Itoa(currentOffset + len(items))
-			hasMore = true
-		}
-		if hasMore && previousPageItemsSet && syncPageItemsEqual(previousPageItems, items) && syncPaginationPageIsStuck(pageSize.cursorType, cursor, nextCursor) {
+
+		inferredContinuation := pageSize.cursorParam != "" && (pageSize.cursorType == "page" || pageSize.cursorType == "offset") &&
+			len(items) >= pageSize.limit && pageAllowsPageIntFallback(data)
+		if (hasMore || moreByReportedTotal || inferredContinuation) && previousPageItemsSet && syncPageItemsEqual(previousPageItems, items) && syncPaginationPageIsStuck(pageSize.cursorType, cursor, nextCursor) {
 			outcome.reason = "stuck_page"
+			if moreByReportedTotal {
+				window.Overlap = true
+			}
 			if humanFriendly {
 				fmt.Fprintf(os.Stderr, "\n  %s: API returned the same page twice; aborting to prevent budget waste.\n", resource)
 			} else {
@@ -871,7 +877,8 @@ func syncResource(ctx context.Context, c interface {
 		// outcomes are classified precisely: all items rejected by ID extraction,
 		// partial primary-key misses, typed projection failures, and rows that
 		// extracted cleanly but still failed to land.
-		stored, extractFailures, typedFailures, err := upsertResourceBatch(db, resource, items)
+		distinctBeforePage := len(window.distinct)
+		stored, extractFailures, typedFailures, err := upsertResourceBatch(db, resource, items, window.observe)
 		if err != nil {
 			if !humanFriendly {
 				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
@@ -937,21 +944,31 @@ func syncResource(ctx context.Context, c interface {
 
 		totalCount += stored
 		atomic.AddInt64(&progressCount, int64(stored))
-		// Collect seen IDs for flat tenant-scoped reconcile. extractID resolves
-		// the primary key the same way UpsertBatch does, so seenIDs match stored
-		// row IDs. Only non-empty IDs are tracked; reconcile never deletes a row
-		// whose ID was seen this run.
-		if prune && flatReconcilable {
-			for _, it := range items {
-				if o, derr := store.DecodeJSONObject(it); derr == nil {
-					if id := extractID(resource, o); id != "" {
-						seenIDs = append(seenIDs, id)
-					}
-				}
-			}
+		window.Overlap = window.Overlap || len(window.distinct)-distinctBeforePage < stored
+		moreByReportedTotal = len(window.distinct) < window.Expected
+		pageLooksFull := fetchedThisPage >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
+		noNewIDsOrContinuation := fetchedThisPage > 0 && len(window.distinct) == distinctBeforePage && nextCursor == "" && !explicitMore
+		if moreByReportedTotal && ((explicitEndKnown && !explicitMore) || noNewIDsOrContinuation) {
+			outcome.reason = "contradictory_pagination"
+			break
 		}
-		totalProof.observe(resource, data, items)
-		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) && !totalProof.reached() {
+		// Page-int paginator fallback: when the API paginates by integer
+		// ?page=N and emits no body cursor, treat a full page as a signal
+		// to advance numerically. Without this the loop breaks after page
+		// 1 even though more pages exist (the original symptom in #1296).
+		// Guard on cursorType, not cursorParam name, so all canonical
+		// spellings (page / page_number / pageNumber / page[number]) work.
+		// A declared strategy without a request parameter cannot advance safely.
+		if pageSize.cursorParam != "" && pageSize.cursorType == "page" && nextCursor == "" && pageLooksFull && pageAllowsPageIntFallback(data) {
+			nextCursor = nextSyncPageNumber(cursor)
+			hasMore = true
+		}
+		if pageSize.cursorParam != "" && pageSize.cursorType == "offset" && nextCursor == "" && pageLooksFull && pageAllowsPageIntFallback(data) {
+			currentOffset, _ := strconv.Atoi(cursor)
+			nextCursor = strconv.Itoa(currentOffset + len(items))
+			hasMore = true
+		}
+		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) && !window.reachedDeclaredCount() {
 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, resource, "")
 		}
 
@@ -990,10 +1007,6 @@ func syncResource(ctx context.Context, c interface {
 			break
 		}
 
-		if explicitEndKnown && !explicitMore && moreByReportedTotal {
-			outcome.reason = "contradictory_pagination"
-			break
-		}
 		if !resourceSupportsPagination(resource) && (explicitMore || moreByReportedTotal) {
 			outcome.reason = "cursor_unavailable"
 			break
@@ -1052,11 +1065,11 @@ func syncResource(ctx context.Context, c interface {
 			// the operator's page ceiling fired on that same request.
 			if capResumed {
 				outcome.reason = "max_pages_cap"
-			} else if unprovable := paginationEndUnprovable(resourceSupportsPagination(resource), nextCursor, fetchedThisPage, capPageLimit, data, responsePathForResource(resource, path)...); unprovable && !totalProof.reached() {
+			} else if unprovable := paginationEndUnprovable(resourceSupportsPagination(resource), nextCursor, fetchedThisPage, capPageLimit, data, responsePathForResource(resource, path)...); unprovable && !window.reachedDeclaredCount() {
 				outcome.reason = "cursor_unavailable"
 			} else if !hasMore {
 				outcome.complete = true
-				outcome.countProven = unprovable && totalProof.reached()
+				outcome.countProven = unprovable && window.reachedDeclaredCount()
 			} else {
 				outcome.reason = "max_pages_cap"
 			}
@@ -1088,7 +1101,7 @@ func syncResource(ctx context.Context, c interface {
 			break
 		}
 		if paginationEndUnprovable(true, nextCursor, fetchedThisPage, pageSize.limit, data, responsePathForResource(resource, path)...) {
-			if !totalProof.reached() {
+			if !window.reachedDeclaredCount() {
 				outcome.reason = "cursor_unavailable"
 				break
 			}
@@ -1115,13 +1128,18 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		// Save cursor after each page for resumability
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(nextCursor), totalCount); err != nil {
+		retryCheckpoint, err = window.savePage(db, resource, scopeKey, retryCheckpoint, nextCursor, totalCount)
+		if err != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
 		cursor = nextCursor
 	}
 
+	if outcome.complete && len(window.distinct) < window.Expected {
+		outcome.complete = false
+		outcome.reason = "contradictory_pagination"
+	}
 	var reconcileErr error
 
 	// Flat reconcile: prune local rows the API no longer returns, gated on a
@@ -1137,6 +1155,11 @@ func syncResource(ctx context.Context, c interface {
 	//     end_proven_by_count: the count is not evidence a missing row is gone.
 	//     An abnormal or unprovable end never proves the partition was enumerated.
 	if prune && flatReconcilable {
+		for key := range window.distinct {
+			if key[0] == resource {
+				seenIDs = append(seenIDs, key[1])
+			}
+		}
 		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
 			if reconcileMode == "flat_global" {
 				fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","scope":"*","reason":%q}`+"\n", resource, reason)
@@ -1229,7 +1252,7 @@ func syncResource(ctx context.Context, c interface {
 	// Integrity verdicts must precede completion persistence. Otherwise a
 	// run can advance its watermark and only then report that no rows landed.
 	if consumedTotal > 0 && totalCount == 0 {
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(finalCursor), cachedCount); err != nil {
+		if err := db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: resource, Scope: scopeKey, Previous: retryCheckpoint, Cursor: retryCheckpoint, Count: cachedCount}); err != nil {
 			return syncResult{Resource: resource, Count: 0, Err: fmt.Errorf("saving incomplete sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 		if extractFailureTotal < consumedTotal {
@@ -1253,7 +1276,7 @@ func syncResource(ctx context.Context, c interface {
 	watermark := time.Time{}
 	if outcome.complete {
 		watermark = requestedAt.Add(-syncWatermarkOverlap)
-	} else if capTruncated && sortEffective && timestampOrderSafe && timestampEvidence && !newestStoredAt.IsZero() {
+	} else if capTruncated && !window.Overlap && sortEffective && timestampOrderSafe && timestampEvidence && !newestStoredAt.IsZero() {
 		watermark = newestStoredAt.Add(-syncWatermarkOverlap)
 	}
 	if !watermark.IsZero() {
@@ -1262,11 +1285,15 @@ func syncResource(ctx context.Context, c interface {
 		// result windows on the next run.
 		finalCursor = ""
 	}
-	stateErr = nil
-	if watermark.IsZero() {
-		stateErr = db.SaveSyncProgressInScope(resource, scopeKey, window.checkpoint(finalCursor), cachedCount)
+	if finalCursor != "" {
+		_, stateErr = window.savePage(db, resource, scopeKey, retryCheckpoint, finalCursor, cachedCount)
 	} else {
-		stateErr = db.SaveSyncStateAtInScope(resource, scopeKey, finalCursor, cachedCount, watermark)
+		cursor := retryCheckpoint
+		if !watermark.IsZero() || outcome.reason == "max_pages_cap" {
+			cursor = ""
+		}
+		stateErr = db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: resource, Scope: scopeKey,
+			Previous: retryCheckpoint, Cursor: cursor, Count: cachedCount, Watermark: watermark})
 	}
 	if stateErr != nil {
 		return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync state for %s: %w", resource, stateErr), Duration: time.Since(started)}
@@ -1281,6 +1308,10 @@ func syncResource(ctx context.Context, c interface {
 		reason := syncIncompleteReason(outcome.reason)
 		if !humanFriendly {
 			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"%s","total":%d}`+"\n", resource, reason, cachedCount)
+		}
+		if window.Overlap && len(window.distinct) < window.Expected {
+			err := fmt.Errorf("%s sync incomplete (%s): covered %d distinct records of %d", resource, reason, len(window.distinct), window.Expected)
+			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
 		return syncResult{Resource: resource, Count: totalCount, Warn: fmt.Errorf("%s sync incomplete (%s); %d rows stored", resource, reason, totalCount), Duration: time.Since(started)}
 	}
@@ -1328,50 +1359,6 @@ func paginationEndUnprovable(declared bool, nextCursor string, fetched, limit in
 		return false
 	}
 	return pageMayHaveMore(data, responsePaths...)
-}
-
-// declaredTotalProof proves a cursor walk ended when every page declared the
-// same positive row count and the walk saw at least that many distinct record
-// ids (the same key extraction storage uses). A repeated id does not stand in
-// for a missing one. A count that changes mid-walk voids the proof. The count
-// is not evidence a missing row is gone.
-type declaredTotalProof struct {
-	total  int // -1 until the first page; 0 once a page lacks a positive count
-	stable bool
-	ids    map[string]struct{}
-}
-
-func newDeclaredTotalProof() *declaredTotalProof {
-	return &declaredTotalProof{total: -1, stable: true, ids: map[string]struct{}{}}
-}
-
-func (p *declaredTotalProof) observe(resource string, data json.RawMessage, items []json.RawMessage) {
-	if !p.stable {
-		return
-	}
-	n := declaredTotalCount(data)
-	if p.total == -1 {
-		p.total = n
-	} else if n != p.total {
-		p.stable = false
-	}
-	// A missing or moving count can never be reached, so the id set is not
-	// kept for the rest of the walk.
-	if !p.stable || p.total <= 0 {
-		p.ids = nil
-		return
-	}
-	for _, it := range items {
-		if o, err := store.DecodeJSONObject(it); err == nil {
-			if id := extractID(resource, o); id != "" {
-				p.ids[id] = struct{}{}
-			}
-		}
-	}
-}
-
-func (p *declaredTotalProof) reached() bool {
-	return p.stable && p.total > 0 && len(p.ids) >= p.total
 }
 
 // declaredTotalCount reads a positive integer row count. Top-level total_count
@@ -3260,9 +3247,17 @@ type discriminatorDispatch struct {
 
 var discriminatorDispatchers = map[string]discriminatorDispatch{}
 
-func upsertResourceBatch(db *store.Store, resource string, items []json.RawMessage) (int, int, int, error) {
+func upsertResourceBatch(db *store.Store, resource string, items []json.RawMessage, observe func(string, []string)) (int, int, int, error) {
+	write := func(target string, batch []json.RawMessage) (int, int, int, error) {
+		var ids []string
+		stored, extractFailures, typedFailures, err := db.UpsertBatchWithStorageIDs(target, batch, &ids)
+		if err == nil {
+			observe(target, ids)
+		}
+		return stored, extractFailures, typedFailures, err
+	}
 	if _, ok := discriminatorDispatchers[resource]; !ok {
-		return db.UpsertBatchDetailed(resource, items)
+		return write(resource, items)
 	}
 
 	grouped := map[string][]json.RawMessage{}
@@ -3280,7 +3275,7 @@ func upsertResourceBatch(db *store.Store, resource string, items []json.RawMessa
 
 	var stored, extractFailures, typedFailures int
 	for _, target := range order {
-		targetStored, targetExtractFailures, targetTypedFailures, err := db.UpsertBatchDetailed(target, grouped[target])
+		targetStored, targetExtractFailures, targetTypedFailures, err := write(target, grouped[target])
 		if err != nil {
 			return stored, extractFailures + targetExtractFailures, typedFailures + targetTypedFailures, err
 		}

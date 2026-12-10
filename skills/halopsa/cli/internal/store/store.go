@@ -24370,6 +24370,13 @@ func (s *Store) UpsertBatch(resourceType string, items []json.RawMessage) (int, 
 }
 
 func (s *Store) UpsertBatchDetailed(resourceType string, items []json.RawMessage) (int, int, int, error) {
+	return s.UpsertBatchWithStorageIDs(resourceType, items, nil)
+}
+
+// UpsertBatchWithStorageIDs exposes the exact keys written by the generic row
+// transaction, including parent-composite IDs and unwrapped envelope IDs.
+func (s *Store) UpsertBatchWithStorageIDs(resourceType string, items []json.RawMessage, committedIDs *[]string) (int, int, int, error) {
+	var ids []string
 	s.lockForWrite()
 	defer s.unlockAfterWrite()
 	tx, err := s.db.Begin()
@@ -24406,6 +24413,9 @@ func (s *Store) UpsertBatchDetailed(resourceType string, items []json.RawMessage
 			continue
 		}
 		storageID := resourceStorageID(resourceType, id, obj)
+		if committedIDs != nil {
+			ids = append(ids, storageID)
+		}
 		item = s.mergeIncomingResourceData(tx, resourceType, storageID, item)
 		if merged, err := DecodeJSONObject(item); err == nil {
 			obj = merged
@@ -24511,6 +24521,9 @@ func (s *Store) UpsertBatchDetailed(resourceType string, items []json.RawMessage
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, extractFailures, typedFailures, err
+	}
+	if committedIDs != nil {
+		*committedIDs = append(*committedIDs, ids...)
 	}
 	// Surface typed-table failures only after the outer transaction commits.
 	if typedFailures > 0 {

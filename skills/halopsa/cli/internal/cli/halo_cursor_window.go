@@ -2,15 +2,76 @@
 
 package cli
 
-import "encoding/json"
+import (
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
 
-// Store the actual lower bound and progress in one checkpoint write. A legacy
-// raw cursor cannot identify its window, so its first walk after upgrade restarts.
+	"halopsa-pp-cli/internal/store"
+)
+
+// The cursor references the exact storage keys covered in its result window.
+// SQLite keeps one delta per page so saving page N never rewrites its prefix.
 type haloCursorWindow struct {
-	Token    string `json:"token"`
-	Since    string `json:"since"`
-	Seen     int    `json:"seen"`
-	Expected int    `json:"expected"`
+	UnfilteredFull bool   `json:"unfiltered_full,omitempty"`
+	Token          string `json:"token"`
+	Since          string `json:"since"`
+	Walk           string `json:"walk"`
+	Pages          int    `json:"pages"`
+	Count          int    `json:"count"`
+	Expected       int    `json:"expected"`
+	Declared       int    `json:"declared"`
+	Overlap        bool   `json:"overlap,omitempty"`
+	distinct       map[[2]string]struct{}
+	pending        map[string][]string
+}
+
+func (window *haloCursorWindow) observe(resource string, ids []string) {
+	for _, id := range ids {
+		key := [2]string{resource, id}
+		if _, ok := window.distinct[key]; !ok {
+			window.distinct[key] = struct{}{}
+			window.pending[resource] = append(window.pending[resource], id)
+		}
+	}
+}
+
+func (window *haloCursorWindow) restore(db *store.Store, resource string) error {
+	if window.Token == "" {
+		return nil
+	}
+	err := db.ReadHaloSyncCoverage(resource, window.Walk, window.Pages, func(raw []byte) error {
+		var keys map[string][]string
+		if err := json.Unmarshal(raw, &keys); err != nil {
+			return err
+		}
+		for resource, ids := range keys {
+			for _, id := range ids {
+				window.distinct[[2]string{resource, id}] = struct{}{}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if len(window.distinct) != window.Count {
+		return fmt.Errorf("%s checkpoint covers %d distinct records, expected %d", resource, len(window.distinct), window.Count)
+	}
+	return nil
+}
+
+func (window *haloCursorWindow) observeDeclaredCount(data json.RawMessage) {
+	n := declaredTotalCount(data)
+	if window.Declared == -1 {
+		window.Declared = n
+	} else if window.Declared != n {
+		window.Declared = 0
+	}
+}
+
+func (window *haloCursorWindow) reachedDeclaredCount() bool {
+	return window.Declared > 0 && len(window.distinct) >= window.Declared
 }
 
 func (window haloCursorWindow) checkpoint(token string) string {
@@ -22,10 +83,26 @@ func (window haloCursorWindow) checkpoint(token string) string {
 	return string(raw)
 }
 
-func resumeHaloCursor(raw, since string) haloCursorWindow {
-	var saved haloCursorWindow
-	if json.Unmarshal([]byte(raw), &saved) == nil && saved.Since == since && saved.Token != "" && saved.Seen >= 0 && saved.Expected >= 0 {
-		return saved
+func (window *haloCursorWindow) savePage(db *store.Store, resource, scope, previous, token string, count int) (string, error) {
+	window.Pages++
+	window.Count = len(window.distinct)
+	cursor := window.checkpoint(token)
+	keys, err := json.Marshal(window.pending)
+	if err != nil {
+		return "", err
 	}
-	return haloCursorWindow{Since: since}
+	err = db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: resource, Scope: scope, Previous: previous,
+		Cursor: cursor, Count: count, Walk: window.Walk, Page: window.Pages, NewKeys: keys})
+	clear(window.pending)
+	return cursor, err
+}
+
+func resumeHaloCursor(raw, since string) haloCursorWindow {
+	var w haloCursorWindow
+	if json.Unmarshal([]byte(raw), &w) != nil || w.Since != since || w.Token == "" || w.Walk == "" || w.Pages < 1 || w.Count < 0 || w.Expected < 0 {
+		w = haloCursorWindow{Since: since, Declared: -1, Walk: rand.Text()}
+	}
+	w.distinct = make(map[[2]string]struct{})
+	w.pending = make(map[string][]string)
+	return w
 }

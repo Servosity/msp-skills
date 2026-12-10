@@ -4,14 +4,21 @@ package cli
 
 import (
 	"bytes"
-	"path/filepath"
-
 	"context"
 	"encoding/json"
 	"fmt"
-	"halopsa-pp-cli/internal/cliutil/testenv"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"reflect"
 	"strings"
+	"sync"
 	"testing"
+	"time"
+
+	"halopsa-pp-cli/internal/cliutil/testenv"
+	"halopsa-pp-cli/internal/store"
 )
 
 type haloReviewPages struct {
@@ -43,6 +50,7 @@ func TestHaloPruningRequiresCompleteEnumeration(t *testing.T) {
 		{"empty contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[],"record_count":3}`}, "", 0, 1, 2, false},
 		{"total missing from terminal page", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`}, "", 0, 1, 2, false},
 		{"explicit end contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3,"has_more":false}`}, "", 0, 1, 2, false},
+		{"overlap with complete coverage", "dashboard-links", []string{`{"items":[{"id":1},{"id":2}],"record_count":3}`, `{"items":[{"id":2},{"id":3}],"record_count":3}`}, "", 0, 4, 3, true},
 		{"explicit more on short page", "dashboard-links", []string{`{"items":[{"id":1}],"has_more":true}`, `{"items":[{"id":2}],"has_more":false}`}, "", 0, 2, 2, true},
 		{"pinned cap", "dashboard-links", []string{`{"items":[{"id":1}]}`}, "5", 1, 1, 2, false},
 		{"pinned empty first page", "dashboard-links", []string{`{"items":[]}`}, "1", 1, 0, 1, false},
@@ -138,5 +146,164 @@ func TestHaloStrictSyncSummaryStreams(t *testing.T) {
 	}
 	if err == nil || json.Unmarshal(out.Bytes(), &summary) != nil || summary.Errored != 1 || !strings.Contains(events.String(), `"event":"sync_summary"`) {
 		t.Fatalf("strict failure summary=%q events=%.300s err=%v", out.String(), events.String(), err)
+	}
+}
+
+func TestHaloStrictSyncDistinctStorageCoverage(t *testing.T) {
+	for _, capped := range []bool{false, true} {
+		t.Run(fmt.Sprintf("capped=%t", capped), func(t *testing.T) {
+			resource, endpoint := "dashboard-links", "/DashboardLinks"
+			if capped {
+				// Appointment also has a since filter. Its old watermark must not
+				// change the unfiltered result window of the resumed full walk.
+				resource, endpoint = "appointment", "/Appointment"
+			}
+			home := testenv.Isolate(t)
+			path := filepath.Join(home, "sync.db")
+			var mu sync.Mutex
+			var pages []string
+			repair := false
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				if req.Method != http.MethodGet || req.URL.Path != endpoint || req.URL.Query().Get("start_date") != "" {
+					http.NotFound(w, req)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				page := req.URL.Query().Get("page_no")
+				pages = append(pages, page)
+				switch page {
+				case "1":
+					io.WriteString(w, `{"record_count":3,"items":[{"id":1},{"id":2}]}`)
+				case "2":
+					if repair {
+						io.WriteString(w, `{"record_count":3,"items":[{"id":3}]}`)
+					} else {
+						io.WriteString(w, `{"record_count":3,"items":[{"id":2}]}`)
+					}
+				default:
+					http.Error(w, "unexpected page", http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			t.Setenv("HALOPSA_BASE_URL", server.URL)
+			t.Setenv("HALOPSA_TOKEN", "local-coverage-fixture")
+			t.Setenv("HALOPSA_TENANT", "")
+			t.Setenv("HALOPSA_DOMAIN", "")
+
+			oldWatermark := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+			db, err := store.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := db.Upsert(resource, "99", json.RawMessage(`{"id":99}`)); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := (&rootFlags{}).newClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			scope := syncCheckpointScope(resource, false, &syncUserParams{}, syncClientTemplateVars(cfg), syncActivePathContext())
+			if _, _, _, err = db.BindSyncScope(resource, scope); err != nil {
+				t.Fatal(err)
+			}
+			if err = db.SaveSyncStateAtInScope(resource, scope, "", 1, oldWatermark); err != nil {
+				t.Fatal(err)
+			}
+			if err = db.Close(); err != nil {
+				t.Fatal(err)
+			}
+
+			run := func(expectFailure bool, opts ...string) {
+				t.Helper()
+				cmd := RootCmd()
+				var out, events bytes.Buffer
+				cmd.SetOut(&out)
+				cmd.SetErr(&events)
+				args := []string{"sync", "--strict", "--json", "--no-learn", "--no-cache", "--resources", resource, "--db", path}
+				cmd.SetArgs(append(args, opts...))
+				err := cmd.Execute()
+				var summary struct {
+					Success int
+					Errored int
+				}
+				if json.Unmarshal(out.Bytes(), &summary) != nil || (err != nil) != expectFailure || (summary.Errored == 1) != expectFailure || (summary.Success == 1) == expectFailure {
+					t.Fatalf("summary=%s err=%v events=%.1200s", out.Bytes(), err, events.Bytes())
+				}
+			}
+			state := func(complete bool, count int) string {
+				t.Helper()
+				db, err := store.Open(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer db.Close()
+				cursor, watermark, stored, err := db.GetSyncState(resource)
+				if err != nil || stored != count || (!complete && !watermark.Equal(oldWatermark)) || (complete && !watermark.After(oldWatermark)) {
+					t.Fatalf("cursor=%q watermark=%v rows=%d err=%v", cursor, watermark, stored, err)
+				}
+				var ready bool
+				if err := db.DB().QueryRow("SELECT last_attempt_complete FROM sync_state WHERE resource_type=?", resource).Scan(&ready); err != nil || ready != complete {
+					t.Fatalf("complete=%t err=%v", ready, err)
+				}
+				if old, err := db.Get(resource, "99"); err != nil || len(old) == 0 {
+					t.Fatalf("old row=%s err=%v", old, err)
+				}
+				actual, err := db.Count(resource)
+				if err != nil || actual != count {
+					t.Fatalf("cache=%d want=%d err=%v", actual, count, err)
+				}
+				var proofPages int
+				if err := db.DB().QueryRow("SELECT count(*) FROM halo_sync_coverage WHERE resource=?", resource).Scan(&proofPages); err != nil || (complete && proofPages != 0) || (!complete && proofPages != 1) {
+					t.Fatalf("proof pages=%d complete=%v err=%v", proofPages, complete, err)
+				}
+				return cursor
+			}
+			if capped {
+				run(false, "--full", "--max-pages", "1")
+				before := state(false, 3)
+				run(true)
+				if after := state(false, 3); before == "" || after != before {
+					t.Fatalf("retry checkpoint changed: %q -> %q", before, after)
+				}
+			} else {
+				run(true, "--full")
+				if cursor := state(false, 3); resumeHaloCursor(cursor, "").Token != "2" {
+					t.Fatalf("expected page two retry, got %q", cursor)
+				}
+			}
+			mu.Lock()
+			repair = true
+			mu.Unlock()
+			run(false)
+			if cursor := state(true, 4); cursor != "" {
+				t.Fatalf("completed cursor=%q", cursor)
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if !reflect.DeepEqual(pages, []string{"1", "2", "2"}) {
+				t.Fatalf("requests=%v", pages)
+			}
+		})
+	}
+}
+
+func TestHaloCoverageUsesCommittedCompositeKeys(t *testing.T) {
+	db := newSyncHintTestStore(t)
+	api := &haloReviewPages{pages: []string{
+		`{"record_count":2,"actions":[{"id":1,"ticket_id":100}]}`,
+		`{"record_count":2,"actions":[{"id":1,"ticket_id":101}]}`,
+	}}
+	result := syncResource(context.Background(), api, db, "actions", "", false, 0, false, false, &syncUserParams{}, nil)
+	count, err := db.Count("actions")
+	if result.Err != nil || result.Warn != nil || err != nil || count != 2 || len(api.requests) != 2 {
+		t.Fatalf("result=%+v rows=%d err=%v requests=%v", result, count, err, api.requests)
+	}
+}
+
+func TestHaloAppearanceOnlyCheckpointRestarts(t *testing.T) {
+	if w := resumeHaloCursor(`{"token":"8","since":"yesterday","seen":300,"expected":305}`, "yesterday"); w.Token != "" || len(w.distinct) != 0 || w.Expected != 0 {
+		t.Fatalf("trusted appearance count: %+v", w)
 	}
 }
