@@ -39,9 +39,14 @@ func TestSyncPreviewRequiresOrgID(t *testing.T) {
 			cmd := exec.CommandContext(t.Context(), bbCLI, append(args, tc.params...)...)
 			cmd.Env = e.env
 			count(&cliRuns, 1)
-			b, err := cmd.CombinedOutput()
-			out := string(b)
+			var stdout, diagnostics bytes.Buffer
+			cmd.Stdout, cmd.Stderr = &stdout, &diagnostics
+			err := cmd.Run()
+			out := stdout.String() + diagnostics.String()
 			wantSuccess := tc.auditPreview || tc.pagesPreview
+			if wantSuccess && (!json.Valid(stdout.Bytes()) || !strings.Contains(diagnostics.String(), `"event":"sync_dryrun"`)) {
+				t.Fatal("expected a JSON result on stdout and a sync preview event on stderr")
+			}
 			if (err == nil) != wantSuccess || strings.Contains(out, bbToken) {
 				t.Fatalf("unexpected preview exit or credential disclosure: %v", err)
 			}

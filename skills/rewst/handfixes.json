@@ -2559,6 +2559,12 @@
     },
     {
      "file": "cli/internal/cli/sync.go",
+     "contains": "fmt.Fprintf(syncEventWriter, \"{\\\"event\\\":\\\"sync_dryrun\\\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
      "contains": "reportMissingSyncParams(cmd.ErrOrStderr(), resource, missing, humanFriendly)",
      "min_count": 1,
      "code_only": true
