@@ -1,0 +1,24 @@
+--- a/source
++++ b/source
+@@ -34,8 +34,10 @@
+ 
+ type pagedReq struct {
+-	path   string
+-	page   string
+-	size   string
+-	status string
++	path      string
++	page      string
++	size      string
++	status    string
++	usageDate string
++	productID string
+ }
+ 
+@@ -84,5 +86,5 @@
+ 	p := strings.TrimPrefix(r.URL.Path, "/v1")
+ 	q := r.URL.Query()
+-	a.reqs = append(a.reqs, pagedReq{path: p, page: q.Get("page"), size: q.Get("size"), status: q.Get("status")})
++	a.reqs = append(a.reqs, pagedReq{path: p, page: q.Get("page"), size: q.Get("size"), status: q.Get("status"), usageDate: q.Get("usageDate"), productID: q.Get("productId")})
+ 	page, size := 0, 10
+ 	if v, err := strconv.Atoi(q.Get("page")); err == nil {

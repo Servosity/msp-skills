@@ -2596,7 +2596,7 @@
    "id": "pax8-page-total-continuation",
    "class": "generated-runtime",
    "summary": "Pax8 paginated CLI and MCP output preserve usable continuation from the response page block.",
-   "why": "The CLI captures the block before extracting content, so its meta.next_page can be passed to --page with the same query. MCP combines local slicing and upstream paging in its opaque cursor. The CLI fixture traverses the first and final pages with retained size and filters.",
+   "why": "Ten GET responses in the Partner v1 contract contain both content and page. The usage-lines command also needs explicit page and size controls. Shipped CLI fixtures traverse every numbered collection and retain usageDate, productId and the summary ID on the terminal usage-lines request. MCP combines local slicing and upstream paging in its opaque cursor.",
    "status": "upstreamed",
    "spec_encode_followup": "Retain the Pax8 page-block adapter on reprint.",
    "asserts": [
@@ -2633,6 +2633,30 @@
     {
      "file": "cli/internal/cli/pax8_page_output_test.go",
      "contains": "func TestCompaniesCLIPageContinuation(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/usage-summaries_usage-lines_find.go",
+     "contains": "resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, \"live\", \"usage-lines\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/usage-summaries_usage-lines_find.go",
+     "contains": "IntVar(&page, \"page\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/usage-summaries_usage-lines_find.go",
+     "contains": "IntVar(&size, \"size\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/pax8blackbox/cli_page_continuation_test.go",
+     "contains": "func TestCLINumberedRouteContinuation(",
      "min_count": 1,
      "code_only": true
     }

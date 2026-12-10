@@ -33,10 +33,12 @@ import (
 )
 
 type pagedReq struct {
-	path   string
-	page   string
-	size   string
-	status string
+	path      string
+	page      string
+	size      string
+	status    string
+	usageDate string
+	productID string
 }
 
 // pagedAPI is one TLS origin answering both the API and the token endpoint.
@@ -83,7 +85,7 @@ func (a *pagedAPI) answer(r *http.Request) (int, string) {
 	}
 	p := strings.TrimPrefix(r.URL.Path, "/v1")
 	q := r.URL.Query()
-	a.reqs = append(a.reqs, pagedReq{path: p, page: q.Get("page"), size: q.Get("size"), status: q.Get("status")})
+	a.reqs = append(a.reqs, pagedReq{path: p, page: q.Get("page"), size: q.Get("size"), status: q.Get("status"), usageDate: q.Get("usageDate"), productID: q.Get("productId")})
 	page, size := 0, 10
 	if v, err := strconv.Atoi(q.Get("page")); err == nil {
 		page = v
