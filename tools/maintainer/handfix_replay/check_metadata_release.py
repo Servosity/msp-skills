@@ -61,6 +61,14 @@ def main():
         replay.r_metadata_page(damaged, "metadata-page-budget", entry)
         assert damaged.needs_hand, "partial dispatcher"
         if args.typed_only:
+            # Older endpoint mirrors had no generic _read note in bound.go.
+            older = replay.Plan(root, "probe", "HEAD", {})
+            rel = "cli/internal/mcp/bound/bound.go"
+            older.texts[rel] = older.read(rel).replace("localPageListNote", "fixtureNativeNote")
+            replay.r_metadata_page(older, "metadata-page-budget", entry)
+            assert not older.needs_hand, older.needs_hand
+            helper = older.read("cli/internal/mcp/bound/metadata_page.go")
+            assert "localPageListNote" not in helper and "back to the same read" in helper
             damaged = replay.Plan(root, "probe", "HEAD", {})
             rel = "cli/internal/mcp/tools.go"
             damaged.texts[rel] = without_paged_get(damaged.read(rel))
