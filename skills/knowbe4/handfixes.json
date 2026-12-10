@@ -2436,6 +2436,12 @@
      "contains": "cmd.Annotations[\"pp:parent-group\"] = \"true\"",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/knowbe4blackbox/blackbox_test.go",
+     "contains": "calls := append(mcpBattery(), tool(\"events\", map[string]any{}))",
+     "code_only": true,
+     "min_count": 1
     }
    ]
   },
@@ -2467,6 +2473,12 @@
     {
      "file": "cli/internal/mcp/cobratree/shellout.go",
      "contains": "case \"KNOWBE4_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "r == '/' || r == filepath.Separator",
      "min_count": 1,
      "code_only": true
     }

@@ -70,7 +70,7 @@ func TestReleaseMetadataDispatch(t *testing.T) {
 					}
 					page := q.Get(cursorParam)
 					limit := q.Get("limit")
-					if page != "" && page != "2" && page != "vendor-b" {
+					if page != "" && page != "2" && page != "vendor-b" && page != "vendor-c" {
 						t.Errorf("opaque cursor escaped upstream: %q", page)
 					}
 					if releaseCarriesTotals && scenario == "page" && requests > 1 && limit != "3" {
@@ -86,6 +86,9 @@ func TestReleaseMetadataDispatch(t *testing.T) {
 					ids := "ABC"
 					if !first {
 						ids = "DE"
+						if page == "vendor-c" {
+							ids = "F"
+						}
 					}
 					payload := map[string]any{"records": getRows(ids)}
 					if scenario == "multi" {
@@ -101,6 +104,9 @@ func TestReleaseMetadataDispatch(t *testing.T) {
 							next = "2"
 						}
 						payload["more"] = next
+					}
+					if method == "POST" && page == "vendor-b" {
+						payload["more"] = "vendor-c"
 					}
 					w.Header().Set("Content-Type", "application/json")
 					if err := json.NewEncoder(w).Encode(payload); err != nil {
@@ -168,6 +174,9 @@ func TestReleaseMetadataDispatch(t *testing.T) {
 					observed[cursor] = true
 				}
 				want := "ABCDE"
+				if method == "POST" {
+					want = "ABCDEF"
+				}
 				if scenario == "local" {
 					want = "ABC"
 				}

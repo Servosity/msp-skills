@@ -161,3 +161,84 @@ func TestMetadataPageCompleteAndOpaqueContinuation(t *testing.T) {
 		}
 	}
 }
+
+func TestMetadataPageNumericSourceTraversal(t *testing.T) {
+	for _, field := range []string{"results", "data"} {
+		for _, total := range []int{52, 102} {
+			cursor, seen := "", 0
+			for step := 0; step < 5; step++ {
+				current := "0:51:scope"
+				start := 0
+				if value, err := UpstreamCursor(cursor); err != nil {
+					t.Fatal(err)
+				} else if value == "51:51:scope" {
+					current = value
+					start = 51
+				} else if value != "" && value != current {
+					t.Fatal("unrecognized vendor cursor", value)
+				}
+				n := min(51, total-start)
+				rows := make([]int, n)
+				for i := range rows {
+					rows[i] = start + i
+				}
+				wrapper := map[string]any{field: rows}
+				if field == "results" {
+					wrapper["totalCount"] = total
+				} else {
+					wrapper["errors"] = []string{}
+					wrapper["meta"] = map[string]any{"pagingInfo": map[string]int{"total": total, "count": n, "offset": start}}
+				}
+				data, _ := json.Marshal(wrapper)
+				next := ""
+				if start+n < total {
+					next = "51:51:scope"
+				}
+				source := ReadPageSource{CollectionField: field, Total: &total, CurrentCursor: current, NextCursor: next}
+				text := EndpointPageWithMetadata("GET", data, PageOptions{ReadOnly: true, Cursor: cursor}, map[string]any{"source": "fixture"}, source)
+				var result struct{ Data map[string]json.RawMessage }
+				if err := json.Unmarshal([]byte(text), &result); err != nil {
+					t.Fatal(err)
+				}
+				var got []int
+				if err := json.Unmarshal(result.Data[field], &got); err != nil || len(got) == 0 {
+					t.Fatal("missing selected collection", err)
+				}
+				for _, id := range got {
+					if id != seen {
+						t.Fatalf("expected row %d, got %d", seen, id)
+					}
+					seen++
+				}
+				var count int
+				if json.Unmarshal(result.Data["count"], &count) != nil || count != total {
+					t.Fatal("lost total")
+				}
+				for k, v := range wrapper {
+					if k != field {
+						b, _ := json.Marshal(v)
+						if string(result.Data[k]) != string(b) {
+							t.Fatal("lost vendor field", k)
+						}
+					}
+				}
+				cursor = ""
+				if b := result.Data["next_cursor"]; b != nil {
+					if err := json.Unmarshal(b, &cursor); err != nil {
+						t.Fatal(err)
+					}
+				}
+				var more bool
+				if json.Unmarshal(result.Data["has_more"], &more) != nil || more != (cursor != "") || more != (seen < total) {
+					t.Fatal("incorrect continuation at row", seen)
+				}
+				if cursor == "" {
+					break
+				}
+			}
+			if cursor != "" || seen != total {
+				t.Fatalf("incomplete traversal: %d/%d", seen, total)
+			}
+		}
+	}
+}

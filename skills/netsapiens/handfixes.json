@@ -1982,6 +1982,12 @@
      "contains": "case \"NETSAPIENS_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "r == '/' || r == filepath.Separator",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -2025,6 +2031,24 @@
     {
      "file": "cli/internal/mcp/bound/metadata_page_test.go",
      "contains": "func TestMetadataPageCompleteAndOpaqueContinuation(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageNumericSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "codeOrchPostPageQuery(path, ep,",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/post_page_query_test.go",
+     "contains": "func TestReadPostPageBudgetIdentity(",
      "min_count": 1,
      "code_only": true
     }

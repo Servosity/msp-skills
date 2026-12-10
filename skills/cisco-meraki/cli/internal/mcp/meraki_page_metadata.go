@@ -12,13 +12,10 @@ import (
 // Fit the connector's Link instructions with each candidate page so the next
 // vendor cursor becomes visible only once this API page has been consumed.
 func merakiPageMetadata(metadata any, next string, pageable bool) bound.AnnotatedMetadata {
-	return bound.AnnotatedMetadata{Output: metadata, Annotate: func(page map[string]any) {
-		counts := make(map[string]any)
-		for _, key := range []string{"truncated", "count", "returned_count", "_pp_truncated", "_pp_total_count", "_pp_returned_count"} {
-			if value, exists := page[key]; exists {
-				counts[key] = value
-			}
-		}
+	return bound.AnnotatedMetadata{Output: metadata, Annotate: func(page map[string]any, total, returned int, localRemaining bool) {
+		// The vendor may use truncated for its own paging policy. Link timing
+		// depends on the rows still waiting within this refetched API page.
+		counts := map[string]any{"truncated": localRemaining, "count": total, "returned_count": returned}
 		// Only return the connector's three annotations. Vendor rows, numbers
 		// and all other fields retain their original JSON representation.
 		raw, err := json.Marshal(counts)

@@ -517,6 +517,44 @@ def _registry() -> tuple[dict, str | None]:
     return load_registry()
 
 
+def metadata_page_topology(read: Callable[[str], str | None], asserts: list[dict]) -> str | None:
+    """Check live registration for the topology the connector's own entry protects."""
+    tools = "cli/internal/mcp/tools.go"
+    orchard = "cli/internal/mcp/code_orch.go"
+
+    def function(source: str, name: str) -> str:
+        match = re.search(r"^func " + name + r"\([^\n]*\{\n(.*?)^\}$", source, re.M | re.S)
+        return match[1] if match else ""
+
+    typed = strip_comments(tools, read(tools) or "")[0] or ""
+    register = function(typed, "RegisterTools")
+    if not register or not function(typed, "mcpToolPageResultTextWithPlatform"):
+        return "typed registration or page renderer is missing"
+    dispatcher = read(orchard)
+    expects_dispatch = any(a.get("file") == orchard for a in asserts)
+    registered = re.search(r"^\tRegisterCodeOrchestrationTools\(s\)$", register, re.M)
+    if dispatcher is None:
+        if expects_dispatch or registered:
+            return f"{orchard}: expected orchestration dispatcher is missing"
+        # Match a registered typed handler in an AddTool call, not a loose
+        # reference elsewhere in tools.go or inside a different registration.
+        calls = re.findall(r"^\ts\.AddTool\(\n(.*?)^\t\)$", register, re.M | re.S)
+        if not any(re.search(r"^\t\tmakeAPIHandler\(", call, re.M) for call in calls):
+            return "RegisterTools has no live typed endpoint registrations"
+        return None
+    if asserts and not expects_dispatch:
+        return f"{orchard}: present in a connector with a typed-only metadata ledger"
+    source = strip_comments(orchard, dispatcher)[0] or ""
+    if not registered or not function(source, "codeOrchInvoke"):
+        return "missing or disconnected orchestration dispatcher"
+    registration = function(source, "RegisterCodeOrchestrationTools")
+    if not re.search(r"^\t\thandleCodeOrchRead,\n\t\)$", registration, re.M):
+        return "the orchestration registration does not wire the read handler"
+    if "return codeOrchInvoke(ctx, req, false)" not in function(source, "handleCodeOrchRead"):
+        return "the registered read handler does not dispatch a read"
+    return None
+
+
 def check_skill(slug: str, registry: dict | None = None, exclude_ids: set | None = None,
                 only_ids: set | None = None) -> list[str]:
     """Return a list of failure messages (empty == pass) for one skill.
@@ -566,6 +604,10 @@ def check_skill(slug: str, registry: dict | None = None, exclude_ids: set | None
             failures.extend(_native_failures(slug, hid, skill_dir, retired, doc))
             continue
         asserts = hf.get("asserts", [])
+        if hid == "metadata-page-budget":
+            why = metadata_page_topology(lambda rel: _read_in(skill_dir, rel), asserts)
+            if why:
+                failures.append(f"[{slug}] handfix '{hid}': {why}")
         if not asserts:
             failures.append(f"[{slug}] handfix '{hid}' has no asserts; every ledger entry needs at least one grep-able marker")
             continue

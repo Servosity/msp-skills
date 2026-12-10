@@ -10,22 +10,34 @@ import (
 // AnnotatedMetadata includes connector annotations in each candidate page's budget.
 type AnnotatedMetadata struct {
 	Output   any
-	Annotate func(map[string]any)
+	Annotate func(page map[string]any, total, returned int, localRemaining bool)
 }
 
 // LocalReadPage fits the original GET collection and platform metadata in one
 // pass. A resumed call selects the collection from the same vendor shape.
 func LocalReadPage(data json.RawMessage, cursor string, metadata any) string {
-	return renderReadPage(data, PageOptions{Cursor: cursor}, metadata, true)
+	return renderReadPage(data, PageOptions{Cursor: cursor}, metadata, true, nil)
+}
+
+// ReadPageSource describes the collection and continuations already resolved by
+// a connector's vendor paging policy. Empty NextCursor means the last API page.
+type ReadPageSource struct {
+	CollectionField string
+	Total           *int
+	CurrentCursor   string
+	NextCursor      string
 }
 
 // EndpointPageWithMetadata retains the incoming API cursor while fitting a
 // typed read. Mutations keep the original endpoint response semantics.
-func EndpointPageWithMetadata(method string, data json.RawMessage, opts PageOptions, metadata any) string {
+func EndpointPageWithMetadata(method string, data json.RawMessage, opts PageOptions, metadata any, source ...ReadPageSource) string {
 	get := strings.EqualFold(method, "GET")
 	configured := opts.CursorParam != "" || opts.ExternalContinuation
+	if opts.ReadOnly && len(source) == 1 {
+		return renderReadPage(data, opts, metadata, false, &source[0])
+	}
 	if configured && (get || opts.ReadOnly) {
-		return renderReadPage(data, opts, metadata, false)
+		return renderReadPage(data, opts, metadata, false, nil)
 	}
 	result := EndpointPageResponse(method, data, opts)
 	if metadata != nil {
@@ -34,14 +46,21 @@ func EndpointPageWithMetadata(method string, data json.RawMessage, opts PageOpti
 	return result
 }
 
-func readPageCollection(data json.RawMessage) (map[string]json.RawMessage, string, []json.RawMessage) {
+func readPageCollection(data json.RawMessage, source *ReadPageSource) (map[string]json.RawMessage, string, []json.RawMessage) {
 	var items []json.RawMessage
-	if json.Unmarshal(data, &items) == nil && items != nil {
+	if source == nil && json.Unmarshal(data, &items) == nil && items != nil {
 		return nil, "items", items
 	}
 	var obj map[string]json.RawMessage
 	if json.Unmarshal(data, &obj) != nil {
 		return nil, "", nil
+	}
+	if source != nil {
+		field := source.CollectionField
+		if field != "" && json.Unmarshal(obj[field], &items) == nil && items != nil {
+			return obj, field, items
+		}
+		return obj, "", nil
 	}
 	if json.Unmarshal(obj["items"], &items) == nil && items != nil {
 		return obj, "items", items
@@ -60,8 +79,8 @@ func readPageCollection(data json.RawMessage) (map[string]json.RawMessage, strin
 	return obj, field, items
 }
 
-func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local bool) string {
-	obj, field, items := readPageCollection(data)
+func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local bool, source *ReadPageSource) string {
+	obj, field, items := readPageCollection(data, source)
 	annotations, _ := metadata.(AnnotatedMetadata)
 	if annotations.Annotate != nil {
 		metadata = annotations.Output
@@ -74,9 +93,6 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		}
 	}
 	wrap := func(page any, more bool) any {
-		if obj, ok := page.(map[string]any); ok && annotations.Annotate != nil {
-			annotations.Annotate(obj)
-		}
 		if meta == nil {
 			return page
 		}
@@ -99,7 +115,12 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		return readPagePreview(data, wrap)
 	}
 	currentUpstream, nextUpstream := state.UpstreamCursor, ""
-	if !local {
+	if source != nil {
+		if field == "" {
+			return readPagePreview(data, wrap)
+		}
+		currentUpstream, nextUpstream = source.CurrentCursor, source.NextCursor
+	} else if !local {
 		if currentUpstream == "" {
 			currentUpstream = opts.RequestCursor
 		}
@@ -124,6 +145,9 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			}
 			if next != "" {
 				page["next_cursor"] = next
+			}
+			if annotations.Annotate != nil {
+				annotations.Annotate(page, 0, 0, false)
 			}
 			payload = page
 		}
@@ -150,14 +174,17 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		}
 		// If the vendor owns a control field, preserve its entire object
 		// beneath result. The outer page owns the MCP control fields alone.
-		if _, ownsCursor := obj["next_cursor"]; ownsCursor {
+		_, ownsMore := obj["has_more"]
+		if _, ownsCursor := obj["next_cursor"]; ownsCursor || (source != nil && ownsMore) {
 			page = map[string]any{"result": page}
 		} else if _, ownsPreview := obj["item_preview"]; ownsPreview && preview != "" {
 			page = map[string]any{"result": page}
 		}
 		if _, supplied := page["count"]; !supplied {
 			total := len(items)
-			if nextUpstream != "" || currentUpstream != "" {
+			if source != nil && source.Total != nil {
+				total = *source.Total
+			} else if nextUpstream != "" || currentUpstream != "" {
 				total = -1
 			}
 			page["count"] = total
@@ -178,6 +205,16 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		}
 		if preview != "" {
 			page["item_preview"] = preview
+		}
+		if source != nil {
+			page["has_more"] = next != ""
+		}
+		if annotations.Annotate != nil {
+			consumed := state.Offset + len(subset)
+			if preview != "" {
+				consumed++
+			}
+			annotations.Annotate(page, len(items), len(subset), consumed < len(items))
 		}
 		return wrap(page, next != "" || preview != "")
 	}

@@ -38,7 +38,7 @@ def main():
         for entry in entries:
             entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith("/metadata_dispatch_test.go")]
             if args.typed_only:
-                entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith("/code_orch.go")]
+                entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith(("/code_orch.go", "/post_page_query_test.go"))]
         # Expected-site damage must never be mistaken for a typed-only print.
         dispatcher = "cli/internal/mcp/code_orch.go"
         entry = next(e for e in entries if e["id"] == "metadata-page-budget")
@@ -53,6 +53,12 @@ def main():
         damaged.texts[dispatcher] = "package mcp\n"
         replay.r_metadata_page(damaged, "metadata-page-budget", entry)
         assert damaged.needs_hand, "partial dispatcher"
+        if not args.typed_only:
+            damaged = replay.Plan(root, "probe", "HEAD", {})
+            rel = "cli/internal/mcp/tools.go"
+            damaged.texts[rel] = damaged.read(rel).replace("\n\tRegisterCodeOrchestrationTools(s)\n", "\n")
+            replay.r_metadata_page(damaged, "metadata-page-budget", entry)
+            assert damaged.needs_hand, "disconnected fresh dispatcher"
         ledger = skill / "handfixes.json"
         ledger.write_text(json.dumps({"slug": "probe", "handfixes": entries}, indent=2) + "\n")
         registry = json.loads((HERE.parent / "fleet_handfixes.json").read_text())
@@ -75,6 +81,31 @@ def main():
         assert not replay.failing_asserts(again, actual["handfixes"][0]["asserts"])
         if not args.typed_only:
             assert not replay.failing_asserts(again, registry["handfixes"]["unpaged-mcp-read"]["native_asserts"])
+        # Exercise the installed marker fast path, including the independent
+        # handfix gate. Each mutation exists only within this disposable print.
+        replay.chf.SKILLS = root / "skills"
+        def verify_installed(expected_good):
+            checked = replay.plan_connector(root, "probe", "HEAD", registry)
+            gate = replay.chf.check_skill("probe", registry, only_ids={"metadata-page-budget"})
+            assert bool(checked.needs_hand) != expected_good, checked.needs_hand
+            assert bool(gate) != expected_good, gate
+            assert not checked.made, checked.made
+
+        verify_installed(True)
+        tools_file = cli / "internal/mcp/tools.go"
+        original = tools_file.read_text()
+        if args.typed_only:
+            tools_file.write_text(original.replace("\n\t\tmakeAPIHandler(", "\n\t\tmissingRegisteredHandler("))
+        else:
+            tools_file.write_text(original.replace("\n\tRegisterCodeOrchestrationTools(s)\n", "\n"))
+        verify_installed(False)
+        tools_file.write_text(original)
+        if args.typed_only:
+            missing = skill / dispatcher
+            missing.write_text("package mcp\n")
+            verify_installed(False)
+            missing.unlink()
+        verify_installed(True)
         mcp = cli / "internal/mcp"
         if args.typed_only:
             test = replay.render("metadata_typed_dispatch_test.go.tmpl", **{"{{MODULE}}": "probe-pp-cli", "{{TOOL}}": "records_list",
@@ -89,7 +120,7 @@ def main():
 import ("time"; "probe-pp-cli/internal/client"; "probe-pp-cli/internal/platform")
 func init() {
     registerClientHook(func(c *client.Client) error {
-        for _, class := range []string{"GET /local", "GET /records", "POST /lookup", "POST /lookup?after=vendor-b"} {
+        for _, class := range []string{"GET /local", "GET /records", "POST /lookup"} {
             if err := c.SetPlatformEndpointBudget(platform.EndpointBudget{Class:class, Steady:600, Interval:time.Minute,
                 Burst:20, MaxAttempts:1, RetryBudget:time.Second}); err != nil { return err }
         }
@@ -107,7 +138,7 @@ func MetadataPageFixtureSession(cacheDir string) *Session {
 }
 ''')
         subprocess.run(["go", "test", "-mod=mod", "-p", "2", "-count=1", "-v", "./internal/mcp/bound",
-                        "./internal/mcp", "-run", "^Test(MetadataPage|ReleaseMetadataDispatch|TypedOnlyReleaseDispatch)"], cwd=cli, check=True)
+                        "./internal/mcp", "-run", "^Test(MetadataPage|ReleaseMetadataDispatch|TypedOnlyReleaseDispatch|ReadPostPageBudgetIdentity)"], cwd=cli, check=True)
 
 
 if __name__ == "__main__":
