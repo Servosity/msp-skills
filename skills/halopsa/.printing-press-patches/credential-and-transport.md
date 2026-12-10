@@ -25,8 +25,10 @@ same opened credential. Snapshot trusted global sidecars under the writer lock.
 Rollback verifies the published entry and its contents in the pinned directory.
 Restore a prior alias only while its verified target and bytes still match.
 Profile sidecars reject links and reparse points. Keep their directory pinned
-and arm rollback only after the published identity and contents match. Refresh
-restores completed writes in reverse order and preserves the first failure.
+and retain the new file identity and digest once rename succeeds. If the
+verification read fails, compensate that write only while the same file and
+contents remain. Report the verification and rollback errors if both fail.
+Refresh restores earlier completed writes in reverse order.
 All credential writers lock the same private, singly linked regular file on
 a checked parent. New path components and locks are created relative to that
 parent. Preserve the established lock name and byte-range convention for

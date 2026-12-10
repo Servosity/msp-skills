@@ -7,7 +7,7 @@ All notable changes to this skill are documented here. Format follows
 ## [0.2.27] - unreleased
 
 ### Changed
-- Credential saves and refreshes refuse untrusted lock entries. A failed settings save restores a profile sidecar only if its published file and contents still match. Global credential saves verify the original sidecar before replacement and preserve a trusted alias if saving settings fails. An untrusted database owner marker leaves the active login on its scoped database.
+- Credential saves and refreshes refuse untrusted lock entries. If settings persistence or post-write verification fails, the CLI rolls back the profile sidecar only while its published identity and contents still match. Global credential saves verify the original sidecar before replacement and preserve a trusted alias if saving settings fails. An untrusted database owner marker leaves the active login on its scoped database.
 - OAuth login and automatic token renewal use Halo's tenant-specific client_secret_post form.
 - Manual install examples enable read-only mode. The one-click bundle keeps its historical blank default across upgrades. Selecting a Printing Press client profile now returns an error because HaloPSA has no tenant identity adapter.
 - The report bookmark and PDF commands accept 156 legacy writable fields each. Individual report ID flags send JSON integers, including zero. Values outside the signed 32-bit range fail before a request. An explicit field overrides the same key in the parent report JSON. Two invoice flags also keep their old names. The 89 command/flag pairs excluded from write requests are listed with their vendor paths in reprint/response-only-flags.json.

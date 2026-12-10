@@ -2630,6 +2630,21 @@
      "code_only": true
     },
     {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "if u.published != nil {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "if restoreErr := u.Restore(); restoreErr != nil {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update_test.go",
+     "contains": "func TestExplicitCredentialPostRenameReadFailure(",
+     "code_only": true
+    },
+    {
      "file": "cli/internal/cliutil/credential_update_test.go",
      "contains": "func TestExplicitCredentialRollbackBindsPublishedFile(",
      "code_only": true

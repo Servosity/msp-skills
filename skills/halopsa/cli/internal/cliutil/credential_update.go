@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -30,7 +31,13 @@ func (u *CredentialUpdate) Close() {
 	u.root.Close()
 }
 
+type publishedCredentialReader func(*CredentialUpdate, string) ([]byte, os.FileInfo, error)
+
 func ReplaceCredentials(path string, creds *Credentials, explicit bool) (*CredentialUpdate, error) {
+	return replaceCredentials(path, creds, explicit, (*CredentialUpdate).readTrustedSnapshot)
+}
+
+func replaceCredentials(path string, creds *Credentials, explicit bool, readPublished publishedCredentialReader) (*CredentialUpdate, error) {
 	u, err := openCredentialUpdate(path, explicit)
 	if err != nil {
 		return nil, err
@@ -41,13 +48,18 @@ func ReplaceCredentials(path string, creds *Credentials, explicit bool) (*Creden
 	}
 	data, err := toml.Marshal(credentialsFileFrom(creds))
 	if err == nil {
-		u.published, err = u.publish(data, 0o600, u.original)
+		u.digest = sha256.Sum256(data)
+		u.published, err = u.publish(data, 0o600, u.original, readPublished)
 	}
 	if err != nil {
+		if u.published != nil {
+			if restoreErr := u.Restore(); restoreErr != nil {
+				err = errors.Join(err, fmt.Errorf("credentials restore failed: %w", restoreErr))
+			}
+		}
 		u.Close()
 		return nil, err
 	}
-	u.digest = sha256.Sum256(data)
 	return u, nil
 }
 
@@ -194,7 +206,8 @@ func (u *CredentialUpdate) checkEntry(expected os.FileInfo) error {
 	return nil
 }
 
-func (u *CredentialUpdate) publish(data []byte, mode os.FileMode, expected os.FileInfo) (os.FileInfo, error) {
+// Once rename succeeds, return the published identity even if verification fails.
+func (u *CredentialUpdate) publish(data []byte, mode os.FileMode, expected os.FileInfo, readPublished publishedCredentialReader) (os.FileInfo, error) {
 	name, err := explicitTempName(u.name)
 	if err != nil {
 		return nil, err
@@ -235,14 +248,14 @@ func (u *CredentialUpdate) publish(data []byte, mode os.FileMode, expected os.Fi
 			explicitCredentialPublishHook()
 		}
 		if err := u.checkEntry(info); err != nil {
-			return nil, err
+			return info, err
 		}
-		b, published, err := u.readTrustedSnapshot(u.path)
+		b, published, err := readPublished(u, u.path)
 		if err != nil {
-			return nil, err
+			return info, err
 		}
 		if !os.SameFile(info, published) || !bytes.Equal(b, data) {
-			return nil, errors.New("profile credentials changed during publication")
+			return info, errors.New("profile credentials changed during publication")
 		}
 	}
 	return info, nil
@@ -266,7 +279,7 @@ func (u *CredentialUpdate) Restore() error {
 		return u.root.Remove(u.name)
 	}
 	if u.link == "" {
-		_, err := u.publish(u.previous, u.target.Mode().Perm(), u.published)
+		_, err := u.publish(u.previous, u.target.Mode().Perm(), u.published, (*CredentialUpdate).readTrustedSnapshot)
 		return err
 	}
 	b, fi, err := u.readTrustedSnapshot(u.originalTargetPath())

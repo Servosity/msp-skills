@@ -3,6 +3,8 @@ package cliutil
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -158,7 +160,7 @@ func TestExplicitCredentialRollbackBindsPublishedFile(t *testing.T) {
 			err := WithCredentialLock(filepath.Join(profile, ".credentials"), func() error {
 				u, err := ReplaceCredentials(path, &Credentials{AccessToken: "fixture"}, true)
 				if kind == "failed-publication" {
-					if err == nil || u != nil || string(read()) != "other writer" {
+					if err == nil || !strings.Contains(err.Error(), "credentials restore failed") || u != nil || string(read()) != "other writer" {
 						t.Fatal("failed publication armed rollback or changed the intervening write", err)
 					}
 					return nil
@@ -197,6 +199,55 @@ func TestExplicitCredentialRollbackBindsPublishedFile(t *testing.T) {
 			})
 			if err != nil {
 				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestExplicitCredentialPostRenameReadFailure(t *testing.T) {
+	for _, existed := range []bool{true, false} {
+		name := "remove newly created"
+		if existed {
+			name = "restore prior contents"
+		}
+		t.Run(name, func(t *testing.T) {
+			profile := t.TempDir()
+			dir := filepath.Join(profile, "data")
+			if err := os.Mkdir(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(dir, credentialsFileName)
+			if existed {
+				if err := os.WriteFile(path, []byte("prior"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			readFailed := false
+			verifyRead := func(u *CredentialUpdate, path string) ([]byte, os.FileInfo, error) {
+				data, _, err := u.readTrustedSnapshot(path)
+				if err != nil || !bytes.Contains(data, []byte("new-fixture")) {
+					t.Fatal("new credential was not published before the read failure", err)
+				}
+				readFailed = true
+				return nil, nil, io.ErrUnexpectedEOF
+			}
+			err := WithCredentialLock(filepath.Join(profile, ".credentials"), func() error {
+				u, err := replaceCredentials(path, &Credentials{AccessToken: "new-fixture"}, true, verifyRead)
+				if u != nil {
+					u.Close()
+					t.Fatal("failed update returned an active receipt")
+				}
+				return err
+			})
+			if !readFailed || !errors.Is(err, io.ErrUnexpectedEOF) || strings.Contains(err.Error(), "restore failed") {
+				t.Fatalf("expected original read failure after successful compensation: %v", err)
+			}
+			data, err := os.ReadFile(path)
+			if existed && (err != nil || string(data) != "prior") {
+				t.Fatal("existing credential did not roll back", err)
+			}
+			if !existed && !os.IsNotExist(err) {
+				t.Fatal("new credential survived failed publication", err)
 			}
 		})
 	}
