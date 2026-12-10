@@ -159,7 +159,7 @@ Resource scoping:
 							params[page.limitParam] = strconv.Itoa(page.limit)
 						}
 						if missing := unfilledRequiredSyncQueryParams(resource, userParams, params); len(missing) > 0 {
-							missingParamErr = reportMissingSyncParams(cmd.ErrOrStderr(), resource, missing, isTerminal(cmd.OutOrStdout()) && !flags.asJSON)
+							missingParamErr = reportMissingSyncParams(cmd.ErrOrStderr(), resource, missing, humanFriendly)
 							continue
 						}
 						userParams.applyTo(resource, params, false)
@@ -167,7 +167,7 @@ Resource scoping:
 							return err
 						}
 						previewed = true
-						if !isTerminal(cmd.OutOrStdout()) || flags.asJSON {
+						if !humanFriendly {
 							fmt.Fprintf(cmd.ErrOrStderr(), "{\"event\":\"sync_dryrun\",\"resource\":%q}\n", resource)
 						}
 					}
