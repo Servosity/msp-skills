@@ -19,12 +19,16 @@ import (
 // read takes its opaque cursor in params.page, the endpoint mirror in cursor.
 func registeredPageRead(s *server.MCPServer, name string, args map[string]any) (server.ToolHandlerFunc, mcplib.CallToolRequest) {
 	if !releaseMirror {
+		id := "records.list"
+		if name == "records_nested" {
+			id = "records.nested"
+		}
 		name = "probe_read"
 		params := map[string]any{}
 		if cursor, ok := args["cursor"]; ok {
 			params["page"] = cursor
 		}
-		args = map[string]any{"endpoint_id": "records.list", "params": params}
+		args = map[string]any{"endpoint_id": id, "params": params}
 	}
 	tool := s.GetTool(name)
 	if tool == nil {
@@ -146,15 +150,19 @@ func TestTypedOnlyReleaseDispatchAvailability(t *testing.T) {
 }
 
 func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
-	for _, external := range []bool{false, true} {
+	for _, style := range []string{"page", "nested", "external"} {
+		external := style == "external"
 		if external && !releaseMirror {
 			continue
 		} // The two external continuation tools are endpoint-mirror registrations.
-		for _, raw := range []string{`"2"`, "2", "9007199254740993"} {
-			t.Run("external="+strconv.FormatBool(external)+"/"+raw, func(t *testing.T) {
+		for _, raw := range []string{`"2"`, `"0002"`, "2", "9007199254740993", "9.007199254740993e+15"} {
+			t.Run(style+"/"+raw, func(t *testing.T) {
 				resetMCPPathEnv(t)
 				const first = 51
 				initial, method, key, toolName := "/records", "GET", "more", "records_list"
+				if style == "nested" {
+					initial, key, toolName = "/records/nested", "after", "records_nested"
+				}
 				if external {
 					initial, method, key, toolName = "/jobs/list", "POST", "cursor", "scans_list"
 				}
@@ -169,8 +177,13 @@ func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
 					if external {
 						param = "cursor"
 					}
+					cursorFields := page
+					if style == "nested" {
+						cursorFields = map[string]any{"group": "fixture", "id": json.RawMessage("9007199254740999")}
+						page["paging"] = cursorFields
+					}
 					if calls <= 2 {
-						page[key] = json.RawMessage(raw)
+						cursorFields[key] = json.RawMessage(raw)
 					} else {
 						start, n, wantQuery = first, 2, token
 						if external {
@@ -228,14 +241,25 @@ func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
 						}
 						seen++
 					}
+					cursorFields := page.Result
+					if style == "nested" {
+						cursorFields = nil
+						if json.Unmarshal(page.Result["paging"], &cursorFields) != nil ||
+							string(cursorFields["group"]) != `"fixture"` || string(cursorFields["id"]) != "9007199254740999" {
+							t.Fatal("changed unrelated paging fields")
+						}
+					}
+					if i == 0 && cursorFields[key] != nil {
+						t.Fatal("early native token can skip local rows", key)
+					}
 					if !*page.More {
-						if seen != 53 || calls != 3 || page.Local != "" || page.Result[key] != nil {
+						if seen != 53 || calls != 3 || page.Local != "" || cursorFields[key] != nil {
 							t.Fatal("premature or inconsistent exhaustion", seen, calls)
 						}
 						return
 					}
-					if i == 1 && string(page.Result[key]) != raw {
-						t.Fatal("changed vendor token", string(page.Result[key]))
+					if i == 1 && string(cursorFields[key]) != raw {
+						t.Fatal("changed vendor token", string(cursorFields[key]))
 					}
 					switch {
 					case external && i == 1:
@@ -245,7 +269,7 @@ func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
 						toolName = "scans_list-continue"
 						args = map[string]any{"cursor": token}
 					case page.Local != "":
-						if external && page.Result[key] != nil {
+						if external && cursorFields[key] != nil {
 							t.Fatal("external cursor exposed before local exhaustion")
 						}
 						args = map[string]any{"cursor": page.Local}

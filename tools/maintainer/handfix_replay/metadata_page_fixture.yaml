@@ -18,6 +18,12 @@ resources:
           - {name: page, type: integer, in: query}
           - {name: limit, type: integer, in: query}
         pagination: {type: page, cursor_param: page, limit_param: limit, next_cursor_path: more}
+      nested:
+        method: GET
+        path: /records/nested
+        params:
+          - {name: page, type: string, in: query}
+        pagination: {type: page, cursor_param: page, next_cursor_path: paging.after}
       lookup:
         method: POST
         mutation: false

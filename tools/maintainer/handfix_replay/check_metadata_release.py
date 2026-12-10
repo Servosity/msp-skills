@@ -195,7 +195,7 @@ def main():
 import ("time"; "probe-pp-cli/internal/client"; "probe-pp-cli/internal/platform")
 func init() {
     registerClientHook(func(c *client.Client) error {
-        for _, class := range []string{"GET /local", "GET /records", "POST /lookup", "POST /jobs/list", "POST /jobs/list/continue"} {
+        for _, class := range []string{"GET /local", "GET /records", "GET /records/nested", "POST /lookup", "POST /jobs/list", "POST /jobs/list/continue"} {
             if err := c.SetPlatformEndpointBudget(platform.EndpointBudget{Class:class, Steady:600, Interval:time.Minute,
                 Burst:20, MaxAttempts:1, RetryBudget:time.Second}); err != nil { return err }
         }
