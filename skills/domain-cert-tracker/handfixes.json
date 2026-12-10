@@ -472,7 +472,7 @@
    "class": "dependency",
    "status": "active",
    "summary": "golang.org/x/net is a direct dependency (dnsmessage, idna, publicsuffix).",
-   "why": "The tracker package imports it directly.",
+   "why": "The tracker package imports it directly. x/net v0.63.0 is the first release that selects x/crypto v0.59.0, the fleet security floor. If a reprint falls below the floor and replay cannot raise it, run go get golang.org/x/net@v0.63.0 from cli/ (or use a newer version that meets the floor), then go mod tidy and go list -m golang.org/x/crypto. Tidying drops a standalone x/crypto requirement because the connector imports no x/crypto packages.",
    "spec_encode_followup": "press 4.34.2 has no generator input for this connector-specific code; keep it as a hand-fix.",
    "asserts": [
     {
