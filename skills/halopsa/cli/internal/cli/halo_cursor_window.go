@@ -78,9 +78,8 @@ func (window *haloCursorWindow) reachedDeclaredCount() bool {
 }
 
 func (window haloCursorWindow) checkpoint(token string) string {
-	if token == "" {
-		return ""
-	}
+	// An empty API token is the beginning of an active walk. The empty
+	// database cursor is reserved for a finished or explicitly cleared walk.
 	window.Token = token
 	raw, _ := json.Marshal(window)
 	return string(raw)
@@ -100,10 +99,28 @@ func (window *haloCursorWindow) savePage(db *store.Store, resource, scope, previ
 	return cursor, err
 }
 
-func resumeHaloCursor(raw, since string) haloCursorWindow {
+// readHaloCursor also recognizes historical checkpoints that lack a start.
+// Their window and lower bound remain useful when rereading from page one.
+func readHaloCursor(raw string) (haloCursorWindow, bool) {
 	var w haloCursorWindow
-	if json.Unmarshal([]byte(raw), &w) != nil || w.Since != since || w.Token == "" || w.Walk == "" || w.StartedAt.IsZero() || w.Pages < 1 || w.Count < 0 || w.Expected < 0 {
-		w = haloCursorWindow{Since: since, Declared: -1, Walk: rand.Text()}
+	if json.Unmarshal([]byte(raw), &w) != nil || w.Walk == "" || w.Count < 0 || w.Expected < 0 {
+		return w, false
+	}
+	pageOne := w.Pages == 0 && w.Count == 0 && w.Token == "" && !w.StartedAt.IsZero()
+	return w, pageOne || (w.Pages > 0 && w.Token != "")
+}
+
+func (w haloCursorWindow) restart() haloCursorWindow {
+	return haloCursorWindow{Since: w.Since, StartedAt: w.StartedAt, UnfilteredFull: w.UnfilteredFull,
+		Expected: w.Expected, Declared: -1, Walk: rand.Text()}
+}
+
+func resumeHaloCursor(raw, since string) haloCursorWindow {
+	w, ok := readHaloCursor(raw)
+	if !ok || w.Since != since {
+		w = haloCursorWindow{Since: since}.restart()
+	} else if w.StartedAt.IsZero() {
+		w = w.restart()
 	}
 	w.distinct = make(map[[2]string]struct{})
 	w.pending = make(map[string][]string)

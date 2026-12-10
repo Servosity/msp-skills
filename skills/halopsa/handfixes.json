@@ -212,6 +212,26 @@
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloLegacyCoverageWithoutStartRewalks",
      "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "retryCheckpoint := window.checkpoint(cursor)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "pageOne := w.Pages == 0 && w.Count == 0",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/store/halo_sync_coverage.go",
+     "contains": "c.Cursor == \"\" || c.ResetCoverage",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloFirstPageRetryThroughCLI",
+     "min_count": 1
     }
    ]
   },

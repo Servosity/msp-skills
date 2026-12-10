@@ -16,6 +16,7 @@ type HaloSyncCheckpoint struct {
 	Walk                              string
 	Page                              int
 	NewKeys                           []byte
+	ResetCoverage                     bool
 }
 
 func (s *Store) SaveHaloSyncCheckpoint(c HaloSyncCheckpoint) error {
@@ -50,7 +51,7 @@ func (s *Store) SaveHaloSyncCheckpoint(c HaloSyncCheckpoint) error {
 	}
 	// A new walk drops abandoned evidence. A finished walk releases its
 	// evidence in the same transaction that clears its cursor.
-	if c.Cursor == "" || (c.Page == 1 && c.NewKeys != nil) {
+	if c.Cursor == "" || c.ResetCoverage || (c.Page == 1 && c.NewKeys != nil) {
 		if _, err := tx.Exec("DELETE FROM halo_sync_coverage WHERE resource=?", c.Resource); err != nil {
 			return err
 		}

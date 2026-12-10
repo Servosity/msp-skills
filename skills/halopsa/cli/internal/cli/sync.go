@@ -572,10 +572,19 @@ func syncResource(ctx context.Context, c interface {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 	}
 	existingCursor := persistedCursor
+	savedWindow, hasSavedWindow := readHaloCursor(persistedCursor)
 	if !full {
 		if storedCount, err := db.Count(resource); err == nil && storedCount == 0 {
-			existingCursor = ""
 			lastSynced = time.Time{}
+			if hasSavedWindow && savedWindow.Pages > 0 {
+				// The cached rows underlying the saved prefix are gone.
+				// Reread them in the same window.
+				rewind := savedWindow.restart()
+				if rewind.StartedAt.IsZero() {
+					rewind.StartedAt = started.UTC()
+				}
+				existingCursor = rewind.checkpoint("")
+			}
 		}
 	}
 
@@ -610,16 +619,15 @@ func syncResource(ctx context.Context, c interface {
 	unfilteredFull := full
 	if since, overridden := overrides[sinceParam]; overridden && sinceParam != "" {
 		effectiveSince = since
-	} else if !full && sinceTS == "" && effectiveSince != "" && existingCursor != "" {
-		// A failed unfiltered full walk keeps the previous completed watermark.
-		// Resume the full walk before using that watermark for incremental reads.
-		var saved haloCursorWindow
-		if json.Unmarshal([]byte(existingCursor), &saved) == nil && saved.Walk != "" && saved.UnfilteredFull && saved.Since == "" {
-			unfilteredFull = true
-			effectiveSince = ""
-		}
+	} else if !full && sinceTS == "" && hasSavedWindow {
+		// Plain retries continue the issued window, including a first-page
+		// retry that has neither a server token nor any committed key proof.
+		effectiveSince = savedWindow.Since
+		unfilteredFull = savedWindow.UnfilteredFull
 	}
-	if full {
+	// --full still starts at page one. An unfinished first page of this same
+	// window carries a lower bound that a second --full must also respect.
+	if full && !(hasSavedWindow && savedWindow.Pages == 0 && savedWindow.Since == effectiveSince) {
 		existingCursor = ""
 	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
@@ -628,12 +636,9 @@ func syncResource(ctx context.Context, c interface {
 		window.StartedAt = started.UTC()
 	}
 	cursor := window.Token
-	retryCheckpoint := ""
-	if cursor != "" {
-		retryCheckpoint = existingCursor
-		if err := window.restore(db, resource); err != nil {
-			return syncResult{Resource: resource, Err: fmt.Errorf("reading sync coverage for %s: %w", resource, err), Duration: time.Since(started)}
-		}
+	retryCheckpoint := window.checkpoint(cursor)
+	if err := window.restore(db, resource); err != nil {
+		return syncResult{Resource: resource, Err: fmt.Errorf("reading sync coverage for %s: %w", resource, err), Duration: time.Since(started)}
 	}
 	pageSize := determinePaginationDefaults(resource)
 	userPinnedCursor := resourceSupportsPagination(resource) && cursorPinnedByUser(overrides, pageSize.cursorParam)
@@ -656,7 +661,7 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Err: fmt.Errorf("clearing the forbidden mark for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 		if err := db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{
-			Resource: resource, Scope: scopeKey, Previous: persistedCursor, Cursor: retryCheckpoint, Count: existingCount,
+			Resource: resource, Scope: scopeKey, Previous: persistedCursor, Cursor: retryCheckpoint, Count: existingCount, ResetCoverage: window.Pages == 0,
 		}); err != nil {
 			return syncResult{Resource: resource, Err: fmt.Errorf("saving sync progress for %s: starting attempt: %w", resource, err), Duration: time.Since(started)}
 		}
@@ -786,7 +791,7 @@ func syncResource(ctx context.Context, c interface {
 			window.Expected = max(window.Expected, total)
 		}
 		window.observeDeclaredCount(data)
-		if window.Expected > priorExpected && retryCheckpoint != "" {
+		if window.Expected > priorExpected {
 			// A retry of this page may omit a total that it already announced.
 			// Keep the stronger bound against the prefix previously committed.
 			var prefix haloCursorWindow
