@@ -15,7 +15,7 @@ Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks f
 
 The per-connector `TestLiveListContinuation` Cobra fixtures send both a reserved-character token and the literal string `0` through the returned flag for AFI, Apple Business, ESET Protect, Hook Security, TD SYNNEX customers, Warranty Apple and Zoom Phone. Backup Radar v3 covers both tokens in `TestLiveV3CursorContinuation`. Hook Security declares next_cursor required. Its terminal fixture supplies null.
 
-The registered Jamf Pro, Veeam, TD SYNNEX and Backup Radar numeric tools mark output truncated only while rows from the current vendor page remain locally buffered. Their fixtures check the local slice, the vendor transition and exhaustion. Backup Radar v3 devices and health keep data and total_count at the top level through every slice. The tool-owned next_cursor resumes the current slice or next vendor page.
+The registered Jamf Pro, Veeam, TD SYNNEX and Backup Radar numeric tools mark output truncated only while rows from the current vendor page remain locally buffered. Their fixtures check the local slice, the vendor transition and exhaustion. Backup Radar v3 devices and health keep data and total_count at the top level through every slice. The tool-owned next_cursor resumes the current slice or next vendor page. The registered TD SYNNEX customers tool withholds native nextPageToken during the first local slice, returns its exact value at the vendor handoff and omits it at exhaustion.
 
 | Connector and entry point | #5503 | #5393 | #5430 | #5527 | Offline evidence |
 | --- | --- | --- | --- | --- | --- |

@@ -2931,6 +2931,11 @@
      "file": "cli/internal/mcp/tools.go",
      "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata, source)",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/ion_list_window_test.go",
+     "contains": "func TestRegisteredCustomerVendorTokenBoundary(",
+     "code_only": true
     }
    ]
   }
