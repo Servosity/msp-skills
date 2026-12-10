@@ -1,3 +1,10 @@
+---
+layout: default
+title: "Newer-print sync and pagination ledger"
+description: "Endpoint evidence, fixes and open questions for four upstream sync and pagination changes across 85 MSP Skills connectors."
+permalink: /press-pagination-triage/
+---
+
 # Newer-print sync and pagination ledger
 
 Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks four upstream changes across 340 connector and change pairs. Eight sync exemptions and the Pax8 typed MCP port were already recorded on the stack. The completed Pax8 CLI and typed MCP correction counts once under #5503 on #760.
