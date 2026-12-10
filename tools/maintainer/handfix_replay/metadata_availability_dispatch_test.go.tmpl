@@ -7,12 +7,31 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 	"probe-pp-cli/internal/platform"
 )
+
+// Each print registers a different public tool for the same GET. The code-mode
+// read takes its opaque cursor in params.page, the endpoint mirror in cursor.
+func registeredPageRead(s *server.MCPServer, name string, args map[string]any) (server.ToolHandlerFunc, mcplib.CallToolRequest) {
+	if !releaseMirror {
+		name = "probe_read"
+		params := map[string]any{}
+		if cursor, ok := args["cursor"]; ok {
+			params["page"] = cursor
+		}
+		args = map[string]any{"endpoint_id": "records.list", "params": params}
+	}
+	tool := s.GetTool(name)
+	if tool == nil {
+		return nil, mcplib.CallToolRequest{}
+	}
+	return tool.Handler, mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: args}}
+}
 
 func TestTypedOnlyReleaseDispatchAvailability(t *testing.T) {
 	for _, size := range []int{0, 1, 51} {
@@ -52,17 +71,17 @@ func TestTypedOnlyReleaseDispatchAvailability(t *testing.T) {
 				ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
 				s := server.NewMCPServer("availability", "1")
 				RegisterTools(s)
-				tool := s.GetTool("records_list")
-				if tool == nil {
-					t.Fatal("records_list is missing")
-				}
 				cursor, seen := "", 0
 				for i := 0; i < 4; i++ {
 					args := map[string]any{}
 					if cursor != "" {
 						args["cursor"] = cursor
 					}
-					result, err := tool.Handler(ctx, mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: args}})
+					handler, req := registeredPageRead(s, "records_list", args)
+					if handler == nil {
+						t.Fatal("missing registered read")
+					}
+					result, err := handler(ctx, req)
 					if err != nil || result == nil || result.IsError {
 						t.Fatalf("registered read failed: %v %+v", err, result)
 					}
@@ -121,6 +140,120 @@ func TestTypedOnlyReleaseDispatchAvailability(t *testing.T) {
 					}
 				}
 				t.Fatal("traversal did not terminate")
+			})
+		}
+	}
+}
+
+func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
+	for _, external := range []bool{false, true} {
+		if external && !releaseMirror {
+			continue
+		} // The two external continuation tools are endpoint-mirror registrations.
+		for _, raw := range []string{`"2"`, "2", "9007199254740993"} {
+			t.Run("external="+strconv.FormatBool(external)+"/"+raw, func(t *testing.T) {
+				resetMCPPathEnv(t)
+				const first = 51
+				initial, method, key, toolName := "/records", "GET", "more", "records_list"
+				if external {
+					initial, method, key, toolName = "/jobs/list", "POST", "cursor", "scans_list"
+				}
+				token := strings.Trim(raw, `"`)
+				calls := 0
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					calls++
+					page := map[string]any{"has_more": calls < 3}
+					start, n := 0, first
+					wantPath, wantQuery := initial, ""
+					param := "page"
+					if external {
+						param = "cursor"
+					}
+					if calls <= 2 {
+						page[key] = json.RawMessage(raw)
+					} else {
+						start, n, wantQuery = first, 2, token
+						if external {
+							wantPath += "/continue"
+						}
+					}
+					if r.Method != method || r.URL.Path != wantPath || r.URL.Query().Get(param) != wantQuery {
+						t.Errorf("unexpected vendor request %s %s", r.Method, r.URL)
+					}
+					ids := make([]int, n)
+					for i := range ids {
+						ids[i] = start + i
+					}
+					page["records"] = ids
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(page); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				t.Setenv("PROBE_BASE_URL", srv.URL)
+				ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
+				s := server.NewMCPServer("tokens", "1")
+				RegisterTools(s)
+				seen := 0
+				args := map[string]any{}
+				for i := 0; i < 4; i++ {
+					handler, req := registeredPageRead(s, toolName, args)
+					if handler == nil {
+						t.Fatal("missing registered tool", toolName)
+					}
+					result, err := handler(ctx, req)
+					if err != nil || result == nil || result.IsError {
+						t.Fatalf("read failed: %v %+v", err, result)
+					}
+					var out struct {
+						Data struct {
+							More   *bool  `json:"has_more"`
+							Local  string `json:"next_cursor"`
+							Result map[string]json.RawMessage
+						}
+						Meta struct{ Truncated bool }
+					}
+					if err := json.Unmarshal([]byte(result.Content[0].(mcplib.TextContent).Text), &out); err != nil {
+						t.Fatal(err)
+					}
+					page := out.Data
+					var rows []int
+					if json.Unmarshal(page.Result["records"], &rows) != nil || page.More == nil || out.Meta.Truncated != (i == 0) {
+						t.Fatal("invalid slice", i)
+					}
+					for _, id := range rows {
+						if id != seen {
+							t.Fatalf("row %d, want %d", id, seen)
+						}
+						seen++
+					}
+					if !*page.More {
+						if seen != 53 || calls != 3 || page.Local != "" || page.Result[key] != nil {
+							t.Fatal("premature or inconsistent exhaustion", seen, calls)
+						}
+						return
+					}
+					if i == 1 && string(page.Result[key]) != raw {
+						t.Fatal("changed vendor token", string(page.Result[key]))
+					}
+					switch {
+					case external && i == 1:
+						if page.Local != "" {
+							t.Fatal("external cursor duplicated")
+						}
+						toolName = "scans_list-continue"
+						args = map[string]any{"cursor": token}
+					case page.Local != "":
+						if external && page.Result[key] != nil {
+							t.Fatal("external cursor exposed before local exhaustion")
+						}
+						args = map[string]any{"cursor": page.Local}
+					default:
+						t.Fatal("missing continuation", i)
+					}
+				}
+				t.Fatal("cursor walk did not terminate")
 			})
 		}
 	}
