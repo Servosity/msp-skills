@@ -443,3 +443,28 @@ func TestMetadataPageDefersConfiguredCursor(t *testing.T) {
 		}
 	}
 }
+
+func TestMetadataPagePreservesAbsentVendorCursor(t *testing.T) {
+	for _, parent := range []string{"null", "{}", `{"label":"terminal"}`, `{"after":null}`} {
+		rows := make([]int, MaxItems+1)
+		data, err := json.Marshal(map[string]any{"rows": rows, "paging": json.RawMessage(parent)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts := PageOptions{CursorParam: "after", NextCursorPath: "paging.after", ReadOnly: true}
+		for i, wantRows := range []int{MaxItems, 1} {
+			var page struct {
+				Paging json.RawMessage
+				Rows   []int
+				Next   string `json:"next_cursor"`
+			}
+			if err := json.Unmarshal([]byte(EndpointPageWithMetadata("GET", data, opts, nil)), &page); err != nil {
+				t.Fatal(err)
+			}
+			if string(page.Paging) != parent || len(page.Rows) != wantRows || (page.Next != "") != (i == 0) {
+				t.Fatalf("slice %d of paging=%s: got paging=%s, rows=%d, next=%q", i, parent, page.Paging, len(page.Rows), page.Next)
+			}
+			opts.Cursor = page.Next
+		}
+	}
+}

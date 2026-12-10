@@ -140,6 +140,8 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 	if err != nil || state.Offset > len(items) || (local && state.UpstreamCursor != "") {
 		return readPagePreview(data, wrap)
 	}
+	cursorPath := strings.TrimSpace(opts.NextCursorPath)
+	vendorCursor := readPageCursorValue(obj, cursorPath)
 	currentUpstream, nextUpstream := state.UpstreamCursor, ""
 	if source != nil {
 		if field == "" {
@@ -150,7 +152,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		if currentUpstream == "" {
 			currentUpstream = opts.RequestCursor
 		}
-		nextUpstream = readPageCursorValue(obj, opts.NextCursorPath)
+		nextUpstream = vendorCursor
 		if nextUpstream == currentUpstream || explicitHasMoreFalse(data, opts) {
 			nextUpstream = ""
 		}
@@ -210,8 +212,8 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			if opts.ExternalContinuation || (source != nil && nextUpstream != "") {
 				delete(page, "next_cursor")
 			}
-			if path := strings.TrimSpace(opts.NextCursorPath); path != "" {
-				deletePresentedCursor(page, strings.Split(path, "."))
+			if vendorCursor != "" {
+				deletePresentedCursor(page, strings.Split(cursorPath, "."))
 			}
 		}
 		// If the vendor owns a control field, preserve its entire object
