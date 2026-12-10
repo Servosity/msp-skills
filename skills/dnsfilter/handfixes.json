@@ -8228,7 +8228,7 @@
    "id": "preview-before-store",
    "class": "generated-runtime",
    "summary": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
-   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory. Explicit dependent previews consult only a checkpointed parent mirror. A missing or uncertified parent produces its warning without creating SQLite sidecars.",
+   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory. Explicit dependent previews consult only a checkpointed parent mirror. A missing or uncertified parent produces its warning without creating SQLite sidecars. A selected parent runs before its children. A child-only preview checks the previous parent checkpoint without opening a writable store.",
    "status": "upstreamed",
    "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
    "asserts": [
@@ -8295,6 +8295,18 @@
     {
      "file": "cli/internal/store/sync_preview_test.go",
      "contains": "func TestPreviewSyncCompleteLeavesCheckpointFilesAlone(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "!slices.Contains(resources, dep.Name) || slices.Contains(resources, dep.ParentTable)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/dnsfilter_sync_preview_test.go",
+     "contains": "func TestSyncPreviewParentSelection(",
      "min_count": 1,
      "code_only": true
     }

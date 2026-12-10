@@ -2439,7 +2439,7 @@
    "id": "preview-before-store",
    "class": "generated-runtime",
    "summary": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
-   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory.",
+   "why": "Backport of cli-printing-press #5398. Validated preview operations use the normal dry-run response, including with a missing database. Reading a run profile resolves its path without creating a directory. Selected sync previews use the live required-query validation before rendering each request.",
    "status": "upstreamed",
    "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
    "asserts": [
@@ -2488,6 +2488,18 @@
     {
      "file": "cli/internal/cli/sync.go",
      "contains": "syncGet(cmd.Context(), c, resource, \"\", path, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "unfilledRequiredSyncQueryParams(resource, userParams, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/rewstblackbox/rewst_sync_preview_test.go",
+     "contains": "func TestSyncPreviewRequiresOrgID(",
      "min_count": 1,
      "code_only": true
     }

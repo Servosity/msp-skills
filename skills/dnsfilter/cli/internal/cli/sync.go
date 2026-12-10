@@ -146,7 +146,7 @@ Resource scoping:
 
 			if dryRunOK(flags) {
 				for _, dep := range dependentResourceDefs() {
-					if !slices.Contains(resources, dep.Name) {
+					if !slices.Contains(resources, dep.Name) || slices.Contains(resources, dep.ParentTable) {
 						continue
 					}
 					if dbPath == "" {
