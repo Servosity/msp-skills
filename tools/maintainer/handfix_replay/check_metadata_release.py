@@ -124,6 +124,17 @@ def main():
         if args.typed_only:
             tools_file.write_text(without_paged_get(original))
             verify_installed(False)
+            inventory = cli / "tools-manifest.json"
+            original_inventory = inventory.read_text()
+            for invalid in ([], {}, [None], [{"name": "records_list", "path": "/records"}],
+                            [{"method": "GET", "path": "/records", "name": ""}],
+                            [{"method": "read", "path": "/records", "name": "records_list"}]):
+                inventory.write_text(json.dumps({"tools": invalid}))
+                verify_installed(False)
+                fresh = replay.Plan(root, "probe", "HEAD", {})
+                assert not replay.check_metadata_topology(fresh, "metadata-page-budget", entry)
+                assert not fresh.made
+            inventory.write_text(original_inventory)
             tools_file.write_text(original)
             missing = skill / dispatcher
             missing.write_text("package mcp\n")

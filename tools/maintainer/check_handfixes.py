@@ -547,9 +547,19 @@ def metadata_page_topology(read: Callable[[str], str | None], asserts: list[dict
         inventory = read("press/tools-manifest.json") or read("cli/tools-manifest.json")
         try:
             endpoints = json.loads(inventory or "")["tools"]
-            declared = {(e["name"], e["path"]) for e in endpoints if e.get("method") == "GET"}
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError):
             return "typed endpoint inventory is missing or invalid"
+        methods = {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT"}
+        if not isinstance(endpoints, list) or not endpoints:
+            return "typed endpoint inventory must contain a nonempty tools list"
+        declared = set()
+        for endpoint in endpoints:
+            if not isinstance(endpoint, dict) or not all(
+                isinstance(endpoint.get(k), str) and endpoint[k].strip() for k in ("name", "method", "path")
+            ) or endpoint["method"] not in methods:
+                return "typed endpoint inventory contains an invalid name, method or path"
+            if endpoint["method"] == "GET":
+                declared.add((endpoint["name"], endpoint["path"]))
         live = set()
         for call in calls:
             name = re.search(r'^\t\tmcplib\.NewTool\("([^"]+)"', call, re.M)
