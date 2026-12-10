@@ -309,3 +309,152 @@ func TestAmbientClientPairDoesNotIdentifyOpaqueBearer(t *testing.T) {
 		previous = scope
 	}
 }
+
+func TestMintRevalidatesBorrowedGlobalLogin(t *testing.T) {
+	for _, scenario := range []string{"unchanged", "global renewal", "global logout", "global replacement", "legacy unchanged", "legacy replacement", "destination replacement", "inline replacement", "memory-only replacement"} {
+		t.Run(scenario, func(t *testing.T) {
+			isolateCredentials(t)
+			t.Setenv("HALOPSA_CONFIG", "")
+			t.Setenv(NoConfigWriteEnv, "")
+			const base = "https://fixture.example.test/api"
+			global, err := Load("")
+			if err != nil {
+				t.Fatal(err)
+			}
+			global.BaseURL = base
+			if strings.HasPrefix(scenario, "legacy") {
+				err = cliutil.SaveCredentials(&cliutil.Credentials{BaseURL: base, ClientID: "client-a", ClientSecret: "fixture-a", AccessToken: "first"})
+			} else {
+				err = global.SaveTokens("client-a", "fixture-a", "first", "", time.Time{})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			path := filepath.Join(t.TempDir(), "profile.toml")
+			if err := cliutil.AtomicWritePrivateFile(path, []byte("base_url = \""+base+"\"\n"), 0600, 0700); err != nil {
+				t.Fatal(err)
+			}
+			profile, err := Load(path)
+			if err != nil || profile.AccessToken != "first" || profile.borrowed == nil {
+				t.Fatal("profile did not borrow the global login", err)
+			}
+			start := profile.MintLogin()
+			wantSuccess := false
+			switch scenario {
+			case "unchanged", "legacy unchanged":
+				wantSuccess = true
+			case "global renewal":
+				err = global.SaveMintedToken(global.MintLogin(), "client-a", "fixture-a", "renewed", time.Time{})
+				wantSuccess = true
+			case "global logout":
+				err = global.ClearTokens()
+			case "global replacement", "memory-only replacement":
+				err = global.SaveTokens("client-a", "fixture-a", "fresh-login", "", time.Time{})
+				if scenario == "memory-only replacement" {
+					t.Setenv(NoConfigWriteEnv, "1")
+				}
+			case "legacy replacement":
+				err = cliutil.SaveCredentials(&cliutil.Credentials{BaseURL: base, ClientID: "client-a", ClientSecret: "fixture-a", AccessToken: "other-legacy"})
+			case "inline replacement":
+				err = cliutil.AtomicWritePrivateFile(path, []byte("base_url = \""+base+"\"\naccess_token = \"inline-login\"\n"), 0600, 0700)
+			case "destination replacement":
+				err = cliutil.SaveExplicitCredentials(start.borrowed.destination, &cliutil.Credentials{AccessToken: "local-login"})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = profile.SaveMintedToken(start, "client-a", "fixture-a", "profile-mint", time.Time{})
+			if (err == nil) != wantSuccess {
+				t.Fatalf("mint success = %v, want %v (%v)", err == nil, wantSuccess, err)
+			}
+			saved, present, err := cliutil.LoadCredentialsForConfig(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch {
+			case wantSuccess:
+				if !present || saved.AccessToken != "profile-mint" || profile.borrowed != nil || saved.LoginGeneration == "" {
+					t.Fatal("profile renewal did not become a local login")
+				}
+				if global.LoginGeneration != "" && saved.LoginGeneration != global.LoginGeneration {
+					t.Fatal("promotion changed the verified login generation")
+				}
+				if err := global.ClearTokens(); err != nil {
+					t.Fatal(err)
+				}
+				if err := profile.SaveMintedToken(profile.MintLogin(), "client-a", "fixture-a", "local-renewal", time.Time{}); err != nil {
+					t.Fatal("independent profile renewal failed", err)
+				}
+			case scenario == "inline replacement":
+				latest, err := Load(path)
+				if err != nil || present || latest.AccessToken != "inline-login" {
+					t.Fatal("replacement inline login changed", err)
+				}
+			case scenario == "destination replacement":
+				if !present || saved.AccessToken != "local-login" {
+					t.Fatal("replaced profile login was overwritten")
+				}
+			default:
+				if present || profile.AccessToken != "first" {
+					t.Fatal("superseded mint updated profile credentials")
+				}
+			}
+		})
+	}
+}
+
+func TestBorrowedMintWaitsForGlobalWriter(t *testing.T) {
+	isolateCredentials(t)
+	t.Setenv("HALOPSA_CONFIG", "")
+	t.Setenv(NoConfigWriteEnv, "")
+	const base = "https://fixture.example.test/api"
+	source := &cliutil.Credentials{BaseURL: base, ClientID: "fixture-client", ClientSecret: "fixture-value", LoginGeneration: "first-login"}
+	if err := cliutil.SaveCredentials(source); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "profile.toml")
+	if err := cliutil.AtomicWritePrivateFile(path, []byte("base_url = \""+base+"\"\n"), 0600, 0700); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil || cfg.borrowed == nil {
+		t.Fatal("missing borrowed login", err)
+	}
+	start := cfg.MintLogin()
+	ready := make(chan struct{})
+	done := make(chan error, 1)
+	credentialSaveBeforeLockHook = func() { close(ready) }
+	defer func() { credentialSaveBeforeLockHook = nil }()
+	err = cliutil.WithFileLock(start.borrowed.source, func() error {
+		go func() {
+			done <- cfg.SaveMintedToken(start, source.ClientID, source.ClientSecret, "local-mint", time.Time{})
+		}()
+		select {
+		case <-ready:
+		case <-time.After(10 * time.Second):
+			t.Fatal("mint did not reach credential lock")
+		}
+		select {
+		case <-done:
+			t.Fatal("mint completed while global writer held its lock")
+		case <-time.After(40 * time.Millisecond):
+		}
+		source.LoginGeneration = "replacement-login"
+		return cliutil.SaveCredentials(source)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("mint accepted a global login replaced while waiting for its lock")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("mint did not finish after writer released its lock")
+	}
+	if _, ok, err := cliutil.LoadCredentialsForConfig(path); err != nil || ok {
+		t.Fatal("profile saved a superseded mint", err)
+	}
+}

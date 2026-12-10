@@ -12,7 +12,12 @@ store unless the login has a verified refresh identity or a client pair.
 Leave an unmarked historic database in place. Only a confirmed owner may
 open an existing unscoped database. Compare the login generation in settings
 and the destination credential sidecar under the mint save lock. Explicit login
-and logout start a new generation. Keep server URLs out of origin refusals. Load and refresh
+and logout start a new generation. When an explicit profile borrows the global
+login, record the source and destination selected at load. Repeat profile
+selection while holding both writers' locks in the shared order before saving
+a mint. Carry the verified generation into the first profile save. A legacy
+source without a generation must still carry the original credentials.
+Keep server URLs out of origin refusals. Load and refresh
 must judge credentials on the descriptor read, after rejecting special files.
 Untrusted settings cannot select host variables for a trusted credential.
 

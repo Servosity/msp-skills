@@ -27,6 +27,7 @@ type Config struct {
 	LoginGeneration string `toml:"login_generation,omitempty"`
 	// Different config paths can share the same credential sidecar.
 	sidecarGeneration  string
+	borrowed           *borrowedLogin
 	LoggedOut          bool                        `toml:"logged_out,omitempty"`
 	BaseURL            string                      `toml:"base_url"`
 	CACert             string                      `toml:"ca_cert,omitempty"`
@@ -436,6 +437,7 @@ func (c *Config) applyStoredCredentials(explicit bool, configPath string) error 
 		ok    bool
 	)
 	credentialsRefused := false
+	var destination string
 	if explicit {
 		var status cliutil.CredentialLoadStatus
 		var err error
@@ -443,6 +445,7 @@ func (c *Config) applyStoredCredentials(explicit bool, configPath string) error 
 		if err != nil {
 			return err
 		}
+		destination = status.Path
 		ok = status.Loaded
 		if ok && creds != nil {
 			c.sidecarGeneration = creds.LoginGeneration
@@ -466,14 +469,18 @@ func (c *Config) applyStoredCredentials(explicit bool, configPath string) error 
 		if status.Refusal != nil {
 			c.addCredentialRefusal(*status.Refusal)
 		}
-		if ok && creds != nil && creds.HasValues() && explicit && !c.allowsGlobalCredential(creds) {
-			c.addCredentialRefusal(cliutil.CredentialRefusal{
-				Source:             "credentials file",
-				Path:               status.Path,
-				Err:                c.globalCredentialOriginError(creds),
-				CredentialsPresent: true,
-			})
-			ok = false
+		if explicit && ok && creds.HasValues() {
+			if c.allowsGlobalCredential(creds) {
+				c.borrowed = &borrowedLogin{source: status.Path, destination: destination, credentials: *creds}
+			} else {
+				c.addCredentialRefusal(cliutil.CredentialRefusal{
+					Source:             "credentials file",
+					Path:               status.Path,
+					Err:                c.globalCredentialOriginError(creds),
+					CredentialsPresent: true,
+				})
+				ok = false
+			}
 		}
 	}
 	if ok && creds != nil && creds.HasValues() {
@@ -1070,7 +1077,7 @@ func (c *Config) saveCredentialsThenConfig() error {
 // withCredentialFileLock is the credential critical section. WithFileLock is
 // not reentrant: a caller that already holds this path must not save through
 // saveCredentialsThenConfig.
-func (c *Config) withCredentialFileLock(fn func(credsPath string) error) error {
+func (c *Config) withCredentialFileLock(fn func(credsPath string) error, otherLocks ...string) error {
 	requested := c.Path
 	if c.explicitConfig {
 		resolved, err := cliutil.ResolveConfigFilePath(requested)
@@ -1092,10 +1099,11 @@ func (c *Config) withCredentialFileLock(fn func(credsPath string) error) error {
 			return err
 		}
 	}
+	locks := append([]string{lockPath}, otherLocks...)
 	if credentialSaveBeforeLockHook != nil {
 		credentialSaveBeforeLockHook()
 	}
-	return cliutil.WithFileLock(lockPath, func() error {
+	return withOrderedFileLocks(locks, func() error {
 		resolved, credsPath, lockedLock, err := c.credentialSavePlan(requested)
 		if err != nil {
 			return err
@@ -2112,14 +2120,51 @@ func (c *Config) checkStoredLogin() error {
 	return nil
 }
 
+// A borrowed login is the global sidecar actually selected by Load and the
+// empty profile destination it may be saved to. Keep provenance in memory only.
+type borrowedLogin struct {
+	source, destination string
+	credentials         cliutil.Credentials
+}
+
+func (b *borrowedLogin) validate(c *Config) error {
+	// Repeat normal profile selection: a new inline login, sidecar, route
+	// change, or logout must take precedence over the old borrowed source.
+	fresh, err := Load(c.Path)
+	if err != nil {
+		return err
+	}
+	if fresh.borrowed == nil || fresh.borrowed.source != b.source || fresh.borrowed.destination != b.destination {
+		return errors.New("profile no longer borrows this global login; reload credentials")
+	}
+	if fresh.LoginGeneration != c.LoginGeneration || fresh.sidecarGeneration != c.sidecarGeneration || fresh.ClientID != c.ClientID || fresh.ClientSecret != c.ClientSecret {
+		return errors.New("profile login changed; reload credentials")
+	}
+	current := fresh.borrowed.credentials
+	before := b.credentials
+	if before.LoginGeneration != current.LoginGeneration || before.ClientID != current.ClientID || before.ClientSecret != current.ClientSecret {
+		return errors.New("borrowed global login changed; reload credentials")
+	}
+	if before.LoginGeneration == "" {
+		// Older sidecars lack a generation. Accept only the credential that
+		// was loaded. A changed legacy credential requires a fresh load.
+		before.TokenExpiry, current.TokenExpiry = time.Time{}, time.Time{}
+		if before != current {
+			return errors.New("borrowed legacy login changed; reload credentials")
+		}
+	}
+	return nil
+}
+
 // MintLogin records the state that authorized one automatic token request.
 type MintLogin struct {
+	borrowed          *borrowedLogin
 	settings, sidecar string
 	loggedOut         bool
 }
 
 func (c *Config) MintLogin() MintLogin {
-	return MintLogin{settings: c.LoginGeneration, sidecar: c.sidecarGeneration, loggedOut: c.LoggedOut}
+	return MintLogin{borrowed: c.borrowed, settings: c.LoginGeneration, sidecar: c.sidecarGeneration, loggedOut: c.LoggedOut}
 }
 
 // SaveMintedToken persists an automatic client-credentials renewal. Explicit
@@ -2129,9 +2174,28 @@ func (c *Config) SaveMintedToken(start MintLogin, clientID, clientSecret, access
 		return errors.New("login changed during token request; reload credentials")
 	}
 	if NoConfigWrite() {
+		// A memory-only renewal must never create a lock file.
+		if start.borrowed != nil {
+			if err := start.borrowed.validate(c); err != nil {
+				return err
+			}
+		}
 		c.AuthHeaderVal = ""
 		c.setTokens(clientID, clientSecret, accessToken, "", expiry)
 		return nil
+	}
+	var sourceLocks []string
+	if start.borrowed != nil {
+		sourceLocks = []string{start.borrowed.source}
+		// A global sidecar in a profile's data directory can also be
+		// replaced under that profile's lock.
+		dir, err := filepath.EvalSymlinks(filepath.Dir(start.borrowed.source))
+		if err != nil {
+			return err
+		}
+		if strings.EqualFold(filepath.Base(dir), "data") {
+			sourceLocks = append(sourceLocks, filepath.Join(filepath.Dir(dir), ".credentials"))
+		}
 	}
 	return c.withCredentialFileLock(func(path string) error {
 		loggedOut, err := c.checkStoredGeneration(start.settings)
@@ -2141,7 +2205,15 @@ func (c *Config) SaveMintedToken(start MintLogin, clientID, clientSecret, access
 		if loggedOut != start.loggedOut {
 			return errors.New("stored login changed; reload credentials")
 		}
-		if !c.AgentcookieManagedByExternalStore() {
+		if b := start.borrowed; b != nil {
+			if path != b.destination {
+				return errors.New("profile credential destination changed; reload credentials")
+			}
+			if err := b.validate(c); err != nil {
+				return err
+			}
+			c.LoginGeneration = b.credentials.LoginGeneration
+		} else if !c.AgentcookieManagedByExternalStore() {
 			side, err := c.readStoredOAuthCredentials(c.explicitConfig, c.Path)
 			if err != nil {
 				return err
@@ -2165,7 +2237,7 @@ func (c *Config) SaveMintedToken(start MintLogin, clientID, clientSecret, access
 		c.AuthHeaderVal = ""
 		c.setTokens(clientID, clientSecret, accessToken, "", expiry)
 		return c.saveCredentialsThenConfigLocked(path)
-	})
+	}, sourceLocks...)
 }
 
 func (c *Config) ClearTokens() error {
@@ -2406,6 +2478,7 @@ func (c *Config) save() error {
 	if err := cliutil.AtomicWritePrivateFile(c.Path, data, 0o600, 0o700); err != nil {
 		return err
 	}
+	c.borrowed = nil
 	if c.LoggedOut {
 		c.sidecarGeneration = ""
 	} else {
