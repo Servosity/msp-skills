@@ -244,6 +244,13 @@ func TestMetadataPageNumericSourceTraversal(t *testing.T) {
 }
 
 func TestMetadataPageExternalSourceTraversal(t *testing.T) {
+	for _, field := range []string{"cursor", "next_cursor"} {
+		t.Run(field, func(t *testing.T) { testExternalSourceTraversal(t, field) })
+	}
+}
+
+func testExternalSourceTraversal(t *testing.T, field string) {
+	t.Helper()
 	localCursor, start, seen := "", 0, 0
 	for call := 0; call < 4; call++ {
 		rows := make([]int, 51)
@@ -253,22 +260,24 @@ func TestMetadataPageExternalSourceTraversal(t *testing.T) {
 		vendor := map[string]any{"results": rows, "has_more": start == 0}
 		source := ReadPageSource{CollectionField: "results", CurrentCursor: "first"}
 		if start == 0 {
-			vendor["cursor"] = 51
+			vendor[field] = 51
 			source.NextCursor = "second"
 		} else {
 			source.CurrentCursor = "second"
 		}
 		raw, _ := json.Marshal(vendor)
-		opts := PageOptions{ReadOnly: true, Cursor: localCursor, ExternalContinuation: true, NextCursorPath: "cursor"}
+		opts := PageOptions{ReadOnly: true, Cursor: localCursor, ExternalContinuation: true, NextCursorPath: field}
 		text := EndpointPageWithMetadata("POST", raw, opts, map[string]any{"fixture": true}, source)
 		var out struct {
+			Meta map[string]json.RawMessage
 			Data struct {
 				More   *bool  `json:"has_more"`
 				Local  string `json:"next_cursor"`
 				Result struct {
-					IDs    []int `json:"results"`
-					Cursor *int  `json:"cursor"`
-					More   *bool `json:"has_more"`
+					IDs        []int `json:"results"`
+					Cursor     *int  `json:"cursor"`
+					NextCursor *int  `json:"next_cursor"`
+					More       *bool `json:"has_more"`
 				}
 			}
 		}
@@ -288,23 +297,66 @@ func TestMetadataPageExternalSourceTraversal(t *testing.T) {
 		if page.More == nil || *page.More != (seen < 102) {
 			t.Fatal("wrong continuation at row", seen)
 		}
+		externalCursor := page.Result.Cursor
+		if field == "next_cursor" {
+			externalCursor = page.Result.NextCursor
+		}
 		localCursor = page.Local
+		limited := localCursor != ""
+		if limited != (string(out.Meta["truncated"]) == "true") || limited != (out.Meta["truncation_reasons"] != nil) {
+			t.Fatal("incorrect output-limit metadata", call)
+		}
 		switch {
 		case localCursor != "":
 			upstream, err := UpstreamCursor(localCursor)
-			if err != nil || upstream != source.CurrentCursor || page.Result.Cursor != nil {
+			if err != nil || upstream != source.CurrentCursor || externalCursor != nil {
 				t.Fatal("local replay did not retain the current source page", call)
 			}
-		case page.Result.Cursor != nil:
-			if *page.Result.Cursor != 51 || seen != 51 || start != 0 {
+		case externalCursor != nil:
+			if *externalCursor != 51 || seen != 51 || start != 0 {
 				t.Fatal("wrong external cursor", call)
 			}
-			start = *page.Result.Cursor
+			start = *externalCursor
 		case seen != 102 || call != 3:
 			t.Fatal("premature exhaustion", call)
 		}
 	}
 	if seen != 102 || localCursor != "" {
 		t.Fatal("incomplete traversal", seen)
+	}
+}
+
+func TestMetadataPageCompleteVendorPageIsNotOutputLoss(t *testing.T) {
+	for _, raw := range []string{
+		`{"results":[1],"cursor":"vendor2"}`,
+		`{"records":[1],"tags":["blue"],"cursor":"vendor2"}`,
+	} {
+		for _, external := range []bool{false, true} {
+			opts := PageOptions{ReadOnly: true, NextCursorPath: "cursor", CursorParam: "after", ExternalContinuation: external}
+			text := EndpointPageWithMetadata("GET", json.RawMessage(raw), opts, map[string]string{"origin": "fixture"})
+			var out struct {
+				Meta map[string]json.RawMessage
+				Data map[string]json.RawMessage
+			}
+			if err := json.Unmarshal([]byte(text), &out); err != nil {
+				t.Fatal(err)
+			}
+			if len(out.Meta) != 1 || string(out.Meta["origin"]) != `"fixture"` || out.Data["truncated"] != nil {
+				t.Fatal("complete vendor page acquired an output-limit reason", text)
+			}
+			if string(out.Data["cursor"]) != `"vendor2"` || (out.Data["next_cursor"] == nil) != external {
+				t.Fatal("wrong vendor boundary continuation", text)
+			}
+		}
+	}
+	raw, _ := json.Marshal([]string{strings.Repeat("x", 2*MaxBytes)})
+	text := LocalReadPage(raw, "", map[string]string{"origin": "fixture"})
+	var preview struct {
+		Data map[string]json.RawMessage
+		Meta map[string]json.RawMessage
+	}
+	if err := json.Unmarshal([]byte(text), &preview); err != nil || preview.Data["item_preview"] == nil ||
+		preview.Data["next_cursor"] != nil || string(preview.Meta["truncated"]) != "true" || preview.Meta["truncation_reasons"] == nil {
+		t.Fatal("an oversized terminal row must report its preview even at exhaustion")
 	}
 }
