@@ -1,7 +1,7 @@
 {
   "api_name": "n-central",
   "base_url": "https://ncod.n-able.com/api",
-  "description": "N-able N-central RMM REST API — manage devices, customers, sites, org units, active issues, custom properties, scheduled tasks, and maintenance windows across an MSP's N-central instance.",
+  "description": "Every N-central REST endpoint plus an offline mirror, cross-tenant search and NOC triage.",
   "mcp_ready": "full",
   "http_transport": "standard",
   "auth": {
@@ -651,6 +651,38 @@
           "description": "Items per page (default 50, -1 for all)"
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "Multi-server cross-tenant search",
+      "command": "fanout",
+      "description": "Search every configured N-central server at once — find a device, customer, or active issue across all your tenants without clicking through each console."
+    },
+    {
+      "name": "Custom-property drift/coverage audit",
+      "command": "props audit",
+      "description": "Report which devices or org units are missing a required custom-property value, as a coverage percentage grouped by customer."
+    },
+    {
+      "name": "Active-issue triage rollup",
+      "command": "triage",
+      "description": "Group active monitoring issues by customer, device, or monitor type and rank by severity — the daily NOC sweep as one command."
+    },
+    {
+      "name": "JWT / password-expiry guardian",
+      "command": "guardian",
+      "description": "Validate the access token, warn when the API user's password (and thus the JWT) is about to expire, and detect N-central's HTTP-200-with-error-body failures."
+    },
+    {
+      "name": "Maintenance-window gap report",
+      "command": "maint coverage",
+      "description": "List devices and sites with no maintenance window before a reboot/patch wave, so nothing reboots in business hours."
+    },
+    {
+      "name": "Cross-tenant device locator",
+      "command": "whereis",
+      "description": "Given a device name fragment, return its full path — server, service org, customer, site — plus its current active-issue count."
     }
   ]
 }

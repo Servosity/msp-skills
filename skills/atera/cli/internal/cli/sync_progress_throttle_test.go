@@ -85,7 +85,7 @@ func syncProgressLines(t *testing.T, resource string) (lines int, total int64, s
 	}
 	defer db.Close()
 	var events bytes.Buffer
-	res := syncResource(context.Background(), &syncThrottleFake{}, db, resource, "", false, 0, false, &syncUserParams{}, &events)
+	res := syncResource(context.Background(), &syncThrottleFake{}, db, resource, "", false, 0, false, false, &syncUserParams{}, &events)
 	total = -1
 	for _, line := range strings.Split(events.String(), "\n") {
 		var event struct {

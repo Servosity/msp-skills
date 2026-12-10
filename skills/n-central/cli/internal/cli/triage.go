@@ -94,7 +94,7 @@ honest error because active issues are not cached locally.`,
 				if gerr != nil {
 					// Per-org-unit failures (e.g. 403 on an inaccessible unit)
 					// shouldn't sink the whole sweep.
-					fmt.Fprintf(cmd.ErrOrStderr(), "warning: active-issues fetch failed for org unit %s: %v\n", ouID, classifyAPIError(gerr, flags))
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: active-issues fetch failed for org unit %s: %v\n", ouID, classifyAPIError(cmd.ErrOrStderr(), gerr, flags))
 					continue
 				}
 				for _, issue := range unwrapData(raw) {

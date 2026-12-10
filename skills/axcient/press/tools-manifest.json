@@ -233,7 +233,7 @@
     },
     {
       "name": "client_vault_get-d2c-agent-token-by-client-and-ids",
-      "description": "This request returns D2C Agent Token ID for specified vault belonging to the provided client. Required: client_id, vault_id.",
+      "description": "Generates a D2C agent installation token for the specified client vault. Required: client_id, vault_id.",
       "method": "POST",
       "path": "/client/{client_id}/vault/{vault_id}/d2c_agent",
       "params": [
@@ -522,6 +522,38 @@
           "description": "Time in minutes the Vault will become warned if it loses connectivity"
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "Fleet backup-health sweep",
+      "command": "health",
+      "description": "See every device fleet-wide whose latest backup job failed or went stale, grouped by client, in one command."
+    },
+    {
+      "name": "Client backup-status rollup",
+      "command": "client-rollup",
+      "description": "One row per client: devices total, failing, stale, RPO-breach, and AutoVerify-fail counts — the dashboard view MSPs build by hand today."
+    },
+    {
+      "name": "Compliance evidence export",
+      "command": "compliance",
+      "description": "Per-device compliance rows pairing newest restore-point age with AutoVerify boot-proof results and an RPO pass/fail verdict, exportable as CSV or JSON."
+    },
+    {
+      "name": "RPO breach report",
+      "command": "rpo",
+      "description": "Flag devices whose newest restore point is older than a recovery-point objective threshold, grouped by client."
+    },
+    {
+      "name": "Per-client usage reconciliation",
+      "command": "billing",
+      "description": "Roll up protected-system counts and storage usage for every client into one exportable table for invoice reconciliation."
+    },
+    {
+      "name": "Appliance-device assignment map",
+      "command": "appliance-map",
+      "description": "Show which devices each appliance protects alongside each device's latest backup-job state."
     }
   ]
 }

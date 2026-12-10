@@ -32,7 +32,7 @@
   "tools": [
     {
       "name": "distributor_get-payable-charges",
-      "description": "Returns the charges you are billed by Sherweb for a billing period: products, quantities, list/net pricing, fees, taxes, and deductions. Optional: date.",
+      "description": "Returns the charges you are billed by Sherweb for a billing period: products, quantities, list/net pricing, fees, taxes, and deductions. Optional: date, Accept-Language.",
       "method": "GET",
       "path": "/distributor/v1/billing/payable-charges",
       "params": [
@@ -41,6 +41,12 @@
           "type": "string",
           "location": "query",
           "description": "A date within the desired billing period (yyyy-MM-dd, UTC). Default: today."
+        },
+        {
+          "name": "Accept-Language",
+          "type": "string",
+          "location": "header",
+          "description": "Language/culture per RFC 7231 5.3.5 (e.g. en, fr)."
         }
       ]
     },
@@ -90,7 +96,7 @@
     },
     {
       "name": "service-provider_get-customer-catalog",
-      "description": "Get the product catalog available to a specific customer. Required: customerId. Returns the CustomerCatalog.",
+      "description": "Get the product catalog available to a specific customer. Required: customerId. Optional: Accept-Language. Returns the CustomerCatalog.",
       "method": "GET",
       "path": "/service-provider/v1/customer-catalogs/{customerId}",
       "params": [
@@ -100,6 +106,12 @@
           "location": "path",
           "description": "Customer UUID.",
           "required": true
+        },
+        {
+          "name": "Accept-Language",
+          "type": "string",
+          "location": "header",
+          "description": "Accept language"
         }
       ]
     },
@@ -365,6 +377,53 @@
           "required": true
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "Margin per customer",
+      "command": "margin",
+      "description": "See net margin per customer (what they owe you minus what you owe Sherweb) for any billing month."
+    },
+    {
+      "name": "Bill drift",
+      "command": "drift",
+      "description": "Diff the latest payable-charges snapshot against the prior sync to flag charges that appeared, vanished, or changed."
+    },
+    {
+      "name": "Orphaned subscriptions",
+      "command": "orphans",
+      "description": "List active subscriptions with zero receivable charges in the latest period — zombie subs you're paying for but not billing on."
+    },
+    {
+      "name": "Fleet subscription roll-up",
+      "command": "fleet-subs",
+      "description": "One table across ALL customers' subscriptions grouped by product/SKU, with total seats and customer counts."
+    },
+    {
+      "name": "Seat right-size advisor",
+      "command": "right-size",
+      "description": "Flag subscriptions where seats paid differ from metered seats used, per customer."
+    },
+    {
+      "name": "Amendment cost-delta preview",
+      "command": "amend-preview",
+      "description": "Preview the monthly cost change of a seat amendment before committing it, computed from stored pricing."
+    },
+    {
+      "name": "Margin trend across closes",
+      "command": "margin-trend",
+      "description": "See each customer's margin across the last N monthly closes so profitability slides surface before an account goes negative."
+    },
+    {
+      "name": "Subscription churn diff",
+      "command": "sub-changes",
+      "description": "Flag subscriptions added, cancelled, or quantity-changed between two syncs across the whole customer book."
+    },
+    {
+      "name": "Unbilled platform usage finder",
+      "command": "usage-leak",
+      "description": "Flag metered platform usage that has no matching receivable charge - consumption you absorb instead of billing."
     }
   ]
 }

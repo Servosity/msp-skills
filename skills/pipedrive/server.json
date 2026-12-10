@@ -46,6 +46,30 @@
           "description": "Optional. Set to 1 to list only read-only tools.",
           "isRequired": false,
           "isSecret": false
+        },
+        {
+          "name": "PIPEDRIVE_MCP_HTTP_TOKEN",
+          "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "PIPEDRIVE_NO_LOCAL_DATA",
+          "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "PIPEDRIVE_USER_AGENT",
+          "description": "Overrides the User-Agent the CLI sends on Pipedrive requests. Leave blank to use the CLI's own built-in User-Agent.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "PIPEDRIVE_MCP_UPLOAD_ROOT",
+          "description": "Optional. Leave blank. Reserved for MCP file uploads: the Pipedrive MCP server refuses every upload in this release (a user CSV, a catalog file, a product image or PDF) and names the CLI command to run instead, so the server never opens a local path and this setting has no effect.",
+          "isRequired": false,
+          "isSecret": false
         }
       ]
     }

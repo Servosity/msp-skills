@@ -231,7 +231,7 @@ instead.`, "\n"),
 			}
 			envelope, err := fetchForensics(cmd.Context(), c, flagThreatID, flagCampaignID, flagIncludeCampaign)
 			if err != nil {
-				return classifyAPIError(err, flags)
+				return classifyAPIError(cmd.ErrOrStderr(), err, flags)
 			}
 			rows := flattenForensicReports(envelope.Reports, flagMaliciousOnly)
 			view := iocsView{

@@ -17,7 +17,11 @@
       "env": {
         "PIPEDRIVE_API_KEY": "${user_config.pipedrive_api_key}",
         "PIPEDRIVE_BASE_URL": "${user_config.pipedrive_base_url}",
-        "PIPEDRIVE_MCP_READ_ONLY": "${user_config.pipedrive_mcp_read_only}"
+        "PIPEDRIVE_MCP_READ_ONLY": "${user_config.pipedrive_mcp_read_only}",
+        "PIPEDRIVE_MCP_HTTP_TOKEN": "${user_config.pipedrive_mcp_http_token}",
+        "PIPEDRIVE_NO_LOCAL_DATA": "${user_config.pipedrive_no_local_data}",
+        "PIPEDRIVE_USER_AGENT": "${user_config.pipedrive_user_agent}",
+        "PIPEDRIVE_MCP_UPLOAD_ROOT": "${user_config.pipedrive_mcp_upload_root}"
       }
     }
   },
@@ -42,6 +46,33 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: pipedrive_execute, sync and import are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
+    },
+    "pipedrive_mcp_http_token": {
+      "type": "string",
+      "title": "MCP HTTP transport bearer token",
+      "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+      "required": false,
+      "sensitive": true
+    },
+    "pipedrive_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "pipedrive_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on Pipedrive requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
+    },
+    "pipedrive_mcp_upload_root": {
+      "type": "string",
+      "title": "MCP upload folder (optional)",
+      "description": "Optional. Leave blank. Reserved for MCP file uploads: the Pipedrive MCP server refuses every upload in this release (a user CSV, a catalog file, a product image or PDF) and names the CLI command to run instead, so the server never opens a local path and this setting has no effect.",
+      "required": false,
+      "sensitive": false
     }
   },
   "compatibility": {
@@ -52,11 +83,11 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T04:14:34.506351Z",
-    "spec_checksum": "sha256:48ce8e2393ecb45975d43b512b37a18b470428a79536a94871c2f6e836454b1e",
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T22:37:11.08864Z",
+    "spec_checksum": "sha256:1d560ade431b6b34820231f22ae1e7ba1a7761913a9066229d339b595ccf2ccd",
     "spec_format": "openapi3"
   }
 }

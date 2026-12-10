@@ -13,15 +13,21 @@
     "header": "X-API-KEY",
     "in": "header",
     "env_vars": [
+      "ATERA_API_KEY",
       "ATERA_ACCOUNT_API"
     ],
     "env_var_specs": [
       {
+        "name": "ATERA_API_KEY",
+        "kind": "per_call",
+        "required": false,
+        "sensitive": true
+      },
+      {
         "name": "ATERA_ACCOUNT_API",
         "kind": "per_call",
-        "required": true,
-        "sensitive": true,
-        "inferred": true
+        "required": false,
+        "sensitive": true
       }
     ]
   },
@@ -30,6 +36,7 @@
     {
       "name": "account_get-info",
       "description": "Get info. Returns the AccountDto.",
+      "description_source": "generated",
       "method": "GET",
       "path": "/account",
       "params": []
@@ -398,7 +405,7 @@
     },
     {
       "name": "contacts_get",
-      "description": "Accepts whole or partial emails / phone numbers. If partial, will return all contacts whose emails / phone numbers contain the input string. Return Contact List. Optional: page, itemsInPage, searchOptions.email (plus 1 more). Returns array of ContactQueryDto.",
+      "description": "Accepts whole or partial emails / phone numbers. If partial, will return all contacts whose emails / phone numbers contain the input string. Return Contact List. Optional: page, itemsInPage, searchOptions.email (plus 1 more). Returns the ApiresultWrapperContactQueryDto.",
       "method": "GET",
       "path": "/contacts",
       "params": [
@@ -2184,7 +2191,7 @@
     },
     {
       "name": "customvalues_custom-values-set-agent-field-agentfield-2",
-      "description": "Set value of custom field for specified Agent. Required: agentId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetAgentFieldAgentfield2Response.",
+      "description": "Set value of custom field for specified Agent. Required: agentId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetAgentFieldAgentfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/agentfield/{agentId}/{fieldName}/{value}",
       "params": [
@@ -2269,7 +2276,7 @@
     },
     {
       "name": "customvalues_custom-values-set-contact-field-contactfield-2",
-      "description": "Set value of custom field for specified Contact. Required: contactId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetContactFieldContactfield2Response.",
+      "description": "Set value of custom field for specified Contact. Required: contactId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetContactFieldContactfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/contactfield/{contactId}/{fieldName}/{value}",
       "params": [
@@ -2354,7 +2361,7 @@
     },
     {
       "name": "customvalues_custom-values-set-contract-field-contractfield-2",
-      "description": "Set value of custom field for specified Contract. Required: contractId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetContractFieldContractfield2Response.",
+      "description": "Set value of custom field for specified Contract. Required: contractId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetContractFieldContractfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/contractfield/{contractId}/{fieldName}/{value}",
       "params": [
@@ -2439,7 +2446,7 @@
     },
     {
       "name": "customvalues_custom-values-set-customer-field-customerfield-2",
-      "description": "Set value of custom field for specified Customer. Required: customerId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetCustomerFieldCustomerfield2Response.",
+      "description": "Set value of custom field for specified Customer. Required: customerId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetCustomerFieldCustomerfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/customerfield/{customerId}/{fieldName}/{value}",
       "params": [
@@ -2524,7 +2531,7 @@
     },
     {
       "name": "customvalues_custom-values-set-generic-field-genericfield-2",
-      "description": "Set value of custom field for specified Generic. Required: genericDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetGenericFieldGenericfield2Response.",
+      "description": "Set value of custom field for specified Generic. Required: genericDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetGenericFieldGenericfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/genericfield/{genericDeviceId}/{fieldName}/{value}",
       "params": [
@@ -2609,7 +2616,7 @@
     },
     {
       "name": "customvalues_custom-values-set-httpfield-httpfield-2",
-      "description": "Set value of custom field for specified HTTP. Required: httpDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetHttpfieldHttpfield2Response.",
+      "description": "Set value of custom field for specified HTTP. Required: httpDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetHttpfieldHttpfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/httpfield/{httpDeviceId}/{fieldName}/{value}",
       "params": [
@@ -2694,7 +2701,7 @@
     },
     {
       "name": "customvalues_custom-values-set-slafield-slafield-2",
-      "description": "Set value of custom field for specified SLA. Required: slaId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetSlafieldSlafield2Response.",
+      "description": "Set value of custom field for specified SLA. Required: slaId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetSlafieldSlafield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/slafield/{slaId}/{fieldName}/{value}",
       "params": [
@@ -2779,7 +2786,7 @@
     },
     {
       "name": "customvalues_custom-values-set-snmpfield-snmpfield-2",
-      "description": "Set value of custom field for specified SNMP. Required: snmpDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetSnmpfieldSnmpfield2Response.",
+      "description": "Set value of custom field for specified SNMP. Required: snmpDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetSnmpfieldSnmpfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/snmpfield/{snmpDeviceId}/{fieldName}/{value}",
       "params": [
@@ -2864,7 +2871,7 @@
     },
     {
       "name": "customvalues_custom-values-set-tcpfield-tcpfield-2",
-      "description": "Set value of custom field for specified TCP. Required: tcpDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetTcpfieldTcpfield2Response.",
+      "description": "Set value of custom field for specified TCP. Required: tcpDeviceId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetTcpfieldTcpfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/tcpfield/{tcpDeviceId}/{fieldName}/{value}",
       "params": [
@@ -2949,7 +2956,7 @@
     },
     {
       "name": "customvalues_custom-values-set-ticket-field-ticketfield-2",
-      "description": "Set custom field value for specified Ticket. Required: ticketId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetTicketFieldTicketfield2Response.",
+      "description": "Set custom field value for specified Ticket. Required: ticketId, fieldName, value. Returns the updated CustomvaluesCustomValuesSetTicketFieldTicketfield2Response. Deprecated.",
       "method": "PUT",
       "path": "/customvalues/ticketfield/{ticketId}/{fieldName}/{value}",
       "params": [
@@ -4432,6 +4439,7 @@
     {
       "name": "tickets_relations_ticket-add-ticket",
       "description": "Ticket add ticket. Required: ticketId. Optional: RelatedTicketId, RelationType. Returns the new Result.",
+      "description_source": "generated",
       "method": "POST",
       "path": "/tickets/{ticketId}/relations",
       "params": [
@@ -4459,6 +4467,7 @@
     {
       "name": "tickets_relations_ticket-delete-ticket",
       "description": "Ticket delete ticket. Required: ticketId, relationType. Returns the RelationsTicketDeleteTicketResponse. Destructive.",
+      "description_source": "generated",
       "method": "DELETE",
       "path": "/tickets/{ticketId}/relations/{relationType}",
       "params": [
@@ -4519,6 +4528,63 @@
           "description": "Optional - Number of items per page (default is 20, max is 50)"
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "Dark / stale agents",
+      "command": "agents stale",
+      "description": "Surface agents that have gone quiet — offline or not seen in N days — before the client calls to complain."
+    },
+    {
+      "name": "SLA breach-risk ranking",
+      "command": "tickets sla",
+      "description": "Rank open tickets by how close they are to breaching first-response or resolution SLA."
+    },
+    {
+      "name": "Fleet OS inventory + EOL",
+      "command": "agents inventory",
+      "description": "Roll up OS and OS-type counts across the whole estate and flag end-of-life operating systems."
+    },
+    {
+      "name": "Book of business",
+      "command": "customers book",
+      "description": "Per-customer rollup of agent count and contract mix (types + active/inactive) by joining customers, contracts, and agents."
+    },
+    {
+      "name": "Technician workload",
+      "command": "tickets workload",
+      "description": "Group open tickets and total logged duration by technician to spot who is overloaded."
+    },
+    {
+      "name": "Alert triage",
+      "command": "alerts triage",
+      "description": "Group open alerts by severity and customer, ranked by age, so the loudest problems surface first."
+    },
+    {
+      "name": "Contract coverage gap",
+      "command": "customers coverage",
+      "description": "Find under-contracted customers — managed agents with no active recurring or monitoring contract — before the renewal conversation."
+    },
+    {
+      "name": "Patch compliance sweep",
+      "command": "agents patch-status",
+      "description": "Roll up missing-patch counts across the whole estate, ranked by agent and customer, from the per-device patch endpoints."
+    },
+    {
+      "name": "What changed since",
+      "command": "since",
+      "description": "Show what was created in a time window — new agents, new tickets, new alerts — across the synced estate."
+    },
+    {
+      "name": "Contract expiry calendar",
+      "command": "contracts expiring",
+      "description": "See which contracts end inside a window, ranked by days-to-expiry and joined to the customer name."
+    },
+    {
+      "name": "Estate alert hotspots",
+      "command": "agents noisy",
+      "description": "Rank the machines and customers generating the most alerts over a window — the chronic problem devices."
     }
   ]
 }

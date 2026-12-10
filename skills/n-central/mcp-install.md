@@ -48,7 +48,9 @@ Add (or merge with your existing `mcpServers` block):
         "NCENTRAL_JWT": "<your-ncentral_jwt>",
         "N_CENTRAL_BASE_URL": "https://ncod.n-able.com/api",
         "N_CENTRAL_NO_CONFIG_WRITE": "",
-        "N_CENTRAL_MCP_READ_ONLY": "1"
+        "N_CENTRAL_MCP_READ_ONLY": "1",
+        "N_CENTRAL_NO_LOCAL_DATA": "",
+        "N_CENTRAL_USER_AGENT": ""
       }
     }
   }
@@ -92,7 +94,9 @@ Configuration**) and add:
         "NCENTRAL_JWT": "<your-ncentral_jwt>",
         "N_CENTRAL_BASE_URL": "https://ncod.n-able.com/api",
         "N_CENTRAL_NO_CONFIG_WRITE": "",
-        "N_CENTRAL_MCP_READ_ONLY": "1"
+        "N_CENTRAL_MCP_READ_ONLY": "1",
+        "N_CENTRAL_NO_LOCAL_DATA": "",
+        "N_CENTRAL_USER_AGENT": ""
       }
     }
   }
@@ -116,7 +120,9 @@ Claude Desktop:
         "NCENTRAL_JWT": "<your-ncentral_jwt>",
         "N_CENTRAL_BASE_URL": "https://ncod.n-able.com/api",
         "N_CENTRAL_NO_CONFIG_WRITE": "",
-        "N_CENTRAL_MCP_READ_ONLY": "1"
+        "N_CENTRAL_MCP_READ_ONLY": "1",
+        "N_CENTRAL_NO_LOCAL_DATA": "",
+        "N_CENTRAL_USER_AGENT": ""
       }
     }
   }

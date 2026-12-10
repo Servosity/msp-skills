@@ -1,0 +1,92 @@
+{
+  "/agents": {
+    "x-resource-id": "AgentID",
+    "x-pp-syncable": true
+  },
+  "/agents/customer/{customerId}": {
+    "x-resource-id": "AgentID"
+  },
+  "/agents/machine/{machineName}": {
+    "x-resource-id": "AgentID"
+  },
+  "/alerts": {
+    "x-resource-id": "AlertID",
+    "x-pp-syncable": true
+  },
+  "/billing/invoices": {
+    "x-resource-id": "InvoiceId"
+  },
+  "/contacts": {
+    "x-resource-id": "EndUserID"
+  },
+  "/contracts": {
+    "x-resource-id": "ContractID",
+    "x-pp-syncable": true
+  },
+  "/contracts/customer/{customerId}": {
+    "x-resource-id": "ContractID"
+  },
+  "/customers": {
+    "x-resource-id": "CustomerID",
+    "x-pp-syncable": true
+  },
+  "/departments": {
+    "x-resource-id": "Id",
+    "x-pp-syncable": true
+  },
+  "/devices/genericdevices": {
+    "x-resource-id": "DeviceID",
+    "x-pp-syncable": true
+  },
+  "/devices/tcpdevices": {
+    "x-resource-id": "DeviceID",
+    "x-pp-syncable": true
+  },
+  "/devices/snmpdevices": {
+    "x-resource-id": "DeviceID",
+    "x-pp-syncable": true
+  },
+  "/devices/httpdevices": {
+    "x-resource-id": "DeviceID",
+    "x-pp-syncable": true
+  },
+  "/knowledgebases": {
+    "x-resource-id": "KBID"
+  },
+  "/rates/products": {
+    "x-resource-id": "RateID",
+    "x-pp-syncable": true
+  },
+  "/rates/expenses": {
+    "x-resource-id": "RateID",
+    "x-pp-syncable": true
+  },
+  "/tickets": {
+    "x-resource-id": "TicketID",
+    "x-pp-syncable": true
+  },
+  "/tickets/statusmodified": {
+    "x-resource-id": "TicketID",
+    "x-pp-syncable": true
+  },
+  "/tickets/{ticketId}/workhoursrecords": {
+    "x-resource-id": "WorkHoursID",
+    "x-pp-sync-walker": {
+      "parent": "tickets",
+      "key_param": "ticketId",
+      "key_field": "id"
+    }
+  },
+  "/tickets/{ticketId}/comments": {
+    "x-resource-id": "Date+Comment+EndUserID+TechnicianContactID+IsInternal",
+    "x-pp-sync-walker": {
+      "parent": "tickets",
+      "key_param": "ticketId",
+      "key_field": "id"
+    }
+  },
+  "/tickets/lastmodified": {
+    "x-resource-id": "TicketID",
+    "x-pp-syncable": true
+  }
+}

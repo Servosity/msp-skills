@@ -84,7 +84,7 @@ operationId. Exits non-zero when the operation fails or the timeout elapses.
 			for {
 				data, err := c.Get(cmdContext(cmd), "/operation/"+opID, nil)
 				if err != nil {
-					return classifyAPIError(err, flags)
+					return classifyAPIError(cmd.ErrOrStderr(), err, flags)
 				}
 				view.Polls++
 				view.LastBody = data

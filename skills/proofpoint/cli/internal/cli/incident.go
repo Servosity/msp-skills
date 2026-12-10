@@ -185,7 +185,7 @@ instead.`, "\n"),
 			}
 
 			if summaryErr != nil && forensicsErr != nil {
-				return classifyAPIError(summaryErr, flags)
+				return classifyAPIError(cmd.ErrOrStderr(), summaryErr, flags)
 			}
 
 			dbPath := flagDB

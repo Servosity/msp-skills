@@ -17,7 +17,10 @@
       "env": {
         "AXCIENT_API_KEY": "${user_config.axcient_api_key}",
         "AXCIENT_BASE_URL": "${user_config.axcient_base_url}",
-        "AXCIENT_MCP_READ_ONLY": "${user_config.axcient_mcp_read_only}"
+        "AXCIENT_MCP_READ_ONLY": "${user_config.axcient_mcp_read_only}",
+        "AXCIENT_MCP_HTTP_TOKEN": "${user_config.axcient_mcp_http_token}",
+        "AXCIENT_NO_LOCAL_DATA": "${user_config.axcient_no_local_data}",
+        "AXCIENT_USER_AGENT": "${user_config.axcient_user_agent}"
       }
     }
   },
@@ -42,6 +45,26 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: sync, import and every write tool are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
+    },
+    "axcient_mcp_http_token": {
+      "type": "string",
+      "title": "MCP HTTP transport bearer token",
+      "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+      "required": false,
+      "sensitive": true
+    },
+    "axcient_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "axcient_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on Axcient x360Recover requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
     }
   },
   "compatibility": {
@@ -52,10 +75,10 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T05:56:54.482294Z",
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T21:40:48.391355Z",
     "spec_checksum": "sha256:b0e1856ebd6b1a056d006778a3d8f2b1b9631472a0257e50ea1f7eb719e4798d",
     "spec_format": "openapi3"
   }

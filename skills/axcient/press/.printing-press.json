@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-06-13T05:56:54.482294Z",
-  "printing_press_version": "4.24.0",
+  "schema_version": 2,
+  "generated_at": "2026-12-09T21:40:48.391355Z",
+  "printing_press_version": "4.35.6",
   "api_name": "axcient",
   "display_name": "Axcient x360Recover",
   "cli_name": "axcient-pp-cli",
@@ -12,9 +12,11 @@
   "owner": "damienstevens",
   "printer": "DamienStevens",
   "printer_name": "Damien Stevens",
+  "spec_path": "spec.yaml",
   "spec_format": "openapi3",
+  "spec_source": "official",
   "spec_checksum": "sha256:b0e1856ebd6b1a056d006778a3d8f2b1b9631472a0257e50ea1f7eb719e4798d",
-  "run_id": "20260613-055433",
+  "run_id": "20261209-214048",
   "category": "monitoring",
   "description": "Every x360Recover endpoint, plus the fleet-wide backup-health answers the API alone can't give \u2014 offline, joined, and agent-ready.",
   "mcp_binary": "axcient-pp-mcp",
@@ -57,48 +59,5 @@
       "command": "appliance-map",
       "description": "Show which devices each appliance protects alongside each device's latest backup-job state."
     }
-  ],
-  "scorecard": {
-    "api_name": "axcient",
-    "steinberger": {
-      "output_modes": 10,
-      "auth": 10,
-      "error_handling": 10,
-      "terminal_ux": 10,
-      "readme": 10,
-      "doctor": 10,
-      "agent_native": 10,
-      "mcp_quality": 10,
-      "mcp_description_quality": 10,
-      "mcp_token_efficiency": 7,
-      "mcp_remote_transport": 10,
-      "mcp_tool_design": 7,
-      "mcp_surface_strategy": 0,
-      "local_cache": 10,
-      "cache_freshness": 5,
-      "breadth": 10,
-      "vision": 10,
-      "workflows": 10,
-      "insight": 10,
-      "agent_workflow_readiness": 9,
-      "path_validity": 10,
-      "auth_protocol": 10,
-      "data_pipeline_integrity": 7,
-      "sync_correctness": 10,
-      "type_fidelity": 5,
-      "dead_code": 5,
-      "live_api_verification": 0,
-      "total": 93,
-      "percentage": 93
-    },
-    "competitor_scores": null,
-    "overall_grade": "A",
-    "gap_report": [
-      "MCP: 23 tools (0 public, 23 auth-required) \u2014 readiness: full"
-    ],
-    "unscored_dimensions": [
-      "mcp_surface_strategy",
-      "live_api_verification"
-    ]
-  }
+  ]
 }

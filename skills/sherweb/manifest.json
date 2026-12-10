@@ -22,7 +22,10 @@
         "SHERWEB_SUBSCRIPTION_KEY": "${user_config.sherweb_subscription_key}",
         "SHERWEB_TOKEN_URL": "${user_config.sherweb_token_url}",
         "SHERWEB_NO_CONFIG_WRITE": "${user_config.sherweb_no_config_write}",
-        "SHERWEB_MCP_READ_ONLY": "${user_config.sherweb_mcp_read_only}"
+        "SHERWEB_MCP_READ_ONLY": "${user_config.sherweb_mcp_read_only}",
+        "SHERWEB_MCP_HTTP_TOKEN": "${user_config.sherweb_mcp_http_token}",
+        "SHERWEB_NO_LOCAL_DATA": "${user_config.sherweb_no_local_data}",
+        "SHERWEB_USER_AGENT": "${user_config.sherweb_user_agent}"
       }
     }
   },
@@ -82,6 +85,26 @@
       "description": "Optional. Set to exactly 1 to list only read-only tools: sync, import and every write tool are then not listed. Leave blank to keep every tool.",
       "required": false,
       "sensitive": false
+    },
+    "sherweb_mcp_http_token": {
+      "type": "string",
+      "title": "MCP HTTP transport bearer token",
+      "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+      "required": false,
+      "sensitive": true
+    },
+    "sherweb_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "sherweb_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on Sherweb requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
     }
   },
   "compatibility": {
@@ -92,10 +115,10 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T04:19:58.233514Z",
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T21:41:20.867988Z",
     "spec_checksum": "sha256:955f940f67454a55314f7ef83a136d29952f3ce5d0ad0ad1ae69529deea9a0d4",
     "spec_format": "openapi3"
   }

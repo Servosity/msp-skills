@@ -27,7 +27,7 @@ func TestMCPClientHonoursTheConfigEnvVar(t *testing.T) {
 	// Guard against a stray ambient override changing the assertion.
 	os.Unsetenv("SHERWEB_BASE_URL")
 
-	c, err := newMCPClient()
+	c, _, err := newMCPClient(t.Context())
 	if err != nil {
 		t.Fatalf("newMCPClient: %v", err)
 	}

@@ -96,7 +96,7 @@ Devices with no covering window are reported, grouped by customer.
 				path := "/devices/" + d.deviceID + "/maintenance-windows"
 				raw, gerr := c.Get(cmd.Context(), path, nil)
 				if gerr != nil {
-					fmt.Fprintf(cmd.ErrOrStderr(), "warning: maintenance-windows fetch failed for device %s: %v\n", d.deviceID, classifyAPIError(gerr, flags))
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: maintenance-windows fetch failed for device %s: %v\n", d.deviceID, classifyAPIError(cmd.ErrOrStderr(), gerr, flags))
 					rep.Uncovered++
 					rep.Gaps = append(rep.Gaps, maintGap{CustomerName: d.customerName, SiteName: d.siteName, DeviceID: d.deviceID, LongName: d.longName})
 					continue

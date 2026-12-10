@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-09T22:37:11.08864Z",
+  "printing_press_version": "4.35.6",
+  "api_name": "pipedrive",
+  "display_name": "Pipedrive",
+  "cli_name": "pipedrive-pp-cli",
+  "creator": {
+    "handle": "dstevens",
+    "name": "Damien Stevens"
+  },
+  "contributors": [
+    {
+      "handle": "DamienStevens",
+      "name": "Damien Stevens"
+    }
+  ],
+  "owner": "dstevens",
+  "printer": "dstevens",
+  "printer_name": "Damien Stevens",
+  "spec_path": "spec.json",
+  "spec_format": "openapi3",
+  "spec_source": "official",
+  "spec_checksum": "sha256:1d560ade431b6b34820231f22ae1e7ba1a7761913a9066229d339b595ccf2ccd",
+  "run_id": "20261209-223711",
+  "category": "sales-and-crm",
+  "description": "Full Pipedrive CRUD plus a local SQLite pipeline copy: stale deals, forecasts, aging, dupes, rep leaderboards.",
+  "mcp_binary": "pipedrive-pp-mcp",
+  "mcp_tool_count": 242,
+  "mcp_ready": "full",
+  "api_version": "1.0.0",
+  "auth_type": "api_key",
+  "auth_preference": "api_key",
+  "auth_env_vars": [
+    "PIPEDRIVE_API_KEY"
+  ],
+  "novel_features": [
+    {
+      "name": "Stale-deal detection",
+      "command": "stale",
+      "description": "List open deals nobody has touched in N days, ranked by the dollar value at risk."
+    },
+    {
+      "name": "Weighted forecast",
+      "command": "forecast",
+      "description": "Weighted pipeline value (deal value times stage probability) by pipeline, plus what is expected to close this period."
+    },
+    {
+      "name": "Stage-aging / bottleneck",
+      "command": "aging",
+      "description": "Show which deals are stuck in a stage longer than that stage's typical dwell time."
+    },
+    {
+      "name": "Daily standup digest",
+      "command": "digest",
+      "description": "One-shot standup rollup: new deals since yesterday, deals gone stale today, overdue and due-today activities, and deals won or lost since."
+    },
+    {
+      "name": "Since-window change feed",
+      "command": "changes",
+      "description": "Everything whose update time moved since a timestamp, grouped by entity."
+    },
+    {
+      "name": "Duplicate detection",
+      "command": "dupes",
+      "description": "Find likely-duplicate persons or organizations by normalized name, email, and phone."
+    },
+    {
+      "name": "Owner leaderboard",
+      "command": "leaderboard",
+      "description": "Per-rep open/won/lost counts, weighted pipeline, won value, and activity count over a window."
+    },
+    {
+      "name": "No-next-activity (cold) deals",
+      "command": "next-activity",
+      "description": "List open deals with no future activity scheduled, ranked by the value at risk of falling through the cracks."
+    },
+    {
+      "name": "Lost-deal re-engagement list",
+      "command": "lost",
+      "description": "All deals marked Lost in a recent window with their person, org, owner, and lost reason \u2014 ready for re-enrollment."
+    },
+    {
+      "name": "Contact 360",
+      "command": "who",
+      "description": "One-shot card for a person: their org, open deals and value, last and next activity, and recent notes \u2014 joined from the local store."
+    }
+  ]
+}

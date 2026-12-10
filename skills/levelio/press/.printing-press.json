@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-06-13T04:23:18.887294Z",
-  "printing_press_version": "4.24.0",
+  "schema_version": 2,
+  "generated_at": "2026-12-09T21:40:54.67102Z",
+  "printing_press_version": "4.35.6",
   "api_name": "levelio",
   "display_name": "Level",
   "cli_name": "levelio-pp-cli",
@@ -18,9 +18,11 @@
   "owner": "dstevens",
   "printer": "dstevens",
   "printer_name": "Damien Stevens",
+  "spec_path": "spec.json",
   "spec_format": "openapi3",
+  "spec_source": "official",
   "spec_checksum": "sha256:8b94dfd8cba311e1cabe910368cca7a890e6565c4413f7bbff1b7b533688c331",
-  "run_id": "20260606-173908",
+  "run_id": "20261209-214054",
   "category": "monitoring",
   "description": "Every Level RMM endpoint, plus a local SQLite fleet store and offline cross-entity rollups no Level tool has: at-risk ranking, patch posture, alert triage, and stale-device detection in one command.",
   "mcp_binary": "levelio-pp-mcp",
@@ -36,17 +38,17 @@
     {
       "name": "At-risk device ranking",
       "command": "at-risk",
-      "description": "Rank the worst endpoints across every axis at once — active alerts, pending patches, low security score, and how long they have been dark — as a single weighted risk score."
+      "description": "Rank the worst endpoints across every axis at once \u2014 active alerts, pending patches, low security score, and how long they have been dark \u2014 as a single weighted risk score."
     },
     {
       "name": "Patch posture rollup",
       "command": "patch-posture",
-      "description": "Aggregate OS updates across the fleet — available vs installed, by category and device, including patches that errored — so you can see exposure at a glance."
+      "description": "Aggregate OS updates across the fleet \u2014 available vs installed, by category and device, including patches that errored \u2014 so you can see exposure at a glance."
     },
     {
       "name": "Fleet inventory rollup",
       "command": "fleet",
-      "description": "One-screen inventory rollup, cross-tabbed any way you slice it — by OS, platform, group, or tag — with online and maintenance counts."
+      "description": "One-screen inventory rollup, cross-tabbed any way you slice it \u2014 by OS, platform, group, or tag \u2014 with online and maintenance counts."
     },
     {
       "name": "Alert triage clustering",
@@ -56,17 +58,17 @@
     {
       "name": "Stale / dark devices",
       "command": "stale",
-      "description": "List devices that have gone dark — not seen in N days — with an option to exclude machines intentionally in maintenance mode."
+      "description": "List devices that have gone dark \u2014 not seen in N days \u2014 with an option to exclude machines intentionally in maintenance mode."
     },
     {
       "name": "Client posture scorecard",
       "command": "client-scorecard",
-      "description": "One row per top-level group (client) with device count, online %, open critical alerts, average security score, stale count, and patch exposure — the QBR-ready per-client rollup."
+      "description": "One row per top-level group (client) with device count, online %, open critical alerts, average security score, stale count, and patch exposure \u2014 the QBR-ready per-client rollup."
     },
     {
       "name": "Custom-field coverage",
       "command": "cf-coverage",
-      "description": "Audit which devices, groups, or the org are missing a custom-field value — the absence the UI can't show — via an anti-join."
+      "description": "Audit which devices, groups, or the org are missing a custom-field value \u2014 the absence the UI can't show \u2014 via an anti-join."
     },
     {
       "name": "Security posture",
@@ -76,12 +78,12 @@
     {
       "name": "Group tree with rolled health",
       "command": "group-tree",
-      "description": "Render the Level group hierarchy with each node showing its real rolled-up health — descendant device, alert, stale, and score counts."
+      "description": "Render the Level group hierarchy with each node showing its real rolled-up health \u2014 descendant device, alert, stale, and score counts."
     },
     {
       "name": "Fleet drift since window",
       "command": "since",
-      "description": "Show what changed in a recent time window — new alerts, newly published updates, and devices last seen — so you can answer 'what happened since I last looked'."
+      "description": "Show what changed in a recent time window \u2014 new alerts, newly published updates, and devices last seen \u2014 so you can answer 'what happened since I last looked'."
     },
     {
       "name": "Alert recurrence ranking",
@@ -91,7 +93,7 @@
     {
       "name": "Reboot-due devices",
       "command": "reboot-due",
-      "description": "List devices waiting on a reboot to finalize installed patches — and how long they have been waiting — joined with online and maintenance state."
+      "description": "List devices waiting on a reboot to finalize installed patches \u2014 and how long they have been waiting \u2014 joined with online and maintenance state."
     },
     {
       "name": "Tag hygiene audit",
