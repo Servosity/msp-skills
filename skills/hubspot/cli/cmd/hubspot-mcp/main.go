@@ -112,6 +112,11 @@ func run() int {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
 			return 1
 		}
+		allowedOrigins, err := loadAllowedHTTPOrigins()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
+			return 1
+		}
 		bindAddr, loopback := classifyHTTPBind(*addr)
 		if err := requireTLSForNonLoopback(*addr, loopback, *tlsCert, *tlsKey); err != nil {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
@@ -122,7 +127,7 @@ func run() int {
 			return 1
 		}
 		inner := server.NewStreamableHTTPServer(s)
-		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuth(token, inner))
+		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuthWithOrigins(token, allowedOrigins, inner))
 		fmt.Fprintf(os.Stderr, "hubspot-mcp serving MCP over streamable HTTP at %s (Authorization: Bearer $%s)\n", bindAddr, httpTokenEnvVar)
 		if *tlsCert != "" {
 			err = httpSrv.ListenAndServeTLS(*tlsCert, *tlsKey)
@@ -153,8 +158,9 @@ func defaultTransport() string {
 
 func requireHTTPCallerToken() (string, error) {
 	token := strings.TrimSpace(os.Getenv(httpTokenEnvVar))
-	if token == "" {
-		return "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)
+	const mcpHTTPTokenMinLength = 32
+	if len(token) < mcpHTTPTokenMinLength {
+		return "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)
 	}
 	return token, nil
 }
@@ -225,6 +231,10 @@ func requireBearerAuth(expected string, next http.Handler) http.Handler {
 // kit never reads an unbounded or broken body from a caller, and a refused
 // request reaches the kit with no header and no body.
 func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
+	return requireBearerAuthWithOriginLimits(expected, nil, next, maxBytes, readTimeout)
+}
+
+func requireBearerAuthWithOriginLimits(expected string, allowed map[string]struct{}, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
 	kit := credkit.MCPHTTP(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ref, refused := r.Context().Value(mcpHTTPRefusalKey{}).(mcpHTTPRefusal); refused {
 			if ref.status == http.StatusUnauthorized {
@@ -236,7 +246,7 @@ func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes in
 		next.ServeHTTP(w, r)
 	}))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ref, refused := mcpHTTPPreflight(r, http.NewResponseController(w), expected, maxBytes, readTimeout)
+		ref, refused := mcpHTTPPreflight(r, http.NewResponseController(w), expected, allowed, maxBytes, readTimeout)
 		if refused {
 			r = r.Clone(context.WithValue(r.Context(), mcpHTTPRefusalKey{}, ref))
 			r.Header = http.Header{}
@@ -260,7 +270,10 @@ type mcpHTTPRefusal struct {
 // mcpHTTPPreflight decides whether r is refused and, for an authenticated
 // request with a body, reads that body under maxBytes and readTimeout into
 // memory. It never writes a response; rc only sets the read deadline.
-func mcpHTTPPreflight(r *http.Request, rc *http.ResponseController, expected string, maxBytes int64, readTimeout time.Duration) (mcpHTTPRefusal, bool) {
+func mcpHTTPPreflight(r *http.Request, rc *http.ResponseController, expected string, allowed map[string]struct{}, maxBytes int64, readTimeout time.Duration) (mcpHTTPRefusal, bool) {
+	if !requestOriginPermitted(r, allowed) {
+		return mcpHTTPRefusal{http.StatusForbidden, "forbidden origin"}, true
+	}
 	if !bearerTokenMatches(r.Header.Get("Authorization"), expected) {
 		return mcpHTTPRefusal{http.StatusUnauthorized, "unauthorized"}, true
 	}

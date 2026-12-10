@@ -2995,7 +2995,707 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def apply_source_patch(p: Plan, hid: str, rel: str, name: str, **subs: str) -> bool:
+    """Apply a reviewed, single-file generated-code delta to the planned file.
+    Work on a copy so a context mismatch leaves every downstream edit intact."""
+    source = p.read(rel)
+    if source is None:
+        p.hand(hid, f"{rel}: missing")
+        return False
+    patch = render(name + ".patch", **{"{{" + key + "}}": value for key, value in subs.items()})
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "source"
+        path.write_text(source, encoding="utf-8")
+        cmd = ["git", "apply", "--no-index", "--recount"]
+        if subprocess.run(cmd + ["--reverse", "--check", "-"], cwd=directory,
+                          input=patch, text=True, capture_output=True).returncode == 0:
+            return True
+        result = subprocess.run(cmd + ["-"], cwd=directory, input=patch, text=True, capture_output=True)
+        if result.returncode:
+            p.hand(hid, f"{rel}: {name} patch does not match this print; reconcile with its local edits")
+            return False
+        p.write(rel, path.read_text(encoding="utf-8"), name)
+    return True
+
+
+def r_unpaged_mcp(p: Plan, hid: str, entry: dict) -> dict:
+    bound = "cli/internal/mcp/bound/bound.go"
+    rel = "cli/internal/mcp/code_orch.go"
+    filtered = "original = cliutil.WithholdSecretFieldsText(original)" in (p.read(bound) or "")
+    if not apply_source_patch(p, hid, bound, "unpaged-bound",
+                              NEXT_PREVIEW_LINE=("\t// Hand-fix (handfixes.json secret-family-never-persisted): this preview is cut raw too."
+                                                 if filtered else "\tlimit := maxPreviewBytes"),
+                              FILTER_ITEM="raw = []byte(cliutil.WithholdSecretFieldsText(string(raw)))\n+\t" if filtered else ""):
+        return {}
+    # The request-contract variant copies caller arguments before validating them.
+    text = p.read(rel) or ""
+    if "params[key] = value" in text:
+        anchor = "\t\tparams[key] = value\n\t}\n"
+    else:
+        anchor = "\tif params == nil {\n\t\tparams = map[string]any{}\n\t}\n"
+    strip = """
+	localCursor := ""
+	rawCursor := params[bound.LocalPageCursorParam]
+	delete(params, bound.LocalPageCursorParam)
+	unpagedRead := method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.CursorParam == "" && ep.Page.NextCursorPath == ""
+	if unpagedRead && rawCursor != nil {
+		localCursor = strings.TrimSpace(formatMCPParamValue(rawCursor))
+		if err := bound.LocalPageCursor(localCursor); err != nil {
+			return mcplib.NewToolResultError(err.Error()), nil
+		}
+	}
+"""
+    p.edit(hid, rel, "consume local cursor before request routing", anchor, anchor + strip,
+           "delete(params, bound.LocalPageCursorParam)", scope="codeOrchInvoke")
+    tail = "\t} else {\n\t\ttext = bound.EndpointResponse(method, data)"
+    branch = ("\t} else if unpagedRead && !gated {\n"
+              "\t\ttext = bound.EndpointLocalPageResponse(method, data, localCursor)\n" + tail)
+    p.edit(hid, rel, "page only refetchable GETs", tail, branch,
+           "text = bound.EndpointLocalPageResponse(method, data, localCursor)", scope="codeOrchInvoke")
+    test = "unpaged_read_test.go.tmpl"
+    write_template(p, hid, "cli/internal/mcp/bound/unpaged_read_test.go", render(test), test,
+                   "local cursor regression")
+    return {}
+
+
+def replay_metadata_dispatch(p: Plan, hid: str, rel: str) -> None:
+    scope = "codeOrchInvoke"
+    src = func_text(p.read(rel) or "", scope)
+    if "readPageEligible :=" not in src:
+        start = 'if method == "GET" && ep.Page.CursorParam != "" {'
+        setup = ('readPageEligible := !executeTool && !ep.Mutating && !ep.NeedsConfirm && '
+                 '(method == "GET" || method == "POST")\n\tif readPageEligible && ep.Page.CursorParam != "" {')
+        p.edit(hid, rel, "decode continuations only for declared read requests", start, setup,
+               "if readPageEligible && ep.Page.CursorParam", scope=scope)
+        if 'method == "GET" && ep.Page.PaginationType == "page"' in src:
+            p.edit(hid, rel, "retain the native replay page size for reads",
+                   'method == "GET" && ep.Page.PaginationType == "page"', 'readPageEligible && ep.Page.PaginationType == "page"',
+                   'readPageEligible && ep.Page.PaginationType == "page"', scope=scope)
+    src = func_text(p.read(rel) or "", scope)
+    if "return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(" not in src:
+        old = 'if method == "GET" && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "") {'
+        new = ('var metadata any\n\tif platformSession != nil {\n\t\tmetadata = platformSession.OutputMetadata()\n\t}\n\t'
+               'if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {')
+        p.edit(hid, rel, "fit metadata only after resolved read authorization", old, new,
+               "if readPageEligible && !gated", scope=scope)
+        # Preserve the whole native options literal, including the total calculation.
+        call = re.search(r'text = bound\.EndpointPageResponse\(method, data, (bound\.PageOptions\{[^{}]*}|'
+                         r'withSinglePageTotal\(bound\.PageOptions\{[^{}]*}, data, ep.Page, query, path\))\)', src)
+        if not call or "RequestCursor:" not in call[1]:
+            p.hand(hid, "reconcile the dispatcher's native options for a paged read")
+            return
+        options = call[1]
+        if "HasMoreField:" not in options:
+            options = options.replace("RequestCursor:", "HasMoreField: ep.Page.HasMoreField,\n\t\t\tRequestCursor:")
+        options = options.replace("RequestCursor:", "ReadOnly: true,\n\t\t\tExternalContinuation: ep.Page.ExternalContinuation,\n\t\t\tRequestCursor:")
+        options = options.replace("data, ep.Page, query, path)", "data, ep.Page, mcpPagingParams(query, params, ep.Page, requestCursor), path)")
+        result = "return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil"
+        p.edit(hid, rel, "fit paged read output with the incoming offset and vendor cursor", call[0],
+               "opts := " + options + "\n\t\t" + result, result, scope=scope)
+    # Some installed connectors already carry a previous version of the local correction.
+    previous = ("var metadata any\n\t\tif platformSession != nil {\n\t\t\tmetadata = platformSession.OutputMetadata()\n\t\t}\n\t\t"
+                "return mcplib.NewToolResultText(bound.LocalReadPage(data,")
+    src = func_text(p.read(rel) or "", scope)
+    if previous in src:
+        p.write(rel, p.read(rel).replace(previous, "return mcplib.NewToolResultText(bound.LocalReadPage(data,", 1),
+                "reuse the invocation's output metadata")
+    elif "bound.LocalReadPage(" not in src:
+        local = re.search(r'text = bound\.EndpointLocalPageResponse\(method, data, (\w+)\)', src)
+        if not local:
+            p.hand(hid, "reconcile the connector's request-bound local cursor")
+            return
+        result = "return mcplib.NewToolResultText(bound.LocalReadPage(data, " + local[1] + ", metadata)), nil"
+        p.edit(hid, rel, "fit the local read with its original offset", local[0], result, result, scope=scope)
+    # All auth and confirmation checks run before this ordinary JSON POST
+    # branch. Keep the same client transport and the original write path.
+    post = 'body := writeBody()\n\t\tif len(hdrs) > 0 {'
+    limit = "ep.Page.LimitParam" if "LimitParam " in (p.read("cli/internal/mcp/tools.go") or "") else '""'
+    patched = ('body := writeBody()\n\t\tif readPageEligible && !gated && ep.Page.CursorParam != "" {\n'
+               '\t\t\tpagePath, pageQuery := codeOrchPostPageQuery(path, ep, ' + limit + ')\n'
+               '\t\t\tdata, _, err = c.PostWithParamsAndHeaders(ctx, pagePath, pageQuery, body, hdrs)\n\t\t\tbreak\n\t\t}\n\t\tif len(hdrs) > 0 {')
+    post_start = src.find('\n\tcase "POST":')
+    post_end = src.find('\n\tcase ', post_start + 1)
+    post_case = src[post_start:post_end]
+    if "codeOrchPostPageQuery(" not in post_case:
+        if post_case.count(post) != 1:
+            p.hand(hid, "reconcile the read-only JSON POST client call")
+            return
+        # Match the POST case so equally shaped PUT or PATCH handlers stay intact.
+        p.edit(hid, rel, "keep read POST budget identity independent of paging controls",
+               post_case, post_case.replace(post, patched), "codeOrchPostPageQuery(path, ep,", scope=scope)
+    for name in ("post_page_query.go", "post_page_query_test.go"):
+        template = name + ".tmpl"
+        content = render(template)
+        if "QueryArray " not in (p.read(rel) or ""):
+            content = content.replace("binding.QueryArray || ", "")
+        write_template(p, hid, "cli/internal/mcp/" + name, content, template, "read POST paging query")
+    old = 'out["cursor_param"] = ep.Page.CursorParam\n\t}'
+    p.edit(hid, rel, "expose the local cursor in endpoint discovery", old,
+           old + ' else if ep.Method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.NextCursorPath == "" {\n'
+           '\t\tout["cursor_param"] = bound.LocalPageCursorParam\n\t}', 'out["cursor_param"] = bound.LocalPageCursorParam',
+           scope="codeOrchEndpointMetadata")
+
+
+def check_metadata_topology(p: Plan, hid: str, entry: dict) -> bool:
+    why = chf.metadata_page_topology(p.skill, p.read, entry.get("asserts", []))
+    if why:
+        p.hand(hid, why)
+    return not why
+
+
+def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/mcp/code_orch.go"
+    tools = "cli/internal/mcp/tools.go"
+    tool_source = p.read(tools) or ""
+    body = func_text(tool_source, "mcpToolPageResultTextWithPlatform")
+    if not check_metadata_topology(p, hid, entry):
+        return {}
+    dispatcher = p.read(rel)
+    if dispatcher is not None:
+        problems = len(p.needs_hand)
+        replay_metadata_dispatch(p, hid, rel)
+        if len(p.needs_hand) != problems:
+            return {}
+    if "bound.EndpointPageWithMetadata(" not in body:
+        # Keep the native options expression, including withSinglePageTotal in newer prints.
+        m = re.search(r'result := bound.EndpointPageResponse\(method, data, (.*?)\)\n\tif platformSession != nil \{\n\t\tresult = bound.WithMetadata\(result, platformSession.OutputMetadata\(\)\)\n\t}', body, re.S)
+        if not m:
+            p.hand(hid, "reconcile the typed page options and metadata call")
+            return {}
+        new = ("opts := " + m[1] + "\n\tvar metadata any\n\tif platformSession != nil {\n\t\tmetadata = platformSession.OutputMetadata()\n"
+               "\t}\n\tresult := bound.EndpointPageWithMetadata(method, data, opts, metadata)")
+        p.edit(hid, tools, "fit the typed read against its incoming cursor", m[0], new,
+               "bound.EndpointPageWithMetadata(method, data, opts, metadata)", scope="mcpToolPageResultTextWithPlatform")
+    native = p.read("cli/internal/mcp/bound/bound.go") or ""
+    fit = func_text(native, "fitJSONPageItems")
+    modern = "pageSize int, build func(" in fit
+    if not modern and "nextUpstream string, build func(" not in fit:
+        p.hand(hid, "reconcile the native page fitter signature")
+        return {}
+    template = "metadata_page.go.tmpl"
+    helper = render(template)
+    if dispatcher is None and not re.search(r"^\s*localPageListNote\s*=", native, re.M):
+        # Earlier endpoint mirrors have no generic _read or its params._pp_cursor hint.
+        helper = helper.replace('page["note"] = localPageListNote',
+                                'page["note"] = "Pass next_cursor back to the same read to continue."')
+    if modern:
+        helper = helper.replace("// PP_TOTAL_NEXT", 'if nextUpstream == "" {\n\t\t\tnextUpstream = opts.TotalNextCursor\n\t\t}')
+        helper = helper.replace("// PP_PAGE_SIZE", 'pageSize := opts.ReplayPageSize\n\tif pageSize <= 0 {\n\t\tpageSize = state.PageSize\n\t}')
+        helper = helper.replace("currentUpstream, nextUpstream)", "currentUpstream, nextUpstream, pageSize)")
+        helper = helper.replace("currentUpstream, nextUpstream, build)", "currentUpstream, nextUpstream, pageSize, build)")
+    else:
+        helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE)\n', "", helper)
+    if p.slug == "cisco-meraki":
+        if not dispatcher or "cli.AnnotateMerakiNextPage(text, linkNext(), codeOrchTakesPerPage(ep))" not in dispatcher:
+            p.hand(hid, "reconcile the Meraki Link header annotation with the page budget")
+            return {}
+        branch = 'if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {'
+        p.edit(hid, rel, "budget the existing Link header annotations on every slice", branch,
+               "if linkNext != nil {\n\t\tmetadata = merakiPageMetadata(metadata, linkNext(), codeOrchTakesPerPage(ep))\n\t}\n\t" + branch,
+               "metadata = merakiPageMetadata(", scope="codeOrchInvoke")
+        helper = helper.replace("// LocalReadPage fits", "// AnnotatedMetadata includes connector annotations in each candidate page's budget.\n"
+                                "type AnnotatedMetadata struct {\n\tOutput   any\n\tAnnotate func(page map[string]any, total, returned int, localRemaining bool)\n}\n\n// LocalReadPage fits")
+        helper = helper.replace("var meta map[string]json.RawMessage", "annotations, _ := metadata.(AnnotatedMetadata)\n"
+                                "\tif annotations.Annotate != nil {\n\t\tmetadata = annotations.Output\n\t}\n\tvar meta map[string]json.RawMessage")
+        helper = helper.replace("payload = page", "if annotations.Annotate != nil {\n\t\t\t\tannotations.Annotate(page, 0, 0, false)\n\t\t\t}\n\t\t\tpayload = page")
+        helper = helper.replace('return wrap(page, limited)',
+                                'if annotations.Annotate != nil {\n'
+                                '\t\t\tannotations.Annotate(page, len(items), len(subset), localRemaining)\n\t\t}\n'
+                                '\t\treturn wrap(page, limited)')
+        if not apply_source_patch(p, hid, "cli/internal/mcp/meraki_execute_link_test.go", "meraki-local-availability"):
+            return {}
+        for name in ("meraki_page_metadata.go", "meraki_page_metadata_test.go"):
+            meraki = name + ".tmpl"
+            write_template(p, hid, "cli/internal/mcp/" + name, render(meraki), meraki, "preserve Meraki Link pagination")
+    write_template(p, hid, "cli/internal/mcp/bound/metadata_page.go", helper, template, "fit complete MCP pages")
+    template = "metadata_page_test.go.tmpl"
+    write_template(p, hid, "cli/internal/mcp/bound/metadata_page_test.go", render(template), template, "page traversal regression")
+    if p.slug == "rewst":
+        template = "rewst_metadata_dispatch_test.go.tmpl"
+        write_template(p, hid, "cli/internal/mcp/metadata_dispatch_test.go", render(template),
+                       template, "full read dispatch regression")
+    return {}
+
+
+def r_operator_path_env(p: Plan, hid: str, entry: dict) -> dict:
+    prefix = env_prefix(p)
+    if not prefix:
+        p.hand(hid, "cannot identify path-valued environment names")
+        return {}
+    shell = "cli/internal/mcp/cobratree/shellout.go"
+    body = func_text(p.read(shell) or "", "anchorOperatorPathValue")
+    if 'case "SSL_CERT_DIR":' not in body:
+        if not apply_source_patch(p, hid, shell, "operator-path-env-names", PREFIX=prefix):
+            return {}
+    # Both slash and the native separator delimit path components on Windows.
+    p.edit(hid, shell, "compare native path separators without narrowing Unicode",
+           "r < 0x80 && os.IsPathSeparator(uint8(r))", "r == '/' || r == filepath.Separator",
+           "r == '/' || r == filepath.Separator", scope="leavesWorkDir")
+    if p.exists("cli/internal/credkit/declare.go"):
+        declaration = next((rel for rel in ("cli/internal/credwire/declarations.go",
+                                            "cli/internal/cli/credkit_wiring.go")
+                            if "Identifiers: []credkit.Identifier{" in (p.read(rel) or "")), None)
+        if not declaration:
+            p.hand(hid, "cannot find the connector's credential identifier declarations")
+            return {}
+        anchor = "Identifiers: []credkit.Identifier{"
+        identifier = '{Source: "env:' + prefix + '_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},'
+        p.edit(hid, declaration, "classify the mirror child's working directory", anchor,
+               anchor + "\n\t\t" + identifier, identifier)
+    if p.slug == "superops":
+        # This connector also holds every unclassified SUPEROPS_* value at startup.
+        # The child receives its server directory from anchorOperatorPathEnv.
+        holder = "cli/internal/cliutil/superops_credential_holder.go"
+        old = '"SUPEROPS_MCP_READ_ONLY": true,'
+        p.edit(hid, holder, "identify the server directory in the connector holder", old,
+               "MCPServerCWDEnvVar: true, " + old, "MCPServerCWDEnvVar: true,")
+    name = "operator_path_value_test.go"
+    write_template(p, hid, "cli/internal/mcp/cobratree/" + name, render(name + ".tmpl", **{"{{PREFIX}}": prefix}),
+                   name + ".tmpl", "operator path environment regression")
+    return {}
+
+
+def r_purge_action(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/local_data.go"
+    before = 'map[string]any{"dry_run": !apply, "targets": targets'
+    after = 'map[string]any{"action": "local-data purge", "dry_run": !apply, "targets": targets'
+    p.edit(hid, rel, "identify purge in machine output", before, after, after)
+    return {}
+
+
+def r_webhook_redirect(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/deliver.go"
+    test = "cli/internal/cli/deliver_download_test.go"
+    call = "\tresp, err := httpClient.Do(req)"
+    scope = "deliverWebhook"
+    if "return sendOffHost(" in (p.read(rel) or ""):
+        rel, scope = "cli/internal/cli/comet_guard.go", "sendOffHost"
+    body = func_text(p.read(rel) or "", scope)
+    transport = re.search(r"Transport:\s*(credkit\.Transport\(nil\)|cliutil\.OutboundGuard\(nil\)),", body)
+    if not transport and ("Transport:" in body or p.exists("cli/internal/credkit/declare.go")):
+        p.hand(hid, f"{rel}: identify the outbound transport before wrapping this client")
+        return {}
+    inner = "httpClient.Transport" if transport else "http.DefaultTransport"
+    guard = f"httpClient.Transport = webhookRedirectTransport{{{inner}}}"
+    p.edit(hid, rel, "redact redirect before the HTTP client parses it", call,
+           "\t" + guard + "\n" + call, guard, scope=scope)
+    name = "webhook_redirect.go.tmpl"
+    write_template(p, hid, "cli/internal/cli/webhook_redirect.go", render(name), name, "redirect origin display")
+    before = '!strings.Contains(msg, loc) || !strings.Contains(msg, "307")'
+    after = 'strings.Contains(msg, "/taken") || !strings.Contains(msg, "http://example.invalid") || !strings.Contains(msg, "307")'
+    p.edit(hid, test, "check that only the origin is displayed", before, after, after,
+           scope="TestDeliverWebhookRejectsUnvalidatedLocation")
+    if p.slug == "apple-business":
+        apply_source_patch(p, hid, "cli/internal/cli/credkit_seam_test.go", "webhook-apple-test-transport")
+    return {}
+
+
+def r_short_search(p: Plan, hid: str, entry: dict) -> dict:
+    if apply_source_patch(p, hid, "cli/internal/store/store.go", "short-search"):
+        name = "short_search_test.go.tmpl"
+        write_template(p, hid, "cli/internal/store/short_search_test.go", render(name), name, "short search regression")
+    return {}
+
+
+def r_read_only_learn(p: Plan, hid: str, entry: dict) -> dict:
+    prefix = "cli/internal/cli/"
+    resolver = func_text(p.read(prefix + "teach.go") or "", "learnDBPath")
+    database = re.search(r'return defaultDBPath\("([^"\n]+)"\)', resolver)
+    if not database:
+        p.hand(hid, "cannot identify this print's learning store path")
+        return {}
+    for stem in ("teach", "teach_playbook", "learnings_candidates", "learnings_stats", "learnings_stats_test"):
+        apply_source_patch(p, hid, prefix + stem + ".go", "read-only-" + stem,
+                           DBNAME=database[1], MODULE=p.module)
+    if p.slug == "superops":
+        for package in ("cli", "mcp"):
+            apply_source_patch(p, hid, f"cli/internal/{package}/superops_tenant_identity_test.go",
+                               "read-only-superops-" + package)
+    return {}
+
+
+def r_test_rate(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/root.go"
+    root = p.read(rel) or ""
+    binding = 'Float64Var(&flags.rateLimit, "rate-limit", '
+    m = re.search(re.escape(binding) + r'(client\.RateLimitAuto|[0-9]+(?:\.[0-9]+)?|defaultRateLimit),', root)
+    if not m:
+        p.hand(hid, f"{rel}: cannot read the production rate-limit default")
+        return {}
+    if m[1] != "defaultRateLimit":
+        anchor = "// RootCmd returns the Cobra command tree"
+        p.edit(hid, rel, "retain the configured rate limit outside tests", anchor,
+               "var defaultRateLimit float64 = " + m[1] + "\n\n" + anchor, "var defaultRateLimit float64 =")
+        p.edit(hid, rel, "bind the testable rate default", binding + m[1] + ",",
+               binding + "defaultRateLimit,", binding + "defaultRateLimit,")
+    main = "func TestMain(m *testing.M) {"
+    p.edit(hid, "cli/internal/cli/root_test.go", "run fixture requests without rate pacing",
+           main, main + "\n\tdefaultRateLimit = 0", "defaultRateLimit = 0", scope="TestMain")
+    if p.slug == "netsapiens":
+        apply_source_patch(p, hid, "cli/internal/cli/netsapiens_fleet_test.go", "test-rate-netsapiens-queue")
+    return {}
+
+
+def r_variadic_positionals(p: Plan, hid: str, entry: dict) -> dict:
+    prefix = "cli/internal/mcp/cobratree/"
+    rel = prefix + "shellout.go"
+    if apply_source_patch(p, hid, rel, "5487-shellout"):
+        p.write(rel, add_import(add_import(p.read(rel), "reflect"), "encoding/json"), "variadic positional decoder")
+    apply_source_patch(p, hid, prefix + "typemap.go", "5487-typemap")
+    name = "variadic_positionals_test.go.tmpl"
+    write_template(p, hid, prefix + "variadic_positionals_test.go", render(name), name, "array argument regression")
+    return {}
+
+
+def r_typed_positional_inputs(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/mcp/cobratree/shellout.go"
+    apply_source_patch(p, hid, rel, "typed-positional-inputs")
+    name = "variadic_positionals_test.go.tmpl"
+    write_template(p, hid, "cli/internal/mcp/cobratree/variadic_positionals_test.go",
+                   render(name), name, "positional input shape regressions")
+    return {}
+
+
+def r_clear_checkpoint(p: Plan, hid: str, entry: dict) -> dict:
+    store = "cli/internal/store/store.go"
+    apply_source_patch(p, hid, store, "5234-store")
+    rel = "cli/internal/cli/sync.go"
+    text = p.read(rel)
+    if text is None or "ClearSyncScopeIfCurrent(" not in text:
+        return {}
+    # Move the existing validation, retaining any connector-specific parser.
+    start = text.find("\t\t\t// Resolve --since into an RFC3339 timestamp.")
+    if start >= 0:
+        end = text.find("\n\t\t\t}\n", start)
+        client = text.find("\t\t\tc, err := flags.newClient()")
+        if end < 0 or client < 0 or "parseSinceDuration(since)" not in text[start:end]:
+            p.hand(hid, f"{rel}: cannot locate the since validator before checkpoint clearing")
+            return {}
+        end += len("\n\t\t\t}\n")
+        if client < start:
+            moved = text[start:end]
+            text = text[:client] + moved + "\n" + text[client:start] + text[end:]
+            p.write(rel, text, "validate --since before opening the store")
+    anchor = "\t\t\tstarted := time.Now()"
+    p.edit(hid, rel, "honor cancellation before starting the walks", anchor,
+           "\t\t\tif err := cmd.Context().Err(); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\n" + anchor,
+           "if err := cmd.Context().Err(); err != nil {", scope="newSyncCmd")
+    return {}
+
+
+def r_auth_test_env(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cliutil/testenv/testenv.go"
+    # These literal per-print names are pinned by the ledger. They are also
+    # needed when replay runs before a replacement tools-manifest is vendored.
+    names = [a["contains"].strip().rstrip(",") for a in entry["asserts"] if a["file"] == rel]
+    text = p.read(rel) or ""
+    block = re.search(r"(?ms)^var clearedVars = \[\]string\{\n(.*?)^\}", text)
+    if not block:
+        p.hand(hid, f"{rel}: cannot locate the sandbox's cleared variable list")
+        return {}
+    existing = set(block[1].split())
+    addition = "".join("\t" + n + ",\n" for n in names if n + "," not in existing)
+    if addition:
+        p.write(rel, text[:block.end(1)] + addition + text[block.end(1):], "clear declared auth inputs in tests")
+    test = "cli/internal/cliutil/darwin_acl_live_test.go"
+    if p.exists(test):
+        apply_source_patch(p, hid, test, "darwin-system-chmod")
+    for assertion in entry["asserts"]:
+        if assertion["file"].endswith("/eset_mint_fallback_test.go"):
+            apply_source_patch(p, hid, assertion["file"], "sandbox-eset-mint-fixture")
+    if p.slug == "eset-protect":
+        apply_source_patch(p, hid, "cli/internal/cli/eset_local_query_test.go", "sandbox-eset-seed-home")
+    return {}
+
+
+def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
+    package = "cli/internal/mcp/cobratree/"
+    shell = package + "shellout.go"
+    client = "cli/internal/client/client.go"
+    version_env = "cli/internal/cliutil/verifyenv.go"
+    prefix = env_prefix(p)
+    if not prefix:
+        p.hand(hid, "cannot determine the connector's configuration prefix")
+        return {}
+    for rel, patch in [(shell, "5481-shellout"), (package + "typemap.go", "5481-typemap"),
+                       (version_env, "5481-verifyenv"), (client, "5481-client")]:
+        if not apply_source_patch(p, hid, rel, patch, PREFIX=prefix):
+            return {}
+    text = p.read(shell)
+    for lib in ("encoding/csv", "path/filepath", "runtime", "sync"):
+        text = add_import(text, lib)
+    p.write(shell, text, "imports for local path checks")
+    lookup = "positionalWriteSinkIndexes(cmd))"
+    p.edit(hid, package + "walker.go", "bind path checks to the registered Cobra command",
+           lookup, "positionalWriteSinkIndexes(cmd), cmd)", "positionalWriteSinkIndexes(cmd), cmd)")
+    # Keep connector-specific credential handoffs, CLI flags and process launch
+    # in the existing runner. Change only the child directory and path bases.
+    signature = "func RunCLICommand(ctx context.Context, binPath string, args []string) (CLICommandResult, error) {"
+    inner = "func runCLICommandIn(ctx context.Context, binPath string, args []string, dir string) (CLICommandResult, error) {"
+    p.edit(hid, shell, "keep RunCLICommand callers on their original working directory", signature,
+           signature + '\n\treturn runCLICommandIn(ctx, binPath, args, "")\n}\n\n' + inner +
+           '\n\tif dir != "" {\n\t\tbinPath = anchorRelativeCLIPath(binPath)\n\t}', inner)
+    before = "\tstdout := newCappedCapture()"
+    after = ('\tif dir != "" {\n\t\twd, err := os.Getwd()\n\t\tif err != nil {\n'
+             '\t\t\treturn CLICommandResult{}, err\n\t\t}\n\t\tcmd.Dir = dir\n'
+             '\t\tcmd.Env = anchorOperatorPathEnv(cmd.Env, wd)\n\t}\n' + before)
+    p.edit(hid, shell, "anchor operator settings after the credential handoff", before, after,
+           "cmd.Env = anchorOperatorPathEnv(cmd.Env, wd)", scope="runCLICommandIn")
+    key_read = "\tkeyJSON, err := os.ReadFile(keyPath)"
+    if key_read in (p.read(client) or ""):
+        p.edit(hid, client, "anchor operator service-account key file",
+               key_read, "\tkeyPath = cliutil.AnchorMCPOperatorPath(keyPath)\n" + key_read,
+               "keyPath = cliutil.AnchorMCPOperatorPath(keyPath)", scope="googleServiceAccountAuthHeader")
+    for f in sorted((p.skill / package).glob("*_confirm.go")):
+        rel = package + f.name
+        if "shellOutToCLI(" in (p.read(rel) or ""):
+            p.edit(hid, rel, "bind the connector's preview handler to its Cobra command",
+                   "false, positionalWriteSinkIndexes(cmd))", "false, positionalWriteSinkIndexes(cmd), cmd)",
+                   "false, positionalWriteSinkIndexes(cmd), cmd)")
+    test = package + "shellout_test.go"
+    fixture = p.read(test) or ""
+    spans = func_spans(fixture, "TestWriteSinkFlagsStayOutOfMCPSchemaAndArgv")
+    if len(spans) != 1:
+        p.hand(hid, f"{test}: cannot find the successful read-only path fixture")
+        return {}
+    start, end = spans[0]
+    cases = fixture[start:end].replace('"/tmp/custom"', '"custom"').replace('"--save-to=/tmp/custom"', '"--save-to=custom"')
+    p.write(test, fixture[:start] + cases + fixture[end:], "use relative paths in successful read-only fixtures")
+    # Older test fixtures construct this internal handler directly. They have
+    # no attached Cobra tree. Production callers above always pass the tree.
+    for f in sorted((p.skill / package).glob("*_test.go")):
+        rel = package + f.name
+        fixture = p.read(rel)
+        if not fixture or "shellOutToCLI(" not in fixture:
+            continue
+        calls = re.compile(r"(?ms)^(\t*)([^\n]*\bshellOutToCLI\(\n.*?)(^\1\))")
+        def with_command(m):
+            body = m[2]
+            if body.rstrip().endswith("// no registered command in this fixture"):
+                return m[0]
+            return m[1] + body + m[1] + "\tnil, // no registered command in this fixture\n" + m[3]
+        p.write(rel, calls.sub(with_command, fixture), "adapt direct handler fixtures")
+    return {}
+
+
+def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/analytics.go"
+    sync = p.read("cli/internal/cli/sync.go") or ""
+    analytics = p.read(rel) or ""
+    resource_names = "knownSyncResourceNames" if "func knownSyncResourceNames()" in sync else "defaultSyncResources"
+    types = func_text(sync, resource_names)
+    first = re.search(r'^\s*"([^"\n]+)",', types, re.M)
+    binary = re.search(r'defaultDBPath\("([^"\n]+)"\)', analytics)
+    if not first or not binary:
+        p.hand(hid, f"{rel}: cannot determine a compiled store type and the connector binary")
+        return {}
+    if not apply_source_patch(p, hid, rel, "5427-analytics", BIN=binary[1], TYPES=resource_names):
+        return {}
+    text = p.read(rel)
+    for lib in ("context", "os", "slices", p.module + "/internal/cliutil"):
+        text = add_import(text, lib)
+    # The old examples also name invented group-by fields. A count needs
+    # only the compiled resource name and runs on a newly synced store.
+    example = re.compile(r'(?s)(\bExample:\s*)`  # Count records by type\n.*?--limit 10 --json`,')
+    text = example.sub(lambda m: m[1] + json.dumps("  " + binary[1] + " analytics --type " + first[1] + " --json") + ",", text)
+    p.write(rel, text, "use a compiled store type in the analytics example")
+    return {}
+
+
+PARENT_ANNOTATIONS = re.compile(
+    r'(Annotations:\s*map\[string\]string\{)(?![^}\n]*"pp:parent-group")'
+    r'([^}\n]*)(\},\s*RunE:\s*parentNoSubcommandRunE\(flags\),)'
+)
+
+
+def r_novel_group_parent(p: Plan, hid: str, entry: dict) -> dict:
+    def mark_parent(match):
+        fields = match[2]
+        if '"pp:typed-exit-codes":' in fields:
+            fields = fields.replace('"pp:typed-exit-codes":', '"pp:parent-group": "true", "pp:typed-exit-codes":', 1)
+        else:
+            fields = '"pp:parent-group": "true", ' + fields
+        return match[1] + fields + match[3]
+
+    for assertion in entry["asserts"]:
+        rel = assertion["file"]
+        if rel == "cli/internal/knowbe4blackbox/blackbox_test.go" and p.slug == "knowbe4":
+            apply_source_patch(p, hid, rel, "group-registration-knowbe4")
+            continue
+        if rel.endswith("_confirm_registered_test.go"):
+            name = "group-registration-fixture" if p.slug == "appdirect" else "group-registration-" + p.slug
+            apply_source_patch(p, hid, rel, name)
+            continue
+        text = p.read(rel) or ""
+        assignment = 'cmd.Annotations["pp:parent-group"] = "true"'
+        if assertion.get("contains") == assignment:
+            constructors = [m[1] for m in re.finditer(r"(?m)^func (new\w+Cmd)\(", text)
+                            if "parentNoSubcommandRunE(flags)" in func_text(text, m[1])]
+            if len(constructors) != 1:
+                p.hand(hid, f"{rel}: cannot identify the custom grouping constructor")
+                continue
+            body = func_text(text, constructors[0])
+            init = "" if "Annotations:" in body else "\tcmd.Annotations = make(map[string]string)\n"
+            p.edit(hid, rel, "annotate the assembled grouping command", "\treturn cmd",
+                   init + "\t" + assignment + "\n\treturn cmd", assignment, scope=constructors[0])
+            continue
+        fixed = PARENT_ANNOTATIONS.sub(mark_parent, text)
+        if fixed != text:
+            p.write(rel, fixed, "classify the help-only novel grouping command")
+    return {}
+
+
+def r_display_name(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/root.go"
+    text = p.read(rel) or ""
+    display = json.loads(p.read("manifest.json") or "{}").get("display_name")
+    if not display or any(c in display for c in ('\n', '\r', '`', '"', '\\')):
+        p.hand(hid, "the manifest has no display name usable in the root help")
+        return {}
+    # Change only the generated headline prefix shared by Short and Long.
+    field = re.compile(r'(?m)^(\s*(?:Short|Long):\s*`)[^`\n]+? CLI (?:' + EMDASH + r'|-) ')
+    updated, count = field.subn(lambda m: m[1] + display + " CLI - ", text)
+    if count != 2:
+        p.hand(hid, f"{rel}: cannot identify both generated root headlines")
+        return {}
+    p.write(rel, updated, "use the published connector display name in both root headlines")
+    return {}
+
+
+def r_mcp_http_listener(p: Plan, hid: str, entry: dict) -> dict:
+    main = next(a["file"] for a in entry["asserts"] if a["file"].endswith("/main.go"))
+    src = p.read(main) or ""
+    name = re.search(r'httpTokenEnvVar\s*= "([A-Z0-9_]+)_MCP_HTTP_TOKEN"', src)
+    if not name:
+        p.hand(hid, f"{main}: cannot identify the listener credential variable")
+        return {}
+    composed = any(a["file"].endswith("/listener_origin.go") for a in entry["asserts"])
+    if composed:
+        # Place the origin check outside the connector's existing auth, body
+        # limits, and custom credential middleware. Preserve the entire chain.
+        anchor = "bindAddr, loopback := classifyHTTPBind(*addr)"
+        gate = re.search(r"token, err := requireHTTPCallerToken\(\).*?(\n\t\tif err != nil \{.*?\n\t\t\})", src, re.S)
+        if not gate:
+            p.hand(hid, f"{main}: cannot preserve the connector's startup error handling")
+            return {}
+        p.edit(hid, main, "load the operator's origin allowlist", anchor,
+               "allowedOrigins, err := loadAllowedHTTPOrigins()" + gate[1] + "\n\t\t" + anchor,
+               "allowedOrigins, err := loadAllowedHTTPOrigins()")
+        before = "newMCPHTTPServer(bindAddr, requireBearerAuth(token, "
+        after = "newMCPHTTPServer(bindAddr, requireBearerAuthWithOrigins(token, allowedOrigins, "
+        p.edit(hid, main, "pass allowed origins through the protected HTTP handler", before, after, after)
+        variant = "preflight" if "func mcpHTTPPreflight(" in src else "refusal"
+        if not apply_source_patch(p, hid, main, "5210-" + variant):
+            return {}
+        name_template = "listener_origin.go.tmpl"
+        write_template(p, hid, main.removesuffix("main.go") + "listener_origin.go",
+                       render(name_template, **{"{{PREFIX}}": name[1]}), name_template, "listener origin policy")
+        origin_test = "listener_origin_test.go"
+        write_template(p, hid, main.removesuffix("main.go") + origin_test, render(origin_test + ".tmpl"),
+                       origin_test + ".tmpl", "benign configured listener origin regression")
+    if composed or "requestOriginPermitted(r, allowed)" in src:
+        # Some connectors already carry the origin gate with custom settings.
+        # Preserve the existing handler and require the native token length.
+        old = 'if token == "" {\n\t\treturn "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)'
+        new = 'const mcpHTTPTokenMinLength = 32\n\tif len(token) < mcpHTTPTokenMinLength {\n\t\treturn "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)'
+        if "err = requireUnguessableHTTPCallerToken(token)" not in src:
+            p.edit(hid, main, "require a full-length listener token", old, new, "len(token) < mcpHTTPTokenMinLength",
+                   scope="requireHTTPCallerToken")
+    elif not apply_source_patch(p, hid, main, "5210-main", PREFIX=name[1], BINARY=Path(main).parent.name):
+        return {}
+    shell = "cli/internal/mcp/cobratree/shellout.go"
+    anchor = "\tfor _, entry := range base {"
+    test_key = f'strings.EqualFold(key, "{name[1]}_MCP_HTTP_TOKEN")'
+    p.edit(hid, shell, "keep the listener credential out of mirror children", anchor,
+           anchor + '\n\t\tif key, _, ok := strings.Cut(entry, "="); ok && ' + test_key + ' {\n\t\t\tcontinue\n\t\t}', test_key, scope="mcpChildEnviron")
+    test = main.removesuffix("main.go") + "http_auth_test.go"
+    txt = p.read(test) or ""
+    # Direct handler fixtures use an explicit empty origin allowlist.
+    if not composed:
+        txt = txt.replace('requireBearerAuthWithLimits("secret", http.HandlerFunc(',
+                      'requireBearerAuthWithLimits("secret", nil, http.HandlerFunc(')
+    spans = func_spans(txt, "TestRequireHTTPCallerToken")
+    if len(spans) != 1:
+        p.hand(hid, f"{test}: cannot identify the listener token fixture")
+        return {}
+    start, end = spans[0]
+    txt = txt[:start] + txt[start:end].replace('"shared-secret"', '"test-fixture-listener-token-32-characters"') + txt[end:]
+    p.write(test, txt, "adapt valid listener-token fixtures")
+    return {}
+
+
+def r_live_which(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/which.go"
+    example = re.search(r"(?m)^  ([\w.-]+) which --limit 1 ", p.read(rel) or "")
+    if not example:
+        p.hand(hid, f"{rel}: cannot identify the executable in the which example")
+        return {}
+    if apply_source_patch(p, hid, rel, "5489-which", BINARY=example[1]):
+        name = "which_live_tree_test.go"
+        write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "live tree ranking")
+    return {}
+
+
+def r_runtime_exit_codes(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/cli/root.go", "5490-root"):
+        return {}
+    if apply_source_patch(p, hid, "cli/internal/client/client.go", "5490-client"):
+        name = "positional_validation_class_test.go"
+        write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "positional exit code")
+    return {}
+
+
+def r_nested_next_cursor(p: Plan, hid: str, entry: dict) -> dict:
+    rel = "cli/internal/cli/sync.go"
+    before = """			if c := findCursorInMap(inner, cursorKeys); c != "" {
+				nextCursor = c
+				break
+			}"""
+    nested = before.replace("findCursorInMap(inner, cursorKeys)", "cursorFromNextObject(inner, cursorParam, cursorKeys)")
+    after = before + "\n" + nested
+    p.edit(hid, rel, "read next object after the scalar wrapper cursor", before, after,
+           "cursorFromNextObject(inner, cursorParam, cursorKeys)", scope="extractPaginationFromEnvelope")
+    for name in ("nested_next_cursor", "nested_next_cursor_test"):
+        file = name + ".go"
+        write_template(p, hid, "cli/internal/cli/" + file, render(file + ".tmpl"), file + ".tmpl", "nested cursor")
+    return {}
+
+
+def atomic_replay(recipe):
+    """Keep this fix's planned edits together when a connector has diverged."""
+    def apply(p: Plan, hid: str, entry: dict) -> dict:
+        before = p.texts.copy()
+        made = len(p.made)
+        failures = len(p.needs_hand)
+        result = recipe(p, hid, entry)
+        if len(p.needs_hand) > failures:
+            p.texts = before
+            del p.made[made:]
+        return result
+    return apply
+
+
 RECIPES = {
+    "typed-positional-inputs": r_typed_positional_inputs,
+    "metadata-page-budget": r_metadata_page,
+    "operator-path-env-names": r_operator_path_env,
+    "mcp-listener-origin-token": atomic_replay(r_mcp_http_listener),
+    "novel-group-parent": atomic_replay(r_novel_group_parent),
+    "root-help-display-name": atomic_replay(r_display_name),
+    "which-live-command-tree": atomic_replay(r_live_which),
+    "runtime-exit-codes": atomic_replay(r_runtime_exit_codes),
+    "nested-sync-next-cursor": atomic_replay(r_nested_next_cursor),
+    "analytics-read-only": atomic_replay(r_analytics),
+    "mcp-mirror-local-paths": atomic_replay(r_mirror_local_paths),
+    "mcp-variadic-positionals": atomic_replay(r_variadic_positionals),
+    "clear-sync-incomplete": atomic_replay(r_clear_checkpoint),
+    "sandbox-auth-inputs": atomic_replay(r_auth_test_env),
+    "short-store-search": atomic_replay(r_short_search),
+    "read-only-learn-store": atomic_replay(r_read_only_learn),
+    "test-rate-default": atomic_replay(r_test_rate),
+    "webhook-redirect-origin": atomic_replay(r_webhook_redirect),
+    "unpaged-mcp-read": atomic_replay(r_unpaged_mcp),
+    "purge-json-action": atomic_replay(r_purge_action),
     "derive-lock-canonical": r_derive_lock,
     "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,
@@ -3198,6 +3898,9 @@ def plan_connector(root: Path, slug: str, base: str, registry: dict) -> Plan:
             continue
         if verdict == "replay":
             p.gates += [(hid, g) for g in r.get("gates") or []]
+            if r.get("recipe") == "metadata-page-budget" and not check_metadata_topology(p, hid, e):
+                entries_out.append(e)
+                continue
             if not failing_asserts(p, e.get("asserts", [])) and r.get("recipe") in SHAPE_CHECKED:
                 # Markers can hold while the code around them is wrong (a
                 # second assignment after the wrap), so this recipe checks its

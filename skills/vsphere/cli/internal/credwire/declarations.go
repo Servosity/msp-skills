@@ -86,6 +86,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:VSPHERE_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:VSPHERE_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// config:<key> for every key in cliutil.NotCredentials, which the per-read
 		// hold leaves unheld too (TestIdentifiersMatchConfigNotCredentials).
 		{Source: "config:base_url", Reason: "the vCenter address; a credential inside it is held as userinfo and query:<name>"},

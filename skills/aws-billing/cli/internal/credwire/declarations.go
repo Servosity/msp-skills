@@ -106,6 +106,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:AWS_BILLING_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:AWS_BILLING_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "header:authorization", Reason: "a SigV4 signature, made for one request: the access key ID inside it is held from the credential provider (minted:aws-credentials) and the secret key is never sent"},
 		// Config keys that are not credentials.
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},

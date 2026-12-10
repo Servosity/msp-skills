@@ -21,5 +21,6 @@ func newNovelFleetCmd(flags *rootFlags) *cobra.Command {
 	}
 	addNovelCommandIfAbsent(cmd, newNovelFleetActivityCmd(flags))
 	addNovelCommandIfAbsent(cmd, newNovelFleetHealthCmd(flags))
+	cmd.Annotations["pp:parent-group"] = "true"
 	return cmd
 }

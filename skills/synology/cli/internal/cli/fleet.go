@@ -25,7 +25,7 @@ registered, the NAS configured through SYNOLOGY_BASE_URL is used as "default".`,
   synology-cli fleet add acme --url https://nas.acme.example:5001 --client "Acme Corp"
   synology-cli fleet sync
   synology-cli fleet status --agent`, "\n"),
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelFleetCapacityCmd(flags))

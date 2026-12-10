@@ -16,7 +16,7 @@ func newNovelAlertCmd(flags *rootFlags) *cobra.Command {
 		Use:         "alert",
 		Short:       "Work with alert",
 		Example:     "  gradient-cli alert send --account 123456789 --title 'Backup failure' --description 'Nightly job failed' --wait --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelAlertSendCmd(flags))

@@ -16,7 +16,7 @@ func newNovelCmdbCmd(flags *rootFlags) *cobra.Command {
 		Use:         "cmdb",
 		Short:       "Assets (CMDB) workflows: find the cloudId and workspaceId, list tickets linked to an object, reconcile against an RMM/PSA export",
 		Example:     "  jira-service-management-cli cmdb discover --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelCmdbDiscoverCmd(flags))

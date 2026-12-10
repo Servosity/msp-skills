@@ -1,0 +1,6 @@
+--- a/source
++++ b/source
+@@ -319,2 +319,3 @@
+ func loadCACertPool(path string) (*x509.CertPool, error) {
++	path = cliutil.AnchorMCPOperatorPath(path)
+ 	if path == "" {

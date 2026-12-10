@@ -94,6 +94,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:ZOOM_PHONE_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:ZOOM_PHONE_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "cookie:_zm_chtaid", Reason: "Zoom tracking counter, a number from 0 to 999 set on every API and token response; it authenticates nothing and this connector sends no cookies (its client has no cookie jar)"},
 		// config:<key> for every key in cliutil.NotCredentials, which the per-read
 		// hold leaves unheld too.

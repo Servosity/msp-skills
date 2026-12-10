@@ -328,7 +328,7 @@ func TestDeliverWebhookRejectsUnvalidatedLocation(t *testing.T) {
 		t.Fatal("expected redirect to fail")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, loc) || !strings.Contains(msg, "307") || !strings.Contains(msg, "redirects are not followed") {
+	if strings.Contains(msg, "/taken") || !strings.Contains(msg, "http://example.invalid") || !strings.Contains(msg, "307") || !strings.Contains(msg, "redirects are not followed") {
 		t.Fatalf("error = %q", msg)
 	}
 }

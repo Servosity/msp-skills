@@ -27,7 +27,7 @@ The MSPbots Public API has no list endpoint: resource IDs come from the
 MSPbots app UI (Settings → Public API). Register each one once and every
 other command (pull, export, snapshot, diff, trend, describe) accepts the
 alias.`, "\n"),
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newRegistryAddCmd(flags))

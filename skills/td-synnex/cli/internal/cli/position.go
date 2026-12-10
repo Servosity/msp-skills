@@ -14,7 +14,7 @@ func newNovelPositionCmd(flags *rootFlags) *cobra.Command {
 		Use:         "position",
 		Short:       "Export licence positions and true them up across distributors",
 		Example:     "  td-synnex-cli position export --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelPositionExportCmd(flags))

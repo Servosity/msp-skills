@@ -47,7 +47,7 @@ func newNovelRespondCmd(flags *rootFlags) *cobra.Command {
 		// contract the generated parents declare via pp:typed-exit-codes.
 		// Not pp:parent-group: "respond" is the novel-feature command, so the
 		// MCP context tool lists the capability only while this tool exists.
-		Annotations: map[string]string{"pp:data-source": "live", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"pp:data-source": "live", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(respondNewScanCmd(flags), respondNewIsolateCmd(flags), respondNewReleaseCmd(flags))

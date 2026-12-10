@@ -33,6 +33,9 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"COMET_BACKUP_PASSWORD",
+	"COMET_BACKUP_SESSION_KEY",
+	"COMET_BACKUP_USERNAME",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

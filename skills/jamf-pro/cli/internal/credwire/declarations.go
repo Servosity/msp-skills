@@ -81,6 +81,7 @@ var KitDeclarations = credkit.Declarations{
 		{Source: "env:JAMF_PRO_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:JAMF_PRO_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "response:pin", Reason: "a device PIN in a response is a few digits; replaced by name in every response, stored nowhere"},
 		// config:<key> for every key in cliutil.NotCredentials, which the per-read
 		// hold leaves unheld too.

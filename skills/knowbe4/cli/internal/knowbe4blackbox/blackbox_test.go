@@ -1387,7 +1387,6 @@ func mcpWrites() []map[string]any {
 		tool("events_create", map[string]any{"target-user": bbClickEmail, "event-type": bbEventType, "source": "HQ-Record SOC",
 			"description": "Preview HQ-Record", "risk-level": 25}),
 		tool("events_delete", map[string]any{"event-id": bbEventID}),
-		tool("events", map[string]any{}),
 	}
 }
 
@@ -1898,11 +1897,15 @@ func TestMCPSendsOnlyReadsWithoutConfirm(t *testing.T) {
 	// to read while the writes preview.
 	e.run(t, "sync", "--json")
 	sv.resetMethods()
-	out := e.mcpCalls(t, mcpBattery())
+	calls := append(mcpBattery(), tool("events", map[string]any{}))
+	out := e.mcpCalls(t, calls)
 	if !strings.Contains(out, "HQ-Record") {
 		t.Fatalf("the MCP battery fetched nothing:\n%.2000s", out)
 	}
 	replies := mcpReplies(out)
+	if r := replies[len(calls)]; !strings.Contains(r, "tool 'events' not found") {
+		t.Fatalf("help-only events group unexpectedly resolved as a tool: %.1500s", r)
+	}
 	for i, call := range mcpWrites() {
 		id := len(mcpReads()) + i + 1
 		if r := replies[id]; !strings.Contains(r, "Preview only: nothing was sent") {

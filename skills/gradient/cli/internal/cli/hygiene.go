@@ -16,7 +16,7 @@ func newNovelHygieneCmd(flags *rootFlags) *cobra.Command {
 		Use:         "hygiene",
 		Short:       "Work with hygiene",
 		Example:     "  gradient-cli hygiene unmapped --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelHygieneUnmappedCmd(flags))

@@ -13,7 +13,7 @@ func newNovelEventsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "events",
 		Short:       "Coverage events that lookups record, read with a cursor",
 		Example:     "  warranty-cli events list --since 0 --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelEventsListCmd(flags))

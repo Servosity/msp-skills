@@ -29,7 +29,7 @@ func newNovelThreatsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "threats",
 		Short:       "Trace threat events across URL, attachment and impersonation logs, rejections and holds",
 		Example:     "  mimecast-cli threats mailbox alice@example.com --since 7d --agent\n  mimecast-cli threats sender @phish.example --since 3d --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "live", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "live", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelThreatsMailboxCmd(flags))

@@ -15,7 +15,7 @@ func newNovelHostsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "hosts",
 		Short:       "Hostnames found in Certificate Transparency for client domains",
 		Example:     "  domain-cert-tracker-cli hosts discover --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelHostsDiscoverCmd(flags))

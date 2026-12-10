@@ -163,6 +163,8 @@ func ApplyClientHooks(c *client.Client) error {
 	return nil
 }
 
+var defaultRateLimit float64 = client.RateLimitAuto
+
 // RootCmd returns the Cobra command tree without executing it. The MCP server
 // uses this to mirror every user-facing command as an agent tool.
 func RootCmd() *cobra.Command {
@@ -375,7 +377,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 		}
 	}
 	rootCmd.PersistentFlags().StringVar(&flags.deliverSpec, "deliver", "", "Route output to a sink: stdout (default), file:<path>, webhook:<url>, spacefast:<name> (live web page)")
-	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", client.RateLimitAuto, "Max requests per second (0 to disable; default auto — pace to server rate-limit headers)")
+	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", defaultRateLimit, "Max requests per second (0 to disable; default auto — pace to server rate-limit headers)")
 	if f := rootCmd.PersistentFlags().Lookup("rate-limit"); f != nil {
 		f.DefValue = "auto"
 	}
@@ -561,7 +563,34 @@ See README.md or the bundled SKILL.md for recipes.`,
 		rootCmd.SetErr(&terminalStreamFilter{w: rootCmd.ErrOrStderr()})
 	}
 
+	// Cobra's positional validators (ExactArgs, RangeArgs, MinimumNArgs,
+	// MaximumNArgs, NoArgs, and the rest) return plain errors. Wrapping
+	// the validator directly makes every current and
+	// future Args failure exit 2, while a RunE error that happens to
+	// say "accepts 1 arg(s)" stays a runtime exit.
+	wrapPositionalUsageErrors(rootCmd)
 	return rootCmd
+}
+
+// wrapPositionalUsageErrors marks Args-validator failures as usage errors.
+// A nil Args keeps Cobra's default (arbitrary positionals). RunE is not
+// wrapped, so runtime failures keep their own exit code.
+func wrapPositionalUsageErrors(cmd *cobra.Command) {
+	if cmd == nil {
+		return
+	}
+	if cmd.Args != nil {
+		validate := cmd.Args
+		cmd.Args = func(c *cobra.Command, args []string) error {
+			if err := validate(c, args); err != nil {
+				return usageErr(err)
+			}
+			return nil
+		}
+	}
+	for _, child := range cmd.Commands() {
+		wrapPositionalUsageErrors(child)
+	}
 }
 
 // learnHookSkipList enumerates framework command path segments that any
@@ -664,7 +693,10 @@ func journalInvocation(flags *rootFlags, rootCmd, executed *cobra.Command, err e
 	errorClass := ""
 	if err != nil {
 		exitCode = ExitCode(err)
-		if isCobraUsageError(err) {
+		// Exit 2 is the usage class, including positional validators
+		// wrapped as usageErr. Message prefixes only cover flag and
+		// command parse errors that are not yet wrapped.
+		if exitCode == 2 || isCobraUsageError(err) {
 			errorClass = "usage"
 		} else {
 			errorClass = "runtime"

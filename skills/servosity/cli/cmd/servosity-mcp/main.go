@@ -151,8 +151,9 @@ func defaultTransport() string {
 
 func requireHTTPCallerToken() (string, error) {
 	token := strings.TrimSpace(os.Getenv(httpTokenEnvVar))
-	if token == "" {
-		return "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)
+	const mcpHTTPTokenMinLength = 32
+	if len(token) < mcpHTTPTokenMinLength {
+		return "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)
 	}
 	return token, nil
 }

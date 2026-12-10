@@ -1,0 +1,25 @@
+--- a/source
++++ b/source
+@@ -222,4 +222,8 @@
+ func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
++	return requireBearerAuthWithOriginLimits(expected, nil, next, maxBytes, readTimeout)
++}
++
++func requireBearerAuthWithOriginLimits(expected string, allowed map[string]struct{}, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
+ 	kit := credkit.MCPHTTP(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+ 		if ref, refused := r.Context().Value(mcpHTTPRefusalKey{}).(mcpHTTPRefusal); refused {
+@@ -233,5 +237,5 @@
+ 	}))
+ 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+-		ref, refused := mcpHTTPPreflight(r, http.NewResponseController(w), expected, maxBytes, readTimeout)
++		ref, refused := mcpHTTPPreflight(r, http.NewResponseController(w), expected, allowed, maxBytes, readTimeout)
+ 		if refused {
+ 			r = r.Clone(context.WithValue(r.Context(), mcpHTTPRefusalKey{}, ref))
+@@ -257,5 +261,8 @@
+-func mcpHTTPPreflight(r *http.Request, rc *http.ResponseController, expected string, maxBytes int64, readTimeout time.Duration) (mcpHTTPRefusal, bool) {
++func mcpHTTPPreflight(r *http.Request, rc *http.ResponseController, expected string, allowed map[string]struct{}, maxBytes int64, readTimeout time.Duration) (mcpHTTPRefusal, bool) {
++	if !requestOriginPermitted(r, allowed) {
++		return mcpHTTPRefusal{http.StatusForbidden, "forbidden origin"}, true
++	}
+ 	if !bearerTokenMatches(r.Header.Get("Authorization"), expected) {
+ 		return mcpHTTPRefusal{http.StatusUnauthorized, "unauthorized"}, true

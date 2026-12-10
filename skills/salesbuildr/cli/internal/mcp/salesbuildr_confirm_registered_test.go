@@ -22,7 +22,10 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 	s := server.NewMCPServer("mirror-confirm", "test")
 	RegisterTools(s)
 	tools := s.ListTools()
-	if len(tools) < 38 {
+	if _, exposed := tools["pricing"]; exposed {
+		t.Error("help-only pricing parent was registered")
+	}
+	if len(tools) < 37 {
 		t.Fatalf("only %d tools registered", len(tools))
 	}
 	for name, entry := range tools {

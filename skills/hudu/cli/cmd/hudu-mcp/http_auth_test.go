@@ -100,12 +100,12 @@ func TestRequireHTTPCallerToken(t *testing.T) {
 	if _, err := requireHTTPCallerToken(); err == nil {
 		t.Fatal("whitespace token env must fail")
 	}
-	t.Setenv(httpTokenEnvVar, "shared-secret")
+	t.Setenv(httpTokenEnvVar, "test-fixture-listener-token-32-characters")
 	got, err := requireHTTPCallerToken()
 	if err != nil {
 		t.Fatalf("set token env: %v", err)
 	}
-	if got != "shared-secret" {
+	if got != "test-fixture-listener-token-32-characters" {
 		t.Fatalf("requireHTTPCallerToken() = %q, want shared-secret", got)
 	}
 }
@@ -209,7 +209,7 @@ func TestMCPHTTPChunkedOversizeBodyIsRefused(t *testing.T) {
 	t.Parallel()
 
 	var called atomic.Bool
-	handler := requireBearerAuthWithLimits("secret", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := requireBearerAuthWithLimits("secret", nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		called.Store(true)
 		w.WriteHeader(http.StatusOK)
 	}), 32, 5*time.Second)
@@ -243,7 +243,7 @@ func TestMCPHTTPTrickledBodyTimesOut(t *testing.T) {
 	t.Parallel()
 
 	var called atomic.Bool
-	handler := requireBearerAuthWithLimits("secret", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := requireBearerAuthWithLimits("secret", nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		called.Store(true)
 		w.WriteHeader(http.StatusOK)
 	}), 1<<20, 200*time.Millisecond)
@@ -312,7 +312,7 @@ func TestMCPHTTPSmallPostReachesHandler(t *testing.T) {
 	t.Parallel()
 
 	var got []byte
-	handler := requireBearerAuthWithLimits("secret", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := requireBearerAuthWithLimits("secret", nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		got, _ = io.ReadAll(r.Body)
 		w.WriteHeader(http.StatusNoContent)
 	}), 128, 200*time.Millisecond)
@@ -420,7 +420,7 @@ func assertMCPHTTPStreamSurvivesDeadline(t *testing.T, http2 bool, method string
 
 	readTimeout := 200 * time.Millisecond
 	var sawBody string
-	handler := requireBearerAuthWithLimits("secret", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := requireBearerAuthWithLimits("secret", nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if method == http.MethodPost {
 			buf, err := io.ReadAll(r.Body)
 			if err != nil {

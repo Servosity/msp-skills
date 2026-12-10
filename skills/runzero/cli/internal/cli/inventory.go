@@ -79,7 +79,7 @@ live query cannot join assets to their services, software, and vulnerabilities.
 'inventory sync' pulls the per-entity Export endpoints
 (/export/org/<entity>.json) into local tables once; the offline analysis commands
 then answer cross-entity questions with zero additional API quota.`, "\n"),
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newInventorySyncCmd(flags))

@@ -97,6 +97,11 @@ func main() {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
 			credkit.Exit(1)
 		}
+		allowedOrigins, err := loadAllowedHTTPOrigins()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
+			credkit.Exit(1)
+		}
 		bindAddr, loopback := classifyHTTPBind(*addr)
 		if err := requireTLSForNonLoopback(*addr, loopback, *tlsCert, *tlsKey); err != nil {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
@@ -107,7 +112,7 @@ func main() {
 			credkit.Exit(1)
 		}
 		// Hand-fix (handfixes.json credkit-wiring): every byte of an authenticated answer leaves through the kit.
-		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuth(token, credkit.MCPHTTP(server.NewStreamableHTTPServer(s))))
+		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuthWithOrigins(token, allowedOrigins, credkit.MCPHTTP(server.NewStreamableHTTPServer(s))))
 		fmt.Fprintf(os.Stderr, "zammad-mcp serving MCP over streamable HTTP at %s (Authorization: Bearer $%s)\n", bindAddr, httpTokenEnvVar)
 		if *tlsCert != "" {
 			err = httpSrv.ListenAndServeTLS(*tlsCert, *tlsKey)
@@ -138,8 +143,9 @@ func defaultTransport() string {
 
 func requireHTTPCallerToken() (string, error) {
 	token := strings.TrimSpace(os.Getenv(httpTokenEnvVar))
-	if token == "" {
-		return "", fmt.Errorf("%s must be set to a non-empty bearer token before starting --transport http", httpTokenEnvVar)
+	const mcpHTTPTokenMinLength = 32
+	if len(token) < mcpHTTPTokenMinLength {
+		return "", fmt.Errorf("%s must contain at least %d characters", httpTokenEnvVar, mcpHTTPTokenMinLength)
 	}
 	return token, nil
 }
@@ -203,7 +209,15 @@ func requireBearerAuth(expected string, next http.Handler) http.Handler {
 }
 
 func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
+	return requireBearerAuthWithOriginLimits(expected, nil, next, maxBytes, readTimeout)
+}
+
+func requireBearerAuthWithOriginLimits(expected string, allowed map[string]struct{}, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !requestOriginPermitted(r, allowed) {
+			rejectMCPHTTPRequest(w, r, http.StatusForbidden, "forbidden origin", "")
+			return
+		}
 		if !bearerTokenMatches(r.Header.Get("Authorization"), expected) {
 			rejectMCPHTTPRequest(w, r, http.StatusUnauthorized, "unauthorized", `Bearer realm="mcp"`)
 			return

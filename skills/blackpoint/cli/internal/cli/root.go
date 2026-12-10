@@ -164,6 +164,8 @@ func ApplyClientHooks(c *client.Client) error {
 	return nil
 }
 
+var defaultRateLimit float64 = 2
+
 // RootCmd returns the Cobra command tree without executing it. The MCP server
 // uses this to mirror every user-facing command as an agent tool.
 func RootCmd() *cobra.Command {
@@ -322,8 +324,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "blackpoint-cli",
-		Short: `Blackpoint CLI — CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin,…`,
-		Long: `Blackpoint CLI — CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin, plus a cross-tenant fleet view of open detections, stale agents and coverage gaps.
+		Short: `Blackpoint Cyber CompassOne CLI - CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin,…`,
+		Long: `Blackpoint Cyber CompassOne CLI - CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin, plus a cross-tenant fleet view of open detections, stale agents and coverage gaps.
 
 Highlights (not in the official API docs):
   • triage   One oldest-first queue of open detections across every customer tenant, with tenant name, age, alert count and ticket status. Reads the local store, so run fleet-sync first; before that it returns an…
@@ -379,7 +381,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 		}
 	}
 	rootCmd.PersistentFlags().StringVar(&flags.deliverSpec, "deliver", "", "Route output to a sink: stdout (default), file:<path>, webhook:<url>")
-	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", 2, "Max requests per second (0 to disable)")
+	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", defaultRateLimit, "Max requests per second (0 to disable)")
 
 	rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
 		// Flag parse succeeded. A preview is the parsed flag from here on,
@@ -572,7 +574,34 @@ See README.md or the bundled SKILL.md for recipes.`,
 		rootCmd.SetErr(&terminalStreamFilter{w: rootCmd.ErrOrStderr()})
 	}
 
+	// Cobra's positional validators (ExactArgs, RangeArgs, MinimumNArgs,
+	// MaximumNArgs, NoArgs, and the rest) return plain errors. Wrapping
+	// the validator directly makes every current and
+	// future Args failure exit 2, while a RunE error that happens to
+	// say "accepts 1 arg(s)" stays a runtime exit.
+	wrapPositionalUsageErrors(rootCmd)
 	return rootCmd
+}
+
+// wrapPositionalUsageErrors marks Args-validator failures as usage errors.
+// A nil Args keeps Cobra's default (arbitrary positionals). RunE is not
+// wrapped, so runtime failures keep their own exit code.
+func wrapPositionalUsageErrors(cmd *cobra.Command) {
+	if cmd == nil {
+		return
+	}
+	if cmd.Args != nil {
+		validate := cmd.Args
+		cmd.Args = func(c *cobra.Command, args []string) error {
+			if err := validate(c, args); err != nil {
+				return usageErr(err)
+			}
+			return nil
+		}
+	}
+	for _, child := range cmd.Commands() {
+		wrapPositionalUsageErrors(child)
+	}
 }
 
 // learnHookSkipList enumerates framework command path segments that any
@@ -675,7 +704,10 @@ func journalInvocation(flags *rootFlags, rootCmd, executed *cobra.Command, err e
 	errorClass := ""
 	if err != nil {
 		exitCode = ExitCode(err)
-		if isCobraUsageError(err) {
+		// Exit 2 is the usage class, including positional validators
+		// wrapped as usageErr. Message prefixes only cover flag and
+		// command parse errors that are not yet wrapped.
+		if exitCode == 2 || isCobraUsageError(err) {
 			errorClass = "usage"
 		} else {
 			errorClass = "runtime"

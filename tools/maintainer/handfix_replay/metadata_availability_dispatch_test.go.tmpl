@@ -1,0 +1,340 @@
+// Copyright 2026 Servosity Inc. and msp-skills contributors. Licensed under Apache-2.0. See LICENSE.
+
+package mcp
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+
+	mcplib "github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+	"probe-pp-cli/internal/platform"
+)
+
+// Each print registers a different public tool for the same GET. The code-mode
+// read takes its opaque cursor in params.page, the endpoint mirror in cursor.
+func registeredPageRead(s *server.MCPServer, name string, args map[string]any) (server.ToolHandlerFunc, mcplib.CallToolRequest) {
+	if !releaseMirror {
+		id := "records.list"
+		if name == "records_nested" {
+			id = "records.nested"
+		}
+		name = "probe_read"
+		params := map[string]any{}
+		if cursor, ok := args["cursor"]; ok {
+			params["page"] = cursor
+		}
+		args = map[string]any{"endpoint_id": id, "params": params}
+	}
+	tool := s.GetTool(name)
+	if tool == nil {
+		return nil, mcplib.CallToolRequest{}
+	}
+	return tool.Handler, mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: args}}
+}
+
+func TestTypedOnlyReleaseDispatchAvailability(t *testing.T) {
+	for _, size := range []int{0, 1, 51} {
+		for _, flag := range []string{"absent", "true", "false"} {
+			t.Run(strconv.Itoa(size)+"/"+flag, func(t *testing.T) {
+				resetMCPPathEnv(t)
+				calls := 0
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					calls++
+					start, count := 0, size
+					page := map[string]any{"more": "2"}
+					if r.URL.Query().Get("page") == "2" {
+						start, count = size, 1
+						if size == 0 {
+							count = 0
+						}
+						delete(page, "more")
+					}
+					if r.Method != "GET" || r.URL.Path != "/records" {
+						t.Error("unexpected request", r.Method, r.URL)
+					}
+					if flag != "absent" {
+						page["has_more"] = flag == "true"
+					}
+					ids := make([]int, count)
+					for i := range ids {
+						ids[i] = start + i
+					}
+					page["records"] = ids
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(page); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				t.Setenv("PROBE_BASE_URL", srv.URL)
+				ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
+				s := server.NewMCPServer("availability", "1")
+				RegisterTools(s)
+				cursor, seen := "", 0
+				for i := 0; i < 4; i++ {
+					args := map[string]any{}
+					if cursor != "" {
+						args["cursor"] = cursor
+					}
+					handler, req := registeredPageRead(s, "records_list", args)
+					if handler == nil {
+						t.Fatal("missing registered read")
+					}
+					result, err := handler(ctx, req)
+					if err != nil || result == nil || result.IsError {
+						t.Fatalf("registered read failed: %v %+v", err, result)
+					}
+					var out struct {
+						Data map[string]json.RawMessage
+						Meta struct {
+							Truncated bool
+							Reasons   []any `json:"truncation_reasons"`
+						}
+					}
+					if err := json.Unmarshal([]byte(result.Content[0].(mcplib.TextContent).Text), &out); err != nil {
+						t.Fatal(err)
+					}
+					payload := out.Data
+					if flag != "absent" {
+						payload = nil
+						if json.Unmarshal(out.Data["result"], &payload) != nil || string(payload["has_more"]) != flag {
+							t.Fatal("lost vendor-owned flag")
+						}
+					} else if out.Data["result"] != nil {
+						t.Fatal("a noncolliding payload changed shape")
+					}
+					var ids []int
+					if json.Unmarshal(payload["records"], &ids) != nil || ids == nil {
+						t.Fatal("missing vendor records")
+					}
+					for _, id := range ids {
+						if id != seen {
+							t.Fatal("wrong row", id, seen)
+						}
+						seen++
+					}
+					split := size == 51 && i == 0
+					if out.Meta.Truncated != split || (len(out.Meta.Reasons) != 0) != split {
+						t.Fatal("incorrect output loss on call", i)
+					}
+					var more bool
+					if json.Unmarshal(out.Data["has_more"], &more) != nil {
+						t.Fatal("missing outer availability")
+					}
+					if !more {
+						wantRows, wantCalls := size+1, 2
+						if size == 0 {
+							wantRows = 0
+						}
+						if size == 51 {
+							wantCalls++
+						}
+						if seen != wantRows || calls != wantCalls || out.Data["next_cursor"] != nil {
+							t.Fatal("premature or inconsistent exhaustion", seen, calls)
+						}
+						return
+					}
+					if json.Unmarshal(out.Data["next_cursor"], &cursor) != nil || cursor == "" {
+						t.Fatal("available page lacks continuation")
+					}
+				}
+				t.Fatal("traversal did not terminate")
+			})
+		}
+	}
+}
+
+func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
+	for _, style := range []string{"page", "nested", "external"} {
+		external := style == "external"
+		if external && !releaseMirror {
+			continue
+		} // The two external continuation tools are endpoint-mirror registrations.
+		for _, raw := range []string{`"2"`, `"0002"`, "2", "9007199254740993", "9.007199254740993e+15"} {
+			t.Run(style+"/"+raw, func(t *testing.T) {
+				resetMCPPathEnv(t)
+				const first = 51
+				initial, method, key, toolName := "/records", "GET", "more", "records_list"
+				if style == "nested" {
+					initial, key, toolName = "/records/nested", "after", "records_nested"
+				}
+				if external {
+					initial, method, key, toolName = "/jobs/list", "POST", "cursor", "scans_list"
+				}
+				token := strings.Trim(raw, `"`)
+				calls := 0
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					calls++
+					page := map[string]any{"has_more": calls < 3}
+					start, n := 0, first
+					wantPath, wantQuery := initial, ""
+					param := "page"
+					if external {
+						param = "cursor"
+					}
+					cursorFields := page
+					if style == "nested" {
+						cursorFields = map[string]any{"group": "fixture", "id": json.RawMessage("9007199254740999")}
+						page["paging"] = cursorFields
+					}
+					if calls <= 2 {
+						cursorFields[key] = json.RawMessage(raw)
+					} else {
+						start, n, wantQuery = first, 2, token
+						if external {
+							wantPath += "/continue"
+						}
+					}
+					if r.Method != method || r.URL.Path != wantPath || r.URL.Query().Get(param) != wantQuery {
+						t.Errorf("unexpected vendor request %s %s", r.Method, r.URL)
+					}
+					ids := make([]int, n)
+					for i := range ids {
+						ids[i] = start + i
+					}
+					page["records"] = ids
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(page); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				t.Setenv("PROBE_BASE_URL", srv.URL)
+				ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
+				s := server.NewMCPServer("tokens", "1")
+				RegisterTools(s)
+				seen := 0
+				args := map[string]any{}
+				for i := 0; i < 4; i++ {
+					handler, req := registeredPageRead(s, toolName, args)
+					if handler == nil {
+						t.Fatal("missing registered tool", toolName)
+					}
+					result, err := handler(ctx, req)
+					if err != nil || result == nil || result.IsError {
+						t.Fatalf("read failed: %v %+v", err, result)
+					}
+					var out struct {
+						Data struct {
+							More   *bool  `json:"has_more"`
+							Local  string `json:"next_cursor"`
+							Result map[string]json.RawMessage
+						}
+						Meta struct{ Truncated bool }
+					}
+					if err := json.Unmarshal([]byte(result.Content[0].(mcplib.TextContent).Text), &out); err != nil {
+						t.Fatal(err)
+					}
+					page := out.Data
+					var rows []int
+					if json.Unmarshal(page.Result["records"], &rows) != nil || page.More == nil || out.Meta.Truncated != (i == 0) {
+						t.Fatal("invalid slice", i)
+					}
+					for _, id := range rows {
+						if id != seen {
+							t.Fatalf("row %d, want %d", id, seen)
+						}
+						seen++
+					}
+					cursorFields := page.Result
+					if style == "nested" {
+						cursorFields = nil
+						if json.Unmarshal(page.Result["paging"], &cursorFields) != nil ||
+							string(cursorFields["group"]) != `"fixture"` || string(cursorFields["id"]) != "9007199254740999" {
+							t.Fatal("changed unrelated paging fields")
+						}
+					}
+					if i == 0 && cursorFields[key] != nil {
+						t.Fatal("early native token can skip local rows", key)
+					}
+					if !*page.More {
+						if seen != 53 || calls != 3 || page.Local != "" || cursorFields[key] != nil {
+							t.Fatal("premature or inconsistent exhaustion", seen, calls)
+						}
+						return
+					}
+					if i == 1 && string(cursorFields[key]) != raw {
+						t.Fatal("changed vendor token", string(cursorFields[key]))
+					}
+					switch {
+					case external && i == 1:
+						if page.Local != "" {
+							t.Fatal("external cursor duplicated")
+						}
+						toolName = "scans_list-continue"
+						args = map[string]any{"cursor": token}
+					case page.Local != "":
+						if external && cursorFields[key] != nil {
+							t.Fatal("external cursor exposed before local exhaustion")
+						}
+						args = map[string]any{"cursor": page.Local}
+					default:
+						t.Fatal("missing continuation", i)
+					}
+				}
+				t.Fatal("cursor walk did not terminate")
+			})
+		}
+	}
+}
+
+func TestTypedOnlyReleaseDispatchNullPaging(t *testing.T) {
+	resetMCPPathEnv(t)
+	ids := make([]int, 51)
+	for i := range ids {
+		ids[i] = i
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/records/nested" || r.URL.Query().Get("page") != "" {
+			t.Errorf("unexpected upstream request %s", r.URL)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]any{"records": ids, "paging": nil}); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("PROBE_BASE_URL", srv.URL)
+	ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
+	s := server.NewMCPServer("null paging", "1")
+	RegisterTools(s)
+	args := map[string]any{}
+	seen := 0
+	for i, wantRows := range []int{50, 1} {
+		handler, req := registeredPageRead(s, "records_nested", args)
+		if handler == nil {
+			t.Fatal("missing registered nested read")
+		}
+		result, err := handler(ctx, req)
+		if err != nil || result == nil || result.IsError {
+			t.Fatalf("registered read failed: %v %+v", err, result)
+		}
+		var out struct {
+			Data struct {
+				Records []int
+				Paging  json.RawMessage
+				Next    string `json:"next_cursor"`
+				More    *bool  `json:"has_more"`
+			}
+		}
+		if err := json.Unmarshal([]byte(result.Content[0].(mcplib.TextContent).Text), &out); err != nil {
+			t.Fatal(err)
+		}
+		page := out.Data
+		if string(page.Paging) != "null" || len(page.Records) != wantRows || page.More == nil || *page.More != (i == 0) || (page.Next != "") != (i == 0) {
+			t.Fatalf("invalid terminal vendor page on local slice %d: %+v", i, page)
+		}
+		for _, id := range page.Records {
+			if id != seen {
+				t.Fatalf("got row %d, want %d", id, seen)
+			}
+			seen++
+		}
+		args = map[string]any{"cursor": page.Next}
+	}
+}

@@ -33,6 +33,9 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"AVANAN_APP_ID",
+	"AVANAN_CLIENT_SECRET",
+	"AVANAN_TOKEN",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

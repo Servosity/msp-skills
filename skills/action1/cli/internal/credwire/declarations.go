@@ -66,6 +66,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:ACTION1_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:ACTION1_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// Keys of config.toml and credentials.toml that are not credentials.
 		{Source: "config:client_id", Reason: "the OAuth client ID, api-key-<uuid>@action1.com: it authenticates nothing without client_secret, and its unique part is held (holdClientID)"},
 		{Source: "env:ACTION1_CLIENT_ID", Reason: "the OAuth client ID, api-key-<uuid>@action1.com: it authenticates nothing without client_secret, and its unique part is held (holdClientID)"},

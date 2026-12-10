@@ -84,6 +84,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:spacefast-page-key", Allowed: []string{"https://api.spacefast.com"}},
 	}, clusterOrigins()...),
 	Identifiers: []credkit.Identifier{
+		{Source: "env:PROXMOX_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "env:PROXMOX_API_TOKEN", Reason: "USER@REALM!TOKENID=SECRET: the token id is public (Proxmox lists it in task and token reads); its SECRET is held from startup as minted:pve-token"},
 		{Source: "env:PROXMOX_PBS_API_TOKEN", Reason: "USER@REALM!TOKENID:SECRET: the token id is public; its SECRET is held from startup as minted:pbs-token"},
 		{Source: "config:api_token", Reason: "a Proxmox VE token; its SECRET is held from startup as minted:pve-token (holdFileTokens)"},

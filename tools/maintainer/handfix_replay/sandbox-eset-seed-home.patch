@@ -1,0 +1,25 @@
+--- a/source
++++ b/source
+@@ -117,5 +117,9 @@
+ func localQuerySeed(t *testing.T) string {
+ 	t.Helper()
+-	home := testenv.Isolate(t)
++	return seedLocalQueryHome(t, testenv.Isolate(t))
++}
++
++func seedLocalQueryHome(t *testing.T, home string) string {
++	t.Helper()
+ 	pin := RootCmd()
+ 	pin.SetOut(io.Discard)
+@@ -235,9 +239,10 @@
+ 	dead := "http://" + ln.Addr().String()
+ 	_ = ln.Close()
++	autoHome := testenv.Isolate(t)
+ 	t.Setenv("ESET_PROTECT_TOKEN", "test-token")
+ 	t.Setenv("ESET_PROTECT_REGION", "eu")
+ 	t.Setenv("ESET_PROTECT_BASE_URL", dead)
+ 	t.Setenv(cliutil.DogfoodEnvVar, "1") // no retry backoff against the closed port
+-	autoHome := localQuerySeed(t)
++	seedLocalQueryHome(t, autoHome)
+ 	for _, c := range cmds {
+ 		c := c

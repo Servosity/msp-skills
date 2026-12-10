@@ -16,7 +16,7 @@ func newNovelSubsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "subs",
 		Short:       "Work with subs",
 		Example:     "  appdirect-cli subs changed --since 7d --json",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelSubsChangedCmd(flags))

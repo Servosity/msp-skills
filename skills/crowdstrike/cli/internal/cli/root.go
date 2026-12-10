@@ -165,6 +165,8 @@ func ApplyClientHooks(c *client.Client) error {
 	return nil
 }
 
+var defaultRateLimit float64 = client.RateLimitAuto
+
 // RootCmd returns the Cobra command tree without executing it. The MCP server
 // uses this to mirror every user-facing command as an agent tool.
 func RootCmd() *cobra.Command {
@@ -323,8 +325,8 @@ func isCobraUsageError(err error) bool {
 func newRootCmd(flags *rootFlags) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:   "crowdstrike-cli",
-		Short: `CrowdStrike CLI — Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions…`,
-		Long: `CrowdStrike CLI — Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions across all your tenants at once — something no other Falcon tool (including the official MCP server) does.
+		Short: `CrowdStrike Falcon CLI - Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions…`,
+		Long: `CrowdStrike Falcon CLI - Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions across all your tenants at once — something no other Falcon tool (including the official MCP server) does.
 
 Highlights (not in the official API docs):
   • fleet sync   Pull hosts, alerts, vulnerabilities, policies, and the Flight Control fabric from every child tenant into one local store keyed by CID. Requires a parent-CID API client with Flight Control (MSSP) sco…
@@ -381,7 +383,7 @@ See README.md or the bundled SKILL.md for recipes.`,
 		}
 	}
 	rootCmd.PersistentFlags().StringVar(&flags.deliverSpec, "deliver", "", "Route output to a sink: stdout (default), file:<path>, webhook:<url>")
-	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", client.RateLimitAuto, "Max requests per second (0 to disable; default auto — pace to server rate-limit headers)")
+	rootCmd.PersistentFlags().Float64Var(&flags.rateLimit, "rate-limit", defaultRateLimit, "Max requests per second (0 to disable; default auto — pace to server rate-limit headers)")
 	if f := rootCmd.PersistentFlags().Lookup("rate-limit"); f != nil {
 		f.DefValue = "auto"
 	}

@@ -16,7 +16,7 @@ func newNovelRespondCmd(flags *rootFlags) *cobra.Command {
 		Use:         "respond",
 		Short:       "Work with respond",
 		Example:     "  threatdown-cli respond isolate --host LAPTOP-042",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelRespondIsolateCmd(flags))

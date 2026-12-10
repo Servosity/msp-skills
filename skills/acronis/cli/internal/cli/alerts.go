@@ -16,7 +16,7 @@ func newNovelAlertsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "alerts",
 		Short:       "Work with alerts",
 		Example:     "  acronis-cli alerts repeat --days 14 --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelAlertsRepeatCmd(flags))

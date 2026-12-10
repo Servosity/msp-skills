@@ -16,7 +16,7 @@ func newNovelFleetCmd(flags *rootFlags) *cobra.Command {
 		Use:         "fleet",
 		Short:       "Work with fleet",
 		Example:     "  action1-cli fleet automation-health --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelFleetAutomationHealthCmd(flags))

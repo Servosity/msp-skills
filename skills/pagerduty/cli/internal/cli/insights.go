@@ -16,7 +16,7 @@ func newNovelInsightsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "insights",
 		Short:       "Work with insights",
 		Example:     "  pagerduty-cli insights mttr --by service --since 30d --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelInsightsMttrCmd(flags))
