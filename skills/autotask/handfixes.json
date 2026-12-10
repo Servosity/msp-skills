@@ -2795,6 +2795,12 @@
      "contains": "func TestReadPostPageBudgetIdentity(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageExternalSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -2818,6 +2824,36 @@
     }
    ],
    "class": "generated-runtime"
+  },
+  {
+   "id": "derive-lock-tests-deterministic",
+   "class": "test-determinism",
+   "summary": "Wait for the contended derivation to enter its lock acquisition and check its persisted sighting after it returns.",
+   "why": "The five-second wait expired on the Windows CI runner and under Linux load during store initialization. The canonical fixture checks that a pending append blocks on its peer and is derived exactly once after release. It also checks that a caught-up pass can return while the peer holds the lock.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: the generated internal/learn derive_test.go should use this state-based wait in place of the fixed windows.",
+   "asserts": [
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "contains": "func deriveBlockedOnLock() bool {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "contains": "for !deriveBlockedOnLock() {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "not_contains": "case <-time.After(200 * time.Millisecond):"
+    },
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "not_contains": "if time.Since(start) > 500*time.Millisecond {"
+    }
+   ]
   }
  ],
  "retired": [

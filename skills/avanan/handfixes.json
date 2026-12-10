@@ -3070,6 +3070,12 @@
      "contains": "func TestReadPostPageBudgetIdentity(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageExternalSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

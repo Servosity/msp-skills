@@ -541,6 +541,25 @@ def metadata_page_topology(read: Callable[[str], str | None], asserts: list[dict
         calls = re.findall(r"^\ts\.AddTool\(\n(.*?)^\t\)$", register, re.M | re.S)
         if not any(re.search(r"^\t\tmakeAPIHandler\(", call, re.M) for call in calls):
             return "RegisterTools has no live typed endpoint registrations"
+        # The printed endpoint inventory survives independently of tools.go.
+        # Bind each declared GET to its own tool name and path in the same
+        # AddTool call. Some legitimate prints have no configured page cursor.
+        inventory = read("press/tools-manifest.json") or read("cli/tools-manifest.json")
+        try:
+            endpoints = json.loads(inventory or "")["tools"]
+            declared = {(e["name"], e["path"]) for e in endpoints if e.get("method") == "GET"}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return "typed endpoint inventory is missing or invalid"
+        live = set()
+        for call in calls:
+            name = re.search(r'^\t\tmcplib\.NewTool\("([^"]+)"', call, re.M)
+            route = re.search(r'^\t\tmakeAPIHandler\("GET", "([^"]+)"', call, re.M)
+            if name and route:
+                live.add((name[1], route[1]))
+        missing = sorted(declared - live)
+        if missing:
+            return "RegisterTools is missing declared GET registrations: " + ", ".join(
+                f"{name} ({path})" for name, path in missing)
         return None
     if asserts and not expects_dispatch:
         return f"{orchard}: present in a connector with a typed-only metadata ledger"
