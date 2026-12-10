@@ -73,6 +73,32 @@ func readPageCollection(data json.RawMessage, source *ReadPageSource) (map[strin
 	return obj, field, items
 }
 
+// Keep the vendor token's exact wire representation, including large integers.
+func readPageCursorValue(obj map[string]json.RawMessage, path string) string {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return ""
+	}
+	parts := strings.Split(path, ".")
+	for _, part := range parts[:len(parts)-1] {
+		var child map[string]json.RawMessage
+		if json.Unmarshal(obj[part], &child) != nil {
+			return ""
+		}
+		obj = child
+	}
+	raw := obj[parts[len(parts)-1]]
+	var token string
+	if json.Unmarshal(raw, &token) == nil {
+		return token
+	}
+	var number json.Number
+	if json.Unmarshal(raw, &number) == nil {
+		return number.String()
+	}
+	return ""
+}
+
 func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local bool, source *ReadPageSource) string {
 	obj, field, items := readPageCollection(data, source)
 	var meta map[string]json.RawMessage
@@ -114,7 +140,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		if currentUpstream == "" {
 			currentUpstream = opts.RequestCursor
 		}
-		nextUpstream = extractStringPath(data, opts.NextCursorPath)
+		nextUpstream = readPageCursorValue(obj, opts.NextCursorPath)
 		if nextUpstream == currentUpstream || explicitHasMoreFalse(data, opts) {
 			nextUpstream = ""
 		}
