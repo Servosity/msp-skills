@@ -282,3 +282,59 @@ func TestTypedOnlyReleaseDispatchVendorToken(t *testing.T) {
 		}
 	}
 }
+
+func TestTypedOnlyReleaseDispatchNullPaging(t *testing.T) {
+	resetMCPPathEnv(t)
+	ids := make([]int, 51)
+	for i := range ids {
+		ids[i] = i
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/records/nested" || r.URL.Query().Get("page") != "" {
+			t.Errorf("unexpected upstream request %s", r.URL)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]any{"records": ids, "paging": nil}); err != nil {
+			t.Error(err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("PROBE_BASE_URL", srv.URL)
+	ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
+	s := server.NewMCPServer("null paging", "1")
+	RegisterTools(s)
+	args := map[string]any{}
+	seen := 0
+	for i, wantRows := range []int{50, 1} {
+		handler, req := registeredPageRead(s, "records_nested", args)
+		if handler == nil {
+			t.Fatal("missing registered nested read")
+		}
+		result, err := handler(ctx, req)
+		if err != nil || result == nil || result.IsError {
+			t.Fatalf("registered read failed: %v %+v", err, result)
+		}
+		var out struct {
+			Data struct {
+				Records []int
+				Paging  json.RawMessage
+				Next    string `json:"next_cursor"`
+				More    *bool  `json:"has_more"`
+			}
+		}
+		if err := json.Unmarshal([]byte(result.Content[0].(mcplib.TextContent).Text), &out); err != nil {
+			t.Fatal(err)
+		}
+		page := out.Data
+		if string(page.Paging) != "null" || len(page.Records) != wantRows || page.More == nil || *page.More != (i == 0) || (page.Next != "") != (i == 0) {
+			t.Fatalf("invalid terminal vendor page on local slice %d: %+v", i, page)
+		}
+		for _, id := range page.Records {
+			if id != seen {
+				t.Fatalf("got row %d, want %d", id, seen)
+			}
+			seen++
+		}
+		args = map[string]any{"cursor": page.Next}
+	}
+}
