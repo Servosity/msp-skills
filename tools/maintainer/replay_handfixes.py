@@ -3862,6 +3862,136 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
+    directory = "cli/internal/cli/"
+    if p.slug in ("warranty", "apple-business"):
+        file = directory + "data_source.go"
+        anchor = 'if strategy == "local" {'
+        reader = 'if cursorParam == "cursor" && nextCursorPath == "" {\n\t\tnextCursorPath = "meta.paging.nextCursor"\n\t}\n\t'
+        p.edit(hid, file, "Apple collection cursor path", anchor, reader + anchor, 'nextCursorPath = "meta.paging.nextCursor"',
+               scope="resolvePaginatedReadWithStrategyAndJSONGuard")
+    if p.slug == "zoom-phone":
+        file = directory + "reports_get-psoperation-logs.go"
+        p.edit(hid, file, "Zoom operation log token", '"page_size", 0, "nextPageToken", "", ""',
+               '"page_size", 0, "next_page_token", "", ""', '"page_size", 0, "next_page_token", "", ""')
+    if p.slug == "backup-radar":
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-radar-walk"):
+            return {}
+        p.restore(hid, "cli/internal/radarpage/window.go")
+    if p.slug == "veeam":
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-vspc-walk"):
+            return {}
+        p.restore(hid, "cli/internal/vspcpage/window.go")
+    if p.slug == "td-synnex":
+        for name in ("subscriptions", "carts"):
+            if not apply_source_patch(p, hid, directory + name + "_list.go", "5430-ion-" + name):
+                return {}
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-ion-walk"):
+            return {}
+        p.restore(hid, "cli/internal/ionpage/subscriptions.go")
+        p.restore(hid, directory + "ion_subscription_page_test.go")
+    anchor = 'if strategy == "local" {'
+    reader = "reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath}"
+    if p.slug == "td-synnex":
+        reader = reader[:-1] + ", collection: responsePath}"
+    p.edit(hid, directory + "data_source.go", "request-scoped continuation reader", anchor,
+           reader + "\n\t" + anchor, reader, scope="resolvePaginatedReadWithStrategyAndJSONGuard")
+    for stem in ("data_source", "helpers"):
+        if not apply_source_patch(p, hid, directory + stem + ".go", "5430-" + stem):
+            return {}
+    if p.slug == "eset-protect":
+        for name in ("scans", "vulnerable-devices", "device-vulnerabilities", "device-os-vulnerabilities"):
+            file = directory + "promoted_" + name + ".go"
+            if not apply_source_patch(p, hid, file, "5430-eset-" + name):
+                return {}
+    wire = {
+        "afi": "page_token", "apple-business": "cursor", "backup-radar": "cursor",
+        "eset-protect": "pageToken", "hook-security": "cursor", "jamf-pro": "page",
+        "td-synnex": "pageToken", "warranty": "cursor", "zoom-phone": "next_page_token",
+    }.get(p.slug)
+    if wire:
+        old = 'if k == cursorParam && paginationType != "offset" && v == "0" {'
+        marker = f'cursorParam != "{wire}" && v == "0"'
+        p.edit(hid, directory + "helpers.go", "preserve the explicit vendor cursor", old,
+               old.replace('v == "0"', marker), marker, scope="paginatedGet")
+    if p.slug == "jamf-pro":
+        anchor = "pageSize := 0"
+        select_size = 'if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" {\n\t\tfor _, alias := range []string{"page-size", "size"} {\n\t\t\tif clean[alias] != "" {\n\t\t\t\tlimitParam = alias\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\t'
+        p.edit(hid, directory + "helpers.go", "keep the requested Jamf size alias", anchor,
+               select_size + anchor, 'limitParam = alias', scope="paginatedGet")
+    tmpl = "live_list_page.go.tmpl"
+    want = render(tmpl, MODULE=p.module)
+    if p.slug == "td-synnex":
+        want = want.replace("nextPath    string", "nextPath    string\n\tcollection  string")
+    write_template(p, hid, directory + "live_list_page.go", want, tmpl, "capture upstream list continuation")
+    tokens = {"afi": ("page_token", "next_page_token", "page-token"),
+              "hook-security": ("cursor", "next_cursor", "cursor"),
+              "eset-protect": ("pageToken", "nextPageToken", "page-token")}
+    tokens["zoom-phone"] = ("next_page_token", "next_page_token", "page-token")
+    if p.slug in tokens:
+        wire, path, flag = tokens[p.slug]
+        tmpl = "live_list_token.go.tmpl"
+        required = 'if raw == nil {\n\t\treturn nil\n\t}\n\t' if p.slug == "hook-security" else ""
+        want = render(tmpl, **{"{{WIRE}}": wire, "{{NEXT}}": path, "{{FLAG}}": flag, "{{REQUIRE_TOKEN}}": required})
+        write_template(p, hid, directory + "live_list_contract.go", want, tmpl, "read declared token")
+    else:
+        p.restore(hid, directory + "live_list_contract.go")
+    if p.slug == "jamf-pro":
+        p.restore(hid, "cli/internal/jamfpage/window.go")
+        p.restore(hid, "cli/internal/jamfblackbox/pagination_alias_test.go")
+    p.restore(hid, directory + "live_list_page_test.go")
+    return {}
+
+
+def r_cursor_sync_count(p: Plan, hid: str, entry: dict) -> dict:
+    if apply_source_patch(p, hid, "cli/internal/cli/sync.go", "5393-" + p.slug):
+        replay_support_file(p, hid, "cli", "sync_page_count")
+        for name in ("sync_count_contract", "sync_page_count_test"):
+            p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_afi_list_items(p: Plan, hid: str, entry: dict) -> dict:
+    for file in ("helpers", "sync"):
+        if not apply_source_patch(p, hid, "cli/internal/cli/" + file + ".go", "5527-afi-" + file):
+            return {}
+    for name in ("afi_list_items", "afi_list_items_test"):
+        p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_radar_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/tools.go", "5503-radar-tools"):
+        return {}
+    for file in ("radarpage/window", "mcp/radar_list_window", "mcp/radar_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_ion_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/tools.go", "5503-ion-tools"):
+        return {}
+    for file in ("ionpage/subscriptions", "mcp/ion_list_window", "mcp/ion_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_vspc_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/code_orch.go", "5503-vspc-read"):
+        return {}
+    for file in ("vspcpage/window", "mcp/vspc_list_window", "mcp/vspc_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_jamf_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/code_orch.go", "5503-jamf-read"):
+        return {}
+    for file in ("jamfpage/window", "mcp/jamf_list_window", "mcp/jamf_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
 def r_pax8_page_total(p: Plan, hid: str, entry: dict) -> dict:
     files = (("mcp/bound/bound", "5503-pax8-page"), ("cli/helpers", "5503-pax8-cli-helpers"),
              ("cli/data_source", "5503-pax8-cli-data-source"),
@@ -3968,6 +4098,13 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "radar-page-total": atomic_replay(r_radar_page_total),
+    "vspc-page-total": atomic_replay(r_vspc_page_total),
+    "ion-subscription-total": atomic_replay(r_ion_page_total),
+    "live-list-continuation": atomic_replay(r_live_list_page),
+    "cursor-sync-declared-total": atomic_replay(r_cursor_sync_count),
+    "afi-empty-list-items": atomic_replay(r_afi_list_items),
+    "jamf-page-total-continuation": atomic_replay(r_jamf_page_total),
     "typed-positional-inputs": r_typed_positional_inputs,
     "metadata-page-budget": r_metadata_page,
     "operator-path-env-names": r_operator_path_env,

@@ -1,0 +1,37 @@
+--- a/source
++++ b/source
+@@ -628,4 +628,5 @@
+ 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
+ 	outcome := partitionOutcome{}
++	countProof := newSyncPageCount((resource == "devices" || resource == "health"), existingCursor)
+ 	var seenIDs []string
+ 
+@@ -874,5 +875,8 @@
+ 			}
+ 		}
+-		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) {
++		countReached := countProof.observe(resource, data, items, stored)
++		fullWithoutCursor := resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...)
++		countEnd := fullWithoutCursor && !hasMore && countReached
++		if fullWithoutCursor && !countEnd {
+ 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, resource, "")
+ 		}
+@@ -898,4 +902,9 @@
+ 
+ 		pagesFetched++
++		if countEnd {
++			outcome.complete = true
++			outcome.reason = "end_proven_by_count"
++			break
++		}
+ 
+ 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
+@@ -1026,5 +1035,7 @@
+ 	// HAND-FIX(sync-prune-resume): a plain sync prunes only after walking from page
+ 	// one; a run resumed from a saved cursor saw only the remaining pages.
+-	if prune && flatReconcilable && (full || existingCursor == "") {
++	if prune && outcome.reason == "end_proven_by_count" {
++		fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","reason":"end_proven_by_count"}`+"\n", resource)
++	} else if prune && flatReconcilable && (full || existingCursor == "") {
+ 		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
+ 			if reconcileMode == "flat_global" {

@@ -1,0 +1,28 @@
+--- a/source
++++ b/source
+@@ -28,4 +28,5 @@
+ 	"unicode"
+ 	"veeam-pp-cli/internal/credkit"
++	"veeam-pp-cli/internal/vspcpage"
+ 
+ 	"github.com/spf13/cobra"
+@@ -1723,4 +1724,19 @@
+ 					if parsedBool {
+ 						hasExplicitNoMore = true
++					}
++				}
++				if cursorParam == vspcpage.Offset {
++					if window, valid := vspcpage.Requested(clean); valid {
++						if _, advance, more, known := window.Read(data); known {
++							if !more {
++								break
++							}
++							if page >= paginatedGetMaxPages {
++								emitPaginatedGetMaxPagesWarning(ctx)
++								break
++							}
++							clean[cursorParam] = strconv.Itoa(advance)
++							continue
++						}
+ 					}
+ 				}

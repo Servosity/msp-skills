@@ -1,0 +1,21 @@
+--- a/source
++++ b/source
+@@ -22,4 +22,5 @@
+ 	var flagStatus string
+ 
++	var flagAll bool
+ 	cmd := &cobra.Command{
+ 		Use:     "list <customerId>",
+@@ -124,5 +125,5 @@
+ 				params["status"] = formatCLIParamValue(flagStatus)
+ 			}
+-			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "live", "carts", false, path, params, nil, "carts", cmd.ErrOrStderr())
++			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "live", "carts", path, params, nil, flagAll, "pagination.offset", "offset", "pagination.limit", 100, "", "", "", cmd.ErrOrStderr())
+ 			if err != nil {
+ 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
+@@ -194,4 +195,5 @@
+ 	cmd.Flags().StringVar(&flagStatus, "status", "", "Cart status filter. (one of: CART_STATUS_UNSPECIFIED, OPEN, SAVED_FOR_LATER, CHECKED_OUT, QUOTE)")
+ 
++	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
+ 	return cmd
+ }

@@ -26,6 +26,7 @@ import (
 	"backup-radar-pp-cli/internal/mcp/bound"
 	"backup-radar-pp-cli/internal/mcp/cobratree"
 	"backup-radar-pp-cli/internal/platform"
+	"backup-radar-pp-cli/internal/radarpage"
 	"backup-radar-pp-cli/internal/store"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -311,6 +312,8 @@ type mcpParamBinding struct {
 }
 
 type mcpPageConfig struct {
+	window               *radarpage.Window
+	suffix               string
 	CursorParam          string
 	NextCursorPath       string
 	HasMoreField         string
@@ -582,6 +585,15 @@ func makeAPIHandler(method, pathTemplate, tier string, readOnly bool, binaryResp
 			}
 		}
 
+		responsePage := pageConfig
+		if readOnly && method == "GET" && tier == "v2" && pageConfig.CursorParam == radarpage.Page {
+			window, suffix, windowErr := radarListWindow(c.RequestBaseURL(), cliutil.EnvOverride("BACKUP_RADAR_V2_API_KEY"), path, params, args, mcpCursor, requestCursor)
+			if windowErr != nil {
+				return mcpToolError(windowErr.Error()), nil
+			}
+			responsePage.window = window
+			responsePage.suffix = suffix
+		}
 		var data json.RawMessage
 		switch method {
 		case "GET":
@@ -756,7 +768,7 @@ func makeAPIHandler(method, pathTemplate, tier string, readOnly bool, binaryResp
 			return mcpResultText(result), nil
 		}
 		if pageConfig.CursorParam != "" || pageConfig.NextCursorPath != "" || pageConfig.ExternalContinuation {
-			return mcpToolPageResultTextWithPlatform(method, data, pageConfig, mcpCursor, requestCursor, readOnly, platformSession), nil
+			return mcpToolPageResultTextWithPlatform(method, data, responsePage, mcpCursor, requestCursor, readOnly, platformSession), nil
 		}
 		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
 	}
@@ -946,7 +958,7 @@ func mcpToolPageResultText(method string, data json.RawMessage, pageConfig mcpPa
 }
 
 func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, pageConfig mcpPageConfig, cursor, requestCursor string, readOnly bool, platformSession *platform.Session) *mcplib.CallToolResult {
-	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
+	opts := bound.PageOptions{
 		Cursor:               cursor,
 		CursorParam:          pageConfig.CursorParam,
 		NextCursorPath:       pageConfig.NextCursorPath,
@@ -954,10 +966,30 @@ func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, page
 		RequestCursor:        requestCursor,
 		ReadOnly:             readOnly,
 		ExternalContinuation: pageConfig.ExternalContinuation,
-	})
-	if platformSession != nil {
-		result = bound.WithMetadata(result, platformSession.OutputMetadata())
 	}
+	var metadata any
+	if platformSession != nil {
+		metadata = platformSession.OutputMetadata()
+	}
+	if readOnly && method == "GET" && pageConfig.CursorParam == "cursor" && pageConfig.NextCursorPath == "next_cursor" {
+		if payload, source, ok := radarCursorPage(data, requestCursor); ok {
+			return mcpResultText(bound.EndpointPageWithMetadata(method, payload, opts, metadata, source))
+		}
+	}
+	if w := pageConfig.window; w != nil {
+		source := bound.ReadPageSource{
+			CollectionField: "Results",
+			CurrentCursor:   strconv.Itoa(w.Number) + pageConfig.suffix,
+		}
+		if total, more, ok := w.Read(data); ok {
+			source.Total = &total
+			if more {
+				source.NextCursor = strconv.Itoa(w.Number+1) + pageConfig.suffix
+			}
+		}
+		return mcpResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source))
+	}
+	result := bound.EndpointPageWithMetadata(method, data, opts, metadata)
 	return mcpResultText(result)
 }
 

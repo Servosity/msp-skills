@@ -38,7 +38,7 @@ func newReportsGetPsoperationLogsCmd(flags *rootFlags) *cobra.Command {
 				"category_type":   formatCLIParamValue(flagCategoryType),
 				"page_size":       formatCLIParamValue(flagPageSize),
 				"next_page_token": formatCLIParamValue(flagPageToken),
-			}, map[string][]string{"from": {"from"}, "to": {"to"}, "category_type": {"category-type"}, "page_size": {"page-size"}, "next_page_token": {"page-token"}}, "next_page_token", "page_token"), nil, flagAll, "next_page_token", "page_token", "page_size", 0, "nextPageToken", "", "", cmd.ErrOrStderr())
+			}, map[string][]string{"from": {"from"}, "to": {"to"}, "category_type": {"category-type"}, "page_size": {"page-size"}, "next_page_token": {"page-token"}}, "next_page_token", "page_token"), nil, flagAll, "next_page_token", "page_token", "page_size", 0, "next_page_token", "", "", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}

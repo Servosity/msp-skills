@@ -14,6 +14,8 @@ import (
 
 func newVulnerableDevicesPromotedCmd(flags *rootFlags) *cobra.Command {
 	var flagDeviceGroupUuid string
+	var flagPageToken string
+	var flagPageSize uint
 	var flagAll bool
 
 	cmd := &cobra.Command{
@@ -31,8 +33,10 @@ func newVulnerableDevicesPromotedCmd(flags *rootFlags) *cobra.Command {
 
 			path := "https://{region}.vulnerability-management.eset.systems/v1/vulnerable-devices"
 			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "auto", "vulnerable-devices", path, retainCLIQueryParams(cmd, map[string]string{
+				"pageSize":        formatCLIParamValue(flagPageSize),
+				"pageToken":       flagPageToken,
 				"deviceGroupUuid": formatCLIParamValue(flagDeviceGroupUuid),
-			}, map[string][]string{"deviceGroupUuid": {"device-group-uuid"}}, "pageToken", "page_token"), nil, flagAll, "pageToken", "page_token", "pageSize", 0, "nextPageToken", "", "devices", cmd.ErrOrStderr())
+			}, map[string][]string{"pageSize": {"page-size"}, "pageToken": {"page-token"}, "deviceGroupUuid": {"device-group-uuid"}}, "pageToken", "page_token"), nil, flagAll, "pageToken", "page_token", "pageSize", 0, "nextPageToken", "", "devices", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
@@ -97,6 +101,8 @@ func newVulnerableDevicesPromotedCmd(flags *rootFlags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&flagDeviceGroupUuid, "device-group-uuid", "", "Reference to the [device group] for which the vulnerable devices should be listed.")
+	cmd.Flags().StringVar(&flagPageToken, "page-token", "", "Token returned by the preceding page.")
+	cmd.Flags().UintVar(&flagPageSize, "page-size", 0, "Requested page size (server default 50, maximum 1000).")
 	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
 
 	// Wire sibling endpoints and sub-resources as subcommands

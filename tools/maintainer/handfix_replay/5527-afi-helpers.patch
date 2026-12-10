@@ -1,0 +1,20 @@
+--- a/source
++++ b/source
+@@ -1312,4 +1312,10 @@
+ 		return data, err
+ 	}
++	if c.responsePath == "items" {
++		data, err = afiListItems(data)
++		if err != nil {
++			return nil, err
++		}
++	}
+ 	selected, ok := responsePayloadAtPath(data, c.responsePath)
+ 	if !ok {
+@@ -1527,5 +1533,5 @@
+ 						}
+ 					}
+-					if previousPageItemsSet && paginatedItemsEqual(previousPageItems, nested) && (paginationType == "offset" || (cursorLookupPath != "" && (nextCursorToken == "" || nextCursorToken == clean[cursorParam]))) {
++					if (len(nested) != 0 || paginationType != "page_token") && previousPageItemsSet && paginatedItemsEqual(previousPageItems, nested) && (paginationType == "offset" || (cursorLookupPath != "" && (nextCursorToken == "" || nextCursorToken == clean[cursorParam]))) {
+ 						emitPaginatedGetRepeatedPageWarning(ctx)
+ 						break

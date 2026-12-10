@@ -1,0 +1,40 @@
+--- a/source
++++ b/source
+@@ -27,4 +27,5 @@
+ 	neturl "net/url"
+ 	"sort"
++	"strconv"
+ 	"strings"
+ 
+@@ -13778,4 +13779,9 @@
+ 	}
+ 
++	pageWindow, cursorSuffix, windowErr := vspcListWindow(ep, c.RequestBaseURL(), c.Config.StoreScopeCredential(), path, params, hdrs, mcpCursor, requestCursor)
++	if windowErr != nil {
++		return mcplib.NewToolResultError(windowErr.Error()), nil
++	}
++
+ 	// Route params to their runtime slots. GET/DELETE params are query
+ 	// strings; write methods split spec-declared query params from the
+@@ -13970,4 +13976,21 @@
+ 			ExternalContinuation: ep.Page.ExternalContinuation,
+ 			RequestCursor:        requestCursor,
++		}
++		if pageWindow != nil {
++			total, nextOffset, more, valid := pageWindow.Read(data)
++			if valid {
++				next := ""
++				if more {
++					next = strconv.Itoa(nextOffset) + cursorSuffix
++				}
++				current := strconv.Itoa(pageWindow.Start) + cursorSuffix
++				source := bound.ReadPageSource{
++					CollectionField: "data",
++					Total:           &total,
++					CurrentCursor:   current,
++					NextCursor:      next,
++				}
++				return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source)), nil
++			}
+ 		}
+ 		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil

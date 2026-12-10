@@ -29,10 +29,12 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
 	"td-synnex-pp-cli/internal/client"
 	"td-synnex-pp-cli/internal/cliutil"
 	"td-synnex-pp-cli/internal/config"
 	"td-synnex-pp-cli/internal/credkit"
+	"td-synnex-pp-cli/internal/ionpage"
 	"td-synnex-pp-cli/internal/platform"
 )
 
@@ -1447,7 +1449,7 @@ func paginatedGet(ctx context.Context, c interface {
 		if v == "" {
 			continue
 		}
-		if k == cursorParam && paginationType != "offset" && v == "0" {
+		if k == cursorParam && paginationType != "offset" && cursorParam != "pageToken" && v == "0" {
 			continue
 		}
 		if (k == cursorParam && paginationType == "offset") || v != "" {
@@ -1672,6 +1674,21 @@ func paginatedGet(ctx context.Context, c interface {
 					}
 					if parsedBool {
 						hasExplicitNoMore = true
+					}
+				}
+				if cursorParam == ionpage.Offset {
+					if window, valid := ionpage.Requested(clean); valid {
+						if _, advance, more, known := window.Read(data); known {
+							if !more {
+								break
+							}
+							if page >= paginatedGetMaxPages {
+								emitPaginatedGetMaxPagesWarning(ctx)
+								break
+							}
+							clean[cursorParam] = strconv.Itoa(advance)
+							continue
+						}
 					}
 				}
 				if !hasExplicitNoMore {
@@ -4502,6 +4519,7 @@ func findField(obj map[string]any, names ...string) string {
 
 // DataProvenance describes where data came from and when it was last synced.
 type DataProvenance struct {
+	listPage     *liveListPage
 	Source       string     `json:"source"`                  // "live" or "local"
 	SyncedAt     *time.Time `json:"synced_at,omitempty"`     // when local data was last synced
 	Reason       string     `json:"reason,omitempty"`        // why local was used: "user_requested", "api_unreachable", "no_search_endpoint"
@@ -4574,6 +4592,7 @@ func assertLiveJSONBody(data json.RawMessage) error {
 // the command's meta wins and provenance fills only missing keys.
 func wrapWithProvenance(data json.RawMessage, prov DataProvenance) (json.RawMessage, error) {
 	meta := map[string]any{"source": prov.Source}
+	prov.listPage.writeMeta(meta)
 	if prov.SyncedAt != nil {
 		meta["synced_at"] = prov.SyncedAt.UTC().Format(time.RFC3339)
 	}

@@ -627,6 +627,7 @@ func syncResource(ctx context.Context, c interface {
 	reconcileMode := resourceReconcileMode(resource)
 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
 	outcome := partitionOutcome{}
+	countProof := newSyncPageCount((resource == "devices" || resource == "health"), existingCursor)
 	var seenIDs []string
 
 	for {
@@ -873,7 +874,10 @@ func syncResource(ctx context.Context, c interface {
 				}
 			}
 		}
-		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) {
+		countReached := countProof.observe(resource, data, items, stored)
+		fullWithoutCursor := resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...)
+		countEnd := fullWithoutCursor && !hasMore && countReached
+		if fullWithoutCursor && !countEnd {
 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, resource, "")
 		}
 
@@ -897,6 +901,11 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		pagesFetched++
+		if countEnd {
+			outcome.complete = true
+			outcome.reason = "end_proven_by_count"
+			break
+		}
 
 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
 		// Suppress the cap-hit warning when --latest-only is the cap source:
@@ -1025,7 +1034,9 @@ func syncResource(ctx context.Context, c interface {
 	//     enumerated.
 	// HAND-FIX(sync-prune-resume): a plain sync prunes only after walking from page
 	// one; a run resumed from a saved cursor saw only the remaining pages.
-	if prune && flatReconcilable && (full || existingCursor == "") {
+	if prune && outcome.reason == "end_proven_by_count" {
+		fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","reason":"end_proven_by_count"}`+"\n", resource)
+	} else if prune && flatReconcilable && (full || existingCursor == "") {
 		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
 			if reconcileMode == "flat_global" {
 				fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","scope":"*","reason":%q}`+"\n", resource, reason)

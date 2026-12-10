@@ -300,6 +300,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 		fetchAll = false
 	}
 	localParams := localPageParams(params, limitParam, fetchAll, defaultPageSize)
+	reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath}
 	if strategy == "local" {
 		data, prov, err := resolveLocal(ctx, flags, hintWriter, resourceType, true, path, localParams, "strategy_local")
 		return data, attachFreshness(prov, flags), err
@@ -310,7 +311,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 				return nil, DataProvenance{}, err
 			}
 		}
-		data, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
+		data, err := paginatedGetWithResponsePath(ctx, reader, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
 		if err != nil {
 			return nil, DataProvenance{}, err
 		}
@@ -322,7 +323,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 				return nil, DataProvenance{}, err
 			}
 		}
-		return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
+		return data, attachFreshness(reader.provenance(hintWriter), flags), nil
 	}
 	switch flags.dataSource {
 	case "local":
@@ -335,7 +336,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 				return nil, DataProvenance{}, err
 			}
 		}
-		data, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
+		data, err := paginatedGetWithResponsePath(ctx, reader, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
 		if err != nil {
 			return nil, DataProvenance{}, err
 		}
@@ -347,7 +348,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 				return nil, DataProvenance{}, err
 			}
 		}
-		return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
+		return data, attachFreshness(reader.provenance(hintWriter), flags), nil
 
 	default: // "auto"
 		if fetchAll {
@@ -355,7 +356,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 				return nil, DataProvenance{}, err
 			}
 		}
-		data, err := paginatedGetWithResponsePath(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
+		data, err := paginatedGetWithResponsePath(ctx, reader, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField, responsePath)
 		if err == nil {
 			if isDryRunResponse(c.IsDryRun(), data) {
 				return data, attachFreshness(DataProvenance{Source: "dry-run"}, flags), nil
@@ -366,7 +367,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 				}
 			}
 			writeThroughCache(ctx, resourceType, data)
-			return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
+			return data, attachFreshness(reader.provenance(hintWriter), flags), nil
 		}
 		if !isNetworkError(err) {
 			return nil, DataProvenance{}, err
