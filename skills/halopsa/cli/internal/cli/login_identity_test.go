@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -93,5 +94,62 @@ func TestOriginMismatchOmittedFromAuthStatusAndWarning(t *testing.T) {
 	}
 	if !strings.Contains(string(data), "different server") || strings.Contains(string(data), "fixture-") {
 		t.Fatal("warning included origin material or omitted the refusal")
+	}
+}
+
+func TestUntrustedMarkerKeepsScopedDatabase(t *testing.T) {
+	dir := t.TempDir()
+	db := filepath.Join(dir, "data.db")
+	if err := os.WriteFile(db, []byte("fixture"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	setDefaultDBScopeIdentity("fixture-identity", "")
+	t.Cleanup(func() { setDefaultDBScopeIdentity("", "") })
+	hash, _ := currentDefaultDBScope()
+	scoped := filepath.Join(dir, "data-"+hash+".db")
+	path := db + ".owner"
+	if err := os.WriteFile(path, []byte(hash), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := defaultDBPathInDir(dir); got != db {
+		t.Fatal("trusted marker", got)
+	}
+	alias := filepath.Join(t.TempDir(), "linked-parent")
+	if err := os.Symlink(dir, alias); err == nil {
+		if got := defaultDBPathInDir(alias); got != filepath.Join(alias, filepath.Base(scoped)) {
+			t.Fatal("linked parent selected the unscoped store", got)
+		}
+	}
+	if err := os.Rename(path, path+".target"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Base(path)+".target", path); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	if got := defaultDBPathInDir(dir); got != scoped {
+		t.Fatal("linked marker selected a store", got)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(path+".target", path); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(path, 0666); err != nil {
+			t.Fatal(err)
+		}
+		if got := defaultDBPathInDir(dir); got != scoped {
+			t.Fatal("writable marker selected a store", got)
+		}
+		if err := os.Chmod(path, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(dir, 0777); err != nil {
+			t.Fatal(err)
+		}
+		if got := defaultDBPathInDir(dir); got != scoped {
+			t.Fatal("writable parent selected a store", got)
+		}
 	}
 }

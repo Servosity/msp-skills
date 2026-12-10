@@ -5039,19 +5039,7 @@ func removeSameStoreFile(src, dst string, removeSrc bool) {
 
 // Read a bounded regular owner marker from a single descriptor.
 func readStoreOwner(path string) (string, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|cliutil.NonblockingReadFlag, 0) // #nosec G304 -- app-owned SQLite owner marker.
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return "", err
-	}
-	if !info.Mode().IsRegular() || info.Size() > 128 {
-		return "", fmt.Errorf("invalid database ownership marker")
-	}
-	b, err := io.ReadAll(io.LimitReader(f, 129))
+	b, err := cliutil.ReadStoreOwnerMarker(path)
 	if err != nil {
 		return "", err
 	}

@@ -28,14 +28,12 @@ import (
 // or is not owned by the current user. The error names the path + mode +
 // remediation only — NEVER the file contents (S3).
 func VerifyCredsPerms(path string) error {
-	fi, err := os.Stat(path)
+	f, err := openConfigForRead(path)
 	if err != nil {
-		return fmt.Errorf("cannot stat credentials/token file: %w", err)
+		return fmt.Errorf("cannot open credentials/token file: %w", err)
 	}
-	if err := verifyUnixPrivateFile(fi, path); err != nil {
-		return err
-	}
-	return rejectDarwinForeignACLPath(path, "file", darwinACLScopeFile)
+	defer f.Close()
+	return verifyPrivateCredentialFile(f, path)
 }
 
 func verifyUnixPrivateFile(fi os.FileInfo, path string) error {
@@ -92,7 +90,7 @@ func unixFileUID(fi os.FileInfo) (uint32, bool) {
 // read from it. A symlink is followed once, at open, so the verdict and the
 // bytes cannot come from different files.
 func ReadOpenedConfig(path string) (OpenedConfig, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK, 0) // #nosec G304 -- app-derived config path; verdict and bytes share this descriptor.
+	f, err := openConfigForRead(path)
 	if err != nil {
 		return OpenedConfig{}, err
 	}
@@ -229,3 +227,21 @@ func verifyPrivateCredentialFile(f *os.File, path string) error {
 
 // NonblockingReadFlag allows a descriptor type check before reading a local file.
 const NonblockingReadFlag = unix.O_NONBLOCK
+
+func isReparsePoint(info os.FileInfo) bool { return info.Mode()&os.ModeSymlink != 0 }
+
+func verifyCredentialUpdateDir(f *os.File, path string) error {
+	return verifyPrivateCredentialDir(f, path)
+}
+
+func verifyStoreOwnerHandle(f *os.File, fi os.FileInfo, path string) error {
+	uid, ok := unixFileUID(fi)
+	if !ok || int64(uid) != int64(os.Geteuid()) || fi.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("untrusted database marker at %s", path)
+	}
+	return rejectDarwinForeignFile(f, path, "database marker", darwinACLScopeDir)
+}
+
+func openConfigForRead(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK, 0)
+}

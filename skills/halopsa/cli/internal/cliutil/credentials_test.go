@@ -1041,6 +1041,30 @@ func TestExplicitProfileLoginRefusesSymlinkedCredentialsFile(t *testing.T) {
 	assertGlobalUnchanged(t, globalPath, globalBefore)
 }
 
+func TestGlobalAliasRestoredWhenConfigWriteFails(t *testing.T) {
+	_, path, previous := seedGlobalSession(t, "session-a")
+	target := path + ".original"
+	if err := os.Rename(path, target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Base(target), path); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacePathWithDirectory(t, cfg.Path)
+	if err := saveConfigCredential(cfg, "session-b"); err == nil {
+		t.Fatal("expected settings save failure")
+	}
+	link, err := os.Readlink(path)
+	if err != nil || link != filepath.Base(target) {
+		t.Fatalf("global alias after failed save = %q, error %v", link, err)
+	}
+	assertGlobalUnchanged(t, target, previous)
+}
+
 func TestExplicitProfileSaveRollsBackWhenConfigWriteFails(t *testing.T) {
 	home, globalPath, globalBefore := seedGlobalSession(t, "session-a")
 

@@ -2346,7 +2346,7 @@
     },
     {
      "file": "cli/internal/cliutil/darwin_acl.go",
-     "contains": "os.OpenFile(path, os.O_RDONLY|NonblockingReadFlag",
+     "contains": "err := judgeDarwinACLFile(f, activeDarwinACLReader, path, label, scope)",
      "code_only": true
     },
     {
@@ -2447,6 +2447,141 @@
     {
      "file": "cli/internal/config/config_envsecret_test.go",
      "contains": "TestBorrowedMintWaitsForGlobalWriter",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cliutil.ReadStoreOwnerMarker(path)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/login_identity_test.go",
+     "contains": "func TestUntrustedMarkerKeepsScopedDatabase(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_unix.go",
+     "contains": "return verifyPrivateCredentialFile(f, path)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_unix.go",
+     "contains": "return os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK, 0)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_windows.go",
+     "contains": "attrs.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/creds_perms_windows.go",
+     "contains": "return verifyWindowsHandle(f, path)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/darwin_acl_test.go",
+     "contains": "CheckDarwinPrivateFileACL(missing, \"file\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "cliutil.ReplaceGlobalCredentials(credsPath, persisted.credentials())",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "cliutil.ReplaceGlobalCredentials(src.credsPath, persisted.credentials())",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "return false, opened.PermErr",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "refusing to rewrite untrusted legacy config",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "verifyPrivateCredentialFile(f, path)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "!os.SameFile(info, u.published) || sha256.Sum256(cur) != u.digest",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "!os.SameFile(u.target, fi) || !bytes.Equal(b, u.previous)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "u.root.Symlink(u.link, name)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "u.checkEntry(u.published)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/store_owner.go",
+     "contains": "verifyCredentialUpdateDir(handle, dir)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/store_owner.go",
+     "contains": "openNoFollowRegular(root, name, path)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/store_owner.go",
+     "contains": "verifyStoreOwnerHandle(f, fi, path)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/store_owner.go",
+     "contains": "isReparsePoint(entry) || !os.SameFile(entry, fi)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/store_owner.go",
+     "contains": "io.LimitReader(r, 129)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/store_owner.go",
+     "contains": "if len(b) > 128",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials_test.go",
+     "contains": "func TestGlobalAliasRestoredWhenConfigWriteFails(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update_test.go",
+     "contains": "func TestGlobalCredentialUpdateRollback(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update_test.go",
+     "contains": "func TestOwnerMarkerRejectsOversizeRead(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_handle_unix_test.go",
+     "contains": "func TestVerifyCredsPermsUsesOpenedAliasTarget(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_perms_test.go",
+     "contains": "func TestStoredGenerationRequiresPrivateSettings(",
      "code_only": true
     }
    ]

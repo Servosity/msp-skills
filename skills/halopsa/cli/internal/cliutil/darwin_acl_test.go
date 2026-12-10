@@ -28,7 +28,7 @@ func TestDarwinACL(t *testing.T) {
 			t.Fatal("ACL reader installed off darwin")
 		}
 		missing := filepath.Join(t.TempDir(), "missing-creds")
-		if err := rejectDarwinForeignACLPath(missing, "file", darwinACLScopeFile); err != nil {
+		if err := CheckDarwinPrivateFileACL(missing, "file"); err != nil {
 			t.Fatalf("off-darwin path check = %v", err)
 		}
 		if err := rejectDarwinForeignFile(nil, "creds.toml", "file", darwinACLScopeFile); err != nil {

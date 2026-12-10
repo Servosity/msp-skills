@@ -19,7 +19,13 @@ a mint. Carry the verified generation into the first profile save. A legacy
 source without a generation must still carry the original credentials.
 Keep server URLs out of origin refusals. Load and refresh
 must judge credentials on the descriptor read, after rejecting special files.
-Untrusted settings cannot select host variables for a trusted credential.
+Untrusted settings cannot select host variables for a trusted credential
+or supply the login generation. Check Unix mode, owner and Darwin ACL on the
+same opened credential. Snapshot trusted global sidecars under the writer lock.
+Rollback verifies the published entry and its contents in the pinned directory.
+Restore a prior alias only while its verified target and bytes still match.
+Select the legacy database only when a regular owner marker and its parent
+pass handle-based trust checks and the complete marker fits the read limit.
 
 Preserve a single bounded HTTP operation deadline with the streaming exception,
 the endpoint attempt ceiling, and the per-operation replay decision. Keep

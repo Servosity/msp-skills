@@ -1035,31 +1035,10 @@ func (c *Config) credentialsFilePath() (string, error) {
 	return cliutil.CredentialsFilePath()
 }
 
-func (c *Config) saveCredentialsFirst(credsPath string) error {
-	if c.AgentcookieManagedByExternalStore() {
-		c.markAgentcookieManaged()
-		return nil
-	}
-	persisted := c.configForSave()
-	var err error
-	if c.explicitConfig {
-		err = cliutil.SaveExplicitCredentials(credsPath, persisted.credentials())
-	} else {
-		err = cliutil.SaveCredentials(persisted.credentials())
-	}
-	if err != nil {
-		return err
-	}
-	c.CredentialSource = "credentials file"
-	return nil
-}
-
 type credentialsSnapshot struct {
-	path          string
-	data          []byte
-	perm          os.FileMode
-	symlinkTarget string
-	missing       bool
+	path    string
+	data    []byte
+	missing bool
 }
 
 // credentialSaveBeforeLockHook runs after the lock path is chosen and before
@@ -1166,19 +1145,23 @@ func explicitProfileLockPath(credsPath string) (string, error) {
 }
 
 func (c *Config) saveCredentialsThenConfigLocked(credsPath string) error {
+	if c.AgentcookieManagedByExternalStore() {
+		c.markAgentcookieManaged()
+		return c.save()
+	}
 	if c.explicitConfig {
 		return c.saveExplicitCredentialsThenConfig(credsPath)
 	}
-	snap, err := snapshotCredentialsFile(credsPath)
+	persisted := c.configForSave()
+	update, err := cliutil.ReplaceGlobalCredentials(credsPath, persisted.credentials())
 	if err != nil {
 		return err
 	}
-	if err := c.saveCredentialsFirst(credsPath); err != nil {
-		return err
-	}
+	defer update.Close()
+	c.CredentialSource = "credentials file"
 	if err := c.save(); err != nil {
-		if restoreErr := restoreCredentialsFile(snap); restoreErr != nil {
-			return fmt.Errorf("%w (credentials file %s was replaced; restore failed: %v)", err, credsPath, restoreErr)
+		if restoreErr := update.Restore(); restoreErr != nil {
+			return fmt.Errorf("%w (credentials restore failed: %v)", err, restoreErr)
 		}
 		return err
 	}
@@ -1190,9 +1173,11 @@ func (c *Config) saveExplicitCredentialsThenConfig(credsPath string) error {
 	if err != nil {
 		return err
 	}
-	if err := c.saveCredentialsFirst(credsPath); err != nil {
+	persisted := c.configForSave()
+	if err := cliutil.SaveExplicitCredentials(credsPath, persisted.credentials()); err != nil {
 		return err
 	}
+	c.CredentialSource = "credentials file"
 	if err := c.save(); err != nil {
 		if restoreErr := restoreExplicitCredentials(snap); restoreErr != nil {
 			return fmt.Errorf("%w (credentials file %s was replaced; restore failed: %v)", err, credsPath, restoreErr)
@@ -1210,7 +1195,7 @@ func snapshotExplicitCredentials(path string) (credentialsSnapshot, error) {
 		}
 		return credentialsSnapshot{}, err
 	}
-	return credentialsSnapshot{path: path, data: data, perm: 0o600}, nil
+	return credentialsSnapshot{path: path, data: data}, nil
 }
 
 func restoreExplicitCredentials(snap credentialsSnapshot) error {
@@ -1221,73 +1206,6 @@ func restoreExplicitCredentials(snap credentialsSnapshot) error {
 		return cliutil.RemoveExplicitCredentials(snap.path)
 	}
 	return cliutil.WriteExplicitCredentialBytes(snap.path, snap.data)
-}
-
-func snapshotCredentialsFile(path string) (credentialsSnapshot, error) {
-	snap := credentialsSnapshot{path: path}
-	info, err := os.Lstat(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			snap.missing = true
-			return snap, nil
-		}
-		return credentialsSnapshot{}, err
-	}
-	if info.Mode()&os.ModeSymlink != 0 {
-		target, err := os.Readlink(path)
-		if err != nil {
-			return credentialsSnapshot{}, err
-		}
-		snap.symlinkTarget = target
-	}
-	targetInfo, err := os.Stat(path)
-	if err != nil {
-		return credentialsSnapshot{}, err
-	}
-	snap.perm = targetInfo.Mode().Perm()
-	opened, err := cliutil.ReadOpenedConfig(path)
-	if err != nil {
-		return credentialsSnapshot{}, err
-	}
-	snap.data = opened.Data
-	return snap, nil
-}
-
-func restoreCredentialsFile(snap credentialsSnapshot) error {
-	if snap.path == "" {
-		return fmt.Errorf("credentials path unknown")
-	}
-	if snap.missing {
-		if err := os.Remove(snap.path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		return nil
-	}
-	if snap.symlinkTarget != "" {
-		if err := os.Remove(snap.path); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-		if err := os.Symlink(snap.symlinkTarget, snap.path); err != nil {
-			return err
-		}
-		if err := os.WriteFile(snap.path, snap.data, 0o600); err != nil {
-			return err
-		}
-		if resolved, err := filepath.EvalSymlinks(snap.path); err == nil && snap.perm != 0 {
-			if err := os.Chmod(resolved, snap.perm); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	mode := snap.perm
-	if mode == 0 {
-		mode = 0o600
-	}
-	if err := cliutil.AtomicWritePrivateFile(snap.path, snap.data, mode, 0o700); err != nil {
-		return err
-	}
-	return os.Chmod(snap.path, mode)
 }
 
 // errOAuthRefreshLockRetry means the set of files holding the refresh token
@@ -1324,8 +1242,8 @@ type oauthTokenSource struct {
 }
 
 type oauthRefreshSnap struct {
-	explicit bool
-	snap     credentialsSnapshot
+	global *cliutil.GlobalCredentialUpdate
+	snap   credentialsSnapshot
 }
 
 // StageOAuthTokens records a token response in memory. The caller persists it
@@ -1666,10 +1584,10 @@ func (c *Config) persistOAuthRefreshSources(locked []oauthTokenSource) error {
 		var first error
 		for i := len(snaps) - 1; i >= 0; i-- {
 			var err error
-			if snaps[i].explicit {
+			if snaps[i].global == nil {
 				err = restoreExplicitCredentials(snaps[i].snap)
 			} else {
-				err = restoreCredentialsFile(snaps[i].snap)
+				err = snaps[i].global.Restore()
 			}
 			if err != nil && first == nil {
 				first = err
@@ -1695,24 +1613,22 @@ func (c *Config) persistOAuthRefreshSources(locked []oauthTokenSource) error {
 			continue
 		}
 		seen[src.credsPath] = struct{}{}
-		var snap credentialsSnapshot
-		var err error
-		if src.explicit {
-			snap, err = snapshotExplicitCredentials(src.credsPath)
-		} else {
-			snap, err = snapshotCredentialsFile(src.credsPath)
+		persisted := c.configForSave()
+		if !src.explicit {
+			update, err := cliutil.ReplaceGlobalCredentials(src.credsPath, persisted.credentials())
+			if err != nil {
+				return fail(err)
+			}
+			defer update.Close()
+			snaps = append(snaps, oauthRefreshSnap{global: update})
+			continue
 		}
+		snap, err := snapshotExplicitCredentials(src.credsPath)
 		if err != nil {
 			return fail(err)
 		}
-		snaps = append(snaps, oauthRefreshSnap{explicit: src.explicit, snap: snap})
-		persisted := c.configForSave()
-		if src.explicit {
-			err = cliutil.SaveExplicitCredentials(src.credsPath, persisted.credentials())
-		} else {
-			err = cliutil.SaveCredentials(persisted.credentials())
-		}
-		if err != nil {
+		snaps = append(snaps, oauthRefreshSnap{snap: snap})
+		if err := cliutil.SaveExplicitCredentials(src.credsPath, persisted.credentials()); err != nil {
 			return fail(err)
 		}
 	}
@@ -2097,6 +2013,9 @@ func (c *Config) checkStoredGeneration(expected string) (bool, error) {
 	}
 	switch {
 	case err == nil:
+		if opened.PermErr != nil {
+			return false, opened.PermErr
+		}
 		if err := toml.Unmarshal(opened.Data, &state); err != nil {
 			return false, err
 		}
@@ -2508,6 +2427,10 @@ func (c *Config) scrubLegacyCredentials() {
 		if !os.IsNotExist(err) {
 			fmt.Fprintf(os.Stderr, "warning: cannot read legacy config to scrub credentials: %v\n", err)
 		}
+		return
+	}
+	if opened.PermErr != nil {
+		fmt.Fprintf(os.Stderr, "warning: refusing to rewrite untrusted legacy config: %v\n", opened.PermErr)
 		return
 	}
 	var legacy Config

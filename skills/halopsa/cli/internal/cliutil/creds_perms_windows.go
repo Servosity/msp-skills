@@ -17,6 +17,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
@@ -58,7 +59,7 @@ func verifyWindowsHandle(f *os.File, path string) error {
 // ReadOpenedConfig opens path, judges that descriptor, and returns the bytes
 // read from it. The ACL verdict uses the same handle the bytes come from.
 func ReadOpenedConfig(path string) (OpenedConfig, error) {
-	f, err := os.Open(path) // #nosec G304 -- app-derived config path; verdict and bytes share this handle.
+	f, err := openConfigForRead(path)
 	if err != nil {
 		return OpenedConfig{}, err
 	}
@@ -164,3 +165,19 @@ func verifyPrivateCredentialFile(f *os.File, path string) error {
 
 // NonblockingReadFlag allows a descriptor type check before reading a local file.
 const NonblockingReadFlag = 0
+
+func isReparsePoint(info os.FileInfo) bool {
+	attrs, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	return !ok || attrs.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+func verifyCredentialUpdateDir(f *os.File, path string) error {
+	if err := verifyPrivateCredentialDir(f, path); err != nil {
+		return err
+	}
+	return verifyWindowsHandle(f, path)
+}
+func verifyStoreOwnerHandle(f *os.File, _ os.FileInfo, path string) error {
+	return verifyWindowsHandle(f, path)
+}
+
+func openConfigForRead(path string) (*os.File, error) { return os.Open(path) }

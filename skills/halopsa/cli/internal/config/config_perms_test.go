@@ -485,3 +485,19 @@ func TestLooseConfigDropsSavedTemplateRouting(t *testing.T) {
 		t.Fatal("untrusted host variables survived loading")
 	}
 }
+
+func TestStoredGenerationRequiresPrivateSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.toml")
+	if err := os.WriteFile(path, []byte("login_generation = 'fixture'\nlogged_out = true\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	lockOwnerOnly(t, path)
+	cfg := Config{Path: path}
+	if out, err := cfg.checkStoredGeneration("fixture"); err != nil || !out {
+		t.Fatal("trusted generation", out, err)
+	}
+	grantBroad(t, path)
+	if out, err := cfg.checkStoredGeneration("fixture"); err == nil || out {
+		t.Fatal("accepted untrusted generation")
+	}
+}
