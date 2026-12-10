@@ -3239,6 +3239,13 @@ def r_operator_path_env(p: Plan, hid: str, entry: dict) -> dict:
         identifier = '{Source: "env:' + prefix + '_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},'
         p.edit(hid, declaration, "classify the mirror child's working directory", anchor,
                anchor + "\n\t\t" + identifier, identifier)
+    if p.slug == "superops":
+        # This connector also holds every unclassified SUPEROPS_* value at startup.
+        # The child receives its server directory from anchorOperatorPathEnv.
+        holder = "cli/internal/cliutil/superops_credential_holder.go"
+        old = '"SUPEROPS_MCP_READ_ONLY": true,'
+        p.edit(hid, holder, "identify the server directory in the connector holder", old,
+               "MCPServerCWDEnvVar: true, " + old, "MCPServerCWDEnvVar: true,")
     name = "operator_path_value_test.go"
     write_template(p, hid, "cli/internal/mcp/cobratree/" + name, render(name + ".tmpl", **{"{{PREFIX}}": prefix}),
                    name + ".tmpl", "operator path environment regression")

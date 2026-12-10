@@ -23,7 +23,7 @@ func codeOrchPostPageQuery(path string, ep *codeOrchEndpoint, limitParam string)
 	controls := make(map[string]string)
 	for _, binding := range ep.QueryParams {
 		name := binding.WireName
-		if name == "" || binding.QueryArray || fixed.Has(name) || len(values[name]) != 1 {
+		if name == "" || fixed.Has(name) || len(values[name]) != 1 {
 			continue
 		}
 		if name == ep.Page.CursorParam || name == limitParam {

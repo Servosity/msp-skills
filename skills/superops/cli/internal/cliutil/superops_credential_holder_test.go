@@ -30,6 +30,7 @@ func TestHoldProcessCredentials(t *testing.T) {
 		"SUPEROPS_MCP_HTTP_TOKEN=httpTokQ~2",
 		"superops_future_secret=futQ~3",
 		"SUPEROPS_REGION=Q~region",
+		MCPServerCWDEnvVar + "=/fixture/mirror-directory",
 		"HTTPS_PROXY=http://pxQ~:pxPassQ~4@proxy.example:8080",
 		"EMAIL=mailQ~@example.com",
 	}, []string{"superops-cli", "a@b"})
@@ -38,7 +39,7 @@ func TestHoldProcessCredentials(t *testing.T) {
 			t.Errorf("not held: %q", want)
 		}
 	}
-	for _, not := range []string{"Q~region", "mailQ~", "a"} {
+	for _, not := range []string{"Q~region", "/fixture/mirror-directory", "mailQ~", "a"} {
 		if slices.Contains(held, not) {
 			t.Errorf("held a non-credential: %q", not)
 		}
