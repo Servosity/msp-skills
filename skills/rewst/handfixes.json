@@ -2508,6 +2508,18 @@
      "contains": "func TestSyncPreviewRequiresOrgID(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "reportMissingSyncParams(cmd.ErrOrStderr(), resource, missing, humanFriendly)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/rewstblackbox/rewst_sync_preview_test.go",
+     "contains": "func TestCompactTerminalSyncWarning(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }
