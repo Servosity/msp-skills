@@ -17,6 +17,7 @@ import (
 func TestFleetReadOnlyOutput(t *testing.T) {
 	testenv.Isolate(t)
 	t.Setenv(cliutil.MCPChildEnvVar, "1")
+	t.Setenv("BETTERSTACK_NO_AUTO_REFRESH", "1")
 	path := filepath.Join(t.TempDir(), "mirror.db")
 	args := []string{"fleet", "--db", path}
 	_, _, err := runRootArgs(t, args...)
@@ -30,12 +31,23 @@ func TestFleetReadOnlyOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, row := range []string{`{"id":"1","attributes":{"status":"up"}}`, `{"id":"2","attributes":{"status":"up"}}`} {
+		if err := db.UpsertMonitors(json.RawMessage(row)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for resource, count := range map[string]int{"monitors": 2, "heartbeats": 0, "incidents": 0, "on-calls": 0} {
+		if err := db.SaveSyncState(resource, "", count); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err = db.Close(); err != nil {
 		t.Fatal(err)
 	}
 	out, _, err := runRootArgs(t, args...)
-	if err != nil || !json.Valid([]byte(out)) {
-		t.Fatalf("expected one JSON value: %v, %q", err, out)
+	var result struct{ Results fleetReport }
+	if err != nil || json.Unmarshal([]byte(out), &result) != nil || result.Results.Monitors.Total != 2 {
+		t.Fatalf("expected both synced monitors in JSON output: %v, %q", err, out)
 	}
 	out, _, err = runRootArgs(t, append(args, "--json=false")...)
 	if err != nil || !strings.Contains(out, "Monitors") {
