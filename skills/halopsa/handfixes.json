@@ -232,6 +232,26 @@
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloFirstPageRetryThroughCLI",
      "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "sha256.Sum256([]byte(query.Encode()))",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "!savedWindow.ExplicitSince && !explicitSince",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloScopeBindsEffectiveResultFilters",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate",
+     "min_count": 1
     }
    ]
   },

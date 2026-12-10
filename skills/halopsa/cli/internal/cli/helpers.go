@@ -966,13 +966,9 @@ func syncParamIsGlobalScope(name string) bool {
 	return false
 }
 
-// syncCheckpointScope is the tenant identity for one resource checkpoint.
-// Ordinary filters (--param, --global-param, --resource-param, --since,
-// --dates) narrow prune but stay out of the key, so a sort or window
-// override does not drop the incremental watermark. A declared global-scope
-// selector is the exception, and its effective value follows applyTo: flat
-// --param on flat walks, then --global-param, then --resource-param. An
-// empty key matches upgraded rows whose scope_key defaulted to "".
+// syncCheckpointScope binds the stored watermark and resume evidence to the
+// tenant and effective request overrides. An unmodified query keeps the
+// historical tenant key. Hash query values rather than persisting filters.
 func syncCheckpointScope(resource string, dependent bool, userParams *syncUserParams, templateVars, pathContext map[string]string) string {
 	var lines []string
 	seen := map[string]struct{}{}
@@ -1008,23 +1004,43 @@ func syncCheckpointScope(resource string, dependent bool, userParams *syncUserPa
 		add("path", name, value)
 	}
 	if userParams != nil {
-		// Later sources overwrite earlier ones, matching applyTo. Dependent
-		// walks never send flat --param, so that map must not key them.
-		chosen := map[string]string{}
-		take := func(src map[string]string) {
-			for name, value := range src {
-				if syncParamIsGlobalScope(name) {
-					chosen[name] = value
+		effective := make(map[string]string)
+		userParams.applyTo(resource, effective, dependent)
+		defaults := make(map[string]string)
+		cursorParam := ""
+		if !dependent {
+			if resourceSupportsPagination(resource) {
+				paging := determinePaginationDefaults(resource)
+				cursorParam = paging.cursorParam
+				if paging.limitParam != "" {
+					defaults[paging.limitParam] = strconv.Itoa(paging.limit)
+				}
+				if paging.enableParam != "" {
+					defaults[paging.enableParam] = "true"
 				}
 			}
+			for k, v := range resourceFixedParams[resource] {
+				defaults[k] = v
+			}
 		}
-		if !dependent {
-			take(userParams.flatGlobal)
+		query := url.Values{}
+		for name, value := range effective {
+			// The cursor window already binds the effective date, whether it
+			// came from --since, an override or the prior watermark.
+			if !dependent && name == syncResourceSinceParam(resource) && name != "" {
+				continue
+			}
+			if syncParamIsGlobalScope(name) {
+				add("param", name, value)
+			}
+			// GET omits empty values. An explicit page parameter always pins
+			// the walk, even when it names the initial page.
+			if value != defaults[name] || name == cursorParam {
+				query.Set(name, value)
+			}
 		}
-		take(userParams.trueGlobal)
-		take(userParams.perResource[resource])
-		for name, value := range chosen {
-			add("param", name, value)
+		if len(query) != 0 {
+			lines = append(lines, fmt.Sprintf("query:%x", sha256.Sum256([]byte(query.Encode()))))
 		}
 	}
 	sort.Strings(lines)

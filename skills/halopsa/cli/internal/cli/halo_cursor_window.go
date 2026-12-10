@@ -15,6 +15,7 @@ import (
 // SQLite keeps one delta per page so saving page N never rewrites its prefix.
 type haloCursorWindow struct {
 	StartedAt      time.Time `json:"started_at"`
+	ExplicitSince  bool      `json:"explicit_since,omitempty"`
 	UnfilteredFull bool      `json:"unfiltered_full,omitempty"`
 	Token          string    `json:"token"`
 	Since          string    `json:"since"`
@@ -111,7 +112,7 @@ func readHaloCursor(raw string) (haloCursorWindow, bool) {
 }
 
 func (w haloCursorWindow) restart() haloCursorWindow {
-	return haloCursorWindow{Since: w.Since, StartedAt: w.StartedAt, UnfilteredFull: w.UnfilteredFull,
+	return haloCursorWindow{Since: w.Since, StartedAt: w.StartedAt, UnfilteredFull: w.UnfilteredFull, ExplicitSince: w.ExplicitSince,
 		Expected: w.Expected, Declared: -1, Walk: rand.Text()}
 }
 

@@ -571,12 +571,26 @@ func syncResource(ctx context.Context, c interface {
 	if stateErr != nil {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 	}
+	sinceParam := syncResourceSinceParam(resource)
+	overrides := map[string]string{}
+	userParams.applyTo(resource, overrides, false)
+	_, hasSinceOverride := overrides[sinceParam]
+	explicitSince := sinceTS != "" || (sinceParam != "" && hasSinceOverride)
 	existingCursor := persistedCursor
 	savedWindow, hasSavedWindow := readHaloCursor(persistedCursor)
 	if !full {
-		if storedCount, err := db.Count(resource); err == nil && storedCount == 0 {
+		storedCount, err := db.Count(resource)
+		if err != nil {
+			return syncResult{Resource: resource, Err: fmt.Errorf("counting cached %s rows: %w", resource, err), Duration: time.Since(started)}
+		}
+		if storedCount == 0 {
 			lastSynced = time.Time{}
-			if hasSavedWindow && savedWindow.Pages > 0 {
+			if hasSavedWindow && savedWindow.Since != "" && !savedWindow.ExplicitSince && !explicitSince {
+				// An inferred watermark only covers changes to a populated cache.
+				// Rebuild the full history when those rows have disappeared.
+				hasSavedWindow = false
+				existingCursor = ""
+			} else if hasSavedWindow && savedWindow.Pages > 0 {
 				// The cached rows underlying the saved prefix are gone.
 				// Reread them in the same window.
 				rewind := savedWindow.restart()
@@ -591,7 +605,6 @@ func syncResource(ctx context.Context, c interface {
 	// Determine the since param value:
 	// 1. Explicit --since flag takes priority
 	// 2. Otherwise use last_synced_at from sync_state for incremental sync
-	sinceParam := syncResourceSinceParam(resource)
 	effectiveSince := sinceTS
 	if effectiveSince == "" && !lastSynced.IsZero() && !full {
 		// UTC so the zone renders as "Z"; see the --since resolution above.
@@ -614,15 +627,14 @@ func syncResource(ctx context.Context, c interface {
 		effectiveSince = formatSyncSinceValue(effectiveSince, syncResourceSinceParamFormat(resource))
 	}
 
-	overrides := map[string]string{}
-	userParams.applyTo(resource, overrides, false)
 	unfilteredFull := full
-	if since, overridden := overrides[sinceParam]; overridden && sinceParam != "" {
-		effectiveSince = since
+	if hasSinceOverride && sinceParam != "" {
+		effectiveSince = overrides[sinceParam]
 	} else if !full && sinceTS == "" && hasSavedWindow {
 		// Plain retries continue the issued window, including a first-page
 		// retry that has neither a server token nor any committed key proof.
 		effectiveSince = savedWindow.Since
+		explicitSince = savedWindow.ExplicitSince
 		unfilteredFull = savedWindow.UnfilteredFull
 	}
 	// --full still starts at page one. An unfinished first page of this same
@@ -631,6 +643,7 @@ func syncResource(ctx context.Context, c interface {
 		existingCursor = ""
 	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
+	window.ExplicitSince = explicitSince && effectiveSince != ""
 	window.UnfilteredFull = window.UnfilteredFull || (unfilteredFull && effectiveSince == "")
 	if window.StartedAt.IsZero() {
 		window.StartedAt = started.UTC()

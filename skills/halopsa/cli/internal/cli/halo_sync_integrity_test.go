@@ -516,3 +516,82 @@ func TestHaloFirstPageBoundWithEmptyCache(t *testing.T) {
 		}
 	}
 }
+
+func TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate(t *testing.T) {
+	for _, explicit := range []bool{false, true} {
+		t.Run(fmt.Sprintf("explicit=%t", explicit), func(t *testing.T) {
+			const resource = "appointment"
+			db := newSyncHintTestStore(t)
+			params := &syncUserParams{}
+			api := &haloReviewPages{pages: []string{`{"items":[{"id":99}],"record_count":1}`}}
+			if r := syncResource(context.Background(), api, db, resource, "", true, 0, false, true, params, nil); r.Err != nil || r.Warn != nil {
+				t.Fatal(r)
+			}
+			const date = "2025-05-01T00:00:00Z"
+			if _, err := db.DB().Exec("UPDATE sync_state SET last_synced_at=? WHERE resource_type=?", date, resource); err != nil {
+				t.Fatal(err)
+			}
+			since := ""
+			if explicit {
+				since = date
+			}
+			api = &haloReviewPages{pages: []string{`{"items":[{"id":10}],"record_count":2}`}}
+			r := syncResource(context.Background(), api, db, resource, since, false, 1, false, false, params, nil)
+			if r.Err != nil || r.Warn != nil || len(api.requests) != 1 || api.requests[0]["start_date"] == "" {
+				t.Fatalf("capped request=%v result=%+v", api.requests, r)
+			}
+			if _, err := db.DB().Exec("DELETE FROM resources WHERE resource_type=?", resource); err != nil {
+				t.Fatal(err)
+			}
+			api = &haloReviewPages{pages: []string{`{"items":[{"id":10},{"id":11},{"id":99}],"record_count":3}`}}
+			r = syncResource(context.Background(), api, db, resource, "", false, 0, false, false, params, nil)
+			if r.Err != nil || r.Warn != nil || len(api.requests) != 1 || api.requests[0]["page_no"] != "1" || (api.requests[0]["start_date"] != "") != explicit {
+				t.Fatalf("rebuild request=%v result=%+v", api.requests, r)
+			}
+			if row, err := db.Get(resource, "99"); err != nil || len(row) == 0 {
+				t.Fatalf("historical row=%s err=%v", row, err)
+			}
+		})
+	}
+}
+
+func TestHaloScopeBindsEffectiveResultFilters(t *testing.T) {
+	const resource = "dashboard-links"
+	unchanged := &syncUserParams{flatGlobal: map[string]string{"userid": "", "page_size": "100", "pageinate": "true"}}
+	if got := syncCheckpointScope(resource, false, unchanged, nil, nil); got != "" {
+		t.Fatalf("unchanged wire query unexpectedly scoped to %q", got)
+	}
+	db := newSyncHintTestStore(t)
+	if err := db.Upsert(resource, "99", json.RawMessage(`{"id":99}`)); err != nil {
+		t.Fatal(err)
+	}
+	run := func(p *syncUserParams, raw string, wantOK bool) string {
+		t.Helper()
+		api := &haloReviewPages{pages: []string{raw}}
+		r := syncResource(context.Background(), api, db, resource, "", true, 0, false, true, p, nil)
+		if len(api.requests) != 1 || api.requests[0]["page_no"] != "1" || (r.Err == nil && r.Warn == nil) != wantOK {
+			t.Fatalf("requests=%v result=%+v", api.requests, r)
+		}
+		if row, err := db.Get(resource, "99"); err != nil || len(row) == 0 {
+			t.Fatalf("lost unrelated row, err=%v", err)
+		}
+		return db.GetSyncCursor(resource)
+	}
+	p7 := &syncUserParams{flatGlobal: map[string]string{"userid": "7"}}
+	first := run(&syncUserParams{}, `{"items":[{"id":1},{"id":2}],"meta":{"total":3},"has_more":false}`, false)
+	run(p7, `{"items":[{"id":7}],"meta":{"total":1},"has_more":false}`, true)
+	second := run(p7, `{"items":[{"id":7}],"meta":{"total":2},"has_more":false}`, false)
+	if first == second {
+		t.Fatal("reused the previous query's window")
+	}
+	equiv := &syncUserParams{flatGlobal: map[string]string{"userid": "ignored"}, trueGlobal: map[string]string{"userid": "overridden"}, perResource: map[string]map[string]string{resource: {"userid": "7"}, "appointment": {"userid": "8"}}}
+	if retry := run(equiv, `{"items":[{"id":7}],"has_more":false}`, false); retry != second {
+		t.Fatalf("changed compatible checkpoint: %s -> %s", second, retry)
+	}
+	run(equiv, `{"items":[{"id":7},{"id":8}],"has_more":false}`, true)
+	for _, id := range []string{"1", "2", "7", "8", "99"} {
+		if row, err := db.Get(resource, id); err != nil || len(row) == 0 {
+			t.Fatalf("lost %s: %v", id, err)
+		}
+	}
+}
