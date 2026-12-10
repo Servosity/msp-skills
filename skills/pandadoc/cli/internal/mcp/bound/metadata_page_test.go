@@ -344,7 +344,7 @@ func TestMetadataPageCompleteVendorPageIsNotOutputLoss(t *testing.T) {
 			if len(out.Meta) != 1 || string(out.Meta["origin"]) != `"fixture"` || out.Data["truncated"] != nil {
 				t.Fatal("complete vendor page acquired an output-limit reason", text)
 			}
-			if string(out.Data["cursor"]) != `"vendor2"` || (out.Data["next_cursor"] == nil) != external {
+			if string(out.Data["has_more"]) != "true" || string(out.Data["cursor"]) != `"vendor2"` || (out.Data["next_cursor"] == nil) != external {
 				t.Fatal("wrong vendor boundary continuation", text)
 			}
 		}
@@ -358,5 +358,46 @@ func TestMetadataPageCompleteVendorPageIsNotOutputLoss(t *testing.T) {
 	if err := json.Unmarshal([]byte(text), &preview); err != nil || preview.Data["item_preview"] == nil ||
 		preview.Data["next_cursor"] != nil || string(preview.Meta["truncated"]) != "true" || preview.Meta["truncation_reasons"] == nil {
 		t.Fatal("an oversized terminal row must report its preview even at exhaustion")
+	}
+}
+
+func TestMetadataPageAmbiguousVendorAvailability(t *testing.T) {
+	for _, available := range []bool{false, true} {
+		for _, external := range []bool{false, true} {
+			payload := map[string]any{
+				"records": []int{1}, "tags": []int{2}, "has_more": !available,
+				"paging": map[string]bool{"ready": available},
+			}
+			if available {
+				payload["next_cursor"] = "vendor-next"
+			}
+			raw, _ := json.Marshal(payload)
+			opts := PageOptions{CursorParam: "after", NextCursorPath: "next_cursor", HasMoreField: "paging.ready", ExternalContinuation: external}
+			text := EndpointPageWithMetadata("GET", raw, opts, map[string]bool{"truncated": false})
+			var out struct {
+				Data struct {
+					More   *bool  `json:"has_more"`
+					Next   string `json:"next_cursor"`
+					Result map[string]json.RawMessage
+				}
+				Meta map[string]json.RawMessage
+			}
+			if err := json.Unmarshal([]byte(text), &out); err != nil {
+				t.Fatal(err)
+			}
+			if out.Data.More == nil || *out.Data.More != available || (out.Data.Next != "") != (available && !external) {
+				t.Fatal("wrong outer continuation", text)
+			}
+			vendor := out.Data.Result
+			var vendorMore bool
+			if json.Unmarshal(vendor["has_more"], &vendorMore) != nil || vendorMore == available ||
+				string(vendor["records"]) != "[1]" || string(vendor["tags"]) != "[2]" ||
+				(string(vendor["next_cursor"]) == `"vendor-next"`) != available {
+				t.Fatal("lost vendor fields", text)
+			}
+			if string(out.Meta["truncated"]) != "false" || out.Meta["truncation_reasons"] != nil {
+				t.Fatal("complete vendor page reported output loss", text)
+			}
+		}
 	}
 }
