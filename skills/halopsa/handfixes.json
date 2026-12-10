@@ -2723,6 +2723,11 @@
      "file": "cli/internal/cliutil/credential_lock_test.go",
      "contains": "func TestCredentialLockSerializesProcesses(",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_windows.go",
+     "contains": "reflect.TypeFor[windows.OBJECT_ATTRIBUTES]().Size()",
+     "code_only": true
     }
    ]
   },

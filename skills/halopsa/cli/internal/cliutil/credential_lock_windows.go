@@ -5,9 +5,10 @@ package cliutil
 
 import (
 	"errors"
+	"math"
 	"os"
+	"reflect"
 	"runtime"
-	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
@@ -18,7 +19,11 @@ func openCredentialAt(parent *os.File, name string, writable bool) (*os.File, er
 		return nil, err
 	}
 	attr := windows.OBJECT_ATTRIBUTES{RootDirectory: windows.Handle(parent.Fd()), ObjectName: n, Attributes: windows.OBJ_CASE_INSENSITIVE}
-	attr.Length = uint32(unsafe.Sizeof(attr))
+	size := reflect.TypeFor[windows.OBJECT_ATTRIBUTES]().Size()
+	if size > math.MaxUint32 {
+		return nil, errors.New("Windows object attributes exceed the kernel length field")
+	}
+	attr.Length = uint32(size)
 	var handle windows.Handle
 	var status windows.IO_STATUS_BLOCK
 	access := uint32(windows.FILE_GENERIC_READ)
