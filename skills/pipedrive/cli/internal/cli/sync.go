@@ -585,14 +585,21 @@ func syncResource(ctx context.Context, c interface {
 
 	cursor := existingCursor
 	pageSize := determinePaginationDefaults(resource)
-	// Numeric Pipedrive checkpoints carry the vendor's continuation. An
-	// inferred offset belongs to a metadata-free walk and may use its
-	// original short-page fallback when resumed.
+	// Previous releases saved both inferred and vendor-supplied offsets as
+	// plain numbers. Replay a fresh walk to establish their provenance.
 	requireOffsetPage := prune
+	restartOffset := false
 	if pageSize.cursorParam == "start" && cursor != "" {
-		var inferred bool
-		cursor, inferred = strings.CutPrefix(cursor, "inferred:")
-		requireOffsetPage = requireOffsetPage || (!inferred && cursor != pageSize.initialCursor)
+		switch {
+		case strings.HasPrefix(cursor, "vendor:"):
+			cursor = strings.TrimPrefix(cursor, "vendor:")
+			requireOffsetPage = true
+		case strings.HasPrefix(cursor, "inferred:"):
+			cursor = strings.TrimPrefix(cursor, "inferred:")
+		default:
+			restartOffset = true
+			cursor = ""
+		}
 	}
 	sortParam := syncResourceSortParam(resource)
 	sortValue := syncResourceSortValue(resource)
@@ -636,7 +643,7 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 		}
 		existingCount = bindCount
-		if full {
+		if full || restartOffset {
 			// Start at the head and retain the last successful watermark if
 			// this attempt fails. SaveSyncProgressInScope marks it incomplete.
 			persistedCursor = ""
@@ -1231,12 +1238,15 @@ type paginationDefaults struct {
 	limit          int
 }
 
-// Preserve vendor offsets in their original numeric checkpoint format.
+// Persist which paging contract must hold when the CLI resumes.
 func offsetCheckpointCursor(param, cursor string, vendorPaging bool) string {
-	if param == "start" && !vendorPaging && cursor != "" {
-		return "inferred:" + cursor
+	if param != "start" || cursor == "" {
+		return cursor
 	}
-	return cursor
+	if vendorPaging {
+		return "vendor:" + cursor
+	}
+	return "inferred:" + cursor
 }
 
 // applyPipedriveOffset handles the vendor's explicit next_start for both

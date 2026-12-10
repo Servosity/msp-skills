@@ -1133,6 +1133,24 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-offset-checkpoint-restart",
+   "status": "active",
+   "summary": "Replay ambiguous numeric Pipedrive checkpoints from the start.",
+   "why": "Released CLIs used the same numeric checkpoint for metadata-free and vendor-authoritative pages. Typed checkpoints preserve the contract on subsequent resumes.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if full || restartOffset {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "return \"vendor:\" + cursor",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"pipedrive-pp-cli/internal/cliutil/testenv"
@@ -207,5 +208,71 @@ func TestCompiledResumedOffsetMetadata(t *testing.T) {
 	complete, current := syncAttempt(t, path, "activities")
 	if complete || current != previous {
 		t.Fatalf("resumed vendor walk: complete=%v, watermark %s (was %s)", complete, current, previous)
+	}
+}
+
+func TestCompiledReleaseOffsetUpgrade(t *testing.T) {
+	for _, key := range []string{"PIPEDRIVE_TEST_RELEASE_CLI", "PIPEDRIVE_TEST_PREVIOUS_CLI"} {
+		t.Run(key, func(t *testing.T) {
+			old := os.Getenv(key)
+			if old == "" {
+				t.Skip("set " + key + " to the baseline CLI for cross-version verification")
+			}
+			var seed atomic.Bool
+			seed.Store(true)
+			var replayHead atomic.Bool
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				if r.URL.Path != "/activities" {
+					t.Error(r.URL.Path)
+				}
+				offset := r.URL.Query().Get("start")
+				switch offset {
+				case "", "0":
+					if !seed.Load() {
+						replayHead.Store(true)
+					}
+					fmt.Fprint(w, `{"data":[`)
+					for i := 1; i <= 100; i++ {
+						if i > 1 {
+							fmt.Fprint(w, ",")
+						}
+						fmt.Fprintf(w, `{"id":%d}`, i)
+					}
+					fmt.Fprint(w, "]}")
+				case "100":
+					fmt.Fprint(w, `{"data":[{"id":101}]}`)
+				default:
+					t.Errorf("unexpected offset %q", offset)
+				}
+			}))
+			defer server.Close()
+			path, run := compiledSync(t, server)
+			args := []string{"--resources", "activities"}
+			legacy := append([]string{"sync", "--strict", "--max-pages", "1", "--db", path}, args...)
+			if out, err := exec.Command(old, legacy...).CombinedOutput(); err != nil {
+				t.Fatalf("seeding released DB: %v\n%s", err, out)
+			}
+			db, err := store.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var cursor string
+			err = db.DB().QueryRow("SELECT last_cursor FROM sync_state WHERE resource_type='activities'").Scan(&cursor)
+			db.Close()
+			if err != nil || cursor != "100" {
+				t.Fatalf("baseline saved %q, error %v", cursor, err)
+			}
+			seed.Store(false)
+			run(true, args...)
+			if !replayHead.Load() {
+				t.Fatal("ambiguous legacy cursor bypassed the first page")
+			}
+			assertSyncedRows(t, path, "activities", "1", "100", "101")
+			complete, _ := syncAttempt(t, path, "activities")
+			if !complete {
+				t.Fatal("metadata-free upgrade incomplete")
+			}
+		})
 	}
 }
