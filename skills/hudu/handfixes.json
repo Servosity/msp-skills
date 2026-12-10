@@ -2913,6 +2913,12 @@
      "contains": "limited := localRemaining || preview != \"\"",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageAmbiguousVendorAvailability(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
