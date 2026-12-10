@@ -591,7 +591,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 		effectiveSince = ""
 	}
-	var siemStart, siemEnd time.Time
+	var siemStart, siemEnd, retryStart, coverageStart time.Time
 	if sinceParam == "sinceSeconds" {
 		overrides := map[string]string{}
 		userParams.applyTo(resource, overrides, false)
@@ -610,21 +610,8 @@ func syncResource(ctx context.Context, c interface {
 			if latest := requestedAt.Add(-time.Minute); siemStart.After(latest) {
 				siemStart = latest
 			}
-			// TAP rounds its server clock to minutes. The next whole UTC
-			// minute is a safe lower boundary for a seven-day query.
-			earliest := requestedAt.Truncate(time.Minute).Add(time.Minute - 7*24*time.Hour)
-			if siemStart.Before(earliest) {
-				siemStart = earliest
-				if start.Before(earliest) {
-					gap := siemRetentionGap{Start: start.UTC().Format(time.RFC3339), End: earliest.UTC().Format(time.RFC3339)}
-					if preview, ok := c.(interface{ IsDryRun() bool }); !ok || !preview.IsDryRun() {
-						defer func() { result.RetentionGap = &gap }()
-						if !humanFriendly {
-							fmt.Fprintf(syncEvents, `{"event":"sync_warning","reason":"siem_retention_gap","resource":%q,"start":%q,"end":%q}`+"\n", resource, gap.Start, gap.End)
-						}
-					}
-				}
-			}
+			coverageStart = start
+			siemStart, retryStart = siemRetentionStarts(requestedAt, siemStart)
 		}
 		effectiveSince = "3600"
 	} else if effectiveSince != "" {
@@ -760,6 +747,14 @@ func syncResource(ctx context.Context, c interface {
 		sortEffective = effectiveSince != "" && sortParam != "" && sortValue != "" && sortField != "" && params[sortParam] == sortValue
 
 		data, err := syncGet(ctx, c, resource, "", path, params)
+		// Only the first request at the retention boundary can try the next
+		// rounded minute. All other vendor errors keep their original meaning.
+		if !retryStart.IsZero() && isSIEMRetentionRejection(err) {
+			siemStart = retryStart
+			retryStart = time.Time{}
+			continue
+		}
+		retryStart = time.Time{}
 		if err != nil {
 			if w, ok := isSyncAccessWarning(err); ok {
 				if !humanFriendly {
@@ -814,6 +809,16 @@ func syncResource(ctx context.Context, c interface {
 			if err != nil {
 				return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 			}
+		}
+		if !coverageStart.IsZero() {
+			if coverageStart.Before(siemStart) {
+				gap := siemRetentionGap{Start: coverageStart.UTC().Format(time.RFC3339), End: siemStart.UTC().Format(time.RFC3339)}
+				defer func() { result.RetentionGap = &gap }()
+				if !humanFriendly {
+					fmt.Fprintf(syncEvents, `{"event":"sync_warning","reason":"siem_retention_gap","resource":%q,"start":%q,"end":%q}`+"\n", resource, gap.Start, gap.End)
+				}
+			}
+			coverageStart = time.Time{}
 		}
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
 		if sortEffective && maxPages > 0 {

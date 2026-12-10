@@ -7,7 +7,9 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -80,6 +82,48 @@ func extractEnvelopeEvents(data json.RawMessage, key string) ([]json.RawMessage,
 		return nil, fmt.Errorf("parsing %s array: %w", key, err)
 	}
 	return items, nil
+}
+
+// TAP uses a server clock rounded to minutes. Offer the earlier minute
+// first and advance only if the vendor explicitly rejects it as expired.
+func siemRetentionStarts(now, wanted time.Time) (start, retry time.Time) {
+	first := now.UTC().Truncate(time.Minute).Add(-7 * 24 * time.Hour)
+	if wanted.Before(first) {
+		wanted = first
+	}
+	next := first.Add(time.Minute)
+	if wanted.Before(next) {
+		return wanted, next
+	}
+	return wanted, time.Time{}
+}
+
+func isSIEMRetentionRejection(err error) bool {
+	var apiErr *client.APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		return false
+	}
+	body := strings.ToLower(strings.TrimSpace(apiErr.Body))
+	// TAP deployments can send plain text or a JSON diagnostic. A mere
+	// reference to "last 7 days" in an unrelated error is not a rejection
+	// of the requested time range.
+	var diagnostic struct {
+		Error   string
+		Message string
+	}
+	if json.Unmarshal([]byte(body), &diagnostic) == nil {
+		body = strings.TrimSpace(diagnostic.Error + " " + diagnostic.Message)
+	}
+	body = strings.ReplaceAll(body, "seven days", "7 days")
+	if body == "past 7 days" || body == "last 7 days" {
+		return true
+	}
+	for _, marker := range []string{"outside retention", "outside the retention", "older than 7 days", "within the past 7 days", "within the last 7 days", "message: past 7 days."} {
+		if strings.Contains(body, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 // The aggregate feed has four event arrays and a scalar queryEndTime.

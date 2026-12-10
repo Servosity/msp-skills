@@ -182,3 +182,19 @@ func assertSyncedRows(t *testing.T, path, resource string, ids ...string) {
 		}
 	}
 }
+
+func TestSIEMRetentionRounding(t *testing.T) {
+	floor := time.Date(2026, 12, 3, 13, 12, 0, 0, time.UTC)
+	for _, seconds := range []int{0, 15, 29, 30, 31, 59} {
+		now := floor.Add(7*24*time.Hour + time.Duration(seconds)*time.Second)
+		first, retry := siemRetentionStarts(now, floor.Add(-24*time.Hour))
+		if !first.Equal(floor) || !retry.Equal(floor.Add(time.Minute)) {
+			t.Fatalf("at %s, boundary candidates %s and %s", now, first, retry)
+		}
+	}
+	wanted := floor.Add(10 * time.Minute)
+	first, retry := siemRetentionStarts(floor.Add(7*24*time.Hour), wanted)
+	if !first.Equal(wanted) || !retry.IsZero() {
+		t.Fatalf("ordinary window rewritten: %s, %s", first, retry)
+	}
+}

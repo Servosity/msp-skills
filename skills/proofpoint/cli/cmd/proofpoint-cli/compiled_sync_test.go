@@ -315,7 +315,11 @@ func TestCompiledRetentionRecovery(t *testing.T) {
 				t.Error(err)
 			}
 			end = stop.Truncate(time.Minute)
-			if start.Before(time.Now().UTC().Round(time.Minute).Add(-7*24*time.Hour)) || stop.Sub(start) > time.Hour {
+			if start.Before(time.Now().UTC().Round(time.Minute).Add(-7 * 24 * time.Hour)) {
+				http.Error(w, "outside retention", 400)
+				return
+			}
+			if stop.Sub(start) > time.Hour {
 				t.Errorf("invalid retained window %v", parts)
 				http.Error(w, "outside retention", 400)
 				return
@@ -325,7 +329,7 @@ func TestCompiledRetentionRecovery(t *testing.T) {
 			n := len(windows)
 			mu.Unlock()
 			if int(failAt.Load()) == n {
-				http.Error(w, "unrelated invalid parameter", 400)
+				http.Error(w, "unknown field in last 7 days report", 400)
 				return
 			}
 			for i := 0; i < 168; i++ {
@@ -412,5 +416,115 @@ func TestCompiledRetentionRecovery(t *testing.T) {
 	}
 	if ids = storedIDs(t, path, "SELECT id FROM resources ORDER BY id"); !slices.Equal(ids, want) {
 		t.Fatalf("duplicate or missing rows after retry: %v", ids)
+	}
+}
+
+func TestCompiledRetentionFirstAcceptedMinute(t *testing.T) {
+	type scenario int32
+	const (
+		seed scenario = iota
+		earlier
+		later
+		unrelated
+		expiredTwice
+	)
+	var mode atomic.Int32
+	var attempts atomic.Int32
+	var first atomic.Int64
+	anchor := time.Now().UTC().Truncate(time.Minute)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		current := scenario(mode.Load())
+		if current == seed {
+			json.NewEncoder(w).Encode(map[string]any{"queryEndTime": anchor, "messagesBlocked": []any{}})
+			return
+		}
+		parts := strings.Split(r.URL.Query().Get("interval"), "/")
+		if len(parts) != 2 {
+			t.Errorf("missing interval %v", r.URL.Query())
+			http.Error(w, "invalid", 400)
+			return
+		}
+		start, err := time.Parse(time.RFC3339, parts[0])
+		if err != nil {
+			t.Error(err)
+		}
+		end, err := time.Parse(time.RFC3339, parts[1])
+		if err != nil {
+			t.Error(err)
+		}
+		n := attempts.Add(1)
+		if n == 1 {
+			first.Store(start.Unix())
+		}
+		edge := time.Unix(first.Load(), 0).UTC()
+		if current == later {
+			edge = edge.Add(time.Minute)
+		}
+		if current == unrelated {
+			http.Error(w, "unknown field in last 7 days report", 400)
+			return
+		}
+		if current == expiredTwice || start.Before(edge) {
+			http.Error(w, `{"error":"outside retention"}`, 400)
+			return
+		}
+		// Only the first half minute of retained data contains this event.
+		eventAt := edge.Add(30 * time.Second)
+		rows := []map[string]string{}
+		if eventAt.After(start) && !eventAt.After(end) {
+			rows = append(rows, map[string]string{"GUID": fmt.Sprintf("edge-%d", current)})
+		}
+		json.NewEncoder(w).Encode(map[string]any{"queryEndTime": end, "messagesBlocked": rows})
+	}))
+	defer server.Close()
+	path, run := compiledSync(t, server)
+	resource := "siem-messages-blocked"
+	args := []string{"--resources", resource, "--json"}
+	run(true, args...)
+	old := anchor.Add(-8 * 24 * time.Hour)
+	for _, tc := range []struct {
+		mode   scenario
+		calls  int32
+		stored bool
+	}{{earlier, 1, true}, {later, 2, true}, {unrelated, 1, false}, {expiredTwice, 2, false}} {
+		mode.Store(int32(tc.mode))
+		attempts.Store(0)
+		db, err := store.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = db.DB().Exec("UPDATE sync_state SET last_cursor='',last_synced_at=? WHERE resource_type=?", old.Format(time.RFC3339), resource)
+		db.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		before := time.Now().UTC().Truncate(time.Minute).Add(-7 * 24 * time.Hour)
+		out := run(false, append(args, "--max-pages", "1")...)
+		at := time.Unix(first.Load(), 0).UTC()
+		if attempts.Load() != tc.calls || at.Before(before) || at.After(time.Now().UTC().Truncate(time.Minute).Add(-7*24*time.Hour)) {
+			t.Fatalf("case %d: %d requests starting at %s", tc.mode, attempts.Load(), at)
+		}
+		ids := storedIDs(t, path, "SELECT id FROM resources WHERE resource_type=?", resource)
+		if slices.Contains(ids, fmt.Sprintf("edge-%d", tc.mode)) != tc.stored {
+			t.Fatalf("case %d: stored %v", tc.mode, ids)
+		}
+		if tc.stored {
+			var summary struct {
+				Gaps map[string]struct{ Start, End time.Time } `json:"retention_gaps"`
+			}
+			if err := json.Unmarshal(out, &summary); err != nil {
+				t.Fatal(err, string(out))
+			}
+			gap := summary.Gaps[resource]
+			want := at.Add(time.Duration(tc.calls-1) * time.Minute)
+			if !gap.Start.Equal(old) || !gap.End.Equal(want) {
+				t.Fatalf("case %d: gap %v, want %s through %s", tc.mode, gap, old, want)
+			}
+		} else {
+			if len(storedIDs(t, path, "SELECT resource_type FROM sync_state WHERE last_cursor != ''")) != 0 || bytes.Contains(out, []byte("retention_gaps")) {
+				t.Fatalf("rejected interval accepted: %s", out)
+			}
+		}
 	}
 }

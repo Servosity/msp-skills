@@ -917,8 +917,8 @@
    "why": "A checkpoint older than seven days cannot be queried. Save each completed bounded slice separately from the final success watermark and report lost coverage.",
    "asserts": [
     {
-     "file": "cli/internal/cli/sync.go",
-     "contains": "time.Minute - 7*24*time.Hour",
+     "file": "cli/internal/cli/backfill.go",
+     "contains": "now.UTC().Truncate(time.Minute).Add(-7 * 24 * time.Hour)",
      "code_only": true
     },
     {
@@ -929,6 +929,29 @@
     {
      "file": "cli/internal/cli/sync.go",
      "contains": "summary[\"retention_gaps\"] = retentionGaps",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "tap-earliest-accepted-minute",
+   "status": "active",
+   "summary": "Probe the earliest retention minute before skipping any coverage.",
+   "why": "The TAP server may accept the earlier rounded minute. Report a gap only to the accepted historical start and retry at most once for an explicit retention rejection.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "!retryStart.IsZero() && isSIEMRetentionRejection(err)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if coverageStart.Before(siemStart) {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/backfill.go",
+     "contains": "func siemRetentionStarts(",
      "code_only": true
     }
    ]
