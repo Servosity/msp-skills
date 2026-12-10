@@ -137,6 +137,15 @@ Resource scoping:
 			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
 				return usageErr(err)
 			}
+			syncEventWriter := cmd.OutOrStdout()
+			machineFormat := wantsMachineOutput(flags)
+			if machineFormat {
+				syncEventWriter = cmd.ErrOrStderr()
+			}
+			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+			// writes its events here, and only os.Stdout is safe for concurrent writes.
+			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
+
 			if dryRunOK(flags) {
 				if cmd.Flags().Changed("resources") {
 					c, err := flags.newClient()
@@ -168,7 +177,7 @@ Resource scoping:
 						}
 						previewed = true
 						if !humanFriendly {
-							fmt.Fprintf(cmd.ErrOrStderr(), "{\"event\":\"sync_dryrun\",\"resource\":%q}\n", resource)
+							fmt.Fprintf(syncEventWriter, "{\"event\":\"sync_dryrun\",\"resource\":%q}\n", resource)
 						}
 					}
 					if !previewed && missingParamErr != nil {
@@ -193,15 +202,6 @@ Resource scoping:
 				return fmt.Errorf("opening local database: %w", err)
 			}
 			defer db.Close()
-
-			syncEventWriter := cmd.OutOrStdout()
-			machineFormat := wantsMachineOutput(flags)
-			if machineFormat {
-				syncEventWriter = cmd.ErrOrStderr()
-			}
-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
-			// writes its events here, and only os.Stdout is safe for concurrent writes.
-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
 
 			// If no specific resources, sync top-level resources
 			if len(resources) == 0 {
