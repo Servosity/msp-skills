@@ -9,7 +9,17 @@ import (
 // are both present. The generated profiler defaults (page / offset / no enable
 // parameter) truncated every sync to a single page (#203).
 func TestPaginationDefaultsMatchHaloContract(t *testing.T) {
-	d := determinePaginationDefaults()
+	d := determinePaginationDefaults("tickets")
+	// Press 4.34.0 profiles every resource separately; the Halo contract must
+	// replace each paginated resource's profile, not just one.
+	for _, resource := range knownSyncResourceNames() {
+		if resourceSupportsPagination(resource) && determinePaginationDefaults(resource) != d {
+			t.Errorf("%s pages with %+v, want the Halo contract %+v", resource, determinePaginationDefaults(resource), d)
+		}
+	}
+	if resourceSupportsPagination("feed") {
+		t.Errorf("feed is page-walked; it is a keyset stream (feed-is-not-page-walkable)")
+	}
 
 	if d.cursorParam != "page_no" {
 		t.Errorf("cursorParam = %q, want %q: Halo's cursor parameter is page_no", d.cursorParam, "page_no")
@@ -23,9 +33,9 @@ func TestPaginationDefaultsMatchHaloContract(t *testing.T) {
 		t.Errorf("enableParam = %q, want %q: without it Halo ignores page_size/page_no entirely "+
 			"and returns the acting agent's default page size", d.enableParam, "pageinate")
 	}
-	if d.startCursor != "1" {
-		t.Errorf("startCursor = %q, want %q: Halo does not default page_no, and omitting it returns "+
-			"a short page that reports itself as complete", d.startCursor, "1")
+	if d.initialCursor != "1" {
+		t.Errorf("initialCursor (the 4.24 startCursor) = %q, want %q: Halo does not default page_no, and omitting it returns "+
+			"a short page that reports itself as complete", d.initialCursor, "1")
 	}
 }
 
@@ -41,6 +51,8 @@ func TestEnvelopeReportedTotal(t *testing.T) {
 	}{
 		{"halo record_count", `{"record_count":1254,"tickets":[]}`, 1254, true},
 		{"nested envelope", `{"data":{"total_count":144,"items":[]}}`, 144, true},
+		{"strongest reported count", `{"record_count":1,"total":2,"data":{"total_count":3}}`, 3, true},
+		{"null is absent", `{"record_count":null}`, 0, false},
 		{"camel total", `{"totalCount":7}`, 7, true},
 		{"absent", `{"tickets":[]}`, 0, false},
 		{"bare array has no envelope", `[{"id":1}]`, 0, false},
@@ -101,43 +113,38 @@ func TestCursorPinnedByUser(t *testing.T) {
 		name      string
 		params    map[string]string
 		cursorKey string
-		intended  string
 		want      bool
 	}{
 		{
 			name:      "user pinned page_no while the walk wanted page 3",
 			params:    map[string]string{"page_no": "1", "page_size": "100"},
 			cursorKey: "page_no",
-			intended:  "3",
 			want:      true,
 		},
 		{
-			name:      "walk's own cursor is not an override",
-			params:    map[string]string{"page_no": "3", "page_size": "100"},
+			name:      "an explicit first page is pinned",
+			params:    map[string]string{"page_no": "1"},
 			cursorKey: "page_no",
-			intended:  "3",
-			want:      false,
+			want:      true,
 		},
 		{
 			name:      "unrelated user param is not an override",
-			params:    map[string]string{"page_no": "1", "mine": "true"},
+			params:    map[string]string{"mine": "true"},
 			cursorKey: "page_no",
-			intended:  "1",
 			want:      false,
 		},
 		{
 			name:      "no cursor param configured",
 			params:    map[string]string{"page_no": "1"},
 			cursorKey: "",
-			intended:  "1",
 			want:      false,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := cursorPinnedByUser(tc.params, tc.cursorKey, tc.intended); got != tc.want {
-				t.Fatalf("cursorPinnedByUser(%v, %q, %q) = %v, want %v",
-					tc.params, tc.cursorKey, tc.intended, got, tc.want)
+			if got := cursorPinnedByUser(tc.params, tc.cursorKey); got != tc.want {
+				t.Fatalf("cursorPinnedByUser(%v, %q) = %v, want %v",
+					tc.params, tc.cursorKey, got, tc.want)
 			}
 		})
 	}
@@ -153,7 +160,7 @@ func TestUserParamsOverrideCursorParam(t *testing.T) {
 	if params["page_no"] != "1" {
 		t.Fatalf("expected --param page_no=1 to win over the walk's cursor, got %q", params["page_no"])
 	}
-	if !cursorPinnedByUser(params, "page_no", "3") {
+	if !cursorPinnedByUser(up.flatGlobal, "page_no") {
 		t.Fatal("the override must be detected as a pinned cursor")
 	}
 }

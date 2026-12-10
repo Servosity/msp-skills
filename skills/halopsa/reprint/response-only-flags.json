@@ -1,0 +1,677 @@
+{
+  "source_digest": "sha256:370351194ebedc0319937b2956930c3c3254bc436648b8b6bead4903aa75b7df",
+  "reason": "An ancestor or the named field is readOnly in the source OpenAPI request schema.",
+  "commands": {
+    "halo-integration create-halointegration": [
+      {
+        "flag": "google-reviewdata-star-rating-int",
+        "wire_path": [
+          "google_reviewdata",
+          "starRating_int"
+        ]
+      }
+    ],
+    "integration-data create-integrationdata-25": [
+      {
+        "flag": "invoice-totals-amount-due",
+        "wire_path": [
+          "invoice_totals",
+          "amountDue"
+        ]
+      },
+      {
+        "flag": "invoice-totals-amount-due-converted",
+        "wire_path": [
+          "invoice_totals",
+          "amountDueConverted"
+        ]
+      },
+      {
+        "flag": "invoice-totals-amount-paid",
+        "wire_path": [
+          "invoice_totals",
+          "amountPaid"
+        ]
+      },
+      {
+        "flag": "invoice-totals-amount-paid-converted",
+        "wire_path": [
+          "invoice_totals",
+          "amountPaidConverted"
+        ]
+      },
+      {
+        "flag": "invoice-totals-cost",
+        "wire_path": [
+          "invoice_totals",
+          "cost"
+        ]
+      },
+      {
+        "flag": "invoice-totals-cost-converted",
+        "wire_path": [
+          "invoice_totals",
+          "costConverted"
+        ]
+      },
+      {
+        "flag": "invoice-totals-profit",
+        "wire_path": [
+          "invoice_totals",
+          "profit"
+        ]
+      },
+      {
+        "flag": "invoice-totals-profit-converted",
+        "wire_path": [
+          "invoice_totals",
+          "profitConverted"
+        ]
+      },
+      {
+        "flag": "total",
+        "wire_path": [
+          "total"
+        ]
+      }
+    ],
+    "integration-data create-integrationdata-29": [
+      {
+        "flag": "item-id-change-key",
+        "wire_path": [
+          "itemId",
+          "changeKey"
+        ]
+      },
+      {
+        "flag": "item-id-unique-id",
+        "wire_path": [
+          "itemId",
+          "uniqueId"
+        ]
+      },
+      {
+        "flag": "item-id-change-key-2",
+        "wire_path": [
+          "itemId",
+          "changeKey"
+        ]
+      },
+      {
+        "flag": "item-id-unique-id-2",
+        "wire_path": [
+          "itemId",
+          "uniqueId"
+        ]
+      }
+    ],
+    "islonline create": [
+      {
+        "flag": "createdfrompurchaseorder-supplierorder-totals-cost",
+        "wire_path": [
+          "createdfrompurchaseorder",
+          "supplierorder_totals",
+          "cost"
+        ]
+      },
+      {
+        "flag": "createdfrompurchaseorder-supplierorder-totals-cost-converted",
+        "wire_path": [
+          "createdfrompurchaseorder",
+          "supplierorder_totals",
+          "costConverted"
+        ]
+      },
+      {
+        "flag": "createdfrompurchaseorder-supplierorder-totals-profit",
+        "wire_path": [
+          "createdfrompurchaseorder",
+          "supplierorder_totals",
+          "profit"
+        ]
+      },
+      {
+        "flag": "createdfrompurchaseorder-supplierorder-totals-profit-converted",
+        "wire_path": [
+          "createdfrompurchaseorder",
+          "supplierorder_totals",
+          "profitConverted"
+        ]
+      },
+      {
+        "flag": "stockdetails-quantity-issued",
+        "wire_path": [
+          "stockdetails",
+          "quantity_issued"
+        ]
+      }
+    ],
+    "mail create-integrator-2": [
+      {
+        "flag": "mime-message-attachments",
+        "wire_path": [
+          "mimeMessage",
+          "attachments"
+        ]
+      },
+      {
+        "flag": "mime-message-bcc",
+        "wire_path": [
+          "mimeMessage",
+          "bcc"
+        ]
+      },
+      {
+        "flag": "mime-message-body-headers",
+        "wire_path": [
+          "mimeMessage",
+          "body",
+          "headers"
+        ]
+      },
+      {
+        "flag": "mime-message-body-parts",
+        "wire_path": [
+          "mimeMessage",
+          "bodyParts"
+        ]
+      },
+      {
+        "flag": "mime-message-cc",
+        "wire_path": [
+          "mimeMessage",
+          "cc"
+        ]
+      },
+      {
+        "flag": "mime-message-headers",
+        "wire_path": [
+          "mimeMessage",
+          "headers"
+        ]
+      },
+      {
+        "flag": "mime-message-html-body",
+        "wire_path": [
+          "mimeMessage",
+          "htmlBody"
+        ]
+      },
+      {
+        "flag": "mime-message-references",
+        "wire_path": [
+          "mimeMessage",
+          "references"
+        ]
+      },
+      {
+        "flag": "mime-message-reply-to",
+        "wire_path": [
+          "mimeMessage",
+          "replyTo"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-bcc",
+        "wire_path": [
+          "mimeMessage",
+          "resentBcc"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-cc",
+        "wire_path": [
+          "mimeMessage",
+          "resentCc"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-from",
+        "wire_path": [
+          "mimeMessage",
+          "resentFrom"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-reply-to",
+        "wire_path": [
+          "mimeMessage",
+          "resentReplyTo"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-domain",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "domain"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-is-international",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "isInternational"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-local-part",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "localPart"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-to",
+        "wire_path": [
+          "mimeMessage",
+          "resentTo"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-domain",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "domain"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-is-international",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "isInternational"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-local-part",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "localPart"
+        ]
+      },
+      {
+        "flag": "mime-message-text-body",
+        "wire_path": [
+          "mimeMessage",
+          "textBody"
+        ]
+      }
+    ],
+    "mail create-integrator-3": [
+      {
+        "flag": "mime-message-attachments",
+        "wire_path": [
+          "mimeMessage",
+          "attachments"
+        ]
+      },
+      {
+        "flag": "mime-message-bcc",
+        "wire_path": [
+          "mimeMessage",
+          "bcc"
+        ]
+      },
+      {
+        "flag": "mime-message-body-headers",
+        "wire_path": [
+          "mimeMessage",
+          "body",
+          "headers"
+        ]
+      },
+      {
+        "flag": "mime-message-body-parts",
+        "wire_path": [
+          "mimeMessage",
+          "bodyParts"
+        ]
+      },
+      {
+        "flag": "mime-message-cc",
+        "wire_path": [
+          "mimeMessage",
+          "cc"
+        ]
+      },
+      {
+        "flag": "mime-message-headers",
+        "wire_path": [
+          "mimeMessage",
+          "headers"
+        ]
+      },
+      {
+        "flag": "mime-message-html-body",
+        "wire_path": [
+          "mimeMessage",
+          "htmlBody"
+        ]
+      },
+      {
+        "flag": "mime-message-references",
+        "wire_path": [
+          "mimeMessage",
+          "references"
+        ]
+      },
+      {
+        "flag": "mime-message-reply-to",
+        "wire_path": [
+          "mimeMessage",
+          "replyTo"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-bcc",
+        "wire_path": [
+          "mimeMessage",
+          "resentBcc"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-cc",
+        "wire_path": [
+          "mimeMessage",
+          "resentCc"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-from",
+        "wire_path": [
+          "mimeMessage",
+          "resentFrom"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-reply-to",
+        "wire_path": [
+          "mimeMessage",
+          "resentReplyTo"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-domain",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "domain"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-is-international",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "isInternational"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-local-part",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "localPart"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-to",
+        "wire_path": [
+          "mimeMessage",
+          "resentTo"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-domain",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "domain"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-is-international",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "isInternational"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-local-part",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "localPart"
+        ]
+      },
+      {
+        "flag": "mime-message-text-body",
+        "wire_path": [
+          "mimeMessage",
+          "textBody"
+        ]
+      }
+    ],
+    "mail create-integrator-4": [
+      {
+        "flag": "mime-message-attachments",
+        "wire_path": [
+          "mimeMessage",
+          "attachments"
+        ]
+      },
+      {
+        "flag": "mime-message-bcc",
+        "wire_path": [
+          "mimeMessage",
+          "bcc"
+        ]
+      },
+      {
+        "flag": "mime-message-body-headers",
+        "wire_path": [
+          "mimeMessage",
+          "body",
+          "headers"
+        ]
+      },
+      {
+        "flag": "mime-message-body-parts",
+        "wire_path": [
+          "mimeMessage",
+          "bodyParts"
+        ]
+      },
+      {
+        "flag": "mime-message-cc",
+        "wire_path": [
+          "mimeMessage",
+          "cc"
+        ]
+      },
+      {
+        "flag": "mime-message-headers",
+        "wire_path": [
+          "mimeMessage",
+          "headers"
+        ]
+      },
+      {
+        "flag": "mime-message-html-body",
+        "wire_path": [
+          "mimeMessage",
+          "htmlBody"
+        ]
+      },
+      {
+        "flag": "mime-message-references",
+        "wire_path": [
+          "mimeMessage",
+          "references"
+        ]
+      },
+      {
+        "flag": "mime-message-reply-to",
+        "wire_path": [
+          "mimeMessage",
+          "replyTo"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-bcc",
+        "wire_path": [
+          "mimeMessage",
+          "resentBcc"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-cc",
+        "wire_path": [
+          "mimeMessage",
+          "resentCc"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-from",
+        "wire_path": [
+          "mimeMessage",
+          "resentFrom"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-reply-to",
+        "wire_path": [
+          "mimeMessage",
+          "resentReplyTo"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-domain",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "domain"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-is-international",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "isInternational"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-sender-local-part",
+        "wire_path": [
+          "mimeMessage",
+          "resentSender",
+          "localPart"
+        ]
+      },
+      {
+        "flag": "mime-message-resent-to",
+        "wire_path": [
+          "mimeMessage",
+          "resentTo"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-domain",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "domain"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-is-international",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "isInternational"
+        ]
+      },
+      {
+        "flag": "mime-message-sender-local-part",
+        "wire_path": [
+          "mimeMessage",
+          "sender",
+          "localPart"
+        ]
+      },
+      {
+        "flag": "mime-message-text-body",
+        "wire_path": [
+          "mimeMessage",
+          "textBody"
+        ]
+      }
+    ],
+    "purchase-order create-purchaseorder-2": [
+      {
+        "flag": "supplierorder-totals-cost",
+        "wire_path": [
+          "supplierorder_totals",
+          "cost"
+        ]
+      },
+      {
+        "flag": "supplierorder-totals-cost-converted",
+        "wire_path": [
+          "supplierorder_totals",
+          "costConverted"
+        ]
+      },
+      {
+        "flag": "supplierorder-totals-profit",
+        "wire_path": [
+          "supplierorder_totals",
+          "profit"
+        ]
+      },
+      {
+        "flag": "supplierorder-totals-profit-converted",
+        "wire_path": [
+          "supplierorder_totals",
+          "profitConverted"
+        ]
+      }
+    ],
+    "report create-bookmark": [
+      {
+        "flag": "pdftemplate-invoice-total",
+        "wire_path": [
+          "pdftemplate",
+          "invoice",
+          "total"
+        ]
+      }
+    ],
+    "report create-createpdf": [
+      {
+        "flag": "pdftemplate-invoice-total",
+        "wire_path": [
+          "pdftemplate",
+          "invoice",
+          "total"
+        ]
+      }
+    ],
+    "tickets create-object": [
+      {
+        "flag": "google-reviewdata-star-rating-int",
+        "wire_path": [
+          "google_reviewdata",
+          "starRating_int"
+        ]
+      }
+    ]
+  }
+}

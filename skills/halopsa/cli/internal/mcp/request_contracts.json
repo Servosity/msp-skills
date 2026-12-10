@@ -49436,17 +49436,17 @@
     },
     "type": "object"
   },
+  "lap-safe.cancel": {
+    "additionalProperties": true,
+    "properties": {},
+    "type": "object"
+  },
+  "lap-safe.complete": {
+    "additionalProperties": true,
+    "properties": {},
+    "type": "object"
+  },
   "lap-safe.list": {
-    "additionalProperties": true,
-    "properties": {},
-    "type": "object"
-  },
-  "lap-safe.list-lapsafe": {
-    "additionalProperties": true,
-    "properties": {},
-    "type": "object"
-  },
-  "lap-safe.list-lapsafe-2": {
     "additionalProperties": true,
     "properties": {},
     "type": "object"

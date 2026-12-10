@@ -55,7 +55,11 @@ Add (or merge with your existing `mcpServers` block):
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": "1"
+        "HALOPSA_MCP_READ_ONLY": "1",
+        "HALOPSA_MCP_HTTP_TOKEN": "",
+        "HALOPSA_MCP_UPLOAD_ROOT": "",
+        "HALOPSA_NO_LOCAL_DATA": "",
+        "HALOPSA_USER_AGENT": ""
       }
     }
   }
@@ -106,7 +110,11 @@ Configuration**) and add:
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": "1"
+        "HALOPSA_MCP_READ_ONLY": "1",
+        "HALOPSA_MCP_HTTP_TOKEN": "",
+        "HALOPSA_MCP_UPLOAD_ROOT": "",
+        "HALOPSA_NO_LOCAL_DATA": "",
+        "HALOPSA_USER_AGENT": ""
       }
     }
   }
@@ -137,7 +145,11 @@ Claude Desktop:
         "HALOPSA_TOKEN": "<your-halopsa_token>",
         "HALOPSA_TOKEN_URL": "",
         "HALOPSA_NO_CONFIG_WRITE": "",
-        "HALOPSA_MCP_READ_ONLY": "1"
+        "HALOPSA_MCP_READ_ONLY": "1",
+        "HALOPSA_MCP_HTTP_TOKEN": "",
+        "HALOPSA_MCP_UPLOAD_ROOT": "",
+        "HALOPSA_NO_LOCAL_DATA": "",
+        "HALOPSA_USER_AGENT": ""
       }
     }
   }
@@ -187,6 +199,8 @@ Same env vars as the blocks above. For the Skill-install path (no MCP wiring), s
 the "Install for Hermes" / "Install for OpenClaw" sections in [README.md](./README.md).
 
 For the simplest path overall, use Claude Desktop or the Claude Code / Codex Skill.
+
+Manual install examples set `HALOPSA_MCP_READ_ONLY=1`. One-click bundles preserve the existing tool set when the setting is blank. Set `1` for read-only tools or `0` to enable confirmed writes, then restart. With `HALOPSA_MCP_UPLOAD_ROOT` blank, a confirmed `attachment.create-image` request accepts inline base64 file content. Set the variable to an existing directory to read regular files confined to it. Each file can contain up to 100 MiB decoded. The HTTP transport also limits the entire encoded request to 4 MiB. Leave `PRINTING_PRESS_CLIENT_PROFILE` blank until this connector supports tenant identity verification.
 
 ## Troubleshooting
 
