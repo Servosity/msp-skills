@@ -51,6 +51,8 @@ func TestEnvelopeReportedTotal(t *testing.T) {
 	}{
 		{"halo record_count", `{"record_count":1254,"tickets":[]}`, 1254, true},
 		{"nested envelope", `{"data":{"total_count":144,"items":[]}}`, 144, true},
+		{"strongest reported count", `{"record_count":1,"total":2,"data":{"total_count":3}}`, 3, true},
+		{"null is absent", `{"record_count":null}`, 0, false},
 		{"camel total", `{"totalCount":7}`, 7, true},
 		{"absent", `{"tickets":[]}`, 0, false},
 		{"bare array has no envelope", `[{"id":1}]`, 0, false},

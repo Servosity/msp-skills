@@ -51,6 +51,8 @@ func TestHaloPruningRequiresCompleteEnumeration(t *testing.T) {
 		{"total missing from terminal page", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`}, "", 0, 1, 2, false},
 		{"explicit end contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3,"has_more":false}`}, "", 0, 1, 2, false},
 		{"overlap with complete coverage", "dashboard-links", []string{`{"items":[{"id":1},{"id":2}],"record_count":3}`, `{"items":[{"id":2},{"id":3}],"record_count":3}`}, "", 0, 4, 3, true},
+		{"late nested total", "dashboard-links", []string{`{"items":[{"id":1}],"has_more":true}`, `{"items":[{"id":2}],"has_more":false,"meta":{"total":3}}`}, "", 0, 2, 3, false},
+		{"mixed shapes without total", "dashboard-links", []string{`{"items":[{"id":1},4,"bad",null,["invalid"]]}`}, "", 0, 1, 2, false},
 		{"explicit more on short page", "dashboard-links", []string{`{"items":[{"id":1}],"has_more":true}`, `{"items":[{"id":2}],"has_more":false}`}, "", 0, 2, 2, true},
 		{"pinned cap", "dashboard-links", []string{`{"items":[{"id":1}]}`}, "5", 1, 1, 2, false},
 		{"pinned empty first page", "dashboard-links", []string{`{"items":[]}`}, "1", 1, 0, 1, false},
@@ -69,16 +71,16 @@ func TestHaloPruningRequiresCompleteEnumeration(t *testing.T) {
 			}
 			api := &haloReviewPages{pages: tc.pages}
 			result := syncResource(context.Background(), api, db, tc.resource, "", true, tc.limit, false, true, params, nil)
-			if result.Err != nil || result.Count != tc.stored || (result.Warn == nil) != tc.complete || len(api.requests) != len(tc.pages) {
+			if (result.Err != nil && !result.IntegrityFailure) || result.Count != tc.stored || (result.Warn == nil && result.Err == nil) != tc.complete || len(api.requests) != len(tc.pages) {
 				t.Fatalf("result=%+v requests=%v", result, api.requests)
 			}
 			count, err := db.Count(tc.resource)
 			if err != nil || count != tc.cached {
 				t.Fatalf("cache count=%d want=%d err=%v", count, tc.cached, err)
 			}
-			_, at, _, err := db.GetSyncState(tc.resource)
-			if err != nil || at.IsZero() == tc.complete {
-				t.Fatalf("watermark=%v complete=%v err=%v", at, tc.complete, err)
+			_, at, cached, err := db.GetSyncState(tc.resource)
+			if err != nil || at.IsZero() == tc.complete || cached != tc.cached {
+				t.Fatalf("watermark=%v complete=%v count=%d want=%d err=%v", at, tc.complete, cached, tc.cached, err)
 			}
 		})
 	}
@@ -305,5 +307,81 @@ func TestHaloCoverageUsesCommittedCompositeKeys(t *testing.T) {
 func TestHaloAppearanceOnlyCheckpointRestarts(t *testing.T) {
 	if w := resumeHaloCursor(`{"token":"8","since":"yesterday","seen":300,"expected":305}`, "yesterday"); w.Token != "" || len(w.distinct) != 0 || w.Expected != 0 {
 		t.Fatalf("trusted appearance count: %+v", w)
+	}
+}
+
+func TestHaloLateTotalAndWatermarkAcrossRetries(t *testing.T) {
+	const resource = "dashboard-links"
+	db := newSyncHintTestStore(t)
+	params := &syncUserParams{}
+	run := func(page string, cap int) (syncResult, string) {
+		t.Helper()
+		api := &haloReviewPages{pages: []string{page}}
+		r := syncResource(context.Background(), api, db, resource, "", false, cap, false, false, params, nil)
+		if len(api.requests) != 1 {
+			t.Fatalf("requests=%v", api.requests)
+		}
+		return r, api.requests[0]["page_no"]
+	}
+	if r, page := run(`{"items":[{"id":1}],"has_more":true}`, 1); r.Err != nil || r.Warn != nil || page != "1" {
+		t.Fatalf("first page: %+v page=%s", r, page)
+	}
+	var saved haloCursorWindow
+	if err := json.Unmarshal([]byte(db.GetSyncCursor(resource)), &saved); err != nil || saved.StartedAt.IsZero() {
+		t.Fatalf("checkpoint missing start: %+v err=%v", saved, err)
+	}
+	start := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	saved.StartedAt = start
+	if _, err := db.DB().Exec("UPDATE sync_state SET last_cursor=? WHERE resource_type=?", saved.checkpoint(saved.Token), resource); err != nil {
+		t.Fatal(err)
+	}
+	for _, raw := range []string{`{"items":[{"id":2}],"meta":{"total":3},"has_more":false}`, `{"items":[{"id":2}],"has_more":false}`} {
+		r, page := run(raw, 0)
+		if r.Err == nil || !r.IntegrityFailure || page != "2" {
+			t.Fatalf("under-covered page: %+v page=%s", r, page)
+		}
+		cursor, watermark, _, err := db.GetSyncState(resource)
+		if err != nil || !watermark.IsZero() {
+			t.Fatalf("incomplete watermark=%v err=%v", watermark, err)
+		}
+		w := resumeHaloCursor(cursor, "")
+		if w.Token != "2" || w.Expected != 3 || w.Count != 1 || !w.StartedAt.Equal(start) {
+			t.Fatalf("retry lost coverage boundary: %+v", w)
+		}
+	}
+	if r, page := run(`{"items":[{"id":2},{"id":3}],"has_more":false}`, 0); r.Err != nil || r.Warn != nil || page != "2" {
+		t.Fatalf("repaired page: %+v page=%s", r, page)
+	}
+	cursor, watermark, count, err := db.GetSyncState(resource)
+	if err != nil || count != 3 || cursor != "" || !watermark.Equal(start.Add(-syncWatermarkOverlap)) {
+		t.Fatalf("completion cursor=%q watermark=%v count=%d err=%v", cursor, watermark, count, err)
+	}
+}
+
+func TestHaloLegacyCoverageWithoutStartRewalks(t *testing.T) {
+	const resource = "appointment"
+	db := newSyncHintTestStore(t)
+	params := &syncUserParams{}
+	api := &haloReviewPages{pages: []string{`{"items":[{"id":1}],"record_count":2}`}}
+	r := syncResource(context.Background(), api, db, resource, "", true, 1, false, true, params, nil)
+	if r.Err != nil || r.Warn != nil {
+		t.Fatal(r)
+	}
+	var legacy map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(db.GetSyncCursor(resource)), &legacy); err != nil {
+		t.Fatal(err)
+	}
+	delete(legacy, "started_at")
+	raw, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.DB().Exec("UPDATE sync_state SET last_cursor=?,last_synced_at=? WHERE resource_type=?", string(raw), "2025-01-01T00:00:00Z", resource); err != nil {
+		t.Fatal(err)
+	}
+	api = &haloReviewPages{pages: []string{`{"items":[{"id":1},{"id":2}],"record_count":2}`}}
+	r = syncResource(context.Background(), api, db, resource, "", false, 0, false, false, params, nil)
+	if r.Err != nil || r.Warn != nil || len(api.requests) != 1 || api.requests[0]["page_no"] != "1" || api.requests[0]["start_date"] != "" {
+		t.Fatalf("legacy resume: %+v requests=%v", r, api.requests)
 	}
 }

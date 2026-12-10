@@ -47,11 +47,17 @@
     "db.ReadHaloSyncCoverage(",
     "c.Previous)",
     "ids = append(ids, storageID)",
-    "TestHaloStrictSyncDistinctStorageCoverage"
+    "TestHaloStrictSyncDistinctStorageCoverage",
+    "watermark = window.StartedAt.Add(-syncWatermarkOverlap)",
+    "window.Expected = max(window.Expected, n)",
+    "if err != nil || obj == nil {",
+    "TestHaloLateTotalAndWatermarkAcrossRetries",
+    "TestHaloLegacyCoverageWithoutStartRewalks"
   ],
   "findings_addressed": [
     "PR 759 review 7, 9, 20-24, 27",
     "PR 759 overflow 1 items 1-4, 9-10, 13-14, 20-26",
-    "Overlapping pages must prove distinct storage-key coverage across retries before sync can prune or advance its watermark"
+    "Overlapping pages must prove distinct storage-key coverage across retries before sync can prune or advance its watermark",
+    "Preserve late nested totals, the original window start and integrity accounting for mixed malformed rows on a strict sync"
   ]
 }

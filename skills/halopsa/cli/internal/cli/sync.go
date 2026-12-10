@@ -562,7 +562,6 @@ func syncResource(ctx context.Context, c interface {
 	}
 
 	var totalCount int
-	requestedAt := started.UTC()
 
 	// Resume cursor from sync_state (unless --full cleared it). Read is
 	// side-effect free so a preflight skip or dry-run cannot reset another
@@ -608,6 +607,7 @@ func syncResource(ctx context.Context, c interface {
 
 	overrides := map[string]string{}
 	userParams.applyTo(resource, overrides, false)
+	unfilteredFull := full
 	if since, overridden := overrides[sinceParam]; overridden && sinceParam != "" {
 		effectiveSince = since
 	} else if !full && sinceTS == "" && effectiveSince != "" && existingCursor != "" {
@@ -615,6 +615,7 @@ func syncResource(ctx context.Context, c interface {
 		// Resume the full walk before using that watermark for incremental reads.
 		var saved haloCursorWindow
 		if json.Unmarshal([]byte(existingCursor), &saved) == nil && saved.Walk != "" && saved.UnfilteredFull && saved.Since == "" {
+			unfilteredFull = true
 			effectiveSince = ""
 		}
 	}
@@ -622,7 +623,10 @@ func syncResource(ctx context.Context, c interface {
 		existingCursor = ""
 	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
-	window.UnfilteredFull = window.UnfilteredFull || (full && effectiveSince == "")
+	window.UnfilteredFull = window.UnfilteredFull || (unfilteredFull && effectiveSince == "")
+	if window.StartedAt.IsZero() {
+		window.StartedAt = started.UTC()
+	}
 	cursor := window.Token
 	retryCheckpoint := ""
 	if cursor != "" {
@@ -757,6 +761,14 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Count: 0, Duration: time.Since(started)}
 		}
 
+		if responseDeclaresFailure(data) {
+			err := fmt.Errorf("%s response declared failure", resource)
+			if !humanFriendly {
+				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
+			}
+			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
+		}
+
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
@@ -769,21 +781,29 @@ func syncResource(ctx context.Context, c interface {
 		// 144 rows and looked complete. The reported total is authoritative
 		// and endpoint-independent, so trust it when present and fall back to
 		// the length heuristic when it is absent.
+		priorExpected := window.Expected
 		if total, ok := envelopeReportedTotal(data); ok {
 			window.Expected = max(window.Expected, total)
 		}
 		window.observeDeclaredCount(data)
-		window.Expected = max(window.Expected, window.Declared)
+		if window.Expected > priorExpected && retryCheckpoint != "" {
+			// A retry of this page may omit a total that it already announced.
+			// Keep the stronger bound against the prefix previously committed.
+			var prefix haloCursorWindow
+			if err := json.Unmarshal([]byte(retryCheckpoint), &prefix); err != nil {
+				return syncResult{Resource: resource, Err: err, Duration: time.Since(started)}
+			}
+			prefix.Expected = window.Expected
+			next := prefix.checkpoint(prefix.Token)
+			if err := db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: resource, Scope: scopeKey,
+				Previous: retryCheckpoint, Cursor: next, Count: existingCount}); err != nil {
+				return syncResult{Resource: resource, Err: fmt.Errorf("saving sync coverage bound for %s: %w", resource, err), Duration: time.Since(started)}
+			}
+			retryCheckpoint = next
+		}
 		moreByReportedTotal := len(window.distinct) < window.Expected
 		explicitMore, explicitEndKnown := pageExplicitHasMore(data, responsePathForResource(resource, path)...)
 
-		if responseDeclaresFailure(data) {
-			err := fmt.Errorf("%s response declared failure", resource)
-			if !humanFriendly {
-				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
-			}
-			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
-		}
 		if sortEffective && maxPages > 0 {
 			for _, item := range items {
 				itemTimestamp, ok := restSyncTimestamp(item, sortField)
@@ -891,9 +911,16 @@ func syncResource(ctx context.Context, c interface {
 		hydrateFailureTotal += hydrateFailures
 		pageFailureCount := extractFailures + hydrateFailures
 		if pageFailureCount > 0 {
-			// A timestamp from an item that did not reach the store cannot safely
-			// advance the incremental watermark past that item.
-			timestampOrderSafe = false
+			// Valid siblings may already be stored. Keep the prior cursor and
+			// successful watermark while reporting the actual cache count.
+			count, countErr := db.Count(resource)
+			if countErr == nil {
+				countErr = db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: resource, Scope: scopeKey,
+					Previous: retryCheckpoint, Cursor: retryCheckpoint, Count: count})
+			}
+			if countErr != nil {
+				return syncResult{Resource: resource, Count: totalCount + stored, Err: fmt.Errorf("saving incomplete sync progress for %s: %w", resource, countErr), IntegrityFailure: true, Duration: time.Since(started)}
+			}
 		}
 		if typedFailures > 0 {
 			err := fmt.Errorf("%s stored %d generic row(s) but %d typed-table projection(s) failed", resource, stored, typedFailures)
@@ -1133,6 +1160,7 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
+		existingCount = totalCount
 		cursor = nextCursor
 	}
 
@@ -1275,7 +1303,7 @@ func syncResource(ctx context.Context, c interface {
 	}
 	watermark := time.Time{}
 	if outcome.complete {
-		watermark = requestedAt.Add(-syncWatermarkOverlap)
+		watermark = window.StartedAt.Add(-syncWatermarkOverlap)
 	} else if capTruncated && !window.Overlap && sortEffective && timestampOrderSafe && timestampEvidence && !newestStoredAt.IsZero() {
 		watermark = newestStoredAt.Add(-syncWatermarkOverlap)
 	}
@@ -1309,7 +1337,7 @@ func syncResource(ctx context.Context, c interface {
 		if !humanFriendly {
 			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"%s","total":%d}`+"\n", resource, reason, cachedCount)
 		}
-		if window.Overlap && len(window.distinct) < window.Expected {
+		if len(window.distinct) < window.Expected && (window.Overlap || reason == "contradictory_pagination") {
 			err := fmt.Errorf("%s sync incomplete (%s): covered %d distinct records of %d", resource, reason, len(window.distinct), window.Expected)
 			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
@@ -1370,9 +1398,7 @@ func declaredTotalCount(data json.RawMessage) int {
 	if json.Unmarshal(data, &envelope) != nil {
 		return 0
 	}
-	if n := declaredCountAt(envelope, "total_count", "totalCount"); n > 0 {
-		return n
-	}
+	lowerBound := declaredCountAt(envelope, "total_count", "totalCount")
 	for _, key := range []string{"pagination", "meta", "paging", "page_info", "pageInfo"} {
 		raw, ok := envelope[key]
 		if !ok {
@@ -1382,24 +1408,19 @@ func declaredTotalCount(data json.RawMessage) int {
 		if json.Unmarshal(raw, &inner) != nil {
 			continue
 		}
-		if n := declaredCountAt(inner, "total_count", "totalCount", "total"); n > 0 {
-			return n
-		}
+		lowerBound = max(lowerBound, declaredCountAt(inner, "total_count", "totalCount", "total"))
 	}
-	return 0
+	return lowerBound
 }
 
 func declaredCountAt(m map[string]json.RawMessage, keys ...string) int {
+	var lowerBound int
 	for _, key := range keys {
-		raw, ok := m[key]
-		if !ok {
-			continue
-		}
-		if n := positiveDeclaredCount(raw); n > 0 {
-			return n
+		if raw, ok := m[key]; ok {
+			lowerBound = max(lowerBound, positiveDeclaredCount(raw))
 		}
 	}
-	return 0
+	return lowerBound
 }
 
 func positiveDeclaredCount(raw json.RawMessage) int {
@@ -5521,9 +5542,7 @@ func envelopeReportedTotal(data json.RawMessage) (int, bool) {
 	if err := json.Unmarshal(data, &envelope); err != nil {
 		return 0, false
 	}
-	if total, ok := envelopeTotalField(envelope); ok {
-		return total, true
-	}
+	maximum, found := envelopeTotalField(envelope)
 	for _, key := range dataEnvelopeKeys {
 		raw, ok := envelope[key]
 		if !ok {
@@ -5534,24 +5553,28 @@ func envelopeReportedTotal(data json.RawMessage) (int, bool) {
 			continue
 		}
 		if total, ok := envelopeTotalField(inner); ok {
-			return total, true
+			maximum = max(maximum, total)
+			found = true
 		}
 	}
-	return 0, false
+	return maximum, found
 }
 
 func envelopeTotalField(envelope map[string]json.RawMessage) (int, bool) {
+	var maximum int
+	var found bool
 	for _, key := range []string{"record_count", "total_count", "totalCount", "total"} {
 		raw, ok := envelope[key]
 		if !ok {
 			continue
 		}
-		var total int
-		if json.Unmarshal(raw, &total) == nil && total >= 0 {
-			return total, true
+		var total *int
+		if json.Unmarshal(raw, &total) == nil && total != nil && *total >= 0 {
+			maximum = max(maximum, *total)
+			found = true
 		}
 	}
-	return 0, false
+	return maximum, found
 }
 
 // resourceEnvelopeItemsKeys names the property that carries the row array in

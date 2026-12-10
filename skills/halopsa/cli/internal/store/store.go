@@ -24385,11 +24385,11 @@ func (s *Store) UpsertBatchWithStorageIDs(resourceType string, items []json.RawM
 	}
 	defer tx.Rollback()
 
-	var stored, skippedCount, extractFailures, typedFailures int
+	var stored, extractFailures, typedFailures int
 	for i, item := range items {
 		obj, err := DecodeJSONObject(item)
-		if err != nil {
-			skippedCount++
+		if err != nil || obj == nil {
+			extractFailures++
 			continue
 		}
 		// Templated IDField wins; generic fallback list runs second when
@@ -24408,7 +24408,6 @@ func (s *Store) UpsertBatchWithStorageIDs(resourceType string, items []json.RawM
 			id = ResolveStorageID(resourceType, obj)
 		}
 		if id == "" {
-			skippedCount++
 			extractFailures++
 			continue
 		}
@@ -24517,7 +24516,7 @@ func (s *Store) UpsertBatchWithStorageIDs(resourceType string, items []json.RawM
 	// a structured primary_key_unresolved anomaly without spamming stderr for
 	// write-through cache batches that did persist useful rows.
 	if extractFailures > 0 && stored == 0 && len(items) > 0 {
-		fmt.Fprintf(os.Stderr, "warning: %d/%d %s items returned but not cached locally (no extractable ID field; offline lookup against these rows will be incomplete; live queries unaffected)\n", skippedCount, len(items), resourceType)
+		fmt.Fprintf(os.Stderr, "warning: %d/%d %s items returned but not cached locally (no extractable ID field; offline lookup against these rows will be incomplete; live queries unaffected)\n", extractFailures, len(items), resourceType)
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, extractFailures, typedFailures, err

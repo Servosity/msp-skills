@@ -187,6 +187,31 @@
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloStrictSyncDistinctStorageCoverage",
      "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "watermark = window.StartedAt.Add(-syncWatermarkOverlap)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "window.Expected = max(window.Expected, n)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "if err != nil || obj == nil {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloLateTotalAndWatermarkAcrossRetries",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloLegacyCoverageWithoutStartRewalks",
+     "min_count": 1
     }
    ]
   },

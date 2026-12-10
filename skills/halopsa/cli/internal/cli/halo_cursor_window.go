@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"halopsa-pp-cli/internal/store"
 )
@@ -13,15 +14,16 @@ import (
 // The cursor references the exact storage keys covered in its result window.
 // SQLite keeps one delta per page so saving page N never rewrites its prefix.
 type haloCursorWindow struct {
-	UnfilteredFull bool   `json:"unfiltered_full,omitempty"`
-	Token          string `json:"token"`
-	Since          string `json:"since"`
-	Walk           string `json:"walk"`
-	Pages          int    `json:"pages"`
-	Count          int    `json:"count"`
-	Expected       int    `json:"expected"`
-	Declared       int    `json:"declared"`
-	Overlap        bool   `json:"overlap,omitempty"`
+	StartedAt      time.Time `json:"started_at"`
+	UnfilteredFull bool      `json:"unfiltered_full,omitempty"`
+	Token          string    `json:"token"`
+	Since          string    `json:"since"`
+	Walk           string    `json:"walk"`
+	Pages          int       `json:"pages"`
+	Count          int       `json:"count"`
+	Expected       int       `json:"expected"`
+	Declared       int       `json:"declared"`
+	Overlap        bool      `json:"overlap,omitempty"`
 	distinct       map[[2]string]struct{}
 	pending        map[string][]string
 }
@@ -63,6 +65,7 @@ func (window *haloCursorWindow) restore(db *store.Store, resource string) error 
 
 func (window *haloCursorWindow) observeDeclaredCount(data json.RawMessage) {
 	n := declaredTotalCount(data)
+	window.Expected = max(window.Expected, n)
 	if window.Declared == -1 {
 		window.Declared = n
 	} else if window.Declared != n {
@@ -99,7 +102,7 @@ func (window *haloCursorWindow) savePage(db *store.Store, resource, scope, previ
 
 func resumeHaloCursor(raw, since string) haloCursorWindow {
 	var w haloCursorWindow
-	if json.Unmarshal([]byte(raw), &w) != nil || w.Since != since || w.Token == "" || w.Walk == "" || w.Pages < 1 || w.Count < 0 || w.Expected < 0 {
+	if json.Unmarshal([]byte(raw), &w) != nil || w.Since != since || w.Token == "" || w.Walk == "" || w.StartedAt.IsZero() || w.Pages < 1 || w.Count < 0 || w.Expected < 0 {
 		w = haloCursorWindow{Since: since, Declared: -1, Walk: rand.Text()}
 	}
 	w.distinct = make(map[[2]string]struct{})
