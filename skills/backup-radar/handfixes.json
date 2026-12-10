@@ -3694,6 +3694,24 @@
      "contains": "func TestMetadataPageDefersConfiguredCursor(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPagePreservesAbsentVendorCursor(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page.go",
+     "contains": "if vendorCursor != \"\" {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page.go",
+     "contains": "deletePresentedCursor(page, strings.Split(cursorPath, \".\"))",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

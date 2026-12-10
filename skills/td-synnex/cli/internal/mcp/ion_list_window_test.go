@@ -195,81 +195,93 @@ func TestSubscriptionMetadataBoundary(t *testing.T) {
 }
 
 func TestRegisteredCustomerVendorTokenBoundary(t *testing.T) {
-	testenv.Isolate(t)
-	const token = "0002+next/="
-	var tokens []string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
-		if r.URL.Path != "/accounts/10505/customers" || q.Get("pageSize") != "51" || q.Get("filter.customerName") != "Acme" {
-			t.Errorf("unexpected request %s", r.URL)
-		}
-		native := q.Get("pageToken")
-		tokens = append(tokens, native)
-		body := map[string]any{"region": "fixture"}
-		rows := []int{}
-		switch native {
-		case "":
-			for id := 0; id < 51; id++ {
-				rows = append(rows, id)
+	for _, terminal := range []string{"omitted", "null"} {
+		t.Run(terminal, func(t *testing.T) {
+			testenv.Isolate(t)
+			const token = "0002+next/="
+			var tokens []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if r.URL.Path != "/accounts/10505/customers" || q.Get("pageSize") != "51" || q.Get("filter.customerName") != "Acme" {
+					t.Errorf("unexpected request %s", r.URL)
+				}
+				native := q.Get("pageToken")
+				tokens = append(tokens, native)
+				body := map[string]any{"region": "fixture"}
+				rows := []int{}
+				switch native {
+				case "":
+					for id := 0; id < 51; id++ {
+						rows = append(rows, id)
+					}
+					body["nextPageToken"] = token
+				case token:
+					for id := 51; id < 102; id++ {
+						rows = append(rows, id)
+					}
+					if terminal == "null" {
+						body["nextPageToken"] = nil
+					}
+				default:
+					t.Errorf("unexpected upstream cursor %q", native)
+				}
+				body["customers"] = rows
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(body)
+			}))
+			defer srv.Close()
+			t.Setenv("TD_SYNNEX_BASE_URL", srv.URL)
+			t.Setenv("TD_SYNNEX_ACCESS_TOKEN", "fixture-token")
+			t.Setenv("TD_SYNNEX_ACCOUNT_ID", "10505")
+			s := server.NewMCPServer("fixture", "test")
+			RegisterTools(s)
+			cursor := ""
+			seen := 0
+			for step, want := range []int{50, 1, 50, 1} {
+				args := map[string]any{"accountId": 10505, "pageSize": 51, "filter.customerName": "Acme"}
+				if cursor != "" {
+					args["cursor"] = cursor
+				}
+				res := callTool(t, s, "customers_list", args)
+				var page struct {
+					Customers []int
+					Region    string
+					Native    json.RawMessage `json:"nextPageToken"`
+					Next      string          `json:"next_cursor"`
+					More      *bool           `json:"has_more"`
+					Truncated bool            `json:"truncated"`
+				}
+				text := resultText(res)
+				if res.IsError || json.Unmarshal([]byte(text), &page) != nil || page.Region != "fixture" || len(page.Customers) != want || page.More == nil || *page.More != (step < 3) || page.Truncated != (step == 0 || step == 2) {
+					t.Fatalf("slice %d: %s", step, text)
+				}
+				wantNative := ""
+				if step == 1 {
+					wantNative = strconv.Quote(token)
+				}
+				if step >= 2 && terminal == "null" {
+					wantNative = "null"
+				}
+				if string(page.Native) != wantNative {
+					t.Fatalf("slice %d: native token %q, want %q", step, page.Native, wantNative)
+				}
+				for _, id := range page.Customers {
+					if id != seen {
+						t.Fatalf("customer %d, want %d", id, seen)
+					}
+					seen++
+				}
+				cursor = page.Next
+				if (cursor != "") != *page.More || cursor == token {
+					t.Fatalf("invalid opaque continuation in slice %d", step)
+				}
+				if !*page.More {
+					break
+				}
 			}
-			body["nextPageToken"] = token
-		case token:
-			rows = append(rows, 51)
-		default:
-			t.Errorf("unexpected upstream cursor %q", native)
-		}
-		body["customers"] = rows
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(body)
-	}))
-	defer srv.Close()
-	t.Setenv("TD_SYNNEX_BASE_URL", srv.URL)
-	t.Setenv("TD_SYNNEX_ACCESS_TOKEN", "fixture-token")
-	t.Setenv("TD_SYNNEX_ACCOUNT_ID", "10505")
-	s := server.NewMCPServer("fixture", "test")
-	RegisterTools(s)
-	cursor := ""
-	seen := 0
-	for step, want := range []int{50, 1, 1} {
-		args := map[string]any{"accountId": 10505, "pageSize": 51, "filter.customerName": "Acme"}
-		if cursor != "" {
-			args["cursor"] = cursor
-		}
-		res := callTool(t, s, "customers_list", args)
-		var page struct {
-			Customers []int
-			Region    string
-			Native    *string `json:"nextPageToken"`
-			Next      string  `json:"next_cursor"`
-			More      *bool   `json:"has_more"`
-			Truncated bool    `json:"truncated"`
-		}
-		text := resultText(res)
-		if res.IsError || json.Unmarshal([]byte(text), &page) != nil || page.Region != "fixture" || len(page.Customers) != want || page.More == nil || *page.More != (step < 2) || page.Truncated != (step == 0) {
-			t.Fatalf("slice %d: %s", step, text)
-		}
-		if step == 1 {
-			if page.Native == nil || *page.Native != token {
-				t.Fatalf("native token lost at handoff: %s", text)
+			if seen != 102 || !slices.Equal(tokens, []string{"", "", token, token}) {
+				t.Fatalf("seen %d, vendor cursors %q", seen, tokens)
 			}
-		} else if page.Native != nil {
-			t.Fatalf("unexpected native token in slice %d", step)
-		}
-		for _, id := range page.Customers {
-			if id != seen {
-				t.Fatalf("customer %d, want %d", id, seen)
-			}
-			seen++
-		}
-		cursor = page.Next
-		if (cursor != "") != *page.More || cursor == token {
-			t.Fatalf("invalid opaque continuation in slice %d", step)
-		}
-		if !*page.More {
-			break
-		}
-	}
-	if seen != 52 || !slices.Equal(tokens, []string{"", "", token}) {
-		t.Fatalf("seen %d, vendor cursors %q", seen, tokens)
+		})
 	}
 }
