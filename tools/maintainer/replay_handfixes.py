@@ -3174,6 +3174,10 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
         return {}
     template = "metadata_page.go.tmpl"
     helper = render(template)
+    if dispatcher is None and not re.search(r"^\s*localPageListNote\s*=", native, re.M):
+        # Earlier endpoint mirrors have no generic _read or its params._pp_cursor hint.
+        helper = helper.replace('page["note"] = localPageListNote',
+                                'page["note"] = "Pass next_cursor back to the same read to continue."')
     if modern:
         helper = helper.replace("// PP_TOTAL_NEXT", 'if nextUpstream == "" {\n\t\t\tnextUpstream = opts.TotalNextCursor\n\t\t}')
         helper = helper.replace("// PP_PAGE_SIZE", 'pageSize := opts.ReplayPageSize\n\tif pageSize <= 0 {\n\t\tpageSize = state.PageSize\n\t}')
