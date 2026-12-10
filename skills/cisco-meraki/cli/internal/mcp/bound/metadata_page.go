@@ -140,12 +140,14 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			for k, v := range obj {
 				page[k] = v
 			}
-			if _, collision := obj["next_cursor"]; collision {
+			_, ownsMore := obj["has_more"]
+			if _, ownsCursor := obj["next_cursor"]; ownsCursor || ownsMore {
 				page = map[string]any{"result": page}
 			}
 			if next != "" {
 				page["next_cursor"] = next
 			}
+			page["has_more"] = underlying != ""
 			if annotations.Annotate != nil {
 				annotations.Annotate(page, 0, 0, false)
 			}
@@ -187,7 +189,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		// If the vendor owns a control field, preserve its entire object
 		// beneath result. The outer page owns the MCP control fields alone.
 		_, ownsMore := obj["has_more"]
-		if _, ownsCursor := obj["next_cursor"]; ownsCursor || (source != nil && ownsMore) {
+		if _, ownsCursor := obj["next_cursor"]; ownsCursor || ownsMore {
 			page = map[string]any{"result": page}
 		} else if _, ownsPreview := obj["item_preview"]; ownsPreview && preview != "" {
 			page = map[string]any{"result": page}
@@ -220,9 +222,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		if preview != "" {
 			page["item_preview"] = preview
 		}
-		if source != nil {
-			page["has_more"] = more
-		}
+		page["has_more"] = more
 		if annotations.Annotate != nil {
 			annotations.Annotate(page, len(items), len(subset), localRemaining)
 		}

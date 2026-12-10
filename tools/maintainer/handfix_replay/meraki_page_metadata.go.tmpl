@@ -27,7 +27,10 @@ func merakiPageMetadata(metadata any, next string, pageable bool) bound.Annotate
 		if json.Unmarshal([]byte(text), &fields) != nil {
 			return
 		}
-		for _, key := range []string{"has_more", "pagination_note", "next_starting_after"} {
+		if string(fields["has_more"]) == "true" {
+			page["has_more"] = true
+		}
+		for _, key := range []string{"pagination_note", "next_starting_after"} {
 			if _, exists := page[key]; !exists && fields[key] != nil {
 				page[key] = fields[key]
 			}
