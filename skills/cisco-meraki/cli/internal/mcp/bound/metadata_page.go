@@ -133,7 +133,9 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 	// issue a local offset for an array that cannot be selected again.
 	if field == "" {
 		var payload any = data
-		next := presentedPageCursor(nextPageCursor(0, 0, currentUpstream, nextUpstream), opts)
+		underlying := nextPageCursor(0, 0, currentUpstream, nextUpstream)
+		more := underlying != ""
+		next := presentedPageCursor(underlying, opts)
 		if obj != nil {
 			page := make(map[string]any, len(obj)+2)
 			for k, v := range obj {
@@ -151,7 +153,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			}
 			payload = page
 		}
-		if b, err := json.Marshal(wrap(payload, next != "")); err == nil && len(b) <= MaxBytes {
+		if b, err := json.Marshal(wrap(payload, more)); err == nil && len(b) <= MaxBytes {
 			return string(b)
 		}
 		return readPagePreview(data, wrap)
@@ -168,6 +170,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			subset = []json.RawMessage{}
 		}
 		page[field] = subset
+		more := next != ""
 		next = presentedPageCursor(next, opts)
 		if !local {
 			hideUpstreamCursor(page, opts, next)
@@ -207,7 +210,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			page["item_preview"] = preview
 		}
 		if source != nil {
-			page["has_more"] = next != ""
+			page["has_more"] = more
 		}
 		if annotations.Annotate != nil {
 			consumed := state.Offset + len(subset)
@@ -216,7 +219,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			}
 			annotations.Annotate(page, len(items), len(subset), consumed < len(items))
 		}
-		return wrap(page, next != "" || preview != "")
+		return wrap(page, more || preview != "")
 	}
 	b := fitJSONPageItems(items, state.Offset, currentUpstream, nextUpstream, build)
 	if len(b) > 0 && len(b) <= MaxBytes {

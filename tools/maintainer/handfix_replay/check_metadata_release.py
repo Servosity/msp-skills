@@ -2,6 +2,7 @@
 """Generate the offline read fixture with a released press binary, replay and test it."""
 import argparse
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +40,12 @@ def main():
             entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith("/metadata_dispatch_test.go")]
             if args.typed_only:
                 entry["asserts"] = [a for a in entry["asserts"] if not a["file"].endswith(("/code_orch.go", "/post_page_query_test.go"))]
+        def without_paged_get(source):
+            # Keep the other GET and the POST registrations live.
+            pattern = r"^\ts\.AddTool\(\n.*?^\t\)\n"
+            return re.sub(pattern, lambda m: "" if 'makeAPIHandler("GET", "/records"' in m[0] else m[0],
+                          source, flags=re.M | re.S)
+
         # Expected-site damage must never be mistaken for a typed-only print.
         dispatcher = "cli/internal/mcp/code_orch.go"
         entry = next(e for e in entries if e["id"] == "metadata-page-budget")
@@ -53,7 +60,13 @@ def main():
         damaged.texts[dispatcher] = "package mcp\n"
         replay.r_metadata_page(damaged, "metadata-page-budget", entry)
         assert damaged.needs_hand, "partial dispatcher"
-        if not args.typed_only:
+        if args.typed_only:
+            damaged = replay.Plan(root, "probe", "HEAD", {})
+            rel = "cli/internal/mcp/tools.go"
+            damaged.texts[rel] = without_paged_get(damaged.read(rel))
+            replay.r_metadata_page(damaged, "metadata-page-budget", entry)
+            assert any("records_list" in reason for _, reason in damaged.needs_hand), damaged.needs_hand
+        else:
             damaged = replay.Plan(root, "probe", "HEAD", {})
             rel = "cli/internal/mcp/tools.go"
             damaged.texts[rel] = damaged.read(rel).replace("\n\tRegisterCodeOrchestrationTools(s)\n", "\n")
@@ -101,6 +114,9 @@ def main():
         verify_installed(False)
         tools_file.write_text(original)
         if args.typed_only:
+            tools_file.write_text(without_paged_get(original))
+            verify_installed(False)
+            tools_file.write_text(original)
             missing = skill / dispatcher
             missing.write_text("package mcp\n")
             verify_installed(False)

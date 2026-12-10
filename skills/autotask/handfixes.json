@@ -2795,6 +2795,12 @@
      "contains": "func TestReadPostPageBudgetIdentity(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageExternalSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -2818,6 +2824,88 @@
     }
    ],
    "class": "generated-runtime"
+  },
+  {
+   "id": "derive-lock-tests-deterministic",
+   "class": "test-determinism",
+   "summary": "Wait for the contended derivation to enter its lock acquisition and check its persisted sighting after it returns.",
+   "why": "The five-second wait expired on the Windows CI runner and under Linux load during store initialization. The canonical fixture checks that a pending append blocks on its peer and is derived exactly once after release. It also checks that a caught-up pass can return while the peer holds the lock.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: the generated internal/learn derive_test.go should use this state-based wait in place of the fixed windows.",
+   "asserts": [
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "contains": "func deriveBlockedOnLock() bool {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "contains": "for !deriveBlockedOnLock() {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "not_contains": "case <-time.After(200 * time.Millisecond):"
+    },
+    {
+     "file": "cli/internal/learn/derive_test.go",
+     "not_contains": "if time.Since(start) > 500*time.Millisecond {"
+    }
+   ]
+  },
+  {
+   "id": "framework-json-output",
+   "class": "generated-runtime",
+   "summary": "One-shot JSON tail and disabled learning commands produce a single JSON value.",
+   "why": "Backport of cli-printing-press #5353. One JSON poll returns an array of the same events the vendor reader emits in follow mode, retaining page collection, notices, delivery and output filtering.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "if !follow && flags.asJSON",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "enc := json.NewEncoder(cmd.OutOrStdout())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach.go",
+     "contains": "return writeLearningDisabled(cmd, flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach_playbook.go",
+     "contains": "return writeLearningDisabled(cmd, flags)",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/learning_output_test.go",
+     "contains": "func TestLearningDisabledOutput(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tail.go",
+     "contains": "events := tailPollEvents{}",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tail_poll_events.go",
+     "contains": "func (events *tailPollEvents) Encode(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
   },
   {
    "id": "doctor-blocked-health",
@@ -2912,58 +3000,6 @@
     {
      "file": "cli/internal/cli/preview_store_test.go",
      "contains": "func TestPreviewBeforeLocalStore(",
-     "min_count": 1,
-     "code_only": true
-    }
-   ]
-  },
-  {
-   "id": "framework-json-output",
-   "class": "generated-runtime",
-   "summary": "One-shot JSON tail and disabled learning commands produce a single JSON value.",
-   "why": "Backport of cli-printing-press #5353. One JSON poll returns an array of the same events the vendor reader emits in follow mode, retaining page collection, notices, delivery and output filtering.",
-   "status": "upstreamed",
-   "spec_encode_followup": "Reconcile against the upstream runtime on reprint.",
-   "asserts": [
-    {
-     "file": "cli/internal/cli/tail.go",
-     "contains": "if !follow && flags.asJSON",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/tail.go",
-     "contains": "enc := json.NewEncoder(cmd.OutOrStdout())",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/teach.go",
-     "contains": "return writeLearningDisabled(cmd, flags)",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/teach_playbook.go",
-     "contains": "return writeLearningDisabled(cmd, flags)",
-     "min_count": 2,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/learning_output_test.go",
-     "contains": "func TestLearningDisabledOutput(",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/tail.go",
-     "contains": "events := tailPollEvents{}",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/cli/tail_poll_events.go",
-     "contains": "func (events *tailPollEvents) Encode(",
      "min_count": 1,
      "code_only": true
     }

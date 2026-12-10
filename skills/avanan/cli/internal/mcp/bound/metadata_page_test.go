@@ -242,3 +242,69 @@ func TestMetadataPageNumericSourceTraversal(t *testing.T) {
 		}
 	}
 }
+
+func TestMetadataPageExternalSourceTraversal(t *testing.T) {
+	localCursor, start, seen := "", 0, 0
+	for call := 0; call < 4; call++ {
+		rows := make([]int, 51)
+		for i := range rows {
+			rows[i] = start + i
+		}
+		vendor := map[string]any{"results": rows, "has_more": start == 0}
+		source := ReadPageSource{CollectionField: "results", CurrentCursor: "first"}
+		if start == 0 {
+			vendor["cursor"] = 51
+			source.NextCursor = "second"
+		} else {
+			source.CurrentCursor = "second"
+		}
+		raw, _ := json.Marshal(vendor)
+		opts := PageOptions{ReadOnly: true, Cursor: localCursor, ExternalContinuation: true, NextCursorPath: "cursor"}
+		text := EndpointPageWithMetadata("POST", raw, opts, map[string]any{"fixture": true}, source)
+		var out struct {
+			Data struct {
+				More   *bool  `json:"has_more"`
+				Local  string `json:"next_cursor"`
+				Result struct {
+					IDs    []int `json:"results"`
+					Cursor *int  `json:"cursor"`
+					More   *bool `json:"has_more"`
+				}
+			}
+		}
+		if err := json.Unmarshal([]byte(text), &out); err != nil {
+			t.Fatal(err)
+		}
+		page := out.Data
+		if page.Result.More == nil || *page.Result.More != (start == 0) || len(page.Result.IDs) == 0 {
+			t.Fatal("lost native page metadata or rows", call)
+		}
+		for _, id := range page.Result.IDs {
+			if id != seen {
+				t.Fatalf("got %d, want %d", id, seen)
+			}
+			seen++
+		}
+		if page.More == nil || *page.More != (seen < 102) {
+			t.Fatal("wrong continuation at row", seen)
+		}
+		localCursor = page.Local
+		switch {
+		case localCursor != "":
+			upstream, err := UpstreamCursor(localCursor)
+			if err != nil || upstream != source.CurrentCursor || page.Result.Cursor != nil {
+				t.Fatal("local replay did not retain the current source page", call)
+			}
+		case page.Result.Cursor != nil:
+			if *page.Result.Cursor != 51 || seen != 51 || start != 0 {
+				t.Fatal("wrong external cursor", call)
+			}
+			start = *page.Result.Cursor
+		case seen != 102 || call != 3:
+			t.Fatal("premature exhaustion", call)
+		}
+	}
+	if seen != 102 || localCursor != "" {
+		t.Fatal("incomplete traversal", seen)
+	}
+}
