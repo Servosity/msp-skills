@@ -2350,6 +2350,12 @@
      "contains": "case \"CONNECTWISE_CONTROL_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "r == '/' || r == filepath.Separator",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

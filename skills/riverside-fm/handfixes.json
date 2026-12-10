@@ -214,7 +214,7 @@
     },
     {
      "file": "cli/go.mod",
-     "contains": "require golang.org/x/crypto v0.58.0",
+     "contains": "require golang.org/x/crypto v0.59.0",
      "min_count": 1
     },
     {
@@ -223,7 +223,7 @@
     },
     {
      "file": "cli/go.mod",
-     "contains": "github.com/mark3labs/mcp-go v0.57.0",
+     "contains": "github.com/mark3labs/mcp-go v1.8.0",
      "min_count": 1
     }
    ]
@@ -1691,6 +1691,12 @@
     {
      "file": "cli/internal/mcp/cobratree/shellout.go",
      "contains": "case \"RIVERSIDE_FM_CA_CERT\", \"GOOGLE_APPLICATION_CREDENTIALS\":",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "r == '/' || r == filepath.Separator",
      "min_count": 1,
      "code_only": true
     }

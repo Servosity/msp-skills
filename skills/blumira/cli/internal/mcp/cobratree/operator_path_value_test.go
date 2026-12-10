@@ -25,3 +25,14 @@ func TestOperatorPathValuesKeepBlankAndListSemantics(t *testing.T) {
 		t.Errorf("certificate directory list = %q, want %q", got, want)
 	}
 }
+
+func TestOperatorPathSeparators(t *testing.T) {
+	for _, path := range []string{"sub/../file", "sub" + string(filepath.Separator) + ".." + string(filepath.Separator) + "file"} {
+		if !leavesWorkDir(path) {
+			t.Errorf("parent component missed in %q", path)
+		}
+	}
+	if leavesWorkDir("subį..įfile") {
+		t.Error("a non-separator rune split a valid component")
+	}
+}

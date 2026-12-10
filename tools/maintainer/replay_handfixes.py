@@ -3106,6 +3106,29 @@ def replay_metadata_dispatch(p: Plan, hid: str, rel: str) -> None:
             return
         result = "return mcplib.NewToolResultText(bound.LocalReadPage(data, " + local[1] + ", metadata)), nil"
         p.edit(hid, rel, "fit the local read with its original offset", local[0], result, result, scope=scope)
+    # All auth and confirmation checks run before this ordinary JSON POST
+    # branch. Keep the same client transport and the original write path.
+    post = 'body := writeBody()\n\t\tif len(hdrs) > 0 {'
+    limit = "ep.Page.LimitParam" if "LimitParam " in (p.read("cli/internal/mcp/tools.go") or "") else '""'
+    patched = ('body := writeBody()\n\t\tif readPageEligible && !gated && ep.Page.CursorParam != "" {\n'
+               '\t\t\tpagePath, pageQuery := codeOrchPostPageQuery(path, ep, ' + limit + ')\n'
+               '\t\t\tdata, _, err = c.PostWithParamsAndHeaders(ctx, pagePath, pageQuery, body, hdrs)\n\t\t\tbreak\n\t\t}\n\t\tif len(hdrs) > 0 {')
+    post_start = src.find('\n\tcase "POST":')
+    post_end = src.find('\n\tcase ', post_start + 1)
+    post_case = src[post_start:post_end]
+    if "codeOrchPostPageQuery(" not in post_case:
+        if post_case.count(post) != 1:
+            p.hand(hid, "reconcile the read-only JSON POST client call")
+            return
+        # Match the POST case so equally shaped PUT or PATCH handlers stay intact.
+        p.edit(hid, rel, "keep read POST budget identity independent of paging controls",
+               post_case, post_case.replace(post, patched), "codeOrchPostPageQuery(path, ep,", scope=scope)
+    for name in ("post_page_query.go", "post_page_query_test.go"):
+        template = name + ".tmpl"
+        content = render(template)
+        if "QueryArray " not in (p.read(rel) or ""):
+            content = content.replace("binding.QueryArray || ", "")
+        write_template(p, hid, "cli/internal/mcp/" + name, content, template, "read POST paging query")
     old = 'out["cursor_param"] = ep.Page.CursorParam\n\t}'
     p.edit(hid, rel, "expose the local cursor in endpoint discovery", old,
            old + ' else if ep.Method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.NextCursorPath == "" {\n'
@@ -3113,25 +3136,22 @@ def replay_metadata_dispatch(p: Plan, hid: str, rel: str) -> None:
            scope="codeOrchEndpointMetadata")
 
 
+def check_metadata_topology(p: Plan, hid: str, entry: dict) -> bool:
+    why = chf.metadata_page_topology(p.read, entry.get("asserts", []))
+    if why:
+        p.hand(hid, why)
+    return not why
+
+
 def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
     rel = "cli/internal/mcp/code_orch.go"
     tools = "cli/internal/mcp/tools.go"
     tool_source = p.read(tools) or ""
-    register = code_only(tools, func_text(tool_source, "RegisterTools"))
     body = func_text(tool_source, "mcpToolPageResultTextWithPlatform")
-    if not body or not register:
-        p.hand(hid, f"{tools}: missing typed page renderer or tool registration")
+    if not check_metadata_topology(p, hid, entry):
         return {}
     dispatcher = p.read(rel)
-    if dispatcher is None:
-        expected = any(a.get("file") == rel for a in entry.get("asserts", []))
-        if expected or "RegisterCodeOrchestrationTools(" in register or "makeAPIHandler(" not in register:
-            p.hand(hid, f"{rel}: expected orchestration dispatcher is missing")
-            return {}
-    elif not func_text(dispatcher, "codeOrchInvoke"):
-        p.hand(hid, f"{rel}: incomplete orchestration dispatcher")
-        return {}
-    else:
+    if dispatcher is not None:
         problems = len(p.needs_hand)
         replay_metadata_dispatch(p, hid, rel)
         if len(p.needs_hand) != problems:
@@ -3172,11 +3192,15 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
                "if linkNext != nil {\n\t\tmetadata = merakiPageMetadata(metadata, linkNext(), codeOrchTakesPerPage(ep))\n\t}\n\t" + branch,
                "metadata = merakiPageMetadata(", scope="codeOrchInvoke")
         helper = helper.replace("// LocalReadPage fits", "// AnnotatedMetadata includes connector annotations in each candidate page's budget.\n"
-                                "type AnnotatedMetadata struct {\n\tOutput   any\n\tAnnotate func(map[string]any)\n}\n\n// LocalReadPage fits")
+                                "type AnnotatedMetadata struct {\n\tOutput   any\n\tAnnotate func(page map[string]any, total, returned int, localRemaining bool)\n}\n\n// LocalReadPage fits")
         helper = helper.replace("var meta map[string]json.RawMessage", "annotations, _ := metadata.(AnnotatedMetadata)\n"
                                 "\tif annotations.Annotate != nil {\n\t\tmetadata = annotations.Output\n\t}\n\tvar meta map[string]json.RawMessage")
-        helper = helper.replace("if meta == nil {", "if obj, ok := page.(map[string]any); ok && annotations.Annotate != nil {\n"
-                                "\t\t\tannotations.Annotate(obj)\n\t\t}\n\t\tif meta == nil {")
+        helper = helper.replace("payload = page", "if annotations.Annotate != nil {\n\t\t\t\tannotations.Annotate(page, 0, 0, false)\n\t\t\t}\n\t\t\tpayload = page")
+        helper = helper.replace('return wrap(page, next != "" || preview != "")',
+                                'if annotations.Annotate != nil {\n\t\t\tconsumed := state.Offset + len(subset)\n'
+                                '\t\t\tif preview != "" {\n\t\t\t\tconsumed++\n\t\t\t}\n'
+                                '\t\t\tannotations.Annotate(page, len(items), len(subset), consumed < len(items))\n\t\t}\n'
+                                '\t\treturn wrap(page, next != "" || preview != "")')
         for name in ("meraki_page_metadata.go", "meraki_page_metadata_test.go"):
             meraki = name + ".tmpl"
             write_template(p, hid, "cli/internal/mcp/" + name, render(meraki), meraki, "preserve Meraki Link pagination")
@@ -3200,6 +3224,10 @@ def r_operator_path_env(p: Plan, hid: str, entry: dict) -> dict:
     if 'case "SSL_CERT_DIR":' not in body:
         if not apply_source_patch(p, hid, shell, "operator-path-env-names", PREFIX=prefix):
             return {}
+    # Both slash and the native separator delimit path components on Windows.
+    p.edit(hid, shell, "compare native path separators without narrowing Unicode",
+           "r < 0x80 && os.IsPathSeparator(uint8(r))", "r == '/' || r == filepath.Separator",
+           "r == '/' || r == filepath.Separator", scope="leavesWorkDir")
     if p.exists("cli/internal/credkit/declare.go"):
         declaration = next((rel for rel in ("cli/internal/credwire/declarations.go",
                                             "cli/internal/cli/credkit_wiring.go")
@@ -3505,6 +3533,9 @@ def r_novel_group_parent(p: Plan, hid: str, entry: dict) -> dict:
 
     for assertion in entry["asserts"]:
         rel = assertion["file"]
+        if rel == "cli/internal/knowbe4blackbox/blackbox_test.go" and p.slug == "knowbe4":
+            apply_source_patch(p, hid, rel, "group-registration-knowbe4")
+            continue
         if rel.endswith("_confirm_registered_test.go"):
             name = "group-registration-fixture" if p.slug == "appdirect" else "group-registration-" + p.slug
             apply_source_patch(p, hid, rel, name)
@@ -4154,6 +4185,9 @@ def plan_connector(root: Path, slug: str, base: str, registry: dict) -> Plan:
             continue
         if verdict == "replay":
             p.gates += [(hid, g) for g in r.get("gates") or []]
+            if r.get("recipe") == "metadata-page-budget" and not check_metadata_topology(p, hid, e):
+                entries_out.append(e)
+                continue
             if not failing_asserts(p, e.get("asserts", [])) and r.get("recipe") in SHAPE_CHECKED:
                 # Markers can hold while the code around them is wrong (a
                 # second assignment after the wrap), so this recipe checks its

@@ -201,7 +201,7 @@ func leavesWorkDir(s string) bool {
 	if s == "~" || (s[0] == '~' && len(s) > 1 && os.IsPathSeparator(s[1])) {
 		return true
 	}
-	for _, elem := range strings.FieldsFunc(s, func(r rune) bool { return r < 0x80 && os.IsPathSeparator(uint8(r)) }) {
+	for _, elem := range strings.FieldsFunc(s, func(r rune) bool { return r == '/' || r == filepath.Separator }) {
 		if elem == ".." {
 			return true
 		}

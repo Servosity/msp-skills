@@ -5841,6 +5841,11 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 			break
 		}
 		body := writeBody()
+		if readPageEligible && !gated && ep.Page.CursorParam != "" {
+			pagePath, pageQuery := codeOrchPostPageQuery(path, ep, "")
+			data, _, err = c.PostWithParamsAndHeaders(ctx, pagePath, pageQuery, body, hdrs)
+			break
+		}
 		if len(hdrs) > 0 {
 			data, _, err = c.PostWithHeaders(ctx, path, body, hdrs)
 		} else {
