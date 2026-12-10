@@ -1,6 +1,6 @@
 module fortinet-pp-cli
 
-go 1.26.11
+go 1.26.12
 
 godebug x509negativeserial=1
 

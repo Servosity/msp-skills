@@ -773,6 +773,12 @@
    "min": "v0.59.0",
    "applies_from": "4.24.0",
    "reason": "The old OpenPGP packages moved out of the parent module (GO-2026-5932)."
+  },
+  {
+   "module": "golang.org/x/net",
+   "min": "v0.64.0",
+   "applies_from": "4.24.0",
+   "reason": "The HTTP/2 fixes for GO-2026-7051 and GO-2026-7052 start at v0.64.0."
   }
  ]
 }
