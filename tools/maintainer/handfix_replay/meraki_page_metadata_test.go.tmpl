@@ -62,6 +62,7 @@ func TestMerakiLocalSlicesThenLinkContinuation(t *testing.T) {
 				var page struct {
 					Items  []struct{ ID int64 } `json:"records"`
 					Vendor *bool                `json:"truncated"`
+					More   *bool                `json:"has_more"`
 					Local  string               `json:"next_cursor"`
 					Link   string               `json:"next_starting_after"`
 				}
@@ -73,6 +74,9 @@ func TestMerakiLocalSlicesThenLinkContinuation(t *testing.T) {
 						t.Fatalf("incorrect ID at row %d", offset)
 					}
 					offset++
+				}
+				if page.More == nil || *page.More != (page.Local != "" || page.Link != "") {
+					t.Fatal("wrong availability for local or Link continuation")
 				}
 				params = map[string]any{"perPage": 3}
 				switch {

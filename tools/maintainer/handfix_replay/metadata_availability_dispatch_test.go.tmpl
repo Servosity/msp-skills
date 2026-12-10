@@ -1,0 +1,127 @@
+// Copyright 2026 Servosity Inc. and msp-skills contributors. Licensed under Apache-2.0. See LICENSE.
+
+package mcp
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"testing"
+
+	mcplib "github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+	"probe-pp-cli/internal/platform"
+)
+
+func TestTypedOnlyReleaseDispatchAvailability(t *testing.T) {
+	for _, size := range []int{0, 1, 51} {
+		for _, flag := range []string{"absent", "true", "false"} {
+			t.Run(strconv.Itoa(size)+"/"+flag, func(t *testing.T) {
+				resetMCPPathEnv(t)
+				calls := 0
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					calls++
+					start, count := 0, size
+					page := map[string]any{"more": "2"}
+					if r.URL.Query().Get("page") == "2" {
+						start, count = size, 1
+						if size == 0 {
+							count = 0
+						}
+						delete(page, "more")
+					}
+					if r.Method != "GET" || r.URL.Path != "/records" {
+						t.Error("unexpected request", r.Method, r.URL)
+					}
+					if flag != "absent" {
+						page["has_more"] = flag == "true"
+					}
+					ids := make([]int, count)
+					for i := range ids {
+						ids[i] = start + i
+					}
+					page["records"] = ids
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(page); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				t.Setenv("PROBE_BASE_URL", srv.URL)
+				ctx := platform.ContextWithSession(t.Context(), platform.MetadataPageCleanSession(t.TempDir()))
+				s := server.NewMCPServer("availability", "1")
+				RegisterTools(s)
+				tool := s.GetTool("records_list")
+				if tool == nil {
+					t.Fatal("records_list is missing")
+				}
+				cursor, seen := "", 0
+				for i := 0; i < 4; i++ {
+					args := map[string]any{}
+					if cursor != "" {
+						args["cursor"] = cursor
+					}
+					result, err := tool.Handler(ctx, mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: args}})
+					if err != nil || result == nil || result.IsError {
+						t.Fatalf("registered read failed: %v %+v", err, result)
+					}
+					var out struct {
+						Data map[string]json.RawMessage
+						Meta struct {
+							Truncated bool
+							Reasons   []any `json:"truncation_reasons"`
+						}
+					}
+					if err := json.Unmarshal([]byte(result.Content[0].(mcplib.TextContent).Text), &out); err != nil {
+						t.Fatal(err)
+					}
+					payload := out.Data
+					if flag != "absent" {
+						payload = nil
+						if json.Unmarshal(out.Data["result"], &payload) != nil || string(payload["has_more"]) != flag {
+							t.Fatal("lost vendor-owned flag")
+						}
+					} else if out.Data["result"] != nil {
+						t.Fatal("a noncolliding payload changed shape")
+					}
+					var ids []int
+					if json.Unmarshal(payload["records"], &ids) != nil || ids == nil {
+						t.Fatal("missing vendor records")
+					}
+					for _, id := range ids {
+						if id != seen {
+							t.Fatal("wrong row", id, seen)
+						}
+						seen++
+					}
+					split := size == 51 && i == 0
+					if out.Meta.Truncated != split || (len(out.Meta.Reasons) != 0) != split {
+						t.Fatal("incorrect output loss on call", i)
+					}
+					var more bool
+					if json.Unmarshal(out.Data["has_more"], &more) != nil {
+						t.Fatal("missing outer availability")
+					}
+					if !more {
+						wantRows, wantCalls := size+1, 2
+						if size == 0 {
+							wantRows = 0
+						}
+						if size == 51 {
+							wantCalls++
+						}
+						if seen != wantRows || calls != wantCalls || out.Data["next_cursor"] != nil {
+							t.Fatal("premature or inconsistent exhaustion", seen, calls)
+						}
+						return
+					}
+					if json.Unmarshal(out.Data["next_cursor"], &cursor) != nil || cursor == "" {
+						t.Fatal("available page lacks continuation")
+					}
+				}
+				t.Fatal("traversal did not terminate")
+			})
+		}
+	}
+}

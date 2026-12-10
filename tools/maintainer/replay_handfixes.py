@@ -3137,7 +3137,7 @@ def replay_metadata_dispatch(p: Plan, hid: str, rel: str) -> None:
 
 
 def check_metadata_topology(p: Plan, hid: str, entry: dict) -> bool:
-    why = chf.metadata_page_topology(p.read, entry.get("asserts", []))
+    why = chf.metadata_page_topology(p.skill, p.read, entry.get("asserts", []))
     if why:
         p.hand(hid, why)
     return not why
@@ -3183,11 +3183,8 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
         helper = helper.replace("// PP_PAGE_SIZE", 'pageSize := opts.ReplayPageSize\n\tif pageSize <= 0 {\n\t\tpageSize = state.PageSize\n\t}')
         helper = helper.replace("currentUpstream, nextUpstream)", "currentUpstream, nextUpstream, pageSize)")
         helper = helper.replace("currentUpstream, nextUpstream, build)", "currentUpstream, nextUpstream, pageSize, build)")
-        for marker, availability in (("PP_WHOLE_TOTAL_MORE", 'underlying != ""'), ("PP_TOTAL_MORE", "more")):
-            helper = re.sub(r'(?m)^([ \t]*)// ' + marker + '$', lambda m: m[1] + 'if _, supplied := page["has_more"]; opts.TotalSeen && !supplied {\n'
-                            + m[1] + '\tpage["has_more"] = ' + availability + '\n' + m[1] + '}', helper)
     else:
-        helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE|WHOLE_TOTAL_MORE|TOTAL_MORE)\n', "", helper)
+        helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE)\n', "", helper)
     if p.slug == "cisco-meraki":
         if not dispatcher or "cli.AnnotateMerakiNextPage(text, linkNext(), codeOrchTakesPerPage(ep))" not in dispatcher:
             p.hand(hid, "reconcile the Meraki Link header annotation with the page budget")
@@ -3205,6 +3202,8 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
                                 'if annotations.Annotate != nil {\n'
                                 '\t\t\tannotations.Annotate(page, len(items), len(subset), localRemaining)\n\t\t}\n'
                                 '\t\treturn wrap(page, limited)')
+        if not apply_source_patch(p, hid, "cli/internal/mcp/meraki_execute_link_test.go", "meraki-local-availability"):
+            return {}
         for name in ("meraki_page_metadata.go", "meraki_page_metadata_test.go"):
             meraki = name + ".tmpl"
             write_template(p, hid, "cli/internal/mcp/" + name, render(meraki), meraki, "preserve Meraki Link pagination")
