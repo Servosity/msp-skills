@@ -1848,6 +1848,8 @@ func codeOrchEndpointMetadata(ep *codeOrchEndpoint) map[string]any {
 	// next_cursor comes back in params under this endpoint's page cursor name.
 	if ep.Page.CursorParam != "" {
 		out["cursor_param"] = ep.Page.CursorParam
+	} else if ep.Method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.NextCursorPath == "" {
+		out["cursor_param"] = bound.LocalPageCursorParam
 	}
 	if ep.Multipart {
 		out["multipart"] = map[string]any{
@@ -2046,7 +2048,8 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 	// An opaque MCP cursor from a bounded page resumes that page; a raw
 	// upstream cursor is sent as-is and anchors any local continuation.
 	mcpCursor, requestCursor := "", ""
-	if method == "GET" && ep.Page.CursorParam != "" {
+	readPageEligible := !executeTool && !ep.Mutating && !ep.NeedsConfirm && (method == "GET" || method == "POST")
+	if readPageEligible && ep.Page.CursorParam != "" {
 		// Offset- and page-numbered APIs take numbers here, so stringify before decoding.
 		if v, ok := params[ep.Page.CursorParam]; ok && v != nil {
 			if s := formatMCPParamValue(v); s != "" {
@@ -2207,17 +2210,25 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		return mcplib.NewToolResultError(err.Error()), nil
 	}
 	var text string
-	if method == "GET" && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "") {
-		text = bound.EndpointPageResponse(method, data, bound.PageOptions{
-			Cursor:         mcpCursor,
-			CursorParam:    ep.Page.CursorParam,
-			NextCursorPath: ep.Page.NextCursorPath,
-			RequestCursor:  requestCursor,
-		})
+	var metadata any
+	if platformSession != nil {
+		metadata = platformSession.OutputMetadata()
+	}
+	if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {
+		opts := bound.PageOptions{
+			Cursor:               mcpCursor,
+			CursorParam:          ep.Page.CursorParam,
+			NextCursorPath:       ep.Page.NextCursorPath,
+			HasMoreField:         ep.Page.HasMoreField,
+			ReadOnly:             true,
+			ExternalContinuation: ep.Page.ExternalContinuation,
+			RequestCursor:        requestCursor,
+		}
+		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil
 	} else if !gated && codeOrchUnpagedReadGET(ep, method) {
 		// A resolved gated call is not paged. The next page would refetch,
 		// and that refetch would repeat the write.
-		text = bound.EndpointLocalPageResponse(method, data, localPageCursor)
+		return mcplib.NewToolResultText(bound.LocalReadPage(data, localPageCursor, metadata)), nil
 	} else {
 		text = bound.EndpointResponse(method, data)
 	}
