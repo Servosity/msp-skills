@@ -3664,6 +3664,18 @@
      "contains": "func TestMetadataPageExternalSourceTraversal(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageCompleteVendorPageIsNotOutputLoss(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page.go",
+     "contains": "limited := localRemaining || preview != \"\"",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -3698,6 +3710,11 @@
     {
      "file": "cli/internal/mcp/tools.go",
      "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata, source)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/radar_list_window_test.go",
+     "contains": "func TestRadarRegisteredDirectCursor(",
      "code_only": true
     }
    ]

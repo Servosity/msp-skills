@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 
 	"backup-radar-pp-cli/internal/cliutil/testenv"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
@@ -77,9 +78,10 @@ func TestRadarTotalOnlyRead(t *testing.T) {
 				t.Fatal("backups_list is not registered")
 			}
 			type page struct {
-				Rows []int  `json:"Results"`
-				Next string `json:"next_cursor"`
-				More bool   `json:"has_more"`
+				Truncated bool   `json:"truncated"`
+				Rows      []int  `json:"Results"`
+				Next      string `json:"next_cursor"`
+				More      bool   `json:"has_more"`
 			}
 			read := func(args map[string]any, wantError bool) page {
 				t.Helper()
@@ -100,6 +102,9 @@ func TestRadarTotalOnlyRead(t *testing.T) {
 				return p
 			}
 			first := read(map[string]any{"Size": 51, "SearchByCompanyName": "London"}, false)
+			if !first.Truncated {
+				t.Fatalf("incorrect output truncation on first slice: %+v", first)
+			}
 			if len(first.Rows) != 50 || first.Next == "" || !first.More {
 				t.Fatal(first)
 			}
@@ -114,6 +119,9 @@ func TestRadarTotalOnlyRead(t *testing.T) {
 			read(map[string]any{"cursor": first.Next, "SearchByCompanyName": "London"}, true)
 			t.Setenv("BACKUP_RADAR_V2_API_KEY", "fixture-v2-key")
 			local := read(map[string]any{"cursor": first.Next, "SearchByCompanyName": "London"}, false)
+			if local.Truncated {
+				t.Fatalf("incorrect output truncation on local slice: %+v", local)
+			}
 			if !known {
 				if len(local.Rows) != 1 || local.Rows[0] != 50 || local.More || local.Next != "" || len(requests) != 2 || requests[1] != "1" {
 					t.Fatalf("last local slice with no vendor total: %+v", local)
@@ -121,6 +129,9 @@ func TestRadarTotalOnlyRead(t *testing.T) {
 				return
 			}
 			last := read(map[string]any{"cursor": local.Next, "SearchByCompanyName": "London"}, false)
+			if last.Truncated {
+				t.Fatalf("incorrect output truncation on last slice: %+v", last)
+			}
 			if len(local.Rows) != 1 || local.Rows[0] != 50 || !local.More || local.Next == "" || len(last.Rows) != 1 || last.Rows[0] != 51 || last.More || last.Next != "" {
 				t.Fatalf("local=%+v last=%+v", local, last)
 			}
@@ -128,5 +139,86 @@ func TestRadarTotalOnlyRead(t *testing.T) {
 				t.Fatal(requests)
 			}
 		})
+	}
+}
+
+func TestRadarRegisteredDirectCursor(t *testing.T) {
+	testenv.Isolate(t)
+	var queries []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if r.URL.Path != "/clients/devices" || q.Get("page_size") != "51" || r.Header.Get("x-api-key") != "fixture-v3" {
+			t.Errorf("unexpected vendor request %s", r.URL)
+		}
+		native := q.Get("cursor")
+		queries = append(queries, native)
+		rows := []int{}
+		var next any
+		switch native {
+		case "":
+			for i := 0; i < 51; i++ {
+				rows = append(rows, i)
+			}
+			next = "0"
+		case "0":
+			rows = append(rows, 51)
+		default:
+			t.Errorf("unexpected native cursor %q", native)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": rows, "total_count": 52, "next_cursor": next})
+	}))
+	defer srv.Close()
+	t.Setenv("BACKUP_RADAR_BASE_URL", srv.URL)
+	t.Setenv("BACKUP_RADAR_API_KEY", "fixture-v3")
+	s := server.NewMCPServer("fixture", "test")
+	RegisterTools(s)
+	tool := s.GetTool("devices_list")
+	if tool == nil {
+		t.Fatal("devices_list is not registered")
+	}
+	cursor := ""
+	seen := 0
+	for part, want := range []int{50, 1, 1} {
+		req := mcplib.CallToolRequest{}
+		args := map[string]any{"page_size": 51}
+		if cursor != "" {
+			args["cursor"] = cursor
+		}
+		req.Params.Name = "devices_list"
+		req.Params.Arguments = args
+		result, err := tool.Handler(context.Background(), req)
+		if err != nil || result == nil || result.IsError || len(result.Content) != 1 {
+			t.Fatalf("result=%v err=%v", result, err)
+		}
+		text := result.Content[0].(mcplib.TextContent).Text
+		var page struct {
+			Result struct {
+				Data   []int
+				Native json.RawMessage `json:"next_cursor"`
+				Total  int             `json:"total_count"`
+			}
+			Next      string `json:"next_cursor"`
+			Truncated bool   `json:"truncated"`
+		}
+		if json.Unmarshal([]byte(text), &page) != nil || len(page.Result.Data) != want || page.Result.Total != 52 || page.Truncated != (part == 0) {
+			t.Fatalf("slice %d: %s", part, text)
+		}
+		if native := string(page.Result.Native); native != []string{"", `"0"`, "null"}[part] {
+			t.Fatalf("slice %d exposed native cursor %q", part, native)
+		}
+		for _, id := range page.Result.Data {
+			if id != seen {
+				t.Fatalf("row %d, want %d", id, seen)
+			}
+			seen++
+		}
+		cursor = page.Next
+		if (cursor == "") != (part == 2) {
+			t.Fatalf("slice %d opaque cursor %q", part, cursor)
+		}
+	}
+	if seen != 52 || !slices.Equal(queries, []string{"", "", "0"}) {
+		t.Fatalf("seen=%d vendor cursors=%q", seen, queries)
 	}
 }

@@ -70,9 +70,10 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 			t.Setenv("JAMF_PRO_CLIENT_ID", "test-client")
 			t.Setenv("JAMF_PRO_CLIENT_SECRET", "fixture-secret")
 			type result struct {
-				Rows []int  `json:"results"`
-				More bool   `json:"has_more"`
-				Next string `json:"next_cursor"`
+				Truncated bool   `json:"truncated"`
+				Rows      []int  `json:"results"`
+				More      bool   `json:"has_more"`
+				Next      string `json:"next_cursor"`
 			}
 			endpoint := server.NewMCPServer("fixture", "test")
 			RegisterTools(endpoint)
@@ -97,6 +98,9 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 				return r
 			}
 			first := read(map[string]any{tc.size: 51, tc.filter: tc.value}, false)
+			if !first.Truncated {
+				t.Fatalf("incorrect output truncation on first slice: %+v", first)
+			}
 			for i, row := range first.Rows {
 				if row != i {
 					t.Fatalf("row %d came back as %d", i, row)
@@ -111,10 +115,16 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 			read(map[string]any{"page": first.Next, tc.filter: tc.value}, true)
 			t.Setenv("JAMF_PRO_CLIENT_ID", "test-client")
 			local := read(map[string]any{"page": first.Next, tc.filter: tc.value}, false)
+			if local.Truncated {
+				t.Fatalf("incorrect output truncation on local slice: %+v", local)
+			}
 			if !local.More || local.Next == "" || len(local.Rows) != 1 || local.Rows[0] != 50 {
 				t.Fatalf("local: %+v", local)
 			}
 			last := read(map[string]any{"page": local.Next, tc.filter: tc.value}, false)
+			if last.Truncated {
+				t.Fatalf("incorrect output truncation on last slice: %+v", last)
+			}
 			if last.More || last.Next != "" || len(last.Rows) != 1 || last.Rows[0] != 51 || len(pages) != 3 || pages[1] != "0" || pages[2] != "1" {
 				t.Fatalf("last: %+v, upstream pages %v", last, pages)
 			}

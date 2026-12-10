@@ -58,9 +58,10 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 			endpoint := server.NewMCPServer("fixture", "test")
 			RegisterTools(endpoint)
 			type result struct {
-				Rows []int  `json:"items"`
-				More bool   `json:"has_more"`
-				Next string `json:"next_cursor"`
+				Truncated bool   `json:"truncated"`
+				Rows      []int  `json:"items"`
+				More      bool   `json:"has_more"`
+				Next      string `json:"next_cursor"`
 			}
 			read := func(params map[string]any, wantError bool) result {
 				t.Helper()
@@ -77,6 +78,9 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 				return r
 			}
 			first := read(map[string]any{"pagination.limit": 51, "customerId": "42"}, false)
+			if !first.Truncated {
+				t.Fatalf("incorrect output truncation on first slice: %+v", first)
+			}
 			if !first.More || first.Next == "" || len(first.Rows) != 50 {
 				t.Fatalf("first: %+v", first)
 			}
@@ -88,6 +92,9 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 			read(map[string]any{"cursor": first.Next, "customerId": "43"}, true)
 			read(map[string]any{"cursor": first.Next, "customerId": "42", "pagination.limit": 99}, true)
 			local := read(map[string]any{"cursor": first.Next, "customerId": "42"}, false)
+			if local.Truncated {
+				t.Fatalf("incorrect output truncation on local slice: %+v", local)
+			}
 			if !known {
 				if len(local.Rows) != 1 || local.Rows[0] != 50 || local.More || local.Next != "" || len(pages) != 2 || pages[1] != "0" {
 					t.Fatalf("last local slice with no vendor total: %+v", local)
@@ -98,6 +105,9 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 				t.Fatalf("local: %+v", local)
 			}
 			last := read(map[string]any{"cursor": local.Next, "customerId": "42"}, false)
+			if last.Truncated {
+				t.Fatalf("incorrect output truncation on last slice: %+v", last)
+			}
 			if last.More || last.Next != "" || len(last.Rows) != 1 || last.Rows[0] != 51 || len(pages) != 3 || pages[1] != "0" || pages[2] != "51" {
 				t.Fatalf("last: %+v, upstream pages %v", last, pages)
 			}

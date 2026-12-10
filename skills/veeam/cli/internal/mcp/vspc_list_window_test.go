@@ -45,9 +45,10 @@ func TestVSPCTotalOnlyRead(t *testing.T) {
 	t.Setenv("VEEAM_BASE_URL", srv.URL+"/api/v3")
 	t.Setenv("VEEAM_TOKEN", "fixture-token")
 	type result struct {
-		Rows []int  `json:"data"`
-		More bool   `json:"has_more"`
-		Next string `json:"next_cursor"`
+		Truncated bool   `json:"truncated"`
+		Rows      []int  `json:"data"`
+		More      bool   `json:"has_more"`
+		Next      string `json:"next_cursor"`
 	}
 	endpoint := server.NewMCPServer("fixture", "test")
 	RegisterTools(endpoint)
@@ -72,6 +73,9 @@ func TestVSPCTotalOnlyRead(t *testing.T) {
 		return r
 	}
 	first := read(map[string]any{"limit": 51, "filter": "city==London"}, false)
+	if !first.Truncated {
+		t.Fatalf("incorrect output truncation on first slice: %+v", first)
+	}
 	for i, row := range first.Rows {
 		if row != i {
 			t.Fatalf("row %d came back as %d", i, row)
@@ -86,10 +90,16 @@ func TestVSPCTotalOnlyRead(t *testing.T) {
 	read(map[string]any{"offset": first.Next, "filter": "city==London"}, true)
 	t.Setenv("VEEAM_TOKEN", "fixture-token")
 	local := read(map[string]any{"offset": first.Next, "filter": "city==London"}, false)
+	if local.Truncated {
+		t.Fatalf("incorrect output truncation on local slice: %+v", local)
+	}
 	if !local.More || local.Next == "" || len(local.Rows) != 1 || local.Rows[0] != 50 {
 		t.Fatalf("local: %+v", local)
 	}
 	last := read(map[string]any{"offset": local.Next, "filter": "city==London"}, false)
+	if last.Truncated {
+		t.Fatalf("incorrect output truncation on last slice: %+v", last)
+	}
 	if last.More || last.Next != "" || len(last.Rows) != 1 || last.Rows[0] != 51 || len(pages) != 3 || pages[1] != "0" || pages[2] != "51" {
 		t.Fatalf("last: %+v, upstream pages %v", last, pages)
 	}

@@ -15,6 +15,8 @@ Issue #467 spans 85 connectors printed on 4.34.x or 4.35.x. This ledger tracks f
 
 The per-connector `TestLiveListContinuation` Cobra fixtures send both a reserved-character token and the literal string `0` through the returned flag for AFI, Apple Business, ESET Protect, Hook Security, TD SYNNEX customers, Warranty Apple and Zoom Phone. Backup Radar v3 covers both tokens in `TestLiveV3CursorContinuation`. Hook Security declares next_cursor required. Its terminal fixture supplies null.
 
+The registered Jamf Pro, Veeam, TD SYNNEX and Backup Radar numeric tools mark output truncated only while rows from the current vendor page remain locally buffered. Their fixtures check the local slice, the vendor transition and exhaustion. Backup Radar v3 devices returns the native next_cursor only after the last row of that vendor page.
+
 | Connector and entry point | #5503 | #5393 | #5430 | #5527 | Offline evidence |
 | --- | --- | --- | --- | --- | --- |
 | **abnormal**<br>`GET /soar/tokens`<br>`promoted_soar.go` | Open | N/A | Open | Open | Spec. Wire `offset, pageNumber`. The compiled pager selects `data`. The response schema declares `status, status_code, data, pagination`. #5527: confirm whether a successful page can omit the top-level projection (activities, attack_frequency, attack_stopped and 17 more), including intermediate pages that still carry a cursor. All 12 sync pagination configurations, including the fallback for unmatched resource names, advance from offset, pageNumber on full pages without a body cursor. Both root and dependent sync use that configuration. |
