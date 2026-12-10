@@ -1101,7 +1101,6 @@ reviews:
     - "!skills/autotask/cli/internal/cliutil/jwtshape*.go"
     - "!skills/autotask/cli/internal/cliutil/paths_test*.go"
     - "!skills/autotask/cli/internal/cliutil/text*.go"
-    - "!skills/autotask/cli/internal/learn/derive*.go"
     - "!skills/autotask/cli/internal/learn/journal_test*.go"
     - "!skills/autotask/cli/internal/mcp/cobratree/classify*.go"
     - "!skills/autotask/cli/internal/mcp/cobratree/cli*.go"

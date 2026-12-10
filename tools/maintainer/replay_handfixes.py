@@ -3180,14 +3180,14 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
         helper = helper.replace("currentUpstream, nextUpstream)", "currentUpstream, nextUpstream, pageSize)")
         helper = helper.replace("currentUpstream, nextUpstream, build)", "currentUpstream, nextUpstream, pageSize, build)")
         helper = re.sub(r'(?m)^(\s*)// PP_TOTAL_MORE$', lambda m: m[1] + 'if _, supplied := page["has_more"]; opts.TotalSeen && !supplied {\n'
-                        + m[1] + '\tpage["has_more"] = next != ""\n' + m[1] + '}', helper)
+                        + m[1] + '\tpage["has_more"] = more\n' + m[1] + '}', helper)
     else:
         helper = re.sub(r'(?m)^[ \t]*// PP_(TOTAL_NEXT|PAGE_SIZE|TOTAL_MORE)\n', "", helper)
     if p.slug == "cisco-meraki":
         if not dispatcher or "cli.AnnotateMerakiNextPage(text, linkNext(), codeOrchTakesPerPage(ep))" not in dispatcher:
             p.hand(hid, "reconcile the Meraki Link header annotation with the page budget")
             return {}
-        branch = "if readPageEligible && !gated"
+        branch = 'if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {'
         p.edit(hid, rel, "budget the existing Link header annotations on every slice", branch,
                "if linkNext != nil {\n\t\tmetadata = merakiPageMetadata(metadata, linkNext(), codeOrchTakesPerPage(ep))\n\t}\n\t" + branch,
                "metadata = merakiPageMetadata(", scope="codeOrchInvoke")
@@ -3196,11 +3196,11 @@ def r_metadata_page(p: Plan, hid: str, entry: dict) -> dict:
         helper = helper.replace("var meta map[string]json.RawMessage", "annotations, _ := metadata.(AnnotatedMetadata)\n"
                                 "\tif annotations.Annotate != nil {\n\t\tmetadata = annotations.Output\n\t}\n\tvar meta map[string]json.RawMessage")
         helper = helper.replace("payload = page", "if annotations.Annotate != nil {\n\t\t\t\tannotations.Annotate(page, 0, 0, false)\n\t\t\t}\n\t\t\tpayload = page")
-        helper = helper.replace('return wrap(page, next != "" || preview != "")',
+        helper = helper.replace('return wrap(page, more || preview != "")',
                                 'if annotations.Annotate != nil {\n\t\t\tconsumed := state.Offset + len(subset)\n'
                                 '\t\t\tif preview != "" {\n\t\t\t\tconsumed++\n\t\t\t}\n'
                                 '\t\t\tannotations.Annotate(page, len(items), len(subset), consumed < len(items))\n\t\t}\n'
-                                '\t\treturn wrap(page, next != "" || preview != "")')
+                                '\t\treturn wrap(page, more || preview != "")')
         for name in ("meraki_page_metadata.go", "meraki_page_metadata_test.go"):
             meraki = name + ".tmpl"
             write_template(p, hid, "cli/internal/mcp/" + name, render(meraki), meraki, "preserve Meraki Link pagination")
