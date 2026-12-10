@@ -104,7 +104,7 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 			}
 			seen := 51
 			cursor := local.Next
-			for i := 0; i < 4 && cursor != ""; i++ {
+			for i := 0; i < 4; i++ {
 				part := read(map[string]any{"cursor": cursor, "customerId": "42"}, false)
 				for _, id := range part.Rows {
 					if id != seen {
@@ -116,6 +116,9 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 					t.Fatalf("invalid slice %+v", part)
 				}
 				cursor = part.Next
+				if !part.More {
+					break
+				}
 			}
 			want := []string{"", "0", "51"}
 			if tc.rows == 102 {

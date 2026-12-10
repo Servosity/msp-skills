@@ -211,11 +211,11 @@ func TestRadarRegisteredDirectCursor(t *testing.T) {
 				var page struct {
 					Data      []int
 					Total     int    `json:"total_count"`
-					More      bool   `json:"has_more"`
+					More      *bool  `json:"has_more"`
 					Next      string `json:"next_cursor"`
 					Truncated bool   `json:"truncated"`
 				}
-				if json.Unmarshal([]byte(text), &page) != nil || len(page.Data) != want || page.Total != 52 || page.Truncated != (part == 0) || page.More != (part < 2) {
+				if json.Unmarshal([]byte(text), &page) != nil || len(page.Data) != want || page.Total != 52 || page.Truncated != (part == 0) || page.More == nil || *page.More != (part < 2) {
 					t.Fatalf("slice %d: %s", part, text)
 				}
 				if page.Next == "0" {
@@ -230,6 +230,9 @@ func TestRadarRegisteredDirectCursor(t *testing.T) {
 				cursor = page.Next
 				if (cursor == "") != (part == 2) {
 					t.Fatalf("slice %d opaque cursor %q", part, cursor)
+				}
+				if !*page.More {
+					break
 				}
 			}
 			if seen != 52 || !slices.Equal(queries, []string{"", "", "0"}) {
