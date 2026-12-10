@@ -3158,6 +3158,12 @@
      "contains": "r == '/' || r == filepath.Separator",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/superops_credential_holder.go",
+     "contains": "MCPServerCWDEnvVar: true,",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
