@@ -3938,7 +3938,6 @@ reviews:
     - "!skills/halopsa/cli/internal/cli/canned*.go"
     - "!skills/halopsa/cli/internal/cli/category*.go"
     - "!skills/halopsa/cli/internal/cli/certificate*.go"
-    - "!skills/halopsa/cli/internal/cli/channel*.go"
     - "!skills/halopsa/cli/internal/cli/charge*.go"
     - "!skills/halopsa/cli/internal/cli/chat*.go"
     - "!skills/halopsa/cli/internal/cli/client-contract*.go"
