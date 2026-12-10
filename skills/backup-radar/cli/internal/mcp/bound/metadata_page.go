@@ -194,10 +194,12 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		if localRemaining && !local {
 			// Release a vendor continuation only after this API page is consumed.
 			// A same-named vendor field on an unpaged response remains ordinary data.
-			if opts.NextCursorPath == "next_cursor" || opts.ExternalContinuation || (source != nil && nextUpstream != "") {
+			if opts.ExternalContinuation || (source != nil && nextUpstream != "") {
 				delete(page, "next_cursor")
 			}
-			hideUpstreamCursor(page, opts, next)
+			if path := strings.TrimSpace(opts.NextCursorPath); path != "" {
+				deletePresentedCursor(page, strings.Split(path, "."))
+			}
 		}
 		// If the vendor owns a control field, preserve its entire object
 		// beneath result. The outer page owns the MCP control fields alone.
