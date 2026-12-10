@@ -1049,6 +1049,7 @@ func (s *Store) migrate(ctx context.Context) error {
 			last_attempt_complete INTEGER NOT NULL DEFAULT 0,
 			scope_key TEXT NOT NULL DEFAULT ''
 		)`,
+		offsetCacheTable, offsetCacheDeleteTrigger, offsetCacheKeyTrigger,
 		resourcesFTSCreateSQL,
 		// CLI Printing Press: learn migrations
 		//

@@ -564,6 +564,13 @@ func syncResource(ctx context.Context, c interface {
 			lastSynced = time.Time{}
 		}
 	}
+	var removals int64
+	if offsetWalk {
+		removals, stateErr = db.CacheRemovals(resource)
+		if stateErr != nil {
+			return syncResult{Resource: resource, Err: stateErr}
+		}
+	}
 	knownVendor := false
 	var resumed *pipedriveOffsetWindow
 	if offsetWalk && cursor != "" {
@@ -571,6 +578,11 @@ func syncResource(ctx context.Context, c interface {
 			var saved pipedriveOffsetWindow
 			if err := json.Unmarshal([]byte(raw), &saved); err != nil || saved.Started.IsZero() || saved.Offset < 0 {
 				return syncResult{Resource: resource, Err: fmt.Errorf("invalid Pipedrive offset checkpoint")}
+			}
+			// Older window checkpoints have no evidence that the prefix still
+			// exists. Rewind inside the saved window if it cannot be certified.
+			if saved.Removals == nil || *saved.Removals != removals {
+				saved.Offset = 0
 			}
 			resumed = &saved
 			cursor = strconv.Itoa(saved.Offset)
@@ -614,7 +626,7 @@ func syncResource(ctx context.Context, c interface {
 	if resumed != nil {
 		effectiveSince = resumed.Since
 	}
-	window := pipedriveOffsetWindow{Since: effectiveSince, Started: requestedAt}
+	window := pipedriveOffsetWindow{Since: effectiveSince, Started: requestedAt, Removals: &removals}
 	sortParam := syncResourceSortParam(resource)
 	sortValue := syncResourceSortValue(resource)
 	sortField := syncResourceSortField(resource)
@@ -1121,6 +1133,7 @@ func syncResource(ctx context.Context, c interface {
 					reconcileErr = fmt.Errorf("reconciling %s: %w", resource, rerr)
 					fmt.Fprintf(syncEvents, `{"event":"reconcile_error","resource":"%s","scope":"*","error":%q}`+"\n", resource, rerr.Error())
 				} else {
+					removals += int64(deleted)
 					fmt.Fprintf(syncEvents, `{"event":"reconcile","resource":"%s","scope":"*","deleted":%d}`+"\n", resource, deleted)
 				}
 			} else {
@@ -1142,6 +1155,7 @@ func syncResource(ctx context.Context, c interface {
 					reconcileErr = fmt.Errorf("reconciling %s for tenant %s: %w", resource, tenantUUID, rerr)
 					fmt.Fprintf(syncEvents, `{"event":"reconcile_error","resource":"%s","scope":"%s","error":%q}`+"\n", resource, tenantUUID, rerr.Error())
 				} else {
+					removals += int64(deleted)
 					fmt.Fprintf(syncEvents, `{"event":"reconcile","resource":"%s","scope":"%s","deleted":%d}`+"\n", resource, tenantUUID, deleted)
 				}
 			} else {
@@ -1221,6 +1235,8 @@ func syncResource(ctx context.Context, c interface {
 	stateErr = nil
 	if watermark.IsZero() {
 		stateErr = db.SaveSyncProgressInScope(resource, scopeKey, finalCursor, cachedCount)
+	} else if offsetWalk {
+		stateErr = db.CompleteOffsetWalk(resource, scopeKey, cachedCount, watermark, removals)
 	} else {
 		stateErr = db.SaveSyncStateAtInScope(resource, scopeKey, finalCursor, cachedCount, watermark)
 	}
@@ -1269,10 +1285,11 @@ type paginationDefaults struct {
 const offsetWindowPrefix = "offset-window:"
 
 type pipedriveOffsetWindow struct {
-	Offset  int       `json:"offset"`
-	Since   string    `json:"since"`
-	Vendor  bool      `json:"vendor"`
-	Started time.Time `json:"started"`
+	Offset   int       `json:"offset"`
+	Since    string    `json:"since"`
+	Vendor   bool      `json:"vendor"`
+	Started  time.Time `json:"started"`
+	Removals *int64    `json:"cache_removals,omitempty"`
 }
 
 // Store the actual lower bound and the pagination contract, including an

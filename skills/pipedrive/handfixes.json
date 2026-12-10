@@ -1193,10 +1193,43 @@
     },
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "window := pipedriveOffsetWindow{Since: effectiveSince, Started: requestedAt}",
+     "contains": "window := pipedriveOffsetWindow{Since: effectiveSince, Started: requestedAt, Removals: &removals}",
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "offset-cache-prefix-rewind",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "offsetCacheTable, offsetCacheDeleteTrigger, offsetCacheKeyTrigger,",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/offset_cache.go",
+     "contains": "func (s *Store) CompleteOffsetWalk(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "saved.Removals == nil || *saved.Removals != removals",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "stateErr = db.CompleteOffsetWalk(",
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/pipedrive-cli/compiled_sync_test.go",
+     "contains": "func TestCompiledOffsetPrefixRewind(",
+     "code_only": true
+    }
+   ],
+   "summary": "Rewind interrupted Pipedrive offset walks when cached rows have been removed.",
+   "why": "Bind Pipedrive offset windows to the removal counter for their cached resource type. A missing prefix, including a previously unguarded window, must replay from zero with the original cutoff before completion. Only the successful full walk can count its own deliberate pruning towards the final atomic checkpoint."
   }
  ],
  "retired": [

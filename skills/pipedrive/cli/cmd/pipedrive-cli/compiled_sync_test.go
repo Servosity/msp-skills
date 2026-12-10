@@ -477,3 +477,119 @@ func TestCompiledOffsetQueryWindow(t *testing.T) {
 		})
 	}
 }
+
+func TestCompiledOffsetPrefixRewind(t *testing.T) {
+	for _, scenario := range []string{"empty-cache", "retained-history", "legacy-window", "during-fetch"} {
+		t.Run(scenario, func(t *testing.T) {
+			var history, fail atomic.Bool
+			history.Store(true)
+			type page struct {
+				start int
+				since string
+			}
+			requests := make(chan page, 20)
+			// The final response can race an independent SQLite cache edit.
+			var removeDuringFetch atomic.Pointer[store.Store]
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				start, err := strconv.Atoi(r.URL.Query().Get("start"))
+				if err != nil || r.URL.Path != "/leads" {
+					t.Errorf("unexpected request %v", r.URL)
+				}
+				requests <- page{start, r.URL.Query().Get("updated_since")}
+				if fail.Load() {
+					http.Error(w, "unavailable", 400)
+					return
+				}
+				if db := removeDuringFetch.Swap(nil); db != nil {
+					if _, err := db.DB().Exec("DELETE FROM resources WHERE resource_type='leads' AND id='27'"); err != nil {
+						t.Error(err)
+					}
+				}
+				var rows []map[string]int
+				if history.Load() {
+					rows = append(rows, map[string]int{"id": 9001})
+				} else {
+					for id := start + 1; id <= 301 && len(rows) < 100; id++ {
+						rows = append(rows, map[string]int{"id": id})
+					}
+				}
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]any{"data": rows})
+			}))
+			defer server.Close()
+			path, run := compiledSync(t, server)
+			args := []string{"--resources", "leads", "--since", "7d"}
+			capArgs := append(args, "--max-pages", "1")
+			run(true, args...)
+			<-requests
+			_, lastSuccess := syncAttempt(t, path, "leads")
+			history.Store(false)
+			run(true, capArgs...)
+			window := <-requests
+			if window.start != 0 || window.since == "" {
+				t.Fatal(window)
+			}
+			wantPages := func(starts ...int) {
+				t.Helper()
+				if len(requests) != len(starts) {
+					t.Fatalf("got %d requests, want offsets %v", len(requests), starts)
+				}
+				for _, start := range starts {
+					if got := <-requests; got != (page{start, window.since}) {
+						t.Fatalf("got page %+v, want %d in window %s", got, start, window.since)
+					}
+				}
+			}
+			db, err := store.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			switch scenario {
+			case "empty-cache":
+				_, err = db.DB().Exec("DELETE FROM resources WHERE resource_type='leads'")
+			case "retained-history":
+				// The row count stays identical even though one prefix ID is gone.
+				_, err = db.DB().Exec("UPDATE resources SET id='9002' WHERE resource_type='leads' AND id='27'")
+			case "legacy-window":
+				// Published window checkpoints predate the cache-removal counter.
+				_, err = db.DB().Exec(`UPDATE sync_state SET last_cursor='offset-window:' ||
+					json_remove(substr(last_cursor, length('offset-window:')+1), '$.cache_removals')
+					WHERE resource_type='leads'`)
+			case "during-fetch":
+				removeDuringFetch.Store(db)
+				run(false, args...)
+				wantPages(100, 200, 300)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			// A failed rewind must retain the original window and last success.
+			time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+			fail.Store(true)
+			run(false, args...)
+			wantPages(0)
+			if complete, watermark := syncAttempt(t, path, "leads"); complete || watermark != lastSuccess {
+				t.Fatalf("failed rewind completion=%v watermark=%s want %s", complete, watermark, lastSuccess)
+			}
+			fail.Store(false)
+			run(true, capArgs...)
+			wantPages(0)
+			run(true, capArgs...)
+			wantPages(100)
+			run(true, args...)
+			wantPages(200, 300)
+			var count int
+			err = db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type='leads' AND CAST(id AS INTEGER) BETWEEN 1 AND 301").Scan(&count)
+			if err != nil || count != 301 {
+				t.Fatalf("restored %d of 301 IDs, error %v", count, err)
+			}
+			if scenario != "empty-cache" {
+				assertSyncedRows(t, path, "leads", "9001")
+			}
+			if complete, _ := syncAttempt(t, path, "leads"); !complete {
+				t.Fatal("restored prefix did not complete")
+			}
+		})
+	}
+}
