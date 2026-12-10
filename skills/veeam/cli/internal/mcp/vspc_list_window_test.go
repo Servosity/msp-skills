@@ -82,6 +82,9 @@ func TestVSPCTotalOnlyRead(t *testing.T) {
 	}
 	read(map[string]any{"offset": first.Next, "filter": "city==Paris"}, true)
 	read(map[string]any{"offset": first.Next, "filter": "city==London", "limit": 99}, true)
+	t.Setenv("VEEAM_TOKEN", "another-tenant")
+	read(map[string]any{"offset": first.Next, "filter": "city==London"}, true)
+	t.Setenv("VEEAM_TOKEN", "fixture-token")
 	local := read(map[string]any{"offset": first.Next, "filter": "city==London"}, false)
 	if !local.More || local.Next == "" || len(local.Rows) != 1 || local.Rows[0] != 50 {
 		t.Fatalf("local: %+v", local)

@@ -101,6 +101,9 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 	}
 	read(map[string]any{"page": first.Next, "filter": "city==Paris"}, true)
 	read(map[string]any{"page": first.Next, "filter": "city==London", "page-size": 99}, true)
+	t.Setenv("JAMF_PRO_CLIENT_ID", "another-tenant")
+	read(map[string]any{"page": first.Next, "filter": "city==London"}, true)
+	t.Setenv("JAMF_PRO_CLIENT_ID", "test-client")
 	local := read(map[string]any{"page": first.Next, "filter": "city==London"}, false)
 	if !local.More || local.Next == "" || len(local.Rows) != 1 || local.Rows[0] != 50 {
 		t.Fatalf("local: %+v", local)
