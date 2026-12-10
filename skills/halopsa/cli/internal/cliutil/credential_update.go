@@ -12,10 +12,10 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// GlobalCredentialUpdate pins the destination directory while a caller holds the
+// CredentialUpdate pins the destination directory while a caller holds the
 // credential writer lock. Only the replacement published by this update can roll back.
-type GlobalCredentialUpdate struct {
-	root                        *os.Root
+type CredentialUpdate struct {
+	root, profile               *os.Root
 	path, name                  string
 	original, target, published os.FileInfo
 	previous                    []byte
@@ -23,16 +23,20 @@ type GlobalCredentialUpdate struct {
 	digest                      [sha256.Size]byte
 }
 
-func (u *GlobalCredentialUpdate) Close() error { return u.root.Close() }
+func (u *CredentialUpdate) Close() {
+	if u.profile != nil {
+		u.profile.Close()
+	}
+	u.root.Close()
+}
 
-func ReplaceGlobalCredentials(path string, creds *Credentials) (*GlobalCredentialUpdate, error) {
-	root, err := os.OpenRoot(filepath.Dir(path))
+func ReplaceCredentials(path string, creds *Credentials, explicit bool) (*CredentialUpdate, error) {
+	u, err := openCredentialUpdate(path, explicit)
 	if err != nil {
 		return nil, err
 	}
-	u := &GlobalCredentialUpdate{root: root, path: path, name: filepath.Base(path)}
 	if err := u.capture(); err != nil {
-		root.Close()
+		u.Close()
 		return nil, err
 	}
 	data, err := toml.Marshal(credentialsFileFrom(creds))
@@ -40,14 +44,51 @@ func ReplaceGlobalCredentials(path string, creds *Credentials) (*GlobalCredentia
 		u.published, err = u.publish(data, 0o600, u.original)
 	}
 	if err != nil {
-		root.Close()
+		u.Close()
 		return nil, err
 	}
 	u.digest = sha256.Sum256(data)
 	return u, nil
 }
 
-func (u *GlobalCredentialUpdate) checkDir() error {
+func openCredentialUpdate(path string, explicit bool) (*CredentialUpdate, error) {
+	u := &CredentialUpdate{path: path, name: filepath.Base(path)}
+	if !explicit {
+		root, err := os.OpenRoot(filepath.Dir(path))
+		u.root = root
+		return u, err
+	}
+	dir, name, _, profile, err := openExplicitProfile(path)
+	if err != nil {
+		return nil, err
+	}
+	parent, err := profile.Open(".")
+	if err == nil {
+		err = checkCredentialLockParent(parent, dir)
+		parent.Close()
+	}
+	if err != nil {
+		profile.Close()
+		return nil, err
+	}
+	root, err := openWritableDataDir(profile, name)
+	if err != nil {
+		profile.Close()
+		return nil, err
+	}
+	u.profile, u.root = profile, root
+	if explicitCredentialPinnedHook != nil {
+		explicitCredentialPinnedHook()
+	}
+	return u, nil
+}
+
+func (u *CredentialUpdate) checkDir() error {
+	if u.profile != nil {
+		if err := confirmPinnedDataDir(u.profile, u.root, "data"); err != nil {
+			return err
+		}
+	}
 	f, err := u.root.Open(".")
 	if err != nil {
 		return err
@@ -70,7 +111,7 @@ func (u *GlobalCredentialUpdate) checkDir() error {
 	return nil
 }
 
-func (u *GlobalCredentialUpdate) capture() error {
+func (u *CredentialUpdate) capture() error {
 	if err := u.checkDir(); err != nil {
 		return err
 	}
@@ -83,6 +124,9 @@ func (u *GlobalCredentialUpdate) capture() error {
 	}
 	u.original = fi
 	if fi.Mode()&os.ModeSymlink != 0 {
+		if u.profile != nil {
+			return errors.New("refusing to follow symlink in profile credentials")
+		}
 		u.link, err = u.root.Readlink(u.name)
 		if err != nil {
 			return err
@@ -90,7 +134,7 @@ func (u *GlobalCredentialUpdate) capture() error {
 	} else if !fi.Mode().IsRegular() || isReparsePoint(fi) {
 		return errors.New("credentials entry is not a regular file or supported alias")
 	}
-	u.previous, u.target, err = readTrustedSnapshot(u.originalTargetPath())
+	u.previous, u.target, err = u.readTrustedSnapshot(u.originalTargetPath())
 	if err != nil {
 		return err
 	}
@@ -102,8 +146,19 @@ func (u *GlobalCredentialUpdate) capture() error {
 
 // The access verdict, identity, mode and bytes all come from one open file.
 // Aliases are followed only for reading. Neither publishing nor rollback writes through one.
-func readTrustedSnapshot(path string) ([]byte, os.FileInfo, error) {
-	f, err := openConfigForRead(path)
+func (u *CredentialUpdate) readTrustedSnapshot(path string) ([]byte, os.FileInfo, error) {
+	var f *os.File
+	var err error
+	if u.profile == nil {
+		f, err = openConfigForRead(path)
+	} else {
+		parent, openErr := u.root.Open(".")
+		if openErr != nil {
+			return nil, nil, openErr
+		}
+		defer parent.Close()
+		f, err = openCredentialAt(parent, u.name, false)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -112,7 +167,7 @@ func readTrustedSnapshot(path string) ([]byte, os.FileInfo, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	if !fi.Mode().IsRegular() {
+	if !fi.Mode().IsRegular() || isReparsePoint(fi) {
 		return nil, nil, errors.New("credential snapshot is not regular")
 	}
 	if err := verifyPrivateCredentialFile(f, path); err != nil {
@@ -122,7 +177,7 @@ func readTrustedSnapshot(path string) ([]byte, os.FileInfo, error) {
 	return b, fi, err
 }
 
-func (u *GlobalCredentialUpdate) checkEntry(expected os.FileInfo) error {
+func (u *CredentialUpdate) checkEntry(expected os.FileInfo) error {
 	if err := u.checkDir(); err != nil {
 		return err
 	}
@@ -139,7 +194,7 @@ func (u *GlobalCredentialUpdate) checkEntry(expected os.FileInfo) error {
 	return nil
 }
 
-func (u *GlobalCredentialUpdate) publish(data []byte, mode os.FileMode, expected os.FileInfo) (os.FileInfo, error) {
+func (u *CredentialUpdate) publish(data []byte, mode os.FileMode, expected os.FileInfo) (os.FileInfo, error) {
 	name, err := explicitTempName(u.name)
 	if err != nil {
 		return nil, err
@@ -152,6 +207,9 @@ func (u *GlobalCredentialUpdate) publish(data []byte, mode os.FileMode, expected
 	defer f.Close()
 	if err := f.Chmod(mode); err != nil {
 		return nil, err
+	}
+	if u.profile != nil && explicitCredentialTempHook != nil {
+		explicitCredentialTempHook(f)
 	}
 	if err := verifyPrivateCredentialFile(f, u.path); err != nil {
 		return nil, err
@@ -172,14 +230,29 @@ func (u *GlobalCredentialUpdate) publish(data []byte, mode os.FileMode, expected
 	if err := renameInRoot(u.root, name, u.name); err != nil {
 		return nil, err
 	}
+	if u.profile != nil {
+		if explicitCredentialPublishHook != nil {
+			explicitCredentialPublishHook()
+		}
+		if err := u.checkEntry(info); err != nil {
+			return nil, err
+		}
+		b, published, err := u.readTrustedSnapshot(u.path)
+		if err != nil {
+			return nil, err
+		}
+		if !os.SameFile(info, published) || !bytes.Equal(b, data) {
+			return nil, errors.New("profile credentials changed during publication")
+		}
+	}
 	return info, nil
 }
 
-func (u *GlobalCredentialUpdate) Restore() error {
+func (u *CredentialUpdate) Restore() error {
 	if err := u.checkEntry(u.published); err != nil {
 		return err
 	}
-	cur, info, err := readTrustedSnapshot(u.path)
+	cur, info, err := u.readTrustedSnapshot(u.path)
 	if err != nil {
 		return err
 	}
@@ -196,7 +269,7 @@ func (u *GlobalCredentialUpdate) Restore() error {
 		_, err := u.publish(u.previous, u.target.Mode().Perm(), u.published)
 		return err
 	}
-	b, fi, err := readTrustedSnapshot(u.originalTargetPath())
+	b, fi, err := u.readTrustedSnapshot(u.originalTargetPath())
 	if err != nil {
 		return err
 	}
@@ -217,7 +290,7 @@ func (u *GlobalCredentialUpdate) Restore() error {
 	return renameInRoot(u.root, name, u.name)
 }
 
-func (u *GlobalCredentialUpdate) originalTargetPath() string {
+func (u *CredentialUpdate) originalTargetPath() string {
 	if u.link == "" {
 		return u.path
 	}

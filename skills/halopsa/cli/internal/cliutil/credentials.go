@@ -617,7 +617,7 @@ func openWritableDataDir(profile *os.Root, dataName string) (*os.Root, error) {
 // Pin the directory the name identified and refuse if that name is a link
 // or no longer names the opened directory.
 func pinDataDir(profile *os.Root, dataName string, info os.FileInfo) (*os.Root, error) {
-	if info.Mode()&os.ModeSymlink != 0 {
+	if isReparsePoint(info) {
 		return nil, fmt.Errorf("refusing to follow symlink %s", dataName)
 	}
 	if !info.IsDir() {
@@ -643,7 +643,7 @@ func confirmPinnedDataDir(profile *os.Root, dataRoot *os.Root, dataName string) 
 	if err != nil {
 		return err
 	}
-	if again.Mode()&os.ModeSymlink != 0 || !again.IsDir() || !os.SameFile(pinned, again) {
+	if isReparsePoint(again) || !again.IsDir() || !os.SameFile(pinned, again) {
 		return fmt.Errorf("refusing to follow symlink %s", dataName)
 	}
 	return nil

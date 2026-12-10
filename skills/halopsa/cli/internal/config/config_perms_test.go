@@ -501,3 +501,24 @@ func TestStoredGenerationRequiresPrivateSettings(t *testing.T) {
 		t.Fatal("accepted untrusted generation")
 	}
 }
+
+func TestCredentialLockRefusesBroadACL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "fixture")
+	lock := path + ".lock"
+	if err := os.WriteFile(lock, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	lockOwnerOnly(t, lock)
+	grantBroad(t, lock)
+	err := withOrderedFileLocks([]string{path}, func() error {
+		t.Fatal("entered the writer with a broad lock ACL")
+		return nil
+	})
+	if err == nil {
+		t.Fatal("expected a trust refusal")
+	}
+	info, err := os.Stat(lock)
+	if err != nil || info.Size() != 0 {
+		t.Fatal("changed broad lock", err)
+	}
+}

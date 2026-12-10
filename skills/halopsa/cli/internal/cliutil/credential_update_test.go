@@ -2,6 +2,7 @@
 package cliutil
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -45,7 +46,7 @@ func TestGlobalCredentialUpdateRollback(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			u, err := ReplaceGlobalCredentials(path, &Credentials{AccessToken: "fixture-new"})
+			u, err := ReplaceCredentials(path, &Credentials{AccessToken: "fixture-new"}, false)
 			if kind == "loose-source" {
 				if err == nil {
 					u.Close()
@@ -115,5 +116,88 @@ func TestOwnerMarkerRejectsOversizeRead(t *testing.T) {
 		if (err == nil) != (size == 128) || size == 128 && len(b) != size {
 			t.Fatalf("size %d: read %d, error %v", size, len(b), err)
 		}
+	}
+}
+
+func TestExplicitCredentialRollbackBindsPublishedFile(t *testing.T) {
+	for _, kind := range []string{"restore", "remove-created", "replacement", "changed-bytes", "replaced-created", "failed-publication"} {
+		t.Run(kind, func(t *testing.T) {
+			profile := t.TempDir()
+			path := filepath.Join(profile, "data", credentialsFileName)
+			put := func(b []byte) {
+				t.Helper()
+				if err := os.WriteFile(path, b, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			read := func() []byte {
+				t.Helper()
+				b, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return b
+			}
+			replace := func(b []byte) {
+				t.Helper()
+				if err := os.Rename(path, path+".prior"); err != nil {
+					t.Fatal(err)
+				}
+				put(b)
+			}
+			if err := os.Mkdir(filepath.Dir(path), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if kind != "remove-created" && kind != "replaced-created" {
+				put([]byte("original"))
+			}
+			if kind == "failed-publication" {
+				explicitCredentialPublishHook = func() { replace([]byte("other writer")) }
+				t.Cleanup(func() { explicitCredentialPublishHook = nil })
+			}
+			err := WithCredentialLock(filepath.Join(profile, ".credentials"), func() error {
+				u, err := ReplaceCredentials(path, &Credentials{AccessToken: "fixture"}, true)
+				if kind == "failed-publication" {
+					if err == nil || u != nil || string(read()) != "other writer" {
+						t.Fatal("failed publication armed rollback or changed the intervening write", err)
+					}
+					return nil
+				}
+				if err != nil {
+					return err
+				}
+				defer u.Close()
+				before := read()
+				switch kind {
+				case "replacement", "replaced-created":
+					replace(before)
+				case "changed-bytes":
+					put([]byte("updated in place"))
+				}
+				err = u.Restore()
+				switch kind {
+				case "restore":
+					if err != nil || string(read()) != "original" {
+						t.Fatal("original was not restored", err)
+					}
+				case "remove-created":
+					if _, statErr := os.Lstat(path); err != nil || !os.IsNotExist(statErr) {
+						t.Fatal("newly published file survived rollback", err, statErr)
+					}
+				case "replacement", "replaced-created":
+					if err == nil || !bytes.Equal(before, read()) {
+						t.Fatal("rollback accepted another inode", err)
+					}
+				case "changed-bytes":
+					if err == nil || string(read()) != "updated in place" {
+						t.Fatal("rollback changed another update", err)
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

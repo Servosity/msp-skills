@@ -2486,12 +2486,12 @@
     },
     {
      "file": "cli/internal/config/config.go",
-     "contains": "cliutil.ReplaceGlobalCredentials(credsPath, persisted.credentials())",
+     "contains": "cliutil.ReplaceCredentials(credsPath, persisted.credentials(), c.explicitConfig)",
      "code_only": true
     },
     {
      "file": "cli/internal/config/config.go",
-     "contains": "cliutil.ReplaceGlobalCredentials(src.credsPath, persisted.credentials())",
+     "contains": "cliutil.ReplaceCredentials(src.credsPath, persisted.credentials(), src.explicit)",
      "code_only": true
     },
     {
@@ -2582,6 +2582,131 @@
     {
      "file": "cli/internal/config/config_perms_test.go",
      "contains": "func TestStoredGenerationRequiresPrivateSettings(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "return cliutil.WithCredentialLock(ordered[i]",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "updates = append(updates, update)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config.go",
+     "contains": "err := updates[i].Restore()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_envsecret_test.go",
+     "contains": "func TestRefreshRollsBackOnlyCompletedPublications(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/config/config_perms_test.go",
+     "contains": "func TestCredentialLockRefusesBroadACL(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials.go",
+     "contains": "isReparsePoint(again) || !again.IsDir()",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "confirmPinnedDataDir(u.profile, u.root, \"data\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "f, err = openCredentialAt(parent, u.name, false)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update.go",
+     "contains": "!os.SameFile(info, published) || !bytes.Equal(b, data)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_update_test.go",
+     "contains": "func TestExplicitCredentialRollbackBindsPublishedFile(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials_test.go",
+     "contains": "func TestCredentialWritersRequireTrustedLock(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials_test.go",
+     "contains": "func TestFirstSaveInMissingProfileDirectory(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock.go",
+     "contains": "root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_RDWR",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock.go",
+     "contains": "openCredentialAt(parent, name, true)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock.go",
+     "contains": "checkSingleCredentialLockLink(f, fi)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock.go",
+     "contains": "os.SameFile(entry, fi)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock.go",
+     "contains": "if err := lockFile(f); err != nil",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock.go",
+     "contains": "checkCredentialLockParent(parent, parentDir)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_unix.go",
+     "contains": "openatNoFollow(int(parent.Fd()), name, flags|unix.O_NONBLOCK)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_unix.go",
+     "contains": "st.Nlink != 1",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_windows.go",
+     "contains": "RootDirectory: windows.Handle(parent.Fd())",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_windows.go",
+     "contains": "windows.FILE_OPEN_REPARSE_POINT|windows.FILE_NON_DIRECTORY_FILE",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_windows.go",
+     "contains": "info.NumberOfLinks != 1",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_test.go",
+     "contains": "func TestCredentialLockRefusesUntrustedEntries(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credential_lock_test.go",
+     "contains": "func TestCredentialLockSerializesProcesses(",
      "code_only": true
     }
    ]

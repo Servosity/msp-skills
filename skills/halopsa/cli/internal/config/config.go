@@ -1035,12 +1035,6 @@ func (c *Config) credentialsFilePath() (string, error) {
 	return cliutil.CredentialsFilePath()
 }
 
-type credentialsSnapshot struct {
-	path    string
-	data    []byte
-	missing bool
-}
-
 // credentialSaveBeforeLockHook runs after the lock path is chosen and before
 // it is acquired. Tests move a symlink in that window.
 var credentialSaveBeforeLockHook func()
@@ -1053,30 +1047,14 @@ func (c *Config) saveCredentialsThenConfig() error {
 	})
 }
 
-// withCredentialFileLock is the credential critical section. WithFileLock is
+// withCredentialFileLock is the credential critical section. WithCredentialLock is
 // not reentrant: a caller that already holds this path must not save through
 // saveCredentialsThenConfig.
 func (c *Config) withCredentialFileLock(fn func(credsPath string) error, otherLocks ...string) error {
 	requested := c.Path
-	if c.explicitConfig {
-		resolved, err := cliutil.ResolveConfigFilePath(requested)
-		if err != nil {
-			return err
-		}
-		if err := os.MkdirAll(filepath.Dir(resolved), 0o700); err != nil {
-			return err
-		}
-	}
-	// Resolve again now that the profile directory exists so the lock matches
-	// a reload through the same path.
 	_, _, lockPath, err := c.credentialSavePlan(requested)
 	if err != nil {
 		return err
-	}
-	if !c.explicitConfig {
-		if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
-			return err
-		}
 	}
 	locks := append([]string{lockPath}, otherLocks...)
 	if credentialSaveBeforeLockHook != nil {
@@ -1141,7 +1119,22 @@ func explicitProfileLockPath(credsPath string) (string, error) {
 	if filepath.Base(dataDir) != "data" {
 		return "", fmt.Errorf("unexpected credentials path %s", credsPath)
 	}
-	return filepath.Join(filepath.Dir(dataDir), ".credentials"), nil
+	lock := filepath.Join(filepath.Dir(dataDir), ".credentials")
+	// The first save may create the profile directory. Use the same lock
+	// before and after creation even if an ancestor has an alternate name.
+	for dir := filepath.Dir(lock); ; dir = filepath.Dir(dir) {
+		resolved, err := filepath.EvalSymlinks(dir)
+		if err == nil {
+			tail, err := filepath.Rel(dir, lock)
+			if err != nil {
+				return "", err
+			}
+			return filepath.Join(resolved, tail), nil
+		}
+		if !errors.Is(err, os.ErrNotExist) || filepath.Dir(dir) == dir {
+			return "", err
+		}
+	}
 }
 
 func (c *Config) saveCredentialsThenConfigLocked(credsPath string) error {
@@ -1149,11 +1142,8 @@ func (c *Config) saveCredentialsThenConfigLocked(credsPath string) error {
 		c.markAgentcookieManaged()
 		return c.save()
 	}
-	if c.explicitConfig {
-		return c.saveExplicitCredentialsThenConfig(credsPath)
-	}
 	persisted := c.configForSave()
-	update, err := cliutil.ReplaceGlobalCredentials(credsPath, persisted.credentials())
+	update, err := cliutil.ReplaceCredentials(credsPath, persisted.credentials(), c.explicitConfig)
 	if err != nil {
 		return err
 	}
@@ -1166,46 +1156,6 @@ func (c *Config) saveCredentialsThenConfigLocked(credsPath string) error {
 		return err
 	}
 	return nil
-}
-
-func (c *Config) saveExplicitCredentialsThenConfig(credsPath string) error {
-	snap, err := snapshotExplicitCredentials(credsPath)
-	if err != nil {
-		return err
-	}
-	persisted := c.configForSave()
-	if err := cliutil.SaveExplicitCredentials(credsPath, persisted.credentials()); err != nil {
-		return err
-	}
-	c.CredentialSource = "credentials file"
-	if err := c.save(); err != nil {
-		if restoreErr := restoreExplicitCredentials(snap); restoreErr != nil {
-			return fmt.Errorf("%w (credentials file %s was replaced; restore failed: %v)", err, credsPath, restoreErr)
-		}
-		return err
-	}
-	return nil
-}
-
-func snapshotExplicitCredentials(path string) (credentialsSnapshot, error) {
-	data, err := cliutil.ReadExplicitCredentialBytes(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return credentialsSnapshot{path: path, missing: true}, nil
-		}
-		return credentialsSnapshot{}, err
-	}
-	return credentialsSnapshot{path: path, data: data}, nil
-}
-
-func restoreExplicitCredentials(snap credentialsSnapshot) error {
-	if snap.path == "" {
-		return fmt.Errorf("credentials path unknown")
-	}
-	if snap.missing {
-		return cliutil.RemoveExplicitCredentials(snap.path)
-	}
-	return cliutil.WriteExplicitCredentialBytes(snap.path, snap.data)
 }
 
 // errOAuthRefreshLockRetry means the set of files holding the refresh token
@@ -1239,11 +1189,6 @@ type oauthTokenSource struct {
 	saveTarget   bool
 	alias        bool
 	creds        *cliutil.Credentials
-}
-
-type oauthRefreshSnap struct {
-	global *cliutil.GlobalCredentialUpdate
-	snap   credentialsSnapshot
 }
 
 // StageOAuthTokens records a token response in memory. The caller persists it
@@ -1485,23 +1430,9 @@ func (c *Config) oauthRefreshSources(pinToken string) ([]oauthTokenSource, error
 
 func (c *Config) oauthSaveTargetSource() (oauthTokenSource, error) {
 	requested := c.Path
-	if c.explicitConfig {
-		resolved, err := cliutil.ResolveConfigFilePath(requested)
-		if err != nil {
-			return oauthTokenSource{}, err
-		}
-		if err := os.MkdirAll(filepath.Dir(resolved), 0o700); err != nil {
-			return oauthTokenSource{}, err
-		}
-	}
 	_, credsPath, lockPath, err := c.credentialSavePlan(requested)
 	if err != nil {
 		return oauthTokenSource{}, err
-	}
-	if !c.explicitConfig {
-		if err := os.MkdirAll(filepath.Dir(lockPath), 0o700); err != nil {
-			return oauthTokenSource{}, err
-		}
 	}
 	if lockPath == "" {
 		return oauthTokenSource{}, fmt.Errorf("oauth refresh: credential lock path is empty")
@@ -1579,16 +1510,11 @@ func (c *Config) persistOAuthRefreshSources(locked []oauthTokenSource) error {
 	if c.AgentcookieManagedByExternalStore() {
 		return c.save()
 	}
-	var snaps []oauthRefreshSnap
+	var updates []*cliutil.CredentialUpdate
 	restore := func() error {
 		var first error
-		for i := len(snaps) - 1; i >= 0; i-- {
-			var err error
-			if snaps[i].global == nil {
-				err = restoreExplicitCredentials(snaps[i].snap)
-			} else {
-				err = snaps[i].global.Restore()
-			}
+		for i := len(updates) - 1; i >= 0; i-- {
+			err := updates[i].Restore()
 			if err != nil && first == nil {
 				first = err
 			}
@@ -1614,23 +1540,12 @@ func (c *Config) persistOAuthRefreshSources(locked []oauthTokenSource) error {
 		}
 		seen[src.credsPath] = struct{}{}
 		persisted := c.configForSave()
-		if !src.explicit {
-			update, err := cliutil.ReplaceGlobalCredentials(src.credsPath, persisted.credentials())
-			if err != nil {
-				return fail(err)
-			}
-			defer update.Close()
-			snaps = append(snaps, oauthRefreshSnap{global: update})
-			continue
-		}
-		snap, err := snapshotExplicitCredentials(src.credsPath)
+		update, err := cliutil.ReplaceCredentials(src.credsPath, persisted.credentials(), src.explicit)
 		if err != nil {
 			return fail(err)
 		}
-		snaps = append(snaps, oauthRefreshSnap{snap: snap})
-		if err := cliutil.SaveExplicitCredentials(src.credsPath, persisted.credentials()); err != nil {
-			return fail(err)
-		}
+		defer update.Close()
+		updates = append(updates, update)
 	}
 	c.CredentialSource = "credentials file"
 	if err := c.save(); err != nil {
@@ -1925,7 +1840,7 @@ func stringSubset(need, have []string) bool {
 }
 
 // withOrderedFileLocks takes each path in sorted order. An empty path fails
-// closed: WithFileLock treats "" as already held and would refresh unlocked.
+// closed before any credential writer runs.
 func withOrderedFileLocks(paths []string, fn func() error) error {
 	if len(paths) == 0 {
 		return fmt.Errorf("oauth refresh: credential lock path is empty")
@@ -1948,10 +1863,7 @@ func withOrderedFileLocks(paths []string, fn func() error) error {
 		if i == len(ordered) {
 			return fn()
 		}
-		if ordered[i] == "" {
-			return fmt.Errorf("oauth refresh: credential lock path is empty")
-		}
-		return cliutil.WithFileLock(ordered[i], func() error {
+		return cliutil.WithCredentialLock(ordered[i], func() error {
 			return nest(i + 1)
 		})
 	}

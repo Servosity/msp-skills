@@ -1347,3 +1347,77 @@ func TestCaptureCredentialStderrDrainsConcurrently(t *testing.T) {
 		t.Fatalf("captured stderr length = %d, want %d", len(got), len(want))
 	}
 }
+
+func TestCredentialWritersRequireTrustedLock(t *testing.T) {
+	for _, scope := range []string{"global", "profile"} {
+		for _, op := range []string{"save", "refresh"} {
+			t.Run(scope+"/"+op, func(t *testing.T) {
+				home, credsPath, _ := seedGlobalSession(t, "fixture")
+				var requested string
+				lock := credsPath + ".lock"
+				if scope == "profile" {
+					profile, path := writeProfileConfig(t, home, "lock-profile")
+					requested = path
+					lock = filepath.Join(profile, ".credentials.lock")
+					credsPath = filepath.Join(profile, "data", "credentials.toml")
+				}
+				cfg, err := config.Load(requested)
+				if err != nil {
+					t.Fatal(err)
+				}
+				writeConfigCredential(t, cfg, "before")
+				cfg, err = config.Load(requested)
+				if err != nil {
+					t.Fatal(err)
+				}
+				previous, err := os.ReadFile(credsPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				settings, err := os.ReadFile(cfg.Path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Remove(lock); err != nil {
+					t.Fatal(err)
+				}
+				target := filepath.Join(filepath.Dir(lock), "fixture-marker")
+				if err := os.WriteFile(target, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Link(target, lock); err != nil {
+					t.Fatal(err)
+				}
+				if op == "save" {
+					err = saveConfigCredential(cfg, "after")
+				} else {
+					err = cfg.WithOAuthRefreshLock("refresh-token", func(_ []*cliutil.Credentials, _ func() error, _ func(string) error) error {
+						t.Fatal("entered refresh with untrusted lock")
+						return nil
+					})
+				}
+				if err == nil || !strings.Contains(err.Error(), "lock") {
+					t.Fatal("expected lock refusal", err)
+				}
+				assertGlobalUnchanged(t, target, nil)
+				assertGlobalUnchanged(t, credsPath, previous)
+				assertGlobalUnchanged(t, cfg.Path, settings)
+			})
+		}
+	}
+}
+
+func TestFirstSaveInMissingProfileDirectory(t *testing.T) {
+	home, _ := resetCredentialEnv(t)
+	path := filepath.Join(home, "new", "profile", "settings.toml")
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeConfigCredential(t, cfg, "fixture")
+	reloaded, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertConfigCredential(t, reloaded, "fixture")
+}

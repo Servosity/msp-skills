@@ -458,3 +458,34 @@ func TestBorrowedMintWaitsForGlobalWriter(t *testing.T) {
 		t.Fatal("profile saved a superseded mint", err)
 	}
 }
+
+func TestRefreshRollsBackOnlyCompletedPublications(t *testing.T) {
+	dir := t.TempDir()
+	global := filepath.Join(dir, "global")
+	profile := filepath.Join(dir, "profile")
+	local := filepath.Join(profile, "data", "credentials.toml")
+	if err := os.MkdirAll(local, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(global, []byte("prior"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &Config{Path: filepath.Join(dir, "settings.toml"), AccessToken: "fixture"}
+	err := withOrderedFileLocks([]string{global, filepath.Join(profile, ".credentials")}, func() error {
+		return cfg.persistOAuthRefreshSources([]oauthTokenSource{
+			{credsPath: global},
+			{credsPath: local, explicit: true},
+		})
+	})
+	if err == nil || !strings.Contains(err.Error(), "regular file") || strings.Contains(err.Error(), "restore failed") {
+		t.Fatal("expected the original publication refusal", err)
+	}
+	b, err := os.ReadFile(global)
+	if err != nil || string(b) != "prior" {
+		t.Fatal("earlier publication did not roll back", err)
+	}
+	info, err := os.Lstat(local)
+	if err != nil || !info.IsDir() {
+		t.Fatal("failed destination was changed", err)
+	}
+}
