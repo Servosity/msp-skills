@@ -3917,9 +3917,9 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
                old.replace('v == "0"', marker), marker, scope="paginatedGet")
     if p.slug == "jamf-pro":
         anchor = "pageSize := 0"
-        select_size = 'if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" && clean["page-size"] != "" {\n\t\tlimitParam = "page-size"\n\t}\n\t'
+        select_size = 'if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" {\n\t\tfor _, alias := range []string{"page-size", "size"} {\n\t\t\tif clean[alias] != "" {\n\t\t\t\tlimitParam = alias\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\t'
         p.edit(hid, directory + "helpers.go", "keep the requested Jamf size alias", anchor,
-               select_size + anchor, 'limitParam = "page-size"', scope="paginatedGet")
+               select_size + anchor, 'limitParam = alias', scope="paginatedGet")
     tmpl = "live_list_page.go.tmpl"
     want = render(tmpl, MODULE=p.module)
     if p.slug == "td-synnex":
@@ -3939,6 +3939,7 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
         p.restore(hid, directory + "live_list_contract.go")
     if p.slug == "jamf-pro":
         p.restore(hid, "cli/internal/jamfpage/window.go")
+        p.restore(hid, "cli/internal/jamfblackbox/pagination_alias_test.go")
     p.restore(hid, directory + "live_list_page_test.go")
     return {}
 

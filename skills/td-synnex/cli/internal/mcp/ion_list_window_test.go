@@ -7,6 +7,7 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"td-synnex-pp-cli/internal/cliutil/testenv"
@@ -20,7 +21,8 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		known bool
-	}{{"reported total", true}, {"missing total", false}} {
+		rows  int
+	}{{"reported total", true, 52}, {"short last page without total", false, 52}, {"full last page without total", false, 102}} {
 		t.Run(tc.name, func(t *testing.T) {
 			known := tc.known
 			testenv.Isolate(t)
@@ -35,19 +37,21 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 				page := q.Get("pagination.offset")
 				pages = append(pages, page)
 				ids := []int{}
-				switch page {
-				case "", "0":
-					for i := 0; i < 51; i++ {
-						ids = append(ids, i)
+				start := 0
+				if page != "" {
+					n, err := strconv.Atoi(page)
+					if err != nil || n < 0 || n > tc.rows {
+						t.Errorf("unexpected page %q", page)
+						return
 					}
-				case "51":
-					ids = append(ids, 51)
-				default:
-					t.Errorf("unexpected page %q", page)
+					start = n
+				}
+				for i := start; i < min(tc.rows, start+51); i++ {
+					ids = append(ids, i)
 				}
 				body := map[string]any{"items": ids, "totalCount": "900"}
 				if known {
-					body["paginationResponse"] = map[string]int{"totalSize": 52}
+					body["paginationResponse"] = map[string]int{"totalSize": tc.rows}
 				}
 				_ = json.NewEncoder(w).Encode(body)
 			}))
@@ -95,21 +99,30 @@ func TestIONSubscriptionTotalOnlyRead(t *testing.T) {
 			if local.Truncated {
 				t.Fatalf("incorrect output truncation on local slice: %+v", local)
 			}
-			if !known {
-				if len(local.Rows) != 1 || local.Rows[0] != 50 || local.More || local.Next != "" || len(pages) != 2 || pages[1] != "0" {
-					t.Fatalf("last local slice with no vendor total: %+v", local)
-				}
-				return
-			}
 			if !local.More || local.Next == "" || len(local.Rows) != 1 || local.Rows[0] != 50 {
 				t.Fatalf("local: %+v", local)
 			}
-			last := read(map[string]any{"cursor": local.Next, "customerId": "42"}, false)
-			if last.Truncated {
-				t.Fatalf("incorrect output truncation on last slice: %+v", last)
+			seen := 51
+			cursor := local.Next
+			for i := 0; i < 4 && cursor != ""; i++ {
+				part := read(map[string]any{"cursor": cursor, "customerId": "42"}, false)
+				for _, id := range part.Rows {
+					if id != seen {
+						t.Fatalf("got row %d want %d", id, seen)
+					}
+					seen++
+				}
+				if part.More != (part.Next != "") || part.Truncated != (len(part.Rows) == 50) {
+					t.Fatalf("invalid slice %+v", part)
+				}
+				cursor = part.Next
 			}
-			if last.More || last.Next != "" || len(last.Rows) != 1 || last.Rows[0] != 51 || len(pages) != 3 || pages[1] != "0" || pages[2] != "51" {
-				t.Fatalf("last: %+v, upstream pages %v", last, pages)
+			want := []string{"", "0", "51"}
+			if tc.rows == 102 {
+				want = append(want, "51", "102")
+			}
+			if cursor != "" || seen != tc.rows || !slices.Equal(pages, want) {
+				t.Fatalf("received %d, cursor %q, pages %v", seen, cursor, pages)
 			}
 		})
 	}

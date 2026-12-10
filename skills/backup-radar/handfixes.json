@@ -3716,6 +3716,11 @@
      "file": "cli/internal/mcp/radar_list_window_test.go",
      "contains": "func TestRadarRegisteredDirectCursor(",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "if payload, source, ok := radarCursorPage(data, requestCursor); ok {",
+     "code_only": true
     }
    ]
   }

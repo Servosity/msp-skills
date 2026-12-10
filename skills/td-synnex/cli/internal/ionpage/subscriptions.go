@@ -5,6 +5,7 @@ package ionpage
 
 import (
 	"encoding/json"
+	"math"
 	"strconv"
 )
 
@@ -29,27 +30,30 @@ func Requested(params map[string]string) (Window, bool) {
 
 // totalSize is filtered; the separate top-level totalCount can include other
 // subscriptions. Advance by rows received so a server-side clamp skips none.
-func (w Window) Read(data json.RawMessage) (total int, next int, more bool, ok bool) {
+func (w Window) Read(data json.RawMessage) (total *int, next int, more bool, ok bool) {
 	var body struct {
 		Items      []json.RawMessage `json:"items"`
 		Pagination struct {
 			Total *int `json:"totalSize"`
 		} `json:"paginationResponse"`
 	}
-	if json.Unmarshal(data, &body) != nil || body.Pagination.Total == nil || body.Items == nil {
+	if json.Unmarshal(data, &body) != nil || body.Items == nil || w.Start < 0 || w.Size < 1 || len(body.Items) > w.Size || len(body.Items) > math.MaxInt-w.Start {
 		return
 	}
-	total = *body.Pagination.Total
-	if total < 0 || w.Start < 0 || w.Size < 1 || len(body.Items) > w.Size {
-		return 0, 0, false, false
+	next = w.Start + len(body.Items)
+	total = body.Pagination.Total
+	if total == nil {
+		// A full offset page without a count needs a probe of the next window.
+		return nil, next, len(body.Items) == w.Size, true
 	}
-	if w.Start >= total {
+	if *total < 0 {
+		return nil, 0, false, false
+	}
+	if w.Start >= *total {
 		return total, 0, false, len(body.Items) == 0
 	}
-	remaining := total - w.Start
-	if len(body.Items) == 0 || len(body.Items) > remaining {
-		return 0, 0, false, false
+	if len(body.Items) == 0 || next > *total {
+		return nil, 0, false, false
 	}
-	next = w.Start + len(body.Items)
-	return total, next, next < total, true
+	return total, next, next < *total, true
 }

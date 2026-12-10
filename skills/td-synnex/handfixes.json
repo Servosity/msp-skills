@@ -2906,7 +2906,7 @@
     },
     {
      "file": "cli/internal/ionpage/subscriptions.go",
-     "contains": "total = *body.Pagination.Total",
+     "contains": "total = body.Pagination.Total",
      "code_only": true
     },
     {

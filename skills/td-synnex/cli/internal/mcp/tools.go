@@ -1474,7 +1474,7 @@ func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, page
 			CurrentCursor:   strconv.Itoa(w.Start) + pageConfig.suffix,
 		}
 		if total, next, more, ok := w.Read(data); ok {
-			source.Total = &total
+			source.Total = total
 			if more {
 				source.NextCursor = strconv.Itoa(next) + pageConfig.suffix
 			}

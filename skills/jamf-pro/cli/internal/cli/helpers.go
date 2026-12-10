@@ -1514,8 +1514,13 @@ func paginatedGet(ctx context.Context, c interface {
 		return data, nil
 	}
 
-	if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" && clean["page-size"] != "" {
-		limitParam = "page-size"
+	if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" {
+		for _, alias := range []string{"page-size", "size"} {
+			if clean[alias] != "" {
+				limitParam = alias
+				break
+			}
+		}
 	}
 	pageSize := 0
 	if paginationType == "offset" || paginationType == "page" {

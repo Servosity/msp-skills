@@ -42,10 +42,15 @@
  		}
  		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
  	}
-@@ -958,6 +970,19 @@
+@@ -958,6 +970,24 @@
  	var metadata any
  	if platformSession != nil {
  		metadata = platformSession.OutputMetadata()
++	}
++	if readOnly && method == "GET" && pageConfig.CursorParam == "cursor" && pageConfig.NextCursorPath == "next_cursor" {
++		if payload, source, ok := radarCursorPage(data, requestCursor); ok {
++			return mcpResultText(bound.EndpointPageWithMetadata(method, payload, opts, metadata, source))
++		}
 +	}
 +	if w := pageConfig.window; w != nil {
 +		source := bound.ReadPageSource{

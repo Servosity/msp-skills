@@ -971,6 +971,11 @@ func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, page
 	if platformSession != nil {
 		metadata = platformSession.OutputMetadata()
 	}
+	if readOnly && method == "GET" && pageConfig.CursorParam == "cursor" && pageConfig.NextCursorPath == "next_cursor" {
+		if payload, source, ok := radarCursorPage(data, requestCursor); ok {
+			return mcpResultText(bound.EndpointPageWithMetadata(method, payload, opts, metadata, source))
+		}
+	}
 	if w := pageConfig.window; w != nil {
 		source := bound.ReadPageSource{
 			CollectionField: "Results",

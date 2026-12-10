@@ -2286,7 +2286,12 @@
     },
     {
      "file": "cli/internal/cli/helpers.go",
-     "contains": "limitParam = \"page-size\"",
+     "contains": "limitParam = alias",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/jamfblackbox/pagination_alias_test.go",
+     "contains": "func TestComputersPreviewPageSizeAliases(",
      "code_only": true
     }
    ]

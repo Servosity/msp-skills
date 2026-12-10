@@ -25,6 +25,7 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 		{"buildings.list", "/api/v1/buildings", "page-size", "", "filter", "city==London"},
 		{"computers_preview.list-computers", "/api/preview/computers", "pagesize", "page-size", "sort", "id:asc"},
 		{"computers_preview.list-computers", "/api/preview/computers", "page-size", "pagesize", "sort", "id:asc"},
+		{"computers_preview.list-computers", "/api/preview/computers", "size", "pagesize", "sort", "id:asc"},
 	} {
 		t.Run(tc.endpoint+"/"+tc.size, func(t *testing.T) {
 			t.Setenv("JAMF_PRO_HOME", testenv.Isolate(t))

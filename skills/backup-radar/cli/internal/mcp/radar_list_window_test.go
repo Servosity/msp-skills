@@ -143,82 +143,98 @@ func TestRadarTotalOnlyRead(t *testing.T) {
 }
 
 func TestRadarRegisteredDirectCursor(t *testing.T) {
-	testenv.Isolate(t)
-	var queries []string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		q := r.URL.Query()
-		if r.URL.Path != "/clients/devices" || q.Get("page_size") != "51" || r.Header.Get("x-api-key") != "fixture-v3" {
-			t.Errorf("unexpected vendor request %s", r.URL)
-		}
-		native := q.Get("cursor")
-		queries = append(queries, native)
-		rows := []int{}
-		var next any
-		switch native {
-		case "":
-			for i := 0; i < 51; i++ {
-				rows = append(rows, i)
+	for _, tc := range []struct {
+		tool, path string
+		omit       bool
+	}{
+		{"devices_list", "/clients/devices", false}, {"devices_list", "/clients/devices", true},
+		{"health_list", "/clients/health", false}, {"health_list", "/clients/health", true},
+	} {
+		t.Run(fmt.Sprintf("%s/omitted=%t", tc.tool, tc.omit), func(t *testing.T) {
+			testenv.Isolate(t)
+			filter, wire := "device_name", "filter[device_name]"
+			if tc.tool == "health_list" {
+				filter, wire = "client_name", "filter[client.name]"
 			}
-			next = "0"
-		case "0":
-			rows = append(rows, 51)
-		default:
-			t.Errorf("unexpected native cursor %q", native)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": rows, "total_count": 52, "next_cursor": next})
-	}))
-	defer srv.Close()
-	t.Setenv("BACKUP_RADAR_BASE_URL", srv.URL)
-	t.Setenv("BACKUP_RADAR_API_KEY", "fixture-v3")
-	s := server.NewMCPServer("fixture", "test")
-	RegisterTools(s)
-	tool := s.GetTool("devices_list")
-	if tool == nil {
-		t.Fatal("devices_list is not registered")
-	}
-	cursor := ""
-	seen := 0
-	for part, want := range []int{50, 1, 1} {
-		req := mcplib.CallToolRequest{}
-		args := map[string]any{"page_size": 51}
-		if cursor != "" {
-			args["cursor"] = cursor
-		}
-		req.Params.Name = "devices_list"
-		req.Params.Arguments = args
-		result, err := tool.Handler(context.Background(), req)
-		if err != nil || result == nil || result.IsError || len(result.Content) != 1 {
-			t.Fatalf("result=%v err=%v", result, err)
-		}
-		text := result.Content[0].(mcplib.TextContent).Text
-		var page struct {
-			Result struct {
-				Data   []int
-				Native json.RawMessage `json:"next_cursor"`
-				Total  int             `json:"total_count"`
+			var queries []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if r.URL.Path != tc.path || q.Get("page_size") != "51" || q.Get(wire) != "alpha" || r.Header.Get("x-api-key") != "fixture-v3" {
+					t.Errorf("unexpected vendor request %s", r.URL)
+				}
+				native := q.Get("cursor")
+				queries = append(queries, native)
+				rows := []int{}
+				var next any
+				switch native {
+				case "":
+					for i := 0; i < 51; i++ {
+						rows = append(rows, i)
+					}
+					next = "0"
+				case "0":
+					rows = append(rows, 51)
+				default:
+					t.Errorf("unexpected native cursor %q", native)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				envelope := map[string]any{"data": rows, "total_count": 52}
+				if next != nil || !tc.omit {
+					envelope["next_cursor"] = next
+				}
+				_ = json.NewEncoder(w).Encode(envelope)
+			}))
+			defer srv.Close()
+			t.Setenv("BACKUP_RADAR_BASE_URL", srv.URL)
+			t.Setenv("BACKUP_RADAR_API_KEY", "fixture-v3")
+			s := server.NewMCPServer("fixture", "test")
+			RegisterTools(s)
+			tool := s.GetTool(tc.tool)
+			if tool == nil {
+				t.Fatal("devices_list is not registered")
 			}
-			Next      string `json:"next_cursor"`
-			Truncated bool   `json:"truncated"`
-		}
-		if json.Unmarshal([]byte(text), &page) != nil || len(page.Result.Data) != want || page.Result.Total != 52 || page.Truncated != (part == 0) {
-			t.Fatalf("slice %d: %s", part, text)
-		}
-		if native := string(page.Result.Native); native != []string{"", `"0"`, "null"}[part] {
-			t.Fatalf("slice %d exposed native cursor %q", part, native)
-		}
-		for _, id := range page.Result.Data {
-			if id != seen {
-				t.Fatalf("row %d, want %d", id, seen)
+			cursor := ""
+			seen := 0
+			for part, want := range []int{50, 1, 1} {
+				req := mcplib.CallToolRequest{}
+				args := map[string]any{"page_size": 51, filter: "alpha"}
+				if cursor != "" {
+					args["cursor"] = cursor
+				}
+				req.Params.Name = tc.tool
+				req.Params.Arguments = args
+				result, err := tool.Handler(context.Background(), req)
+				if err != nil || result == nil || result.IsError || len(result.Content) != 1 {
+					t.Fatalf("result=%v err=%v", result, err)
+				}
+				text := result.Content[0].(mcplib.TextContent).Text
+				var page struct {
+					Data      []int
+					Total     int    `json:"total_count"`
+					More      bool   `json:"has_more"`
+					Next      string `json:"next_cursor"`
+					Truncated bool   `json:"truncated"`
+				}
+				if json.Unmarshal([]byte(text), &page) != nil || len(page.Data) != want || page.Total != 52 || page.Truncated != (part == 0) || page.More != (part < 2) {
+					t.Fatalf("slice %d: %s", part, text)
+				}
+				if page.Next == "0" {
+					t.Fatal("next_cursor must resume the bounded tool")
+				}
+				for _, id := range page.Data {
+					if id != seen {
+						t.Fatalf("row %d, want %d", id, seen)
+					}
+					seen++
+				}
+				cursor = page.Next
+				if (cursor == "") != (part == 2) {
+					t.Fatalf("slice %d opaque cursor %q", part, cursor)
+				}
 			}
-			seen++
-		}
-		cursor = page.Next
-		if (cursor == "") != (part == 2) {
-			t.Fatalf("slice %d opaque cursor %q", part, cursor)
-		}
-	}
-	if seen != 52 || !slices.Equal(queries, []string{"", "", "0"}) {
-		t.Fatalf("seen=%d vendor cursors=%q", seen, queries)
+			if seen != 52 || !slices.Equal(queries, []string{"", "", "0"}) {
+				t.Fatalf("seen=%d vendor cursors=%q", seen, queries)
+			}
+		})
 	}
 }

@@ -19,7 +19,7 @@ func (r *liveListPageReader) readContinuation(data json.RawMessage, params map[s
 		if !ok {
 			return nil
 		}
-		page := &liveListPage{flag: "--pagination-offset", count: &total}
+		page := &liveListPage{flag: "--pagination-offset", count: total}
 		if more {
 			page.next = strconv.Itoa(offset)
 		}
