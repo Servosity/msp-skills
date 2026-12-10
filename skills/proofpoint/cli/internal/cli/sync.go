@@ -44,10 +44,20 @@ type syncResult struct {
 	Count            int
 	Err              error
 	Warn             error
+	RetentionGap     *siemRetentionGap
 	ForbiddenKey     string // Hand-fix (handfixes.json sync-forbidden-not-partial): the sync_state key the vendor refused
 	IntegrityFailure bool
 	Duration         time.Duration
 }
+
+// The reported interval is the portion of a requested walk that TAP can no
+// longer serve. Both endpoints are UTC and End is the first requested instant.
+type siemRetentionGap struct {
+	Start string `json:"start"`
+	End   string `json:"end"`
+}
+
+const siemResumePrefix = "tap-through:"
 
 const syncWatermarkOverlap = time.Second
 
@@ -313,7 +323,14 @@ Resource scoping:
 			var firstErr error
 			var firstPlaceholderErr error
 			resourceOutcomes := &syncOutcomes{} // Hand-fix (handfixes.json sync-forbidden-not-partial)
+			retentionGaps := make(map[string]siemRetentionGap)
 			for res := range results {
+				if gap := res.RetentionGap; gap != nil {
+					retentionGaps[res.Resource] = *gap
+					if humanFriendly {
+						fmt.Fprintf(os.Stderr, "  %s: TAP retention prevents recovery of %s through %s\n", res.Resource, gap.Start, gap.End)
+					}
+				}
 				resourceOutcomes.note(db, res, c.DryRun)
 				if res.Err != nil {
 					if humanFriendly {
@@ -331,8 +348,8 @@ Resource scoping:
 						criticalErrCount++
 						criticalFailedResources = append(criticalFailedResources, res.Resource)
 					}
-				} else if res.Warn != nil {
-					if humanFriendly {
+				} else if res.Warn != nil || res.RetentionGap != nil {
+					if humanFriendly && res.Warn != nil {
 						fmt.Fprintf(os.Stderr, "  %s: warning: %v\n", res.Resource, res.Warn)
 					}
 					totalSynced += res.Count
@@ -360,8 +377,13 @@ Resource scoping:
 						totalSynced, totalResources, elapsed.Seconds())
 				}
 			} else {
+				var retentionFields string
+				if len(retentionGaps) > 0 {
+					encoded, _ := json.Marshal(retentionGaps)
+					retentionFields = `,"retention_gaps":` + string(encoded)
+				}
 				fmt.Fprintf(syncEventWriter, `{"event":"sync_summary","total_records":%d,"resources":%d,"success":%d,"warned":%d,"errored":%d,"duration_ms":%d%s}`+"\n",
-					totalSynced, totalResources, successCount, warnCount, errCount, elapsed.Milliseconds(), resourceOutcomes.summaryJSON())
+					totalSynced, totalResources, successCount, warnCount, errCount, elapsed.Milliseconds(), resourceOutcomes.summaryJSON()+retentionFields)
 			}
 
 			// Lookup refresh (learn loop): derive entity_lookups rows under
@@ -384,33 +406,39 @@ Resource scoping:
 			// one-shot sync_warning with reason "exit_policy_default_changed" so
 			// CI scripts that depend on $? != 0 can discover the contract change
 			// without reading the CHANGELOG.
-			if firstPlaceholderErr != nil {
-				return classifyAPIError(cmd.OutOrStdout(), firstPlaceholderErr, flags)
-			}
-			if strict && errCount > 0 {
-				return errors.New(describeFailedResources(errCount, failedResources))
-			}
-			if criticalErrCount > 0 {
-				return errors.New(describeCriticalFailedResources(criticalErrCount, criticalFailedResources))
-			}
-			if successCount == 0 {
-				if warnCount > 0 && errCount == 0 {
-					return fmt.Errorf("%d resource(s) completed with warnings but no successful syncs", warnCount)
+			exitErr := func() error {
+				if firstPlaceholderErr != nil {
+					return classifyAPIError(cmd.OutOrStdout(), firstPlaceholderErr, flags)
 				}
-				if errCount > 0 {
+				if strict && errCount > 0 {
 					return errors.New(describeFailedResources(errCount, failedResources))
 				}
-			}
-			if errCount > 0 && !strict && criticalErrCount == 0 && successCount > 0 {
-				if !humanFriendly {
-					msg := fmt.Sprintf("%d resource(s) failed but exit code is 0 because the new default treats non-critical failures as warnings. Pass --strict to restore the old behavior, or annotate critical resources with x-critical: true. See CHANGELOG.", errCount)
-					fmt.Fprintf(syncEventWriter, `{"event":"sync_warning","reason":"exit_policy_default_changed","errored":%d,"message":"%s"}`+"\n",
-						errCount, strings.ReplaceAll(msg, `"`, `\"`))
-				} else {
-					fmt.Fprintf(os.Stderr, "warning: %d resource(s) failed but exit code is 0 because the new default treats non-critical failures as warnings. Pass --strict to restore the old behavior, or annotate critical resources with x-critical: true.\n", errCount)
+				if strict && len(retentionGaps) > 0 {
+					return fmt.Errorf("TAP retention prevented recovery of part of the requested history")
 				}
-			}
-			if machineFormat {
+				if criticalErrCount > 0 {
+					return errors.New(describeCriticalFailedResources(criticalErrCount, criticalFailedResources))
+				}
+				if successCount == 0 {
+					if warnCount > 0 && errCount == 0 {
+						return fmt.Errorf("%d resource(s) completed with warnings but no successful syncs", warnCount)
+					}
+					if errCount > 0 {
+						return errors.New(describeFailedResources(errCount, failedResources))
+					}
+				}
+				if errCount > 0 && !strict && criticalErrCount == 0 && successCount > 0 {
+					if !humanFriendly {
+						msg := fmt.Sprintf("%d resource(s) failed but exit code is 0 because the new default treats non-critical failures as warnings. Pass --strict to restore the old behavior, or annotate critical resources with x-critical: true. See CHANGELOG.", errCount)
+						fmt.Fprintf(syncEventWriter, `{"event":"sync_warning","reason":"exit_policy_default_changed","errored":%d,"message":"%s"}`+"\n",
+							errCount, strings.ReplaceAll(msg, `"`, `\"`))
+					} else {
+						fmt.Fprintf(os.Stderr, "warning: %d resource(s) failed but exit code is 0 because the new default treats non-critical failures as warnings. Pass --strict to restore the old behavior, or annotate critical resources with x-critical: true.\n", errCount)
+					}
+				}
+				return nil
+			}()
+			if machineFormat && (exitErr == nil || len(retentionGaps) > 0) {
 				summary := map[string]any{
 					"total_records": totalSynced,
 					"resources":     totalResources,
@@ -420,6 +448,9 @@ Resource scoping:
 					"duration_ms":   elapsed.Milliseconds(),
 				}
 				resourceOutcomes.addTo(summary)
+				if len(retentionGaps) > 0 {
+					summary["retention_gaps"] = retentionGaps
+				}
 				// The dry-run walk already produced this preview. Stamp the
 				// envelope marker on it instead of replacing the summary.
 				if c.DryRun {
@@ -430,7 +461,7 @@ Resource scoping:
 					return err
 				}
 			}
-			return nil
+			return exitErr
 		},
 	}
 
@@ -457,7 +488,7 @@ Resource scoping:
 func syncResource(ctx context.Context, c interface {
 	Get(context.Context, string, map[string]string) (json.RawMessage, error)
 	RateLimit() float64
-}, db *store.Store, resource, sinceTS string, full bool, maxPages int, latestOnly bool, prune bool, userParams *syncUserParams, syncEvents io.Writer) syncResult {
+}, db *store.Store, resource, sinceTS string, full bool, maxPages int, latestOnly bool, prune bool, userParams *syncUserParams, syncEvents io.Writer) (result syncResult) {
 	started := time.Now()
 	if syncEvents == nil {
 		syncEvents = io.Discard
@@ -532,6 +563,17 @@ func syncResource(ctx context.Context, c interface {
 	// 2. Otherwise use last_synced_at from sync_state for incremental sync
 	sinceParam := syncResourceSinceParam(resource)
 	effectiveSince := sinceTS
+	// A completed historical slice can be resumed after a later request
+	// fails. The last successful full-walk watermark remains independent.
+	if sinceParam == "sinceSeconds" && sinceTS == "" && !full {
+		if raw, ok := strings.CutPrefix(existingCursor, siemResumePrefix); ok {
+			resume, err := time.Parse(time.RFC3339, raw)
+			if err != nil {
+				return syncResult{Resource: resource, Err: fmt.Errorf("invalid TAP resume checkpoint: %w", err)}
+			}
+			effectiveSince = resume.UTC().Format(time.RFC3339)
+		}
+	}
 	if effectiveSince == "" && !lastSynced.IsZero() && !full {
 		// UTC so the zone renders as "Z"; see the --since resolution above.
 		effectiveSince = lastSynced.UTC().Format(time.RFC3339)
@@ -567,6 +609,21 @@ func syncResource(ctx context.Context, c interface {
 			siemStart = start.Add(-time.Minute)
 			if latest := requestedAt.Add(-time.Minute); siemStart.After(latest) {
 				siemStart = latest
+			}
+			// TAP rounds its server clock to minutes. The next whole UTC
+			// minute is a safe lower boundary for a seven-day query.
+			earliest := requestedAt.Truncate(time.Minute).Add(time.Minute - 7*24*time.Hour)
+			if siemStart.Before(earliest) {
+				siemStart = earliest
+				if start.Before(earliest) {
+					gap := siemRetentionGap{Start: start.UTC().Format(time.RFC3339), End: earliest.UTC().Format(time.RFC3339)}
+					if preview, ok := c.(interface{ IsDryRun() bool }); !ok || !preview.IsDryRun() {
+						defer func() { result.RetentionGap = &gap }()
+						if !humanFriendly {
+							fmt.Fprintf(syncEvents, `{"event":"sync_warning","reason":"siem_retention_gap","resource":%q,"start":%q,"end":%q}`+"\n", resource, gap.Start, gap.End)
+						}
+					}
+				}
 			}
 		}
 		effectiveSince = "3600"
@@ -951,6 +1008,15 @@ func syncResource(ctx context.Context, c interface {
 
 		pagesFetched++
 		if olderSlice {
+			// Upserts have succeeded for every event in this slice. Record its
+			// authoritative end before the next request or a page-cap exit.
+			cached, err := db.Count(resource)
+			if err == nil {
+				err = db.SaveSyncProgressInScope(resource, scopeKey, siemResumePrefix+siemEnd.UTC().Format(time.RFC3339), cached)
+			}
+			if err != nil {
+				return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err)}
+			}
 			if maxPages > 0 && pagesFetched >= maxPages {
 				return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("SIEM interval walk reached the page cap before catching up")}
 			}

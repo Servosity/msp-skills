@@ -2,7 +2,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,13 +15,14 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 )
 
 // Build the shipping CLI before isolating its configuration and data directories.
-func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...string)) {
+func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...string) []byte) {
 	t.Helper()
 	home := t.TempDir()
 	binary := filepath.Join(home, "proofpoint-cli")
@@ -35,13 +38,17 @@ func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...
 	t.Setenv("PROOFPOINT_SERVICE_PRINCIPAL", "fixture")
 	t.Setenv("PROOFPOINT_API_SECRET", "fixture")
 	dbPath := filepath.Join(home, "sync.db")
-	return dbPath, func(success bool, args ...string) {
+	return dbPath, func(success bool, args ...string) []byte {
 		t.Helper()
-		args = append([]string{"sync", "--strict", "--concurrency", "1", "--db", dbPath}, args...)
-		output, err := exec.Command(binary, args...).CombinedOutput()
+		args = append([]string{"sync", "--strict", "--concurrency", "1", "--rate-limit", "0", "--db", dbPath}, args...)
+		cmd := exec.Command(binary, args...)
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		output, err := cmd.Output()
 		if (err == nil) != success {
-			t.Fatalf("%v: %v\n%s", args, err, output)
+			t.Fatalf("%v: %v\n%s\n%s", args, err, output, stderr.Bytes())
 		}
+		return output
 	}
 }
 
@@ -271,5 +278,139 @@ func TestCompiledSIEMCatchesUpAcrossBoundedWindows(t *testing.T) {
 	}
 	if ids := storedIDs(t, path, "SELECT id FROM resources"); len(ids) != 0 {
 		t.Fatalf("empty historical intervals stored rows: %v", ids)
+	}
+}
+
+func TestCompiledRetentionRecovery(t *testing.T) {
+	const resource = "siem-messages-blocked"
+	anchor := time.Now().UTC().Truncate(time.Minute)
+	expired := anchor.Add(-8 * 24 * time.Hour)
+	eventBase := anchor.Add(-7*24*time.Hour + 5*time.Minute)
+	type window struct{ start, end time.Time }
+	var mu sync.Mutex
+	var windows []window
+	var failAt atomic.Int32
+	var includeLate atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path != "/siem/messages/blocked" {
+			t.Error(r.URL.Path)
+		}
+		rows := []map[string]string{}
+		end := anchor
+		if r.URL.Query().Get("sinceSeconds") != "" {
+			rows = append(rows, map[string]string{"GUID": "history"})
+		} else {
+			parts := strings.Split(r.URL.Query().Get("interval"), "/")
+			if len(parts) != 2 {
+				http.Error(w, "invalid interval", 400)
+				return
+			}
+			start, err := time.Parse(time.RFC3339, parts[0])
+			if err != nil {
+				t.Error(err)
+			}
+			stop, err := time.Parse(time.RFC3339, parts[1])
+			if err != nil {
+				t.Error(err)
+			}
+			end = stop.Truncate(time.Minute)
+			if start.Before(time.Now().UTC().Round(time.Minute).Add(-7*24*time.Hour)) || stop.Sub(start) > time.Hour {
+				t.Errorf("invalid retained window %v", parts)
+				http.Error(w, "outside retention", 400)
+				return
+			}
+			mu.Lock()
+			windows = append(windows, window{start, end})
+			n := len(windows)
+			mu.Unlock()
+			if int(failAt.Load()) == n {
+				http.Error(w, "unrelated invalid parameter", 400)
+				return
+			}
+			for i := 0; i < 168; i++ {
+				event := eventBase.Add(time.Duration(i) * time.Hour)
+				if event.After(start) && !event.After(end) {
+					rows = append(rows, map[string]string{"GUID": fmt.Sprintf("retained-%03d", i)})
+				}
+			}
+			if includeLate.Load() {
+				rows = append(rows, map[string]string{"GUID": "recent"})
+			}
+		}
+		json.NewEncoder(w).Encode(map[string]any{"queryEndTime": end, "messagesBlocked": rows})
+	}))
+	defer server.Close()
+	path, run := compiledSync(t, server)
+	args := []string{"--resources", resource, "--json"}
+	resetCheckpoint := func(at time.Time) {
+		t.Helper()
+		db, err := store.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		if _, err = db.DB().Exec("UPDATE sync_state SET last_synced_at=? WHERE resource_type=?", at.Format(time.RFC3339), resource); err != nil {
+			t.Fatal(err)
+		}
+	}
+	history := func() []window { mu.Lock(); defer mu.Unlock(); return slices.Clone(windows) }
+	run(true, args...)
+	resetCheckpoint(expired)
+	output := run(false, args...)
+	var summary struct {
+		Warned, Errored int
+		Gaps            map[string]struct{ Start, End time.Time } `json:"retention_gaps"`
+	}
+	if err := json.Unmarshal(output, &summary); err != nil {
+		t.Fatalf("machine summary: %s (%v)", output, err)
+	}
+	covered := history()
+	if len(covered) < 168 {
+		t.Fatal("retained history not traversed", len(covered))
+	}
+	gap := summary.Gaps[resource]
+	if !gap.Start.Equal(expired) || !gap.End.Equal(covered[0].start) || summary.Warned != 1 || summary.Errored != 0 {
+		t.Fatalf("unreported retention gap: %s", output)
+	}
+	for i, w := range covered {
+		if i > 0 && w.start.After(covered[i-1].end) {
+			t.Fatalf("gap between %+v and %+v", covered[i-1], w)
+		}
+	}
+	complete, watermark := syncAttempt(t, path, resource)
+	if !complete || watermark != covered[len(covered)-1].end.Format(time.RFC3339) {
+		t.Fatalf("retained watermark %s, complete=%v", watermark, complete)
+	}
+	includeLate.Store(true)
+	run(true, args...)
+	ids := storedIDs(t, path, "SELECT id FROM resources ORDER BY id")
+	want := []string{"history", "recent"}
+	for i := 0; i < 168; i++ {
+		want = append(want, fmt.Sprintf("retained-%03d", i))
+	}
+	if !slices.Equal(ids, want) {
+		t.Fatalf("replayed rows %v", ids)
+	}
+	// Interrupt a later catch-up after one successful slice. The unrelated
+	// HTTP 400 must survive, and retry starts at the saved slice boundary.
+	prior := anchor.Add(-150 * time.Minute)
+	resetCheckpoint(prior)
+	before := len(history())
+	failAt.Store(int32(before + 2))
+	run(false, args...)
+	failed := history()
+	complete, watermark = syncAttempt(t, path, resource)
+	if complete || watermark != prior.Format(time.RFC3339) || len(failed) != before+2 {
+		t.Fatalf("unrelated error lost or advanced: complete=%v, at=%s, windows=%d", complete, watermark, len(failed)-before)
+	}
+	failAt.Store(0)
+	run(true, args...)
+	retried := history()
+	if !retried[len(failed)].start.Equal(failed[before].end.Add(-time.Minute)) {
+		t.Fatalf("resumed at %s after %s", retried[len(failed)].start, failed[before].end)
+	}
+	if ids = storedIDs(t, path, "SELECT id FROM resources ORDER BY id"); !slices.Equal(ids, want) {
+		t.Fatalf("duplicate or missing rows after retry: %v", ids)
 	}
 }

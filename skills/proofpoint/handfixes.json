@@ -903,6 +903,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "tap-retention-and-partial-resume",
+   "status": "active",
+   "summary": "Resume retained TAP history and report any expired interval.",
+   "why": "A checkpoint older than seven days cannot be queried. Save each completed bounded slice separately from the final success watermark and report lost coverage.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "time.Minute - 7*24*time.Hour",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "siemResumePrefix+siemEnd.UTC().Format(time.RFC3339)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "summary[\"retention_gaps\"] = retentionGaps",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
