@@ -739,7 +739,7 @@
   {
    "module": "golang.org/x/text",
    "min": "v0.42.0",
-   "applies_from": "4.34.0",
+   "applies_from": "4.24.0",
    "reason": "Press 4.34.0 resolves golang.org/x/text v0.14.0 (via mcp-go and jsonschema) in 62 of 65 renders: GO-2026-5970 (fixed v0.39.0) and GO-2026-6629 (fixed v0.41.0). osv-scanner reports module presence, so the security gate fails until it is raised. v0.42.0 is the version measured to clear the gate on cipp.",
    "upstream": "cli-printing-press: golang.org/x/text and klauspost/compress floors in go.mod.tmpl (drafted 2026-10-23, not filed)"
   },
@@ -749,6 +749,30 @@
    "applies_from": "4.34.0",
    "reason": "Browser-transport renders resolve github.com/klauspost/compress v1.17.4 (via utls): GHSA-259r-337f-4rfw / GO-2026-5841, fixed in v1.18.7.",
    "upstream": "cli-printing-press: golang.org/x/text and klauspost/compress floors in go.mod.tmpl (drafted 2026-10-23, not filed)"
+  },
+  {
+   "module": "github.com/mark3labs/mcp-go",
+   "min": "v1.8.0",
+   "applies_from": "4.24.0",
+   "reason": "Includes the client transport redirect and SSE origin fix for GO-2026-6911."
+  },
+  {
+   "module": "golang.org/x/sys",
+   "min": "v0.44.0",
+   "applies_from": "4.24.0",
+   "reason": "The Windows API fix for GO-2026-5024 starts at v0.44.0."
+  },
+  {
+   "module": "golang.org/x/mod",
+   "min": "v0.40.0",
+   "applies_from": "4.24.0",
+   "reason": "The checksum database fixes for GO-2026-6179 and GO-2026-6180 start at v0.40.0."
+  },
+  {
+   "module": "golang.org/x/crypto",
+   "min": "v0.59.0",
+   "applies_from": "4.24.0",
+   "reason": "The old OpenPGP packages moved out of the parent module (GO-2026-5932)."
   }
  ]
 }
