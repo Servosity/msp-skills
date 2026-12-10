@@ -4,7 +4,7 @@
  "fixes": {
   "5527": {
    "not_affected": "The list contract requires a row collection or already handles omitted repeated fields.",
-   "slugs": ["apple-business", "aws-billing", "bitdefender", "connectwise-control", "cove", "domotz", "eset-protect", "google-workspace", "gradient", "hook-security", "keeper", "prtg", "veeam", "warranty"],
+   "slugs": ["apple-business", "aws-billing", "bitdefender", "connectwise-control", "cove", "domotz", "eset-protect", "google-workspace", "gradient", "hook-security", "keeper", "prtg", "rewst", "superops", "veeam", "warranty"],
    "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
   },
   "5430": {
@@ -34,7 +34,7 @@
   },
   "5393": {
    "not_affected": "No applicable count-based cursor end, or the existing sync implementation already proves it.",
-   "slugs": ["abnormal", "afi", "avanan", "aws-billing", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "datto-saas", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hudu", "huntress", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "mimecast", "mspbots", "prtg", "riverside-fm", "sonicwall", "tactical-rmm", "td-synnex", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "windows-server", "xero", "zammad"],
+   "slugs": ["abnormal", "afi", "avanan", "aws-billing", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "datto-saas", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hudu", "huntress", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "mimecast", "mspbots", "prtg", "quickbooks", "riverside-fm", "sonicwall", "tactical-rmm", "td-synnex", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "windows-server", "xero", "zammad"],
    "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
   },
   "5491": {
