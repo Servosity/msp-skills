@@ -1,6 +1,6 @@
 module windows-server-pp-cli
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/Azure/go-ntlmssp v0.1.1

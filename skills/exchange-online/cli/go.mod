@@ -1,13 +1,13 @@
 module exchange-online-pp-cli
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/pelletier/go-toml/v2 v2.2.4
 	github.com/refraction-networking/utls v1.8.2
 	github.com/spf13/cobra v1.9.1
 	github.com/spf13/pflag v1.0.6
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.64.0
 )
 
 require modernc.org/sqlite v1.37.0
@@ -52,4 +52,4 @@ require golang.org/x/sys v0.50.0
 // its vulnerable versions (osv flags module presence; govulncheck reachability
 // = 0 for these REST CLIs). Emitted only when the Chrome transport is present,
 // so MVS keeps the floor; tidy drops it for CLIs without it.
-require golang.org/x/crypto v0.59.0 // indirect
+require golang.org/x/crypto v0.60.0 // indirect

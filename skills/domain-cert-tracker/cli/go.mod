@@ -1,6 +1,6 @@
 module domain-cert-tracker-pp-cli
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/pelletier/go-toml/v2 v2.2.4
@@ -12,7 +12,7 @@ require modernc.org/sqlite v1.37.0
 
 require (
 	github.com/mark3labs/mcp-go v1.8.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/text v0.44.0
 )
 
