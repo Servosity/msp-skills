@@ -401,3 +401,15 @@ func TestMetadataPageAmbiguousVendorAvailability(t *testing.T) {
 		}
 	}
 }
+
+func TestMetadataPageCursorScalar(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{`"00012"`, "00012"}, {"2", "2"}, {"900719925474099311111", "900719925474099311111"},
+		{"0", "0"}, {"-3.12e+15", "-3.12e+15"}, {"null", ""}, {"false", ""}, {"{}", ""}, {"[]", ""},
+	} {
+		obj := map[string]json.RawMessage{"meta": json.RawMessage(`{"after":` + tc.raw + `}`)}
+		if got := readPageCursorValue(obj, "meta.after"); got != tc.want {
+			t.Errorf("token %s became %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}

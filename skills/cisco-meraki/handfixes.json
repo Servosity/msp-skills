@@ -2959,6 +2959,12 @@
      "contains": "if cursor, _ := out[\"next_cursor\"].(string); cursor == \"\" || out[\"has_more\"] != true {",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageCursorScalar(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
