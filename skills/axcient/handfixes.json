@@ -1299,6 +1299,12 @@
      "contains": "func TestMetadataPageCompleteAndOpaqueContinuation(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageNumericSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   }
