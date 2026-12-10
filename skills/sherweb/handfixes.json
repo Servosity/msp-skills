@@ -1182,6 +1182,19 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "legacy-local-command-registration",
+   "status": "active",
+   "summary": "Register the retained command implementations on the CLI root.",
+   "why": "Existing operator commands must remain reachable when the press rewrites root.go.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "rootCmd.AddCommand(newDeepSyncCmd(flags))",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
