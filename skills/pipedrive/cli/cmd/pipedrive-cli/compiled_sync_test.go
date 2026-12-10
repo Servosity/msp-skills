@@ -593,3 +593,43 @@ func TestCompiledOffsetPrefixRewind(t *testing.T) {
 		})
 	}
 }
+
+func TestCompiledFullOffsetWalkPrunesStaleLeads(t *testing.T) {
+	var reduced atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/leads" || r.URL.Query().Get("start") != "0" {
+			t.Errorf("unexpected request %v", r.URL)
+		}
+		rows := `[{"id":1},{"id":2},{"id":3},{"id":4}]`
+		if reduced.Load() {
+			rows = `[{"id":2}]`
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"data":%s,"additional_data":{"pagination":{"start":0,"more_items_in_collection":false}}}`, rows)
+	}))
+	defer server.Close()
+
+	path, run := compiledSync(t, server)
+	args := []string{"--full", "--resources", "leads"}
+	run(true, args...)
+	assertSyncedRows(t, path, "leads", "1", "2", "3", "4")
+	reduced.Store(true)
+	run(true, args...)
+
+	db, err := store.OpenReadOnly(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var remaining int
+	if err := db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type='leads'").Scan(&remaining); err != nil {
+		t.Fatal(err)
+	}
+	if remaining != 1 {
+		t.Fatalf("full sync retained %d leads, want only lead 2", remaining)
+	}
+	assertSyncedRows(t, path, "leads", "2")
+	if complete, _ := syncAttempt(t, path, "leads"); !complete {
+		t.Fatal("full sync did not complete after pruning its stale rows")
+	}
+}

@@ -1232,6 +1232,11 @@
      "file": "cli/cmd/pipedrive-cli/compiled_sync_test.go",
      "contains": "func TestCompiledOffsetPrefixRewind(",
      "code_only": true
+    },
+    {
+     "file": "cli/cmd/pipedrive-cli/compiled_sync_test.go",
+     "contains": "func TestCompiledFullOffsetWalkPrunesStaleLeads(",
+     "code_only": true
     }
    ],
    "summary": "Rewind interrupted Pipedrive offset walks when cached rows have been removed.",
