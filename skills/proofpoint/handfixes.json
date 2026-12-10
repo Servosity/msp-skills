@@ -967,6 +967,24 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "tap-affirmative-retention-diagnostic",
+   "status": "active",
+   "summary": "Advance the boundary only on an affirmative expiry diagnostic.",
+   "why": "An unrelated error may quote the retention rules or affirm the requested interval is valid. A failed query cannot prove any interval lost.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/backfill.go",
+     "contains": "case \"outside retention\", \"outside the retention window\",",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/backfill.go",
+     "contains": "switch body {",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

@@ -22,7 +22,9 @@ import (
 )
 
 // Build the shipping CLI before isolating its configuration and data directories.
-func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...string) []byte) {
+type syncOutput struct{ stdout, stderr []byte }
+
+func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...string) syncOutput) {
 	t.Helper()
 	home := t.TempDir()
 	binary := filepath.Join(home, "proofpoint-cli")
@@ -38,7 +40,7 @@ func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...
 	t.Setenv("PROOFPOINT_SERVICE_PRINCIPAL", "fixture")
 	t.Setenv("PROOFPOINT_API_SECRET", "fixture")
 	dbPath := filepath.Join(home, "sync.db")
-	return dbPath, func(success bool, args ...string) []byte {
+	return dbPath, func(success bool, args ...string) syncOutput {
 		t.Helper()
 		args = append([]string{"sync", "--strict", "--concurrency", "1", "--rate-limit", "0", "--db", dbPath}, args...)
 		cmd := exec.Command(binary, args...)
@@ -48,7 +50,7 @@ func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...
 		if (err == nil) != success {
 			t.Fatalf("%v: %v\n%s\n%s", args, err, output, stderr.Bytes())
 		}
-		return output
+		return syncOutput{output, stderr.Bytes()}
 	}
 }
 
@@ -361,7 +363,7 @@ func TestCompiledRetentionRecovery(t *testing.T) {
 	history := func() []window { mu.Lock(); defer mu.Unlock(); return slices.Clone(windows) }
 	run(true, args...)
 	resetCheckpoint(expired)
-	output := run(false, args...)
+	output := run(false, args...).stdout
 	var summary struct {
 		Warned, Errored int
 		Gaps            map[string]struct{ Start, End time.Time } `json:"retention_gaps"`
@@ -427,10 +429,13 @@ func TestCompiledRetentionFirstAcceptedMinute(t *testing.T) {
 		later
 		unrelated
 		expiredTwice
+		unsupported
+		recoverEdge
 	)
 	var mode atomic.Int32
 	var attempts atomic.Int32
-	var first atomic.Int64
+	const formatError = "Unsupported format. Requested interval is within the last 7 days."
+	var first, rejectedBoundary atomic.Int64
 	anchor := time.Now().UTC().Truncate(time.Minute)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -461,6 +466,14 @@ func TestCompiledRetentionFirstAcceptedMinute(t *testing.T) {
 		if current == later {
 			edge = edge.Add(time.Minute)
 		}
+		if current == unsupported && n == 1 {
+			rejectedBoundary.Store(start.Unix())
+			http.Error(w, formatError, http.StatusBadRequest)
+			return
+		}
+		if current == recoverEdge || current == unsupported {
+			edge = time.Unix(rejectedBoundary.Load(), 0).UTC()
+		}
 		if current == unrelated {
 			http.Error(w, "unknown field in last 7 days report", 400)
 			return
@@ -487,7 +500,7 @@ func TestCompiledRetentionFirstAcceptedMinute(t *testing.T) {
 		mode   scenario
 		calls  int32
 		stored bool
-	}{{earlier, 1, true}, {later, 2, true}, {unrelated, 1, false}, {expiredTwice, 2, false}} {
+	}{{earlier, 1, true}, {later, 2, true}, {unrelated, 1, false}, {expiredTwice, 2, false}, {unsupported, 1, false}} {
 		mode.Store(int32(tc.mode))
 		attempts.Store(0)
 		db, err := store.Open(path)
@@ -499,8 +512,17 @@ func TestCompiledRetentionFirstAcceptedMinute(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Run the failed request and its retry within one retention minute.
+		// Otherwise the boundary event could genuinely expire between them.
+		if tc.mode == unsupported {
+			now := time.Now()
+			if left := time.Until(now.Truncate(time.Minute).Add(time.Minute)); left < 5*time.Second {
+				time.Sleep(left)
+			}
+		}
 		before := time.Now().UTC().Truncate(time.Minute).Add(-7 * 24 * time.Hour)
-		out := run(false, append(args, "--max-pages", "1")...)
+		result := run(false, append(args, "--max-pages", "1")...)
+		out := result.stdout
 		at := time.Unix(first.Load(), 0).UTC()
 		if attempts.Load() != tc.calls || at.Before(before) || at.After(time.Now().UTC().Truncate(time.Minute).Add(-7*24*time.Hour)) {
 			t.Fatalf("case %d: %d requests starting at %s", tc.mode, attempts.Load(), at)
@@ -522,9 +544,40 @@ func TestCompiledRetentionFirstAcceptedMinute(t *testing.T) {
 				t.Fatalf("case %d: gap %v, want %s through %s", tc.mode, gap, old, want)
 			}
 		} else {
+			complete, wm := syncAttempt(t, path, resource)
+			if complete || wm != old.Format(time.RFC3339) {
+				t.Fatalf("unsuccessful request changed the watermark: %v %s", complete, wm)
+			}
+			if bytes.Contains(result.stderr, []byte("siem_retention_gap")) {
+				t.Fatal("unexpected loss report", string(result.stderr))
+			}
 			if len(storedIDs(t, path, "SELECT resource_type FROM sync_state WHERE last_cursor != ''")) != 0 || bytes.Contains(out, []byte("retention_gaps")) {
 				t.Fatalf("rejected interval accepted: %s", out)
 			}
+		}
+		if tc.mode == unsupported {
+			if !bytes.Contains(result.stderr, []byte(formatError)) {
+				t.Fatalf("missing vendor error: %s", result.stderr)
+			}
+			mode.Store(int32(recoverEdge))
+			attempts.Store(0)
+			recovered := run(false, args...)
+			var summary struct {
+				Warned, Errored int
+				Gaps            map[string]struct{ End time.Time } `json:"retention_gaps"`
+			}
+			if err := json.Unmarshal(recovered.stdout, &summary); err != nil {
+				t.Fatal(err)
+			}
+			if summary.Warned != 1 || summary.Errored != 0 || !summary.Gaps[resource].End.Equal(at) {
+				t.Fatalf("recovery summary %s", recovered.stdout)
+			}
+			complete, _ := syncAttempt(t, path, resource)
+			ids = storedIDs(t, path, "SELECT id FROM resources WHERE resource_type=? AND id=?", resource, fmt.Sprintf("edge-%d", recoverEdge))
+			if !complete || len(ids) != 1 {
+				t.Fatalf("retry lost boundary event: complete=%v stored=%v", complete, ids)
+			}
+			run(true, args...)
 		}
 	}
 }

@@ -103,27 +103,32 @@ func isSIEMRetentionRejection(err error) bool {
 	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
 		return false
 	}
-	body := strings.ToLower(strings.TrimSpace(apiErr.Body))
-	// TAP deployments can send plain text or a JSON diagnostic. A mere
-	// reference to "last 7 days" in an unrelated error is not a rejection
-	// of the requested time range.
-	var diagnostic struct {
-		Error   string
-		Message string
-	}
+	// Only a complete diagnostic affirming expiry can move the time
+	// boundary. Examples, negations, and server advice are not evidence.
+	body := strings.TrimSpace(apiErr.Body)
+	var diagnostic struct{ Error, Message string }
 	if json.Unmarshal([]byte(body), &diagnostic) == nil {
-		body = strings.TrimSpace(diagnostic.Error + " " + diagnostic.Message)
-	}
-	body = strings.ReplaceAll(body, "seven days", "7 days")
-	if body == "past 7 days" || body == "last 7 days" {
-		return true
-	}
-	for _, marker := range []string{"outside retention", "outside the retention", "older than 7 days", "within the past 7 days", "within the last 7 days", "message: past 7 days."} {
-		if strings.Contains(body, marker) {
-			return true
+		switch {
+		case diagnostic.Error == "" || strings.EqualFold(diagnostic.Error, "bad request"):
+			body = diagnostic.Message
+		case diagnostic.Message == "" || diagnostic.Error == diagnostic.Message:
+			body = diagnostic.Error
+		default:
+			return false
 		}
 	}
-	return false
+	body = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(body)), ".")
+	body = strings.ReplaceAll(body, "seven days", "7 days")
+	switch body {
+	case "outside retention", "outside the retention window",
+		"requested interval is outside the retention window",
+		"requested interval is older than 7 days",
+		"interval start is older than 7 days",
+		"requested start is older than 7 days":
+		return true
+	default:
+		return false
+	}
 }
 
 // The aggregate feed has four event arrays and a scalar queryEndTime.
