@@ -2238,6 +2238,16 @@
      "file": "cli/internal/client/client.go",
      "contains": "login := c.Config.MintLogin()",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/credentials_test.go",
+     "contains": "strings.Contains(summary, \"https://\")",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools_test.go",
+     "contains": "os.Stat(legacy + \".owner\")",
+     "code_only": true
     }
    ]
   },

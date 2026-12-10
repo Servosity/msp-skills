@@ -1,5 +1,5 @@
 {
-  "source_openapi_sha256": "370351194ebedc0319937b2956930c3c3254bc436648b8b6bead4903aa75b7df",
+  "source_digest": "sha256:370351194ebedc0319937b2956930c3c3254bc436648b8b6bead4903aa75b7df",
   "reason": "An ancestor or the named field is readOnly in the source OpenAPI request schema.",
   "commands": {
     "halo-integration create-halointegration": [

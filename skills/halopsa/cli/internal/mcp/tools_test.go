@@ -117,8 +117,11 @@ func TestMCPDBPathUsesCredentialScopedStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("mcpDBPath() after legacy file error = %v", err)
 	}
-	if got != legacy {
-		t.Fatalf("MCP db path = %q, want existing unscoped %q", got, legacy)
+	if got != wantCLI {
+		t.Fatalf("MCP selected %q for an unclaimed store, want %q", got, wantCLI)
+	}
+	if _, err := os.Stat(legacy + ".owner"); !os.IsNotExist(err) {
+		t.Fatal("MCP claimed a store without an ownership marker")
 	}
 }
 

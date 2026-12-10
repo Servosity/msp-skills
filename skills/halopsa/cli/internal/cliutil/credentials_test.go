@@ -321,7 +321,10 @@ func TestExplicitConfigRefusesGlobalCredentialsForDifferentBaseURL(t *testing.T)
 		t.Fatal("different-server profile should refuse the global credential")
 	}
 	summary := strings.Join(cfg.CredentialRefusalSummaries(), "\n")
-	for _, part := range []string{"https://prod.example.com", "https://lab.example.net", "auth login --config"} {
+	if strings.Contains(summary, "https://") {
+		t.Fatal("refusal exposed a credential or profile URL")
+	}
+	for _, part := range []string{"belong to a different server", "auth login --config", configPath} {
 		if !strings.Contains(summary, part) {
 			t.Fatalf("refusal %q missing %q", summary, part)
 		}
@@ -349,8 +352,8 @@ func TestExplicitConfigRefusesGlobalCredentialsWhenOriginUnknown(t *testing.T) {
 	}
 	assertConfigCredentialAbsent(t, cfg)
 	summary := strings.Join(cfg.CredentialRefusalSummaries(), "\n")
-	if !strings.Contains(summary, "no recorded server") || !strings.Contains(summary, "https://lab.example.net") {
-		t.Fatalf("refusal = %q, want an unknown-origin refusal naming the profile", summary)
+	if !strings.Contains(summary, "no recorded server") || !strings.Contains(summary, configPath) || strings.Contains(summary, "https://") {
+		t.Fatalf("refusal = %q, want an unknown-origin refusal naming only the config file", summary)
 	}
 }
 
