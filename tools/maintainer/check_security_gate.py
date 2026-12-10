@@ -95,6 +95,8 @@ Folded in when installed (CI installs them): gosec, govulncheck, osv-scanner, se
     only GATES (P1) when the PR introduced/bumped that module@version, the module is a
     direct first-party import (import-graph, not the `// indirect` comment), or - at
     release only - a GHSA-only high/critical advisory govulncheck's DB cannot reason about.
+    Go stdlib is a toolchain component. An OSV stdlib match stays P1 unless the graph
+    for that exact toolchain excludes all applicable affected packages on every target.
     The first two do not gate an advisory that names its vulnerable packages when the
     build (`go list -deps`, every release GOOS) links none of them.
   * --require-scanners (CI/release): a missing/erroring required scanner is a P1, never a
@@ -861,6 +863,68 @@ def osv_unlinked(vuln: dict, pname: str, linked: set[str] | None) -> str | None:
     return sorted(aff)[0]
 
 
+def _starts_in_later_go_release(entry: dict, version: tuple[int, ...]) -> bool:
+    """Proof for the simple SEMVER interval used by Go's per-package advisories.
+    Leave complex ranges applicable. OSV already matched the package version;
+    this only separates a second, future package entry in the same advisory."""
+    if entry.get("versions"):
+        return False
+    ranges = entry.get("ranges")
+    if not isinstance(ranges, list) or len(ranges) != 1 or not isinstance(ranges[0], dict):
+        return False
+    interval = ranges[0]
+    events = interval.get("events")
+    if interval.get("type") != "SEMVER" or not isinstance(events, list) or len(events) != 2:
+        return False
+    first, last = events
+    if not isinstance(first, dict) or set(first) != {"introduced"}:
+        return False
+    if not isinstance(last, dict) or set(last) != {"fixed"}:
+        return False
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-0)?", str(first["introduced"]))
+    fixed = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", str(last["fixed"]))
+    if not match or not fixed:
+        return False
+    return version < tuple(map(int, match.groups())) <= tuple(map(int, fixed.groups()))
+
+
+def stdlib_osv_finding(vuln: dict, version: str, graph_go: str, linked: set[str] | None) -> tuple[str, str]:
+    """OSV inventories stdlib from go.mod's go directive, outside require entries.
+    Keep a named P1 unless the matching toolchain's six-target graph positively
+    excludes every affected package applicable to this release."""
+    reason = "standard library advisory; package exclusion not established"
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        return "P1", reason
+    if graph_go != "go" + version or not linked:
+        return "P1", reason
+    current = tuple(map(int, version.split(".")))
+    packages = set()
+    affected = vuln.get("affected")
+    if not isinstance(affected, list):
+        return "P1", reason
+    for entry in affected:
+        if not isinstance(entry, dict) or not isinstance(entry.get("package"), dict):
+            return "P1", reason
+        package = entry.get("package", {})
+        if package.get("name") != "stdlib":
+            continue
+        if package.get("ecosystem") != "Go":
+            return "P1", reason
+        if _starts_in_later_go_release(entry, current):
+            continue
+        metadata = entry.get("ecosystem_specific")
+        imports = metadata.get("imports") if isinstance(metadata, dict) else None
+        if not isinstance(imports, list) or not imports:
+            return "P1", reason
+        for item in imports:
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"]:
+                return "P1", reason
+            packages.add(item["path"])
+    if packages and packages.isdisjoint(linked):
+        return "P2", "affected stdlib packages absent from all release target graphs: " + ", ".join(sorted(packages))
+    return "P1", reason
+
+
 def _longest_module_prefix(name: str, mods: set[str]) -> str | None:
     """Map an osv package path to the owning go.mod module (longest-prefix, path-aware).
     For Go + `--lockfile go.mod`, osv's package.name is already the module path; this is
@@ -1378,6 +1442,7 @@ def scan_external(slug: str, suppress: set[tuple[str, str]],
             add("osv-scanner", "scanner-error", "P1", f"skills/{slug}/cli/go.mod", 0,
                 f"osv-scanner did not complete cleanly (exit {code_o}, "
                 f"{'unparseable output' if not parsed_ok else (err_o or '').strip()[:60]}) (fail-closed).")
+        graph_go = None
         for res in results:
             for pkg in res.get("packages", []):
                 pinfo = pkg.get("package", {})
@@ -1386,6 +1451,14 @@ def scan_external(slug: str, suppress: set[tuple[str, str]],
                           for g in pkg.get("groups", []) for vid in g.get("ids", [])}
                 for v in pkg.get("vulnerabilities", []):
                     vid = v.get("id", "OSV")
+                    if pname == "stdlib" and pinfo.get("ecosystem") == "Go":
+                        if graph_go is None:
+                            rc, version, _ = run(["go", "env", "GOVERSION"], cwd=str(mod))
+                            graph_go = version.strip() if rc == 0 else ""
+                        sev, why = stdlib_osv_finding(v, pver, graph_go, linked)
+                        add("osv-scanner", vid, sev, f"skills/{slug}/cli/go.mod", 0,
+                            f"stdlib@{pver} - {why}")
+                        continue
                     module = pname if pname in osv_mods else _longest_module_prefix(pname, osv_mods)
                     if not module:
                         add("osv-scanner", "osv-mapping-error", "P1", f"skills/{slug}/cli/go.mod", 0,
@@ -3179,6 +3252,34 @@ def _self_test_osv_packages() -> int:
          osv_unlinked({"affected": [{"package": {"name": mod}}]}, mod, server_only) is None),
         ("a record with no affected list gates as before", osv_unlinked({}, mod, server_only) is None),
     ]
+    # Different Go release lines can expose different packages in one OSV record.
+    def std_entry(path, start):
+        return {"package": {"name": "stdlib", "ecosystem": "Go"},
+                "ranges": [{"type": "SEMVER", "events": [{"introduced": start}, {"fixed": "1.27.5"}]}],
+                "ecosystem_specific": {"imports": [{"path": path}]}}
+
+    future = std_entry("encoding/json", "1.27.0-0")
+    experimental = std_entry("encoding/json/v2", "1.25.0-0")
+    def severity(entries, graph, version="1.26.12", actual="go1.26.12"):
+        return stdlib_osv_finding({"affected": entries}, version, actual, graph)[0]
+
+    stable = {"encoding/json"}
+    both = [future, experimental]
+    cases.extend([
+        ("stdlib future-only package on stable build", severity(both, stable) == "P2"),
+        ("stdlib experimental package in build", severity(both, stable | {"encoding/json/v2"}) == "P1"),
+        ("stdlib newer release links affected ordinary package",
+         severity(both, stable, "1.27.4", "go1.27.4") == "P1"),
+        ("stdlib unknown graph blocks", severity(both, None) == "P1"),
+        ("stdlib mismatched graph version blocks", severity(both, stable, actual="go1.26.13") == "P1"),
+        ("stdlib missing import metadata blocks",
+         severity([experimental, {**experimental, "ecosystem_specific": {}}], stable) == "P1"),
+        ("stdlib unknown range cannot exclude linked package",
+         severity([{**future, "ranges": []}, experimental], stable) == "P1"),
+        ("stdlib explicit version list cannot exclude linked package",
+         severity([{**future, "versions": ["1.26.12"]}, experimental], stable) == "P1"),
+        ("stdlib unmatched record blocks", severity([future], stable) == "P1"),
+    ])
     # The graph sees release entry points `./...` skips: cmd/_acme-cli and the symlink
     # cmd/aaa-mcp -> ../_entry each link a package cmd/acme-cli does not (real go list,
     # stdlib only, no network).
