@@ -12,8 +12,8 @@ require modernc.org/sqlite v1.37.0
 
 require (
 	github.com/mark3labs/mcp-go v1.8.0
-	golang.org/x/net v0.62.0
-	golang.org/x/text v0.43.0
+	golang.org/x/net v0.63.0
+	golang.org/x/text v0.44.0
 )
 
 require (
@@ -41,4 +41,4 @@ require (
 // NOTE (go mod tidy GOOS caveat): both imports are build-tagged, so tidy
 // under GOOS=linux re-marks this // indirect when auth is absent; under
 // GOOS=windows or GOOS=darwin it stays direct.
-require golang.org/x/sys v0.49.0
+require golang.org/x/sys v0.50.0
