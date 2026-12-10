@@ -4,9 +4,7 @@ package cli
 
 import (
 	"encoding/json"
-
 	"net/http"
-
 	"testing"
 )
 
@@ -47,5 +45,21 @@ func TestLiveListContinuation(t *testing.T) {
 	last := read(append(args, first["next_cursor_flag"].(string), first["next_cursor"].(string)))
 	if last["has_more"] != false || last["next_cursor"] != nil || last["next_cursor_flag"] != nil || calls != 2 {
 		t.Fatalf("final page after %d requests: %v", calls, last)
+	}
+	allArgs := append(args, "--all")
+	out, stderr, err := execWarranty(t, "", allArgs...)
+	var full struct {
+		Results []struct{ ID string } `json:"results"`
+		Data    []struct{ ID string } `json:"data"`
+	}
+	if err != nil || json.Unmarshal([]byte(out), &full) != nil {
+		t.Fatalf("walk: %v, %q, %q", err, out, stderr)
+	}
+	rows := full.Results
+	if rows == nil {
+		rows = full.Data
+	}
+	if len(rows) != 2 || rows[0].ID != "one" || rows[1].ID != "two" || calls != 4 {
+		t.Fatalf("walk after %d calls: %s", calls, out)
 	}
 }

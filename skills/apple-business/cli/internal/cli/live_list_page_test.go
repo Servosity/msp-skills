@@ -23,7 +23,7 @@ func TestLiveListContinuation(t *testing.T) {
 		}
 		switch q.Get("cursor") {
 		case "":
-			_, _ = io.WriteString(w, `{"data":[{"id":"one"}],"meta":{"paging":{"nextCursor":"p+2/="}}}`)
+			_, _ = io.WriteString(w, `{"data":[{"id":"one"}],"meta":{"paging":{"nextCursor":"p+2/=","total":2}}}`)
 		case "p+2/=":
 			_, _ = io.WriteString(w, `{"data":[{"id":"two"}],"links":{}}`)
 		default:
@@ -48,11 +48,27 @@ func TestLiveListContinuation(t *testing.T) {
 		return page.Meta
 	}
 	first := read(args)
-	if first["has_more"] != true || first["next_cursor"] != "p+2/=" || first["next_cursor_flag"] != "--cursor" {
+	if first["count"] != float64(2) || first["has_more"] != true || first["next_cursor"] != "p+2/=" || first["next_cursor_flag"] != "--cursor" {
 		t.Fatalf("first page: %v", first)
 	}
 	last := read(append(args, first["next_cursor_flag"].(string), first["next_cursor"].(string)))
 	if last["has_more"] != false || last["next_cursor"] != nil || last["next_cursor_flag"] != nil || calls != 2 {
 		t.Fatalf("final page after %d requests: %v", calls, last)
+	}
+	allArgs := append(args, "--all")
+	out, stderr, err := runRootArgs(t, allArgs...)
+	var full struct {
+		Results []struct{ ID string } `json:"results"`
+		Data    []struct{ ID string } `json:"data"`
+	}
+	if err != nil || json.Unmarshal([]byte(out), &full) != nil {
+		t.Fatalf("walk: %v, %q, %q", err, out, stderr)
+	}
+	rows := full.Results
+	if rows == nil {
+		rows = full.Data
+	}
+	if len(rows) != 2 || rows[0].ID != "one" || rows[1].ID != "two" || calls != 4 {
+		t.Fatalf("walk after %d calls: %s", calls, out)
 	}
 }

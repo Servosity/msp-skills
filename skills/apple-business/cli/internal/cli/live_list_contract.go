@@ -17,5 +17,14 @@ func (r *liveListPageReader) readContinuation(data json.RawMessage, params map[s
 	if next != "" && next == params[r.cursorParam] {
 		return nil
 	}
-	return &liveListPage{next: next, flag: "--cursor"}
+	result := &liveListPage{next: next, flag: "--cursor"}
+	var meta struct {
+		Paging struct {
+			Total *int `json:"total"`
+		} `json:"paging"`
+	}
+	if json.Unmarshal(page["meta"], &meta) == nil && meta.Paging.Total != nil && *meta.Paging.Total >= 0 {
+		result.count = meta.Paging.Total
+	}
+	return result
 }
