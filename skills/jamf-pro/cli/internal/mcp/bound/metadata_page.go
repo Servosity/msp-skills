@@ -82,11 +82,11 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			_ = json.Unmarshal(b, &meta)
 		}
 	}
-	wrap := func(page any, more bool) any {
+	wrap := func(page any, limited bool) any {
 		if meta == nil {
 			return page
 		}
-		if !more {
+		if !limited {
 			return map[string]any{"data": page, "meta": meta}
 		}
 		truncated := make(map[string]json.RawMessage, len(meta)+1)
@@ -124,14 +124,12 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 	if field == "" {
 		var payload any = data
 		underlying := nextPageCursor(0, 0, currentUpstream, nextUpstream)
-		more := underlying != ""
 		next := presentedPageCursor(underlying, opts)
 		if obj != nil {
 			page := make(map[string]any, len(obj)+2)
 			for k, v := range obj {
 				page[k] = v
 			}
-			hideUpstreamCursor(page, opts, next)
 			if _, collision := obj["next_cursor"]; collision {
 				page = map[string]any{"result": page}
 			}
@@ -140,7 +138,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 			}
 			payload = page
 		}
-		if b, err := json.Marshal(wrap(payload, more)); err == nil && len(b) <= MaxBytes {
+		if b, err := json.Marshal(wrap(payload, false)); err == nil && len(b) <= MaxBytes {
 			return string(b)
 		}
 		return readPagePreview(data, wrap)
@@ -159,7 +157,18 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		page[field] = subset
 		more := next != ""
 		next = presentedPageCursor(next, opts)
-		if !local {
+		consumed := state.Offset + len(subset)
+		if preview != "" {
+			consumed++
+		}
+		localRemaining := consumed < len(items)
+		limited := localRemaining || preview != ""
+		if localRemaining && !local {
+			// Release a vendor continuation only after this API page is consumed.
+			// A same-named vendor field on an unpaged response remains ordinary data.
+			if opts.NextCursorPath == "next_cursor" || opts.ExternalContinuation || (source != nil && nextUpstream != "") {
+				delete(page, "next_cursor")
+			}
 			hideUpstreamCursor(page, opts, next)
 		}
 		// If the vendor owns a control field, preserve its entire object
@@ -189,6 +198,8 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 					page["note"] = localPageListNote
 				}
 			}
+		}
+		if limited {
 			if _, supplied := page["truncated"]; !supplied {
 				page["truncated"] = true
 			}
@@ -199,7 +210,7 @@ func renderReadPage(data json.RawMessage, opts PageOptions, metadata any, local 
 		if source != nil {
 			page["has_more"] = more
 		}
-		return wrap(page, more || preview != "")
+		return wrap(page, limited)
 	}
 	b := fitJSONPageItems(items, state.Offset, currentUpstream, nextUpstream, build)
 	if len(b) > 0 && len(b) <= MaxBytes {

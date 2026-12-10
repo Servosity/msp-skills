@@ -2041,6 +2041,18 @@
      "contains": "func TestMetadataPageExternalSourceTraversal(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageCompleteVendorPageIsNotOutputLoss(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page.go",
+     "contains": "limited := localRemaining || preview != \"\"",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
