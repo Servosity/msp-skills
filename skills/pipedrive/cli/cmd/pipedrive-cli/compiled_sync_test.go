@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"pipedrive-pp-cli/internal/cliutil/testenv"
 	"pipedrive-pp-cli/internal/store"
+	"runtime"
 	"sync/atomic"
 	"testing"
 )
@@ -18,6 +19,9 @@ func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...
 	t.Helper()
 	home := t.TempDir()
 	binary := filepath.Join(home, "pipedrive-cli")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
 	build := exec.Command("go", "build", "-o", binary, ".")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build CLI: %v\n%s", err, output)

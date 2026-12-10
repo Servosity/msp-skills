@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"proofpoint-pp-cli/internal/cliutil/testenv"
 	"proofpoint-pp-cli/internal/store"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -22,6 +23,9 @@ func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...
 	t.Helper()
 	home := t.TempDir()
 	binary := filepath.Join(home, "proofpoint-cli")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
 	build := exec.Command("go", "build", "-o", binary, ".")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build CLI: %v\n%s", err, output)
