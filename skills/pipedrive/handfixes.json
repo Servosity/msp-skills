@@ -1154,17 +1154,40 @@
    "asserts": [
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "if full || restartOffset {",
+     "contains": "strings.CutPrefix(cursor, offsetWindowPrefix)",
      "code_only": true
     },
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "return \"vendor:\" + cursor",
+     "contains": "strings.HasPrefix(cursor, \"vendor:\")",
      "code_only": true
     },
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "cursor = \"unfiltered:\" + cursor",
+     "contains": "effectiveSince = resumed.Since",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "offset-query-window-binding",
+   "status": "active",
+   "summary": "Bind offsets to both the requested query and its fixed in-progress window.",
+   "why": "A moving relative lower bound or a failed first full page can omit records if the next process combines a positional cursor with a different query.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "add(\"offset\", \"since\", userParams.requestedSince)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "persistedCursor = offsetCheckpointCursor(pageSize.cursorParam, first, knownVendor, window)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "window := pipedriveOffsetWindow{Since: effectiveSince, Started: requestedAt}",
      "code_only": true
     }
    ]

@@ -154,6 +154,7 @@ Resource scoping:
 				if err != nil {
 					return fmt.Errorf("invalid --since value %q: %w", since, err)
 				}
+				userParams.requestedSince = strings.TrimSpace(since)
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
@@ -225,6 +226,9 @@ Resource scoping:
 					// a preview must not mutate sync-state (issue #2935).
 					if !c.DryRun {
 						for _, resource := range resources {
+							if determinePaginationDefaults(resource).cursorParam == "start" {
+								continue
+							}
 							scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
 							if err := db.ClearSyncScopeIfCurrent(resource, scopeKey); err != nil {
 								return fmt.Errorf("clearing sync state for %s: %w", resource, err)
@@ -547,44 +551,40 @@ func syncResource(ctx context.Context, c interface {
 	if stateErr != nil {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 	}
-	existingCursor := persistedCursor
-	if full {
-		existingCursor = ""
-	} else {
-		if storedCount, err := db.Count(resource); err == nil && storedCount == 0 {
-			existingCursor = ""
-			lastSynced = time.Time{}
-		}
-	}
-
-	cursor := existingCursor
 	pageSize := determinePaginationDefaults(resource)
-	// Previous releases saved both inferred and vendor-supplied offsets as
-	// plain numbers. Replay a fresh walk to establish their provenance.
-	requireOffsetPage := prune
-	restartOffset := false
-	if pageSize.cursorParam == "start" && cursor != "" {
-		switch {
-		case strings.HasPrefix(cursor, "vendor:"):
-			cursor = strings.TrimPrefix(cursor, "vendor:")
-			requireOffsetPage = true
-		case strings.HasPrefix(cursor, "inferred:"):
-			cursor = strings.TrimPrefix(cursor, "inferred:")
-		default:
-			restartOffset = true
+	offsetWalk := pageSize.cursorParam == "start"
+	cursor := persistedCursor
+	restart := full || (offsetWalk && latestOnly)
+	if restart {
+		cursor = ""
+		lastSynced = time.Time{}
+	} else if !offsetWalk || cursor == "" {
+		if storedCount, err := db.Count(resource); err == nil && storedCount == 0 {
 			cursor = ""
-		}
-		if offset, unfiltered := strings.CutPrefix(cursor, "unfiltered:"); unfiltered {
-			cursor = offset
 			lastSynced = time.Time{}
 		}
 	}
-	if full || restartOffset {
-		// A legacy capped page may have recorded its request time as a
-		// watermark. It is not a lower bound for the replay.
-		lastSynced = time.Time{}
+	knownVendor := false
+	var resumed *pipedriveOffsetWindow
+	if offsetWalk && cursor != "" {
+		if raw, ok := strings.CutPrefix(cursor, offsetWindowPrefix); ok {
+			var saved pipedriveOffsetWindow
+			if err := json.Unmarshal([]byte(raw), &saved); err != nil || saved.Started.IsZero() || saved.Offset < 0 {
+				return syncResult{Resource: resource, Err: fmt.Errorf("invalid Pipedrive offset checkpoint")}
+			}
+			resumed = &saved
+			cursor = strconv.Itoa(saved.Offset)
+			knownVendor = saved.Vendor
+			requestedAt = saved.Started
+		} else {
+			// Older numeric and tagged cursors lack the exact query window.
+			// Replay page zero, retaining any known metadata requirement.
+			knownVendor = strings.HasPrefix(cursor, "vendor:")
+			cursor = ""
+			lastSynced = time.Time{}
+		}
 	}
-
+	requireOffsetPage := prune || knownVendor
 	// Determine the since param value:
 	// 1. Explicit --since flag takes priority
 	// 2. Otherwise use last_synced_at from sync_state for incremental sync
@@ -611,7 +611,10 @@ func syncResource(ctx context.Context, c interface {
 		effectiveSince = formatSyncSinceValue(effectiveSince, syncResourceSinceParamFormat(resource))
 	}
 
-	unfilteredOffset := sinceParam != "" && effectiveSince == ""
+	if resumed != nil {
+		effectiveSince = resumed.Since
+	}
+	window := pipedriveOffsetWindow{Since: effectiveSince, Started: requestedAt}
 	sortParam := syncResourceSortParam(resource)
 	sortValue := syncResourceSortValue(resource)
 	sortField := syncResourceSortField(resource)
@@ -654,9 +657,15 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 		}
 		existingCount = bindCount
-		if full {
-			// Start at the head and retain the last successful watermark if
-			// this attempt fails. SaveSyncProgressInScope marks it incomplete.
+		if offsetWalk {
+			// Record even the first page before HTTP. A failed full request
+			// must leave enough intent for an ordinary retry to replay it.
+			first := cursor
+			if first == "" {
+				first = pageSize.initialCursor
+			}
+			persistedCursor = offsetCheckpointCursor(pageSize.cursorParam, first, knownVendor, window)
+		} else if full {
 			persistedCursor = ""
 		}
 		if err := db.ClearSyncForbidden(resource); err != nil { // Hand-fix (handfixes.json sync-forbidden-not-partial)
@@ -765,6 +774,7 @@ func syncResource(ctx context.Context, c interface {
 		if pagingErr != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: pagingErr, IntegrityFailure: true, Duration: time.Since(started)}
 		}
+		knownVendor = knownVendor || vendorPaging
 		requireOffsetPage = requireOffsetPage || vendorPaging
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
@@ -995,7 +1005,7 @@ func syncResource(ctx context.Context, c interface {
 			if capResumed {
 				if !latestOnly {
 					capExitHit = true
-					capExitCursor = offsetCheckpointCursor(pageSize.cursorParam, capExitCursor, vendorPaging, unfilteredOffset)
+					capExitCursor = offsetCheckpointCursor(pageSize.cursorParam, capExitCursor, vendorPaging, window)
 					if humanFriendly {
 						fmt.Fprintf(os.Stderr, "\n  %s: reached --max-pages limit (%d pages, %d items)\n", resource, maxPages, totalCount)
 					} else {
@@ -1070,7 +1080,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		// Save cursor after each page for resumability
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, offsetCheckpointCursor(pageSize.cursorParam, nextCursor, vendorPaging, unfilteredOffset), totalCount); err != nil {
+		if err := db.SaveSyncProgressInScope(resource, scopeKey, offsetCheckpointCursor(pageSize.cursorParam, nextCursor, vendorPaging, window), totalCount); err != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
@@ -1168,6 +1178,10 @@ func syncResource(ctx context.Context, c interface {
 	// Integrity verdicts must precede completion persistence. Otherwise a
 	// run can advance its watermark and only then report that no rows landed.
 	if consumedTotal > 0 && totalCount == 0 {
+		if offsetWalk {
+			// No rows landed from this attempt. Retry its initial page.
+			finalCursor = persistedCursor
+		}
 		if err := db.SaveSyncProgressInScope(resource, scopeKey, finalCursor, cachedCount); err != nil {
 			return syncResult{Resource: resource, Count: 0, Err: fmt.Errorf("saving incomplete sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
@@ -1192,7 +1206,7 @@ func syncResource(ctx context.Context, c interface {
 	watermark := time.Time{}
 	if outcome.complete {
 		watermark = requestedAt.Add(-syncWatermarkOverlap)
-	} else if capTruncated && sortEffective && timestampOrderSafe && timestampEvidence && !newestStoredAt.IsZero() {
+	} else if !offsetWalk && capTruncated && sortEffective && timestampOrderSafe && timestampEvidence && !newestStoredAt.IsZero() {
 		watermark = newestStoredAt.Add(-syncWatermarkOverlap)
 	}
 	if !watermark.IsZero() {
@@ -1200,6 +1214,9 @@ func syncResource(ctx context.Context, c interface {
 		// Restart from the new watermark instead of combining two incompatible
 		// result windows on the next run.
 		finalCursor = ""
+	}
+	if offsetWalk && watermark.IsZero() && finalCursor == "" && !latestOnly {
+		finalCursor = offsetCheckpointCursor(pageSize.cursorParam, cursor, knownVendor, window)
 	}
 	stateErr = nil
 	if watermark.IsZero() {
@@ -1249,18 +1266,26 @@ type paginationDefaults struct {
 	limit          int
 }
 
-// Persist which paging contract must hold when the CLI resumes.
-func offsetCheckpointCursor(param, cursor string, vendorPaging, unfiltered bool) string {
+const offsetWindowPrefix = "offset-window:"
+
+type pipedriveOffsetWindow struct {
+	Offset  int       `json:"offset"`
+	Since   string    `json:"since"`
+	Vendor  bool      `json:"vendor"`
+	Started time.Time `json:"started"`
+}
+
+// Store the actual lower bound and the pagination contract, including an
+// empty lower bound for an unfiltered walk. The scope identifies the caller's
+// selection so a changed query starts a separate walk.
+func offsetCheckpointCursor(param, cursor string, vendorPaging bool, window pipedriveOffsetWindow) string {
 	if param != "start" || cursor == "" {
 		return cursor
 	}
-	if unfiltered {
-		cursor = "unfiltered:" + cursor
-	}
-	if vendorPaging {
-		return "vendor:" + cursor
-	}
-	return "inferred:" + cursor
+	window.Offset, _ = strconv.Atoi(cursor)
+	window.Vendor = vendorPaging
+	data, _ := json.Marshal(window)
+	return offsetWindowPrefix + string(data)
 }
 
 // applyPipedriveOffset handles the vendor's explicit next_start for both

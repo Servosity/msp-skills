@@ -2,6 +2,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -12,8 +13,10 @@ import (
 	"pipedrive-pp-cli/internal/store"
 	"runtime"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // Build the shipping CLI before isolating its configuration and data directories.
@@ -279,6 +282,197 @@ func TestCompiledReleaseOffsetUpgrade(t *testing.T) {
 			complete, _ := syncAttempt(t, path, resource)
 			if !complete {
 				t.Fatal("metadata-free upgrade incomplete")
+			}
+		})
+	}
+}
+
+func TestCompiledOffsetQueryWindow(t *testing.T) {
+	type request struct {
+		offset int
+		since  string
+	}
+	for _, scenario := range []string{"same", "changed", "omitted", "failed-full"} {
+		t.Run(scenario, func(t *testing.T) {
+			old := os.Getenv("PIPEDRIVE_TEST_RELEASE_CLI")
+			var mu sync.Mutex
+			var calls []request
+			var firstSince string
+			var legacy, broken atomic.Bool
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/leads" {
+					t.Error(r.URL.Path)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				offset, _ := strconv.Atoi(r.URL.Query().Get("start"))
+				since := r.URL.Query().Get("updated_since")
+				mu.Lock()
+				calls = append(calls, request{offset, since})
+				if firstSince == "" && since != "" {
+					firstSince = since
+				}
+				fixed := firstSince
+				mu.Unlock()
+				if broken.Load() {
+					http.Error(w, "fixture first page unavailable", 400)
+					return
+				}
+				// IDs 101..200 are eligible at the first seven-day cutoff and age
+				// out as soon as that cutoff moves. IDs 201..301 remain eligible.
+				low := 1
+				if since != "" {
+					low = 101
+					if since > fixed {
+						low = 201
+					}
+				}
+				ids := []map[string]int{}
+				for i := low + offset; i <= 301 && len(ids) < 100; i++ {
+					id := i
+					if legacy.Load() && i == 1 {
+						id = 9001
+					}
+					ids = append(ids, map[string]int{"id": id})
+				}
+				json.NewEncoder(w).Encode(map[string]any{"data": ids})
+			}))
+			defer server.Close()
+			path, run := compiledSync(t, server)
+			wire := func() []request {
+				mu.Lock()
+				defer mu.Unlock()
+				got := calls
+				calls = nil
+				return got
+			}
+			cursor := func() (resume string, complete bool) {
+				t.Helper()
+				db, err := store.OpenReadOnly(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer db.Close()
+				if err := db.DB().QueryRow("SELECT last_cursor,last_attempt_complete FROM sync_state WHERE resource_type='leads'").Scan(&resume, &complete); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			checkRows := func(first, last int) {
+				t.Helper()
+				db, err := store.OpenReadOnly(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer db.Close()
+				var count int
+				if err := db.DB().QueryRow("SELECT count(*) FROM resources WHERE resource_type='leads' AND CAST(id AS INTEGER) BETWEEN ? AND ?", first, last).Scan(&count); err != nil || count != last-first+1 {
+					t.Fatalf("IDs %d..%d: count %d, error %v", first, last, count, err)
+				}
+			}
+			args := []string{"--resources", "leads"}
+			if old != "" {
+				legacy.Store(true)
+				cmd := exec.Command(old, "sync", "--resources", "leads", "--db", path, "--max-pages", "1", "--strict")
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("legacy seed: %v %s", err, out)
+				}
+			} else if scenario == "failed-full" {
+				// Keep the replay regression in the ordinary suite as well. The
+				// release-binary path above additionally exercises schema migration.
+				legacy.Store(true)
+				run(true, append(args, "--max-pages", "1")...)
+				db, err := store.Open(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, err = db.DB().Exec("UPDATE sync_state SET last_cursor='100',last_synced_at='2026-01-01T00:00:00Z' WHERE resource_type='leads'")
+				db.Close()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			wire()
+			legacy.Store(false)
+			if scenario == "failed-full" {
+				db, err := store.OpenReadOnly(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var legacyCursor, watermark string
+				err = db.DB().QueryRow("SELECT last_cursor,last_synced_at FROM sync_state WHERE resource_type='leads'").Scan(&legacyCursor, &watermark)
+				db.Close()
+				if err != nil || legacyCursor != "100" || watermark == "" {
+					t.Fatalf("legacy seed cursor=%q watermark=%q error=%v", legacyCursor, watermark, err)
+				}
+				broken.Store(true)
+				run(false, append(args, "--full")...)
+				if got := wire(); len(got) != 1 || got[0] != (request{0, ""}) {
+					t.Fatal("failed full request", got)
+				}
+				checkpoint, complete := cursor()
+				_, after := syncAttempt(t, path, "leads")
+				if complete || checkpoint == "" || after != watermark {
+					t.Fatalf("lost initial replay intent: cursor=%s old=%s new=%s", checkpoint, watermark, after)
+				}
+				checkRows(2, 100)
+				assertSyncedRows(t, path, "leads", "9001")
+				broken.Store(false)
+				run(true, args...)
+				got := wire()
+				if len(got) != 4 || got[0] != (request{0, ""}) || got[3] != (request{300, ""}) {
+					t.Fatal("wrong recovery window", got)
+				}
+				checkRows(1, 301)
+				assertSyncedRows(t, path, "leads", "9001")
+			} else {
+				capSeven := []string{"--resources", "leads", "--since", "7d", "--max-pages", "1"}
+				run(true, capSeven...)
+				got := wire()
+				if len(got) != 1 || got[0].offset != 0 || got[0].since == "" {
+					t.Fatal("first relative window", got)
+				}
+				saved := got[0].since
+				checkRows(101, 200)
+				checkpoint, complete := cursor()
+				if complete || checkpoint == "" {
+					t.Fatal("missing capped checkpoint", checkpoint, complete)
+				}
+				switch scenario {
+				case "same":
+					// Ensure re-resolving the relative flag would change its wire value.
+					time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+					run(true, capSeven...)
+					got = wire()
+					if len(got) != 1 || got[0] != (request{100, saved}) {
+						t.Fatal("moved relative window", got, saved)
+					}
+					if _, complete = cursor(); complete {
+						t.Fatal("full intermediate page completed the walk")
+					}
+					run(true, capSeven...)
+					got = wire()
+					if len(got) != 1 || got[0] != (request{200, saved}) {
+						t.Fatal("third page left original window", got)
+					}
+					checkRows(101, 301)
+				case "changed":
+					run(true, append(args, "--since", "2d")...)
+					got = wire()
+					if len(got) != 2 || got[0].offset != 0 || got[0].since <= saved || got[1] != (request{100, got[0].since}) {
+						t.Fatal("changed selection did not restart", got)
+					}
+					checkRows(201, 301)
+				case "omitted":
+					run(true, args...)
+					got = wire()
+					if len(got) != 4 || got[0] != (request{0, ""}) || got[3] != (request{300, ""}) {
+						t.Fatal("plain sync inherited filtered checkpoint", got)
+					}
+					checkRows(1, 301)
+				}
+			}
+			if checkpoint, complete := cursor(); !complete || checkpoint != "" {
+				t.Fatalf("final completion=%v cursor=%s", complete, checkpoint)
 			}
 		})
 	}

@@ -835,9 +835,10 @@ func syncWarningJSON(resource, parent string, status int, reason, message string
 // call ("Must specify exactly one of project, tag, ..."). Operators who
 // need the old "apply everywhere" semantic opt back in with --global-param.
 type syncUserParams struct {
-	flatGlobal  map[string]string
-	trueGlobal  map[string]string
-	perResource map[string]map[string]string
+	requestedSince string
+	flatGlobal     map[string]string
+	trueGlobal     map[string]string
+	perResource    map[string]map[string]string
 }
 
 // parseSyncUserParams parses the repeatable --param key=value,
@@ -998,6 +999,23 @@ func syncCheckpointScope(resource string, dependent bool, userParams *syncUserPa
 	if userParams != nil {
 		// Later sources overwrite earlier ones, matching applyTo. Dependent
 		// walks never send flat --param, so that map must not key them.
+		// An offset identifies a position within one query. Use the operator's
+		// relative selection as the scope, not today's resolved timestamp.
+		// Hash query parameters so their values need not be stored in SQLite.
+		if !dependent && determinePaginationDefaults(resource).cursorParam == "start" {
+			overrides := map[string]string{}
+			userParams.applyTo(resource, overrides, false)
+			if len(overrides) > 0 {
+				encoded, _ := json.Marshal(overrides)
+				digest := sha256.Sum256(encoded)
+				add("offset", "query", hex.EncodeToString(digest[:]))
+			}
+			if param := syncResourceSinceParam(resource); param != "" && userParams.requestedSince != "" {
+				if _, overridden := overrides[param]; !overridden {
+					add("offset", "since", userParams.requestedSince)
+				}
+			}
+		}
 		chosen := map[string]string{}
 		take := func(src map[string]string) {
 			for name, value := range src {
