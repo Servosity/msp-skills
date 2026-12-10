@@ -13989,9 +13989,13 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 					next = strconv.Itoa(nextOffset) + cursorSuffix
 				}
 				current := strconv.Itoa(pageWindow.Start) + cursorSuffix
-				if page, ok := bound.NumericPageWithMetadata(method, data, opts, metadata, "data", total, current, next); ok {
-					return mcplib.NewToolResultText(page), nil
+				source := bound.ReadPageSource{
+					CollectionField: "data",
+					Total:           &total,
+					CurrentCursor:   current,
+					NextCursor:      next,
 				}
+				return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source)), nil
 			}
 		}
 		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil

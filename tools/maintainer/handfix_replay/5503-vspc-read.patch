@@ -16,7 +16,7 @@
 +
  	// Route params to their runtime slots. GET/DELETE params are query
  	// strings; write methods split spec-declared query params from the
-@@ -13970,4 +13976,17 @@
+@@ -13970,4 +13976,21 @@
  			ExternalContinuation: ep.Page.ExternalContinuation,
  			RequestCursor:        requestCursor,
 +		}
@@ -28,9 +28,13 @@
 +					next = strconv.Itoa(nextOffset) + cursorSuffix
 +				}
 +				current := strconv.Itoa(pageWindow.Start) + cursorSuffix
-+				if page, ok := bound.NumericPageWithMetadata(method, data, opts, metadata, "data", total, current, next); ok {
-+					return mcplib.NewToolResultText(page), nil
++				source := bound.ReadPageSource{
++					CollectionField: "data",
++					Total:           &total,
++					CurrentCursor:   current,
++					NextCursor:      next,
 +				}
++				return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source)), nil
 +			}
  		}
  		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil

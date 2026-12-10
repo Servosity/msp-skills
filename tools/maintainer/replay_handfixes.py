@@ -3948,8 +3948,6 @@ def r_ion_page_total(p: Plan, hid: str, entry: dict) -> dict:
 def r_vspc_page_total(p: Plan, hid: str, entry: dict) -> dict:
     if not apply_source_patch(p, hid, "cli/internal/mcp/code_orch.go", "5503-vspc-read"):
         return {}
-    p.write("cli/internal/mcp/bound/numeric_page.go", render("5503-numeric-page.go.tmpl"), "fit the declared numeric continuation with the registered read")
-    p.write("cli/internal/mcp/bound/numeric_page_test.go", render("5503-numeric-page-test.go.tmpl"), "exercise numeric continuation with output metadata")
     for file in ("vspcpage/window", "mcp/vspc_list_window", "mcp/vspc_list_window_test"):
         p.restore(hid, "cli/internal/" + file + ".go")
     return {}
@@ -3958,8 +3956,6 @@ def r_vspc_page_total(p: Plan, hid: str, entry: dict) -> dict:
 def r_jamf_page_total(p: Plan, hid: str, entry: dict) -> dict:
     if not apply_source_patch(p, hid, "cli/internal/mcp/code_orch.go", "5503-jamf-read"):
         return {}
-    p.write("cli/internal/mcp/bound/numeric_page.go", render("5503-numeric-page.go.tmpl"), "fit the declared numeric continuation with the registered read")
-    p.write("cli/internal/mcp/bound/numeric_page_test.go", render("5503-numeric-page-test.go.tmpl"), "exercise numeric continuation with output metadata")
     for file in ("jamfpage/window", "mcp/jamf_list_window", "mcp/jamf_list_window_test"):
         p.restore(hid, "cli/internal/" + file + ".go")
     return {}

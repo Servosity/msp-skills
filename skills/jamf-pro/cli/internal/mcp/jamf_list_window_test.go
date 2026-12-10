@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
 	"jamf-pro-pp-cli/internal/client"
 	"jamf-pro-pp-cli/internal/cliutil/testenv"
 )
@@ -67,9 +68,15 @@ func TestJamfTotalOnlyRead(t *testing.T) {
 		More bool   `json:"has_more"`
 		Next string `json:"next_cursor"`
 	}
+	endpoint := server.NewMCPServer("fixture", "test")
+	RegisterTools(endpoint)
+	readTool := endpoint.GetTool("jamf-pro_read")
+	if readTool == nil {
+		t.Fatal("jamf-pro_read is not registered")
+	}
 	read := func(params map[string]any, wantError bool) result {
 		t.Helper()
-		response, err := handleCodeOrchRead(context.Background(), mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: map[string]any{"endpoint_id": "buildings.list", "params": params}}})
+		response, err := readTool.Handler(context.Background(), mcplib.CallToolRequest{Params: mcplib.CallToolParams{Name: "jamf-pro_read", Arguments: map[string]any{"endpoint_id": "buildings.list", "params": params}}})
 		if err != nil || response == nil || len(response.Content) == 0 {
 			t.Fatalf("read: %v, %v", response, err)
 		}

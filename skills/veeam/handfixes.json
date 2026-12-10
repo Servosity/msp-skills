@@ -2305,11 +2305,6 @@
      "code_only": true
     },
     {
-     "file": "cli/internal/mcp/bound/numeric_page.go",
-     "contains": "func NumericPageWithMetadata(",
-     "code_only": true
-    },
-    {
      "file": "cli/internal/vspcpage/window.go",
      "contains": "func (w Window) Read(",
      "code_only": true
@@ -2326,12 +2321,7 @@
     },
     {
      "file": "cli/internal/mcp/code_orch.go",
-     "contains": "bound.NumericPageWithMetadata(method, data, opts, metadata,",
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/mcp/bound/numeric_page_test.go",
-     "contains": "func TestNumericPagePreservesPlatformMetadata(",
+     "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata, source)",
      "code_only": true
     }
    ]
