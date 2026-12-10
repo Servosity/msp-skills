@@ -3572,6 +3572,86 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "live-list-continuation",
+   "status": "upstreamed",
+   "class": "generated-runtime",
+   "summary": "Retain the live single-page continuation before extracting Results or data.",
+   "why": "Backport of cli-printing-press #5430. The v2 page and v3 cursor use different flags and credentials.",
+   "spec_encode_followup": "Reconcile each tier on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "reader.provenance(hintWriter)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "prov.listPage.writeMeta(meta)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "if cursorParam == radarpage.Page",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page.go",
+     "contains": "func (r *liveListPageReader) provenance(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "func (r *liveListPageReader) readContinuation(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page_test.go",
+     "contains": "func TestLiveListContinuation(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/radarpage/window.go",
+     "contains": "func (w Window) Read(",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "radar-page-total",
+   "status": "upstreamed",
+   "class": "generated-runtime",
+   "summary": "Use the v2 API page block to advance paginated backup lists.",
+   "why": "Backport of cli-printing-press #5503. Keep the original tenant, filters and Size when a bounded MCP slice precedes the next one-based Page.",
+   "spec_encode_followup": "Reconcile the v2 page envelope on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "window, suffix, windowErr := radarListWindow(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/bound.go",
+     "contains": "opts.Window.Read(data)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/radar_list_window.go",
+     "contains": "func radarListWindow(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/radar_list_window_test.go",
+     "contains": "func TestRadarTotalOnlyRead(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/radarpage/window.go",
+     "contains": "func (w Window) Read(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [

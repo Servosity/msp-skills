@@ -1,0 +1,43 @@
+--- a/source
++++ b/source
+@@ -27,4 +27,5 @@
+ 	"backup-radar-pp-cli/internal/mcp/cobratree"
+ 	"backup-radar-pp-cli/internal/platform"
++	"backup-radar-pp-cli/internal/radarpage"
+ 	"backup-radar-pp-cli/internal/store"
+ 	mcplib "github.com/mark3labs/mcp-go/mcp"
+@@ -312,4 +313,6 @@
+ 
+ type mcpPageConfig struct {
++	window               *radarpage.Window
++	suffix               string
+ 	CursorParam          string
+ 	NextCursorPath       string
+@@ -583,4 +586,13 @@
+ 		}
+ 
++		responsePage := pageConfig
++		if readOnly && method == "GET" && tier == "v2" && pageConfig.CursorParam == radarpage.Page {
++			window, suffix, windowErr := radarListWindow(c.RequestBaseURL(), cliutil.EnvOverride("BACKUP_RADAR_V2_API_KEY"), path, params, args, mcpCursor, requestCursor)
++			if windowErr != nil {
++				return mcpToolError(windowErr.Error()), nil
++			}
++			responsePage.window = window
++			responsePage.suffix = suffix
++		}
+ 		var data json.RawMessage
+ 		switch method {
+@@ -757,5 +769,5 @@
+ 		}
+ 		if pageConfig.CursorParam != "" || pageConfig.NextCursorPath != "" || pageConfig.ExternalContinuation {
+-			return mcpToolPageResultTextWithPlatform(method, data, pageConfig, mcpCursor, requestCursor, readOnly, platformSession), nil
++			return mcpToolPageResultTextWithPlatform(method, data, responsePage, mcpCursor, requestCursor, readOnly, platformSession), nil
+ 		}
+ 		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
+@@ -949,4 +961,6 @@
+ 	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
+ 		Cursor:               cursor,
++		Window:               pageConfig.window,
++		Suffix:               pageConfig.suffix,
+ 		CursorParam:          pageConfig.CursorParam,
+ 		NextCursorPath:       pageConfig.NextCursorPath,

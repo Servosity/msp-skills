@@ -9,7 +9,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
+
+	"backup-radar-pp-cli/internal/radarpage"
 	"time"
 	"unicode/utf8"
 )
@@ -46,6 +49,9 @@ const (
 // and ExternalContinuation apply to read-only non-GET lists. GET paging leaves
 // them unset so an existing GET response shape is unchanged.
 type PageOptions struct {
+	Window               *radarpage.Window
+	Suffix               string
+	knownTotal           bool
 	Cursor               string
 	CursorParam          string
 	NextCursorPath       string
@@ -360,6 +366,15 @@ func boundedSingleArrayPageObject(data json.RawMessage, opts PageOptions) ([]byt
 		return nil, false
 	}
 	nextUpstream := extractStringPath(data, opts.NextCursorPath)
+	if opts.Window != nil && arrayField == "Results" {
+		if _, more, ok := opts.Window.Read(data); ok {
+			opts.knownTotal = true
+			opts.RequestCursor = strconv.Itoa(opts.Window.Number) + opts.Suffix
+			if more {
+				nextUpstream = strconv.Itoa(opts.Window.Number+1) + opts.Suffix
+			}
+		}
+	}
 	if nextUpstream != "" {
 		if state, err := decodeEndpointCursor(opts.Cursor); err == nil && nextUpstream == state.UpstreamCursor {
 			nextUpstream = ""
@@ -429,6 +444,9 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 			out["item_preview"] = itemPreview
 		}
 		nextCursor = presentedPageCursor(nextCursor, opts)
+		if opts.knownTotal {
+			out["has_more"] = nextCursor != ""
+		}
 		if nextCursor != "" {
 			out["truncated"] = true
 			out["_pp_truncated"] = true
@@ -446,7 +464,7 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 	}
 
 	currentUpstream := state.UpstreamCursor
-	if currentUpstream == "" {
+	if currentUpstream == "" || opts.knownTotal {
 		currentUpstream = opts.RequestCursor
 	}
 	out := fitJSONPageItems(items, start, currentUpstream, nextUpstream, build)

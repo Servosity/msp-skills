@@ -26,6 +26,7 @@ import (
 	"backup-radar-pp-cli/internal/mcp/bound"
 	"backup-radar-pp-cli/internal/mcp/cobratree"
 	"backup-radar-pp-cli/internal/platform"
+	"backup-radar-pp-cli/internal/radarpage"
 	"backup-radar-pp-cli/internal/store"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -311,6 +312,8 @@ type mcpParamBinding struct {
 }
 
 type mcpPageConfig struct {
+	window               *radarpage.Window
+	suffix               string
 	CursorParam          string
 	NextCursorPath       string
 	HasMoreField         string
@@ -582,6 +585,15 @@ func makeAPIHandler(method, pathTemplate, tier string, readOnly bool, binaryResp
 			}
 		}
 
+		responsePage := pageConfig
+		if readOnly && method == "GET" && tier == "v2" && pageConfig.CursorParam == radarpage.Page {
+			window, suffix, windowErr := radarListWindow(c.RequestBaseURL(), cliutil.EnvOverride("BACKUP_RADAR_V2_API_KEY"), path, params, args, mcpCursor, requestCursor)
+			if windowErr != nil {
+				return mcpToolError(windowErr.Error()), nil
+			}
+			responsePage.window = window
+			responsePage.suffix = suffix
+		}
 		var data json.RawMessage
 		switch method {
 		case "GET":
@@ -756,7 +768,7 @@ func makeAPIHandler(method, pathTemplate, tier string, readOnly bool, binaryResp
 			return mcpResultText(result), nil
 		}
 		if pageConfig.CursorParam != "" || pageConfig.NextCursorPath != "" || pageConfig.ExternalContinuation {
-			return mcpToolPageResultTextWithPlatform(method, data, pageConfig, mcpCursor, requestCursor, readOnly, platformSession), nil
+			return mcpToolPageResultTextWithPlatform(method, data, responsePage, mcpCursor, requestCursor, readOnly, platformSession), nil
 		}
 		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
 	}
@@ -948,6 +960,8 @@ func mcpToolPageResultText(method string, data json.RawMessage, pageConfig mcpPa
 func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, pageConfig mcpPageConfig, cursor, requestCursor string, readOnly bool, platformSession *platform.Session) *mcplib.CallToolResult {
 	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
 		Cursor:               cursor,
+		Window:               pageConfig.window,
+		Suffix:               pageConfig.suffix,
 		CursorParam:          pageConfig.CursorParam,
 		NextCursorPath:       pageConfig.NextCursorPath,
 		HasMoreField:         pageConfig.HasMoreField,

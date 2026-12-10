@@ -1209,6 +1209,14 @@
    "proof": "Backport of cli-printing-press #5503. Validate meta.pagingInfo against the request and actual data array before returning a continuation across MCP slices.",
    "gates": [],
    "upstream": "cli-printing-press #5503"
+  },
+  "radar-page-total": {
+   "verdict": "replay",
+   "recipe": "radar-page-total",
+   "reason": "Resume v2 backup lists from one-based Page, Size, Total and TotalPages.",
+   "proof": "The CLI and registered MCP handler use a loopback TLS fixture and check tenant scope and local slices.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
   }
  },
  "floors": [

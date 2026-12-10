@@ -3861,6 +3861,10 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
         file = directory + "reports_get-psoperation-logs.go"
         p.edit(hid, file, "Zoom operation log token", '"page_size", 0, "nextPageToken", "", ""',
                '"page_size", 0, "next_page_token", "", ""', '"page_size", 0, "next_page_token", "", ""')
+    if p.slug == "backup-radar":
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-radar-walk"):
+            return {}
+        p.restore(hid, "cli/internal/radarpage/window.go")
     if p.slug == "veeam":
         if not apply_source_patch(p, hid, directory + "helpers.go", "5430-vspc-walk"):
             return {}
@@ -3920,6 +3924,15 @@ def r_afi_list_items(p: Plan, hid: str, entry: dict) -> dict:
             return {}
     for name in ("afi_list_items", "afi_list_items_test"):
         p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_radar_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    for file, patch in (("mcp/tools", "5503-radar-tools"), ("mcp/bound/bound", "5503-radar-bound")):
+        if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
+            return {}
+    for file in ("radarpage/window", "mcp/radar_list_window", "mcp/radar_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
     return {}
 
 
@@ -4058,6 +4071,7 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "radar-page-total": atomic_replay(r_radar_page_total),
     "vspc-page-total": atomic_replay(r_vspc_page_total),
     "ion-subscription-total": atomic_replay(r_ion_page_total),
     "live-list-continuation": atomic_replay(r_live_list_page),

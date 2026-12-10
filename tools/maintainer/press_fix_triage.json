@@ -34,7 +34,7 @@
   },
   "5393": {
    "not_affected": "No applicable count-based cursor end, or the existing sync implementation already proves it.",
-   "slugs": ["afi", "avanan", "aws-billing", "betterstack", "bitdefender", "blumira", "cipp", "comet-backup", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cove", "datto-saas", "domain-cert-tracker", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hudu", "huntress", "jamf-pro", "kaseya-bms", "keeper", "liongard", "maxio", "mimecast", "mspbots", "riverside-fm", "sonicwall", "tactical-rmm", "td-synnex", "threecx", "vsphere", "warranty", "windows-server", "xero", "zammad"],
+   "slugs": ["abnormal", "afi", "avanan", "aws-billing", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "datto-saas", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hudu", "huntress", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "mimecast", "mspbots", "prtg", "riverside-fm", "sonicwall", "tactical-rmm", "td-synnex", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "windows-server", "xero", "zammad"],
    "why": "Per-connector endpoint contracts, existing behavior and fixtures are recorded in docs/press-pagination-triage.md."
   },
   "5491": {
