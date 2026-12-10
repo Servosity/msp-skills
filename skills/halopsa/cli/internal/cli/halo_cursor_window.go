@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"halopsa-pp-cli/internal/store"
@@ -16,6 +17,7 @@ import (
 type haloCursorWindow struct {
 	StartedAt      time.Time `json:"started_at"`
 	ExplicitSince  bool      `json:"explicit_since,omitempty"`
+	LegacyRows     bool      `json:"legacy_rows,omitempty"`
 	UnfilteredFull bool      `json:"unfiltered_full,omitempty"`
 	Token          string    `json:"token"`
 	Since          string    `json:"since"`
@@ -27,6 +29,50 @@ type haloCursorWindow struct {
 	Overlap        bool      `json:"overlap,omitempty"`
 	distinct       map[[2]string]struct{}
 	pending        map[string][]string
+}
+
+// Older binaries stored a tenant or an empty scope for every result filter.
+// The released CLI also stored bare page tokens. Neither proves the query.
+func legacyHaloScope(state store.HaloSyncState) bool {
+	if !state.Exists || (state.Cursor == "" && state.Watermark.IsZero() && state.Count == 0 && !state.Complete) {
+		return false
+	}
+	for line := range strings.SplitSeq(state.Scope, "\n") {
+		if strings.HasPrefix(line, "query:") {
+			return false
+		}
+	}
+	return true
+}
+
+// A conflicting known tenant or path selects a different partition. Missing
+// tenant fields, including the released empty scope, cannot establish that.
+func haloScopeChangedTenant(previous, selected string) bool {
+	for oldLine := range strings.SplitSeq(previous, "\n") {
+		key, _, ok := strings.Cut(oldLine, "=")
+		if !ok {
+			continue
+		}
+		for line := range strings.SplitSeq(selected, "\n") {
+			if strings.HasPrefix(line, key+"=") && line != oldLine {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func haloLegacyScopeError(resource, sinceParam string, state store.HaloSyncState) error {
+	choice := "rerun with --full and the intended filters to start on page one"
+	if sinceParam != "" {
+		choice += ", or use --since to choose a date window"
+		if window, ok := readHaloCursor(state.Cursor); ok {
+			if _, err := time.Parse(time.RFC3339, window.Since); err == nil {
+				choice += fmt.Sprintf(" (to use the saved start, pass --param %s=%s with the intended filters)", sinceParam, window.Since)
+			}
+		}
+	}
+	return fmt.Errorf("%s: the older checkpoint did not record its result filters; %s", resource, choice)
 }
 
 func (window *haloCursorWindow) observe(resource string, ids []string) {
@@ -112,7 +158,7 @@ func readHaloCursor(raw string) (haloCursorWindow, bool) {
 }
 
 func (w haloCursorWindow) restart() haloCursorWindow {
-	return haloCursorWindow{Since: w.Since, StartedAt: w.StartedAt, UnfilteredFull: w.UnfilteredFull, ExplicitSince: w.ExplicitSince,
+	return haloCursorWindow{Since: w.Since, StartedAt: w.StartedAt, UnfilteredFull: w.UnfilteredFull, ExplicitSince: w.ExplicitSince, LegacyRows: w.LegacyRows,
 		Expected: w.Expected, Declared: -1, Walk: rand.Text()}
 }
 

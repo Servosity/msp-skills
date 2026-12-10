@@ -252,6 +252,31 @@
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate",
      "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "lines = append(lines, fmt.Sprintf(\"query:%x\"",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "haloLegacyScopeError(resource, sinceParam, prior)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/store/halo_sync_coverage.go",
+     "contains": "current != *c.Start",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/channel_workflow.go",
+     "contains": "s.MarkSyncAttemptIncompleteIfCurrent(resource, scope)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloOlderCheckpointsRequireScopeSelection",
+     "min_count": 1
     }
    ]
   },

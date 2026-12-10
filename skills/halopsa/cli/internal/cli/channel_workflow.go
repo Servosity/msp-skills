@@ -105,17 +105,15 @@ and full resync. After archiving, use 'search' for instant full-text search.`,
 				syncEventWriter = cmd.ErrOrStderr()
 			}
 
-			// --full clears the cursor here because syncResource reads
-			// existingCursor unconditionally; its full param only gates the
-			// since filter, not cursor reset. Mirrors newSyncCmd's pattern.
+			// A full archive keeps each prior watermark until its replacement completes.
 			if full {
 				for _, resource := range resources {
-					if err := s.SaveSyncState(resource, "", 0); err != nil {
-						return fmt.Errorf("clearing sync state for %s: %w", resource, err)
+					scope := syncCheckpointScope(resource, false, nil, syncClientTemplateVars(c), syncActivePathContext())
+					if err := s.MarkSyncAttemptIncompleteIfCurrent(resource, scope); err != nil {
+						return fmt.Errorf("marking archive attempt for %s: %w", resource, err)
 					}
 				}
 			}
-
 			resourcesSynced := 0
 			for _, resource := range resources {
 				res := syncResource(archiveCtx, c, s, resource, "", full, archiveMaxPages, false, false, nil, syncEventWriter)

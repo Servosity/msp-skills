@@ -967,8 +967,8 @@ func syncParamIsGlobalScope(name string) bool {
 }
 
 // syncCheckpointScope binds the stored watermark and resume evidence to the
-// tenant and effective request overrides. An unmodified query keeps the
-// historical tenant key. Hash query values rather than persisting filters.
+// tenant and effective request overrides. Even an unfiltered query needs a
+// fingerprint: older clients wrote the same tenant key for every filter.
 func syncCheckpointScope(resource string, dependent bool, userParams *syncUserParams, templateVars, pathContext map[string]string) string {
 	var lines []string
 	seen := map[string]struct{}{}
@@ -1003,6 +1003,7 @@ func syncCheckpointScope(resource string, dependent bool, userParams *syncUserPa
 		}
 		add("path", name, value)
 	}
+	query := url.Values{}
 	if userParams != nil {
 		effective := make(map[string]string)
 		userParams.applyTo(resource, effective, dependent)
@@ -1023,7 +1024,6 @@ func syncCheckpointScope(resource string, dependent bool, userParams *syncUserPa
 				defaults[k] = v
 			}
 		}
-		query := url.Values{}
 		for name, value := range effective {
 			// The cursor window already binds the effective date, whether it
 			// came from --since, an override or the prior watermark.
@@ -1039,10 +1039,8 @@ func syncCheckpointScope(resource string, dependent bool, userParams *syncUserPa
 				query.Set(name, value)
 			}
 		}
-		if len(query) != 0 {
-			lines = append(lines, fmt.Sprintf("query:%x", sha256.Sum256([]byte(query.Encode()))))
-		}
 	}
+	lines = append(lines, fmt.Sprintf("query:%x", sha256.Sum256([]byte(query.Encode()))))
 	sort.Strings(lines)
 	return strings.Join(lines, "\n")
 }

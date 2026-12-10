@@ -145,6 +145,9 @@ Resource scoping:
   # Sync specific resources only
   halopsa-cli sync --resources actions,addigy
 
+  # Choose the scope after upgrading an older sync database. Add the original filters as needed.
+  halopsa-cli sync --full --no-prune
+
   # Full resync (ignore previous checkpoint)
   halopsa-cli sync --full
 
@@ -565,17 +568,35 @@ func syncResource(ctx context.Context, c interface {
 
 	// Resume cursor from sync_state (unless --full cleared it). Read is
 	// side-effect free so a preflight skip or dry-run cannot reset another
-	// tenant's checkpoint; BindSyncScope commits the scope once the walk runs.
+	// tenant's checkpoint. Save the selected scope together with its first window.
 	scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
-	persistedCursor, lastSynced, existingCount, stateErr := db.ReadSyncScope(resource, scopeKey)
+	prior, stateErr := db.ReadHaloSyncState(resource)
 	if stateErr != nil {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 	}
 	sinceParam := syncResourceSinceParam(resource)
 	overrides := map[string]string{}
 	userParams.applyTo(resource, overrides, false)
-	_, hasSinceOverride := overrides[sinceParam]
+	sinceOverride, hasSinceOverride := overrides[sinceParam]
 	explicitSince := sinceTS != "" || (sinceParam != "" && hasSinceOverride)
+	legacy := legacyHaloScope(prior)
+	selectedDate := sinceTS
+	if hasSinceOverride {
+		selectedDate = sinceOverride
+	}
+	if legacy && !full && !latestOnly && (sinceParam == "" || selectedDate == "") && !haloScopeChangedTenant(prior.Scope, scopeKey) {
+		err := haloLegacyScopeError(resource, sinceParam, prior)
+		if !humanFriendly {
+			fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
+		}
+		return syncResult{Resource: resource, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
+	}
+	var persistedCursor string
+	var lastSynced time.Time
+	var existingCount int
+	if prior.Scope == scopeKey {
+		persistedCursor, lastSynced, existingCount = prior.Cursor, prior.Watermark, prior.Count
+	}
 	existingCursor := persistedCursor
 	savedWindow, hasSavedWindow := readHaloCursor(persistedCursor)
 	if !full {
@@ -644,6 +665,7 @@ func syncResource(ctx context.Context, c interface {
 	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
 	window.ExplicitSince = explicitSince && effectiveSince != ""
+	window.LegacyRows = legacy || savedWindow.LegacyRows
 	window.UnfilteredFull = window.UnfilteredFull || (unfilteredFull && effectiveSince == "")
 	if window.StartedAt.IsZero() {
 		window.StartedAt = started.UTC()
@@ -661,20 +683,13 @@ func syncResource(ctx context.Context, c interface {
 	sortEffective := false
 	// Preflight skips must preserve readiness. Once requests can run, mark
 	// the attempt incomplete without moving the persisted resume boundary.
-	// Bind here, not at the read above, so a skipped resource does not drop
-	// another tenant's cursor.
+	// Bind here so a skipped resource preserves the existing cursor.
 	if preview, ok := c.(interface{ IsDryRun() bool }); !ok || !preview.IsDryRun() {
-		var bindCount int
-		_, _, bindCount, stateErr = db.BindSyncScope(resource, scopeKey)
-		if stateErr != nil {
-			return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
-		}
-		existingCount = bindCount
 		if err := db.ClearSyncForbidden(resource); err != nil { // Hand-fix (handfixes.json sync-forbidden-not-partial)
 			return syncResult{Resource: resource, Err: fmt.Errorf("clearing the forbidden mark for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 		if err := db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{
-			Resource: resource, Scope: scopeKey, Previous: persistedCursor, Cursor: retryCheckpoint, Count: existingCount, ResetCoverage: window.Pages == 0,
+			Resource: resource, Scope: scopeKey, Previous: persistedCursor, Cursor: retryCheckpoint, Count: existingCount, ResetCoverage: window.Pages == 0, Start: &prior,
 		}); err != nil {
 			return syncResult{Resource: resource, Err: fmt.Errorf("saving sync progress for %s: starting attempt: %w", resource, err), Duration: time.Since(started)}
 		}
@@ -1206,7 +1221,11 @@ func syncResource(ctx context.Context, c interface {
 				seenIDs = append(seenIDs, key[1])
 			}
 		}
-		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
+		reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey)
+		if window.LegacyRows {
+			reason = "legacy_scope"
+		}
+		if reason != "" {
 			if reconcileMode == "flat_global" {
 				fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","scope":"*","reason":%q}`+"\n", resource, reason)
 			} else if tenantUUID := resolveTenantID(); tenantUUID == "" {

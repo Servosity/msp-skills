@@ -558,7 +558,7 @@ func TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate(t *testing.T) {
 func TestHaloScopeBindsEffectiveResultFilters(t *testing.T) {
 	const resource = "dashboard-links"
 	unchanged := &syncUserParams{flatGlobal: map[string]string{"userid": "", "page_size": "100", "pageinate": "true"}}
-	if got := syncCheckpointScope(resource, false, unchanged, nil, nil); got != "" {
+	if got := syncCheckpointScope(resource, false, unchanged, nil, nil); got != syncCheckpointScope(resource, false, nil, nil, nil) || !strings.HasPrefix(got, "query:") {
 		t.Fatalf("unchanged wire query unexpectedly scoped to %q", got)
 	}
 	db := newSyncHintTestStore(t)
@@ -593,5 +593,57 @@ func TestHaloScopeBindsEffectiveResultFilters(t *testing.T) {
 		if row, err := db.Get(resource, id); err != nil || len(row) == 0 {
 			t.Fatalf("lost %s: %v", id, err)
 		}
+	}
+}
+
+func TestHaloOlderCheckpointsRequireScopeSelection(t *testing.T) {
+	const date = "2025-12-01T00:00:00Z"
+	for _, tc := range []struct {
+		name, resource, scope, cursor, selectedDate string
+		complete                                    bool
+	}{
+		{"completed filtered list", "appointment", "template:domain=halopsa.com", "", "", true},
+		{"filtered page", "dashboard-links", "", `{"started_at":"2026-12-01T00:00:00Z","token":"2","walk":"unproven","pages":1,"count":1,"expected":5}`, "", false},
+		{"date with unknown origin", "appointment", "", `{"started_at":"2026-12-01T00:00:00Z","token":"2","since":"2025-12-01T00:00:00Z","walk":"unproven","pages":1,"count":1,"expected":5}`, date, false},
+		{"released page token", "dashboard-links", "", "2", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := newSyncHintTestStore(t)
+			if err := db.Upsert(tc.resource, "99", json.RawMessage(`{"id":99}`)); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.DB().Exec(`INSERT INTO sync_state(resource_type, scope_key, last_cursor, last_synced_at, total_count,last_attempt_complete) VALUES(?,?,?,?,1,?)`, tc.resource, tc.scope, tc.cursor, date, tc.complete); err != nil {
+				t.Fatal(err)
+			}
+			prior, err := db.ReadHaloSyncState(tc.resource)
+			if err != nil {
+				t.Fatal(err)
+			}
+			api := &haloReviewPages{}
+			var events bytes.Buffer
+			r := syncResource(context.Background(), api, db, tc.resource, "", false, 0, false, false, nil, &events)
+			got, err := db.ReadHaloSyncState(tc.resource)
+			if err != nil || got != prior || len(api.requests) != 0 || !r.IntegrityFailure || r.Err == nil || !strings.Contains(r.Err.Error(), "--full") || !strings.Contains(r.Err.Error(), tc.selectedDate) {
+				t.Fatalf("ambiguous retry: result=%+v state=%+v requests=%v err=%v", r, got, api.requests, err)
+			}
+			api.pages = []string{`{"items":[{"id":7}],"has_more":false}`}
+			r = syncResource(context.Background(), api, db, tc.resource, tc.selectedDate, tc.selectedDate == "", 0, false, true, nil, &events)
+			if r.Err != nil || r.Warn != nil || len(api.requests) != 1 || api.requests[0]["page_no"] != "1" || api.requests[0]["start_date"] != tc.selectedDate {
+				t.Fatalf("selected walk: %+v requests=%v", r, api.requests)
+			}
+			got, err = db.ReadHaloSyncState(tc.resource)
+			if err != nil || !got.Complete || got.Cursor != "" || legacyHaloScope(got) || got.Count != 2 {
+				t.Fatalf("completed state: %+v err=%v", got, err)
+			}
+			if row, err := db.Get(tc.resource, "99"); err != nil || len(row) == 0 {
+				t.Fatalf("lost retained row: %s %v", row, err)
+			}
+			// The old reader cannot rebind a state that another walk completed.
+			err = db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: tc.resource, Scope: "stale", Start: &prior, Cursor: "stale"})
+			after, readErr := db.ReadHaloSyncState(tc.resource)
+			if err == nil || readErr != nil || after != got {
+				t.Fatalf("stale rebind: err=%v after=%+v readErr=%v", err, after, readErr)
+			}
+		})
 	}
 }

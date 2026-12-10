@@ -8,6 +8,7 @@
   "reason": "Incomplete or explicitly pinned walks must keep cached rows and their prior watermark. A resume token belongs to the window that issued it. Report writes separately from cache inventory and surface local persistence and output failures. Preserve nested collection selection, numeric identities, diagnostics and the final learning policy.",
   "files": [
     "internal/cli/assets_expiring_help_wiring_test.go",
+    "internal/cli/channel_workflow.go",
     "internal/cli/doctor.go",
     "internal/cli/halo_cursor_window.go",
     "internal/cli/halo_output_integrity_test.go",
@@ -60,7 +61,12 @@
     "sha256.Sum256([]byte(query.Encode()))",
     "!savedWindow.ExplicitSince && !explicitSince",
     "TestHaloScopeBindsEffectiveResultFilters",
-    "TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate"
+    "TestHaloCacheLossRestartsAutomaticIncrementalWithoutDate",
+    "lines = append(lines, fmt.Sprintf(\"query:%x\"",
+    "haloLegacyScopeError(resource, sinceParam, prior)",
+    "current != *c.Start",
+    "s.MarkSyncAttemptIncompleteIfCurrent(resource, scope)",
+    "TestHaloOlderCheckpointsRequireScopeSelection"
   ],
   "findings_addressed": [
     "PR 759 review 7, 9, 20-24, 27",
@@ -68,6 +74,7 @@
     "Overlapping pages must prove distinct storage-key coverage across retries before sync can prune or advance its watermark",
     "Preserve late nested totals, the original window start and integrity accounting for mixed malformed rows on a strict sync",
     "Page-one retries retain the result window, original start, and strongest declared bound before an accepted page commits",
-    "Bind checkpoints to the effective result filters and restart without an inferred date when the resource cache disappears"
+    "Bind checkpoints to the effective result filters and restart without an inferred date when the resource cache disappears",
+    "Require explicit scope selection for unproven older checkpoints and bind the selected query and first retry window atomically while retaining existing rows"
   ]
 }
