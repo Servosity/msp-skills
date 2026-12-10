@@ -20,7 +20,7 @@
   "spec_path": "spec.yaml",
   "spec_format": "openapi3",
   "spec_source": "official",
-  "spec_checksum": "sha256:5839ac98d4234ba51662cd235ef73f350f0c7afa1c306c002477a80d5b6281c0",
+  "spec_checksum": "sha256:b5da267bd3e8fabe08c00eb5ac34d79ac3daa7c400ee37e129090235b16bf4d5",
   "run_id": "20261209-214705",
   "category": "productivity",
   "description": "Every IT Glue resource, plus an offline SQLite mirror, fleet-wide cross-resource search, and documentation-hygiene analytics no other IT Glue tool offers.",

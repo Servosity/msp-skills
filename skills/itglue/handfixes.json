@@ -893,6 +893,54 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "list-filter-descriptions",
+   "status": "active",
+   "summary": "Describe the contact and password list filters consistently across the CLI, MCP and install documentation.",
+   "why": "The MCP schema exposes safe parameter names and maps them to the vendor query keys. Neutral operation descriptions come from reprint/list-descriptions.patch.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/contacts_list.go",
+     "contains": "List contacts, optionally filtering by email or organization ID."
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "List contacts, optionally filtering by email or organization ID."
+    },
+    {
+     "file": "press/tools-manifest.json",
+     "contains": "List contacts, optionally filtering by email or organization ID."
+    },
+    {
+     "file": "SKILL.md",
+     "contains": "List contacts, optionally filtering by email or organization ID."
+    },
+    {
+     "file": "guide.md",
+     "contains": "List contacts, optionally filtering by email or organization ID."
+    },
+    {
+     "file": "cli/internal/cli/passwords_list.go",
+     "contains": "List passwords, optionally filtering by name or organization ID."
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "List passwords, optionally filtering by name or organization ID."
+    },
+    {
+     "file": "press/tools-manifest.json",
+     "contains": "List passwords, optionally filtering by name or organization ID."
+    },
+    {
+     "file": "SKILL.md",
+     "contains": "List passwords, optionally filtering by name or organization ID."
+    },
+    {
+     "file": "guide.md",
+     "contains": "List passwords, optionally filtering by name or organization ID."
+    }
+   ]
   }
  ],
  "retired": [

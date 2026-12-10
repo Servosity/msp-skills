@@ -24,7 +24,7 @@ func newContactsListCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "list",
-		Short:       "Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates.",
+		Short:       "List contacts, optionally filtering by email or organization ID.",
 		Example:     "  itglue-cli contacts list",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "contacts.list", "pp:method": "GET", "pp:path": "/contacts", "mcp:read-only": "true"},

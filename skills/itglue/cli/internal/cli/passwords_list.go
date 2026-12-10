@@ -23,7 +23,7 @@ func newPasswordsListCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "list",
-		Short:       "Use filter[name] plus filter[organization_id] before creating password mirror records.",
+		Short:       "List passwords, optionally filtering by name or organization ID.",
 		Example:     "  itglue-cli passwords list",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "passwords.list", "pp:method": "GET", "pp:path": "/passwords", "mcp:read-only": "true"},

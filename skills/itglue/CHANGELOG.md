@@ -7,6 +7,7 @@ All notable changes to this skill are documented here. Format follows
 ## [0.1.12] - unreleased
 
 ### Changed
+- MCP list tools expose client-compatible filter property names and map them to IT Glue query parameters. Contact and password list help describes the supported filters.
 - Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
 
 ## [0.1.11] - 2026-11-14

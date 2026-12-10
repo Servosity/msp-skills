@@ -465,7 +465,7 @@
     },
     {
       "name": "contacts_list",
-      "description": "Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates. Optional: filter_id, filter_name, filter_organization_id (plus 4 more). Returns array of JsonApiResourceObject.",
+      "description": "List contacts, optionally filtering by email or organization ID. Optional: filter_id, filter_name, filter_organization_id (plus 4 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/contacts",
       "params": [
@@ -1533,7 +1533,7 @@
     },
     {
       "name": "passwords_list",
-      "description": "Use filter[name] plus filter[organization_id] before creating password mirror records. Optional: filter_id, filter_name, filter_organization_id (plus 3 more). Returns array of JsonApiResourceObject.",
+      "description": "List passwords, optionally filtering by name or organization ID. Optional: filter_id, filter_name, filter_organization_id (plus 3 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/passwords",
       "params": [

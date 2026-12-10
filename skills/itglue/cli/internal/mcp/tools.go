@@ -153,7 +153,7 @@ func RegisterTools(s *server.MCPServer) {
 	)
 	s.AddTool(
 		mcplib.NewTool("contacts_list",
-			mcplib.WithDescription("Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates. Optional: filter_id, filter_name, filter_organization_id (plus 4 more). Returns array of JsonApiResourceObject."),
+			mcplib.WithDescription("List contacts, optionally filtering by email or organization ID. Optional: filter_id, filter_name, filter_organization_id (plus 4 more). Returns array of JsonApiResourceObject."),
 			mcplib.WithNumber("filter_id", mcplib.Description("Filter id")),
 			mcplib.WithString("filter_name", mcplib.Description("Exact match where supported by IT Glue.")),
 			mcplib.WithNumber("filter_organization_id", mcplib.Description("Filter organization id")),
@@ -438,7 +438,7 @@ func RegisterTools(s *server.MCPServer) {
 	)
 	s.AddTool(
 		mcplib.NewTool("passwords_list",
-			mcplib.WithDescription("Use filter[name] plus filter[organization_id] before creating password mirror records. Optional: filter_id, filter_name, filter_organization_id (plus 3 more). Returns array of JsonApiResourceObject."),
+			mcplib.WithDescription("List passwords, optionally filtering by name or organization ID. Optional: filter_id, filter_name, filter_organization_id (plus 3 more). Returns array of JsonApiResourceObject."),
 			mcplib.WithNumber("filter_id", mcplib.Description("Filter id")),
 			mcplib.WithString("filter_name", mcplib.Description("Exact match where supported by IT Glue.")),
 			mcplib.WithNumber("filter_organization_id", mcplib.Description("Filter organization id")),
