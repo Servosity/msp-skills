@@ -314,8 +314,15 @@ func TestRunProfileYesDoesNotConfirmWrites(t *testing.T) {
 	if _, stderr, err := runCLI(t, "profile", "save", "always-yes", "--yes"); err != nil {
 		t.Fatalf("profile save: %v\nstderr: %s", err, stderr)
 	}
-	if _, stderr, err := runCLI(t, "profile", "save", "preview", "--dry-run"); err != nil {
-		t.Fatalf("profile save: %v\nstderr: %s", err, stderr)
+	// An existing preview profile still suppresses writes. Previewing a
+	// profile save itself must leave the profile store unchanged.
+	profiles, loadErr := loadProfileStore()
+	if loadErr != nil {
+		t.Fatal(loadErr)
+	}
+	profiles.Profiles["preview"] = Profile{Name: "preview", Values: map[string]string{"dry-run": "true"}}
+	if err := saveProfileStore(profiles); err != nil {
+		t.Fatal(err)
 	}
 	approve := []string{"accounts", "incident-reports", "post-v1-accounts-account-id-id-remediations-bulk-approval", "4421", "98765"}
 	_, _, err := runCLI(t, append(append([]string{}, approve...), "--profile", "always-yes")...)

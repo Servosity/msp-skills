@@ -5892,7 +5892,7 @@ reviews:
     - "!skills/pax8/cli/internal/cli/promoted*.go"
     - "!skills/pax8/cli/internal/cli/subscriptions*.go"
     - "!skills/pax8/cli/internal/cli/sync_hint*.go"
-    - "!skills/pax8/cli/internal/cli/usage*.go"
+    - "!skills/pax8/cli/internal/cli/usage-summaries_usage-lines.go"
     - "!skills/pax8/cli/internal/cli/version*.go"
     - "!skills/pax8/cli/internal/cli/which_test*.go"
     - "!skills/pax8/cli/internal/client/client_test*.go"

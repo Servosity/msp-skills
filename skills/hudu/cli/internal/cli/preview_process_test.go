@@ -12,7 +12,17 @@ import (
 
 // Execute is the shipped entry point and includes post-run learning hooks.
 func TestPreviewProcessLeavesHomeEmpty(t *testing.T) {
-	if os.Getenv("MSP_TEST_PREVIEW_CHILD") == "1" {
+	if home := os.Getenv("MSP_TEST_PREVIEW_CHILD"); home != "" {
+		// TestMain isolates its own home before invoking this test. Observe
+		// the same directory the command uses on every supported OS.
+		for key, value := range map[string]string{
+			"HOME": home, "USERPROFILE": home,
+			"XDG_CONFIG_HOME": filepath.Join(home, "config"), "XDG_DATA_HOME": filepath.Join(home, "data"),
+			"XDG_STATE_HOME": filepath.Join(home, "state"), "XDG_CACHE_HOME": filepath.Join(home, "cache"),
+			"LOCALAPPDATA": filepath.Join(home, "local"), "APPDATA": filepath.Join(home, "app"),
+		} {
+			t.Setenv(key, value)
+		}
 		for i, arg := range os.Args {
 			if arg == "--" {
 				os.Args = append([]string{os.Args[0]}, os.Args[i+1:]...)
@@ -45,9 +55,8 @@ func TestPreviewProcessLeavesHomeEmpty(t *testing.T) {
 			home := t.TempDir()
 			args := append([]string{"-test.run=^TestPreviewProcessLeavesHomeEmpty$", "--", "--dry-run", "--json"}, tc.args...)
 			proc := exec.Command(os.Args[0], args...)
-			proc.Env = []string{"MSP_TEST_PREVIEW_CHILD=1", "HOME=" + home, "USERPROFILE=" + home,
-				"XDG_CONFIG_HOME=" + filepath.Join(home, "config"), "XDG_DATA_HOME=" + filepath.Join(home, "data"),
-				"XDG_CACHE_HOME=" + filepath.Join(home, "cache"), "LOCALAPPDATA=" + filepath.Join(home, "local"), "APPDATA=" + filepath.Join(home, "app")}
+			scratch := t.TempDir()
+			proc.Env = []string{"MSP_TEST_PREVIEW_CHILD=" + home, "TMPDIR=" + scratch, "TEMP=" + scratch, "TMP=" + scratch}
 			if systemRoot := os.Getenv("SystemRoot"); systemRoot != "" {
 				proc.Env = append(proc.Env, "SystemRoot="+systemRoot)
 			}

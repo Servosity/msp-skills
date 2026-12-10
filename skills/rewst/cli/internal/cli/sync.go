@@ -138,6 +138,33 @@ Resource scoping:
 				return usageErr(err)
 			}
 			if dryRunOK(flags) {
+				if cmd.Flags().Changed("resources") {
+					c, err := flags.newClient()
+					if err != nil {
+						return err
+					}
+					for _, resource := range resources {
+						path, err := syncResourcePath(resource)
+						if err != nil {
+							return err
+						}
+						if unresolvedPathKeyRE.MatchString(path) {
+							continue
+						}
+						page := determinePaginationDefaults(resource)
+						params := syncConditionalQueryParams(resource, page, "", sinceTS, syncResourceSortValue(resource))
+						if resourceSupportsPagination(resource) && page.limitParam != "" {
+							params[page.limitParam] = strconv.Itoa(page.limit)
+						}
+						userParams.applyTo(resource, params, false)
+						if _, err := syncGet(cmd.Context(), c, resource, "", path, params); err != nil {
+							return err
+						}
+						if !isTerminal(cmd.OutOrStdout()) || flags.asJSON {
+							fmt.Fprintf(cmd.ErrOrStderr(), "{\"event\":\"sync_dryrun\",\"resource\":%q}\n", resource)
+						}
+					}
+				}
 				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
 			}
 

@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"github.com/spf13/cobra"
 	"io"
+	"slices"
 	"regexp"
 	"sort"
 	"strconv"
@@ -144,6 +145,23 @@ Resource scoping:
 			}
 
 			if dryRunOK(flags) {
+				for _, dep := range dependentResourceDefs() {
+					if !slices.Contains(resources, dep.Name) {
+						continue
+					}
+					if dbPath == "" {
+						dbPath = defaultDBPath("dnsfilter-cli")
+					}
+					certified, err := store.PreviewSyncComplete(cmd.Context(), dbPath, dep.ParentTable)
+					if err != nil {
+						return err
+					}
+					if !certified {
+						message := fmt.Sprintf("parent collection %s has no complete sync, so %s was not walked", dep.ParentTable, dep.Name)
+						fmt.Fprintln(cmd.ErrOrStderr(), syncWarningJSON(dep.Name, "", 0, "parent_collection_incomplete", message))
+						return errors.New(message)
+					}
+				}
 				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
 			}
 

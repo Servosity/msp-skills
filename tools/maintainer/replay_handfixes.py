@@ -3777,6 +3777,9 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
             )
         if not apply_source_patch(p, hid, rel, "5398-" + filename, **substitutions):
             return {}
+    if p.slug == "dnsfilter":
+        replay_support_file(p, hid, "store", "sync_preview")
+        replay_support_file(p, hid, "store", "sync_preview_test")
     search = folder + "search.go"
     variant = f"5398-{p.slug}-search"
     if (CANON / (variant + ".patch")).is_file():

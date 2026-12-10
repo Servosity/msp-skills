@@ -88,7 +88,9 @@ large datasets as it has no memory pressure.`,
 				if _, err := c.Get(cmd.Context(), path, params); err != nil {
 					return classifyAPIError(cmd.OutOrStdout(), err, flags)
 				}
-				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)
+				previewFlags := *flags
+				previewFlags.asJSON = true
+				return writeDryRun(cmd.OutOrStdout(), &previewFlags, "export "+resource)
 			}
 
 			var writer *bufio.Writer

@@ -3169,6 +3169,12 @@
      "contains": "func TestPreviewBeforeLocalStore(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "syncGet(cmd.Context(), c, resource, \"\", path, params)",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

@@ -30,7 +30,7 @@ func TestCouponProductFamilyUsesPath(t *testing.T) {
 			_, _ = w.Write([]byte("{}"))
 		}))
 		t.Setenv("MAXIO_BASE_URL", srv.URL)
-		t.Setenv("MAXIO_API_KEY", "fixture")
+		t.Setenv("MAXIO_API_KEY", "maxio-coupon-loopback-test-key-3879")
 		args := append([]string{"product-families", "coupons", "update", "527890", "67", "--json"}, tc.args...)
 		_, _, err := runRootArgs(t, args...)
 		srv.Close()

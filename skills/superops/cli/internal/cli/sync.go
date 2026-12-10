@@ -98,6 +98,22 @@ Exit codes & warnings:
 			}
 
 			if dryRunOK(flags) {
+				if cmd.Flags().Changed("resources") {
+					c, err := flags.newClient()
+					if err != nil {
+						return err
+					}
+					for _, resource := range resources {
+						def := defs[resource]
+						size := def.PageSize
+						if size <= 0 {
+							size = 50
+						}
+						if _, err := c.Query(cmd.Context(), def.Query, map[string]any{"first": size, "page": 1}); err != nil {
+							return err
+						}
+					}
+				}
 				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
 			}
 

@@ -4259,7 +4259,7 @@
     },
     {
      "file": "cli/internal/cli/export.go",
-     "contains": "return writeDryRun(cmd.OutOrStdout(), flags, \"export \"+resource)",
+     "contains": "return writeDryRun(cmd.OutOrStdout(), &previewFlags, \"export \"+resource)",
      "min_count": 1,
      "code_only": true
     },

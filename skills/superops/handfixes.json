@@ -6,7 +6,7 @@
   {
    "id": "graphql-scalar-field-selections-issue-114",
    "summary": "Stripped object sub-selections from association/enum fields in queries.go - the live SuperOps schema returns them as scalar leaf types (JSON/String), so the `{ ... }` sub-selections caused SubSelectionNotAllowed on every typed list/get command (issue #114, reported by @AvlCompCo).",
-   "why": "The CLI was minted from published docs without live introspection (auth-gated \u2192 HTTP 400); the queries.go header literally warned VERIFY-ON-FIRST-USE. The source spec.yaml declared every association field `type: string` (\u2192 a scalar Go struct field in internal/types) yet ALSO carried a `selection:` key, so the generator emitted a sub-selection that contradicts its own scalar output contract. All 46 such fields across 18 entities are scalar in internal/types, so the bare-scalar form is the only consistent shape. A full reprint re-runs the generator against the un-fixed spec.yaml and would re-introduce the bug. The not_contains markers below ban each buggy shape; queries_issue114_test.go is the behavioral guard.",
+   "why": "The CLI was minted from published docs without live introspection (auth-gated → HTTP 400); the queries.go header literally warned VERIFY-ON-FIRST-USE. The source spec.yaml declared every association field `type: string` (→ a scalar Go struct field in internal/types) yet ALSO carried a `selection:` key, so the generator emitted a sub-selection that contradicts its own scalar output contract. All 46 such fields across 18 entities are scalar in internal/types, so the bare-scalar form is the only consistent shape. A full reprint re-runs the generator against the un-fixed spec.yaml and would re-introduce the bug. The not_contains markers below ban each buggy shape; queries_issue114_test.go is the behavioral guard.",
    "status": "active",
    "spec_encode_followup": "In the press source spec.yaml (~/printing-press/library/superops/spec.yaml, types: section), remove the `selection:` key from every association/enum field (status, priority, client, site, requester, technician, techGroup, sla, accountManager, primaryContact, hqSite, asset, category, designation, role, team, ticket). They are JSON/String scalars, not objects. Done on the press copy 2026-06-16; re-confirm before any reprint.",
    "asserts": [
@@ -3327,6 +3327,12 @@
     {
      "file": "cli/internal/cli/preview_process_test.go",
      "contains": "func TestPreviewProcessLeavesHomeEmpty(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "c.Query(cmd.Context(), def.Query, map[string]any{\"first\": size, \"page\": 1})",
      "min_count": 1,
      "code_only": true
     }

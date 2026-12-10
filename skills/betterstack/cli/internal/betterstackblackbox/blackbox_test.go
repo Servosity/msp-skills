@@ -1164,7 +1164,21 @@ func TestMCPSendsOnlyReadsWithoutConfirm(t *testing.T) {
 	// names both monitor groups, the two halves of the split credential, so
 	// it is withheld whole by design.
 	for i, call := range mcpReads() {
-		want := map[any]string{"fleet": "2 total", "triage": "HQ-Record outage", "down": "HQ-Record site",
+		if call["name"] == "fleet" {
+			var reply struct {
+				Result struct{ Content []struct{ Text string } }
+			}
+			var fleet struct {
+				Results struct{ Monitors struct{ Total int } }
+			}
+			if err := json.Unmarshal([]byte(replies[i+1]), &reply); err != nil || len(reply.Result.Content) != 1 {
+				t.Fatalf("invalid fleet response: %s", replies[i+1])
+			}
+			if err := json.Unmarshal([]byte(reply.Result.Content[0].Text), &fleet); err != nil || fleet.Results.Monitors.Total != 2 {
+				t.Fatalf("fleet did not report the two synced monitors: %s", reply.Result.Content[0].Text)
+			}
+		}
+		want := map[any]string{"triage": "HQ-Record outage", "down": "HQ-Record site",
 			"coverage": "HQ-Record site", "oncall_gaps": "HQ-Record rota", "heartbeat_risk": "HQ-Record nightly backup"}[call["name"]]
 		if r := replies[i+1]; want != "" && !strings.Contains(r, want) {
 			t.Errorf("%s read nothing from the synced store (want %q):\n%.1500s", call["name"], want, r)
