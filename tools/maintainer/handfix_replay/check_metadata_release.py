@@ -63,13 +63,19 @@ def main():
             tools_file = cli / "internal/mcp/tools.go"
             inventory = cli / "tools-manifest.json"
             previous_source, previous_inventory = tools_file.read_text(), inventory.read_text()
-            desc = json.loads(previous_inventory)
-            desc["tools"] = [row for row in desc["tools"] if row["path"] != "/records"]
-            inventory.write_text(json.dumps(desc))
             try:
-                for source in (previous_source, without_paged_get(previous_source)):
-                    tools_file.write_text(source)
-                    yield
+                for name, route in (("records_list", "/records"), ("inboxes_entries_list", "/shared")):
+                    desc = json.loads(previous_inventory)
+                    assert any(row["name"] == name and row["path"] == route for row in desc["tools"])
+                    desc["tools"] = [row for row in desc["tools"] if row["name"] != name]
+                    inventory.write_text(json.dumps(desc))
+                    missing = re.sub(r"^\ts\.AddTool\(\n.*?^\t\)\n",
+                                     lambda m: "" if f'mcplib.NewTool("{name}"' in m[0] else m[0],
+                                     previous_source, flags=re.M | re.S)
+                    assert missing != previous_source and 'mcplib.NewTool("outboxes_entries_list"' in missing
+                    for source in (previous_source, missing):
+                        tools_file.write_text(source)
+                        yield route
             finally:
                 tools_file.write_text(previous_source)
                 inventory.write_text(previous_inventory)
@@ -89,13 +95,13 @@ def main():
         replay.r_metadata_page(damaged, "metadata-page-budget", entry)
         assert damaged.needs_hand, "partial dispatcher"
         if args.typed_only:
-            for _ in missing_inventory_cases():
+            for route in missing_inventory_cases():
                 damaged = replay.Plan(root, "probe", "HEAD", {})
                 replay.r_metadata_page(damaged, "metadata-page-budget", entry)
-                assert any("/records" in reason for _, reason in damaged.needs_hand), damaged.needs_hand
+                assert any(route in reason for _, reason in damaged.needs_hand), damaged.needs_hand
                 assert not damaged.made
                 gate = replay.chf.check_skill("probe", registry, only_ids={"metadata-page-budget"})
-                assert any("/records" in reason and "GET" in reason for reason in gate), gate
+                assert any(route in reason and "GET" in reason for reason in gate), gate
             # Older endpoint mirrors had no generic _read note in bound.go.
             older = replay.Plan(root, "probe", "HEAD", {})
             rel = "cli/internal/mcp/bound/bound.go"
@@ -180,16 +186,16 @@ def main():
             test = (HERE / "metadata_release_dispatch_test.go.tmpl").read_text()
         if not args.ordinary:
             (mcp / "metadata_release_test.go").write_text(test)
-            if args.typed_only:
-                (mcp / "availability_test.go").write_text((HERE / "metadata_availability_dispatch_test.go.tmpl").read_text())
+            (mcp / "availability_test.go").write_text((HERE / "metadata_availability_dispatch_test.go.tmpl").read_text())
         modern = args.version == "4.36.2"
-        (mcp / "metadata_version_test.go").write_text("package mcp\nconst releaseCarriesTotals = " + str(modern).lower() + "\n")
+        (mcp / "metadata_version_test.go").write_text("package mcp\nconst releaseCarriesTotals = " + str(modern).lower() +
+                                                       "\nconst releaseMirror = " + str(args.typed_only).lower() + "\n")
         # The fixture installs a budget for each synthetic endpoint in this throwaway module.
         (cli / "internal/cli/metadata_fixture.go").write_text('''package cli
 import ("time"; "probe-pp-cli/internal/client"; "probe-pp-cli/internal/platform")
 func init() {
     registerClientHook(func(c *client.Client) error {
-        for _, class := range []string{"GET /local", "GET /records", "POST /lookup"} {
+        for _, class := range []string{"GET /local", "GET /records", "POST /lookup", "POST /jobs/list", "POST /jobs/list/continue"} {
             if err := c.SetPlatformEndpointBudget(platform.EndpointBudget{Class:class, Steady:600, Interval:time.Minute,
                 Burst:20, MaxAttempts:1, RetryBudget:time.Second}); err != nil { return err }
         }

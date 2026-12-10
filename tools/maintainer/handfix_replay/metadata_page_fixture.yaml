@@ -29,3 +29,29 @@ resources:
         method: POST
         mutation: true
         path: /change
+  scans:
+    endpoints:
+      list:
+        method: POST
+        mutation: false
+        path: /jobs/list
+      list-continue:
+        method: POST
+        mutation: false
+        path: /jobs/list/continue
+        params:
+          - {name: cursor, type: string, in: query}
+  inboxes:
+    endpoints:
+      list: {method: GET, path: /inboxes}
+    sub_resources:
+      entries:
+        endpoints:
+          list: {method: GET, path: /shared}
+  outboxes:
+    endpoints:
+      list: {method: GET, path: /outboxes}
+    sub_resources:
+      entries:
+        endpoints:
+          list: {method: GET, path: /shared}
