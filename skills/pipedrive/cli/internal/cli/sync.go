@@ -204,18 +204,6 @@ Resource scoping:
 			}
 			resources = flatSyncResources(resources)
 
-			// --full drops the resume cursor for the scope this run will walk.
-			// A different tenant keeps its checkpoint until that walk starts,
-			// so a preflight skip cannot wipe it. Dry-run does not write.
-			if full && !c.DryRun {
-				for _, resource := range resources {
-					scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
-					if err := db.ClearSyncScopeIfCurrent(resource, scopeKey); err != nil {
-						return fmt.Errorf("clearing sync state for %s: %w", resource, err)
-					}
-				}
-			}
-
 			if cliutil.IsDogfoodEnv() && !cmd.Flags().Changed("max-pages") {
 				maxPages = 1
 			}
@@ -551,7 +539,7 @@ func syncResource(ctx context.Context, c interface {
 	var totalCount int
 	requestedAt := started.UTC()
 
-	// Resume cursor from sync_state (unless --full cleared it). Read is
+	// Read the scoped resume boundary. This read is
 	// side-effect free so a preflight skip or dry-run cannot reset another
 	// tenant's checkpoint; BindSyncScope commits the scope once the walk runs.
 	scopeKey := syncCheckpointScope(resource, false, userParams, syncClientTemplateVars(c), syncActivePathContext())
@@ -560,7 +548,9 @@ func syncResource(ctx context.Context, c interface {
 		return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 	}
 	existingCursor := persistedCursor
-	if !full {
+	if full {
+		existingCursor = ""
+	} else {
 		if storedCount, err := db.Count(resource); err == nil && storedCount == 0 {
 			existingCursor = ""
 			lastSynced = time.Time{}
@@ -595,6 +585,15 @@ func syncResource(ctx context.Context, c interface {
 
 	cursor := existingCursor
 	pageSize := determinePaginationDefaults(resource)
+	// Numeric Pipedrive checkpoints carry the vendor's continuation. An
+	// inferred offset belongs to a metadata-free walk and may use its
+	// original short-page fallback when resumed.
+	requireOffsetPage := prune
+	if pageSize.cursorParam == "start" && cursor != "" {
+		var inferred bool
+		cursor, inferred = strings.CutPrefix(cursor, "inferred:")
+		requireOffsetPage = requireOffsetPage || (!inferred && cursor != pageSize.initialCursor)
+	}
 	sortParam := syncResourceSortParam(resource)
 	sortValue := syncResourceSortValue(resource)
 	sortField := syncResourceSortField(resource)
@@ -637,6 +636,11 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 		}
 		existingCount = bindCount
+		if full {
+			// Start at the head and retain the last successful watermark if
+			// this attempt fails. SaveSyncProgressInScope marks it incomplete.
+			persistedCursor = ""
+		}
 		if err := db.ClearSyncForbidden(resource); err != nil { // Hand-fix (handfixes.json sync-forbidden-not-partial)
 			return syncResult{Resource: resource, Err: fmt.Errorf("clearing the forbidden mark for %s: %w", resource, err), Duration: time.Since(started)}
 		}
@@ -739,10 +743,11 @@ func syncResource(ctx context.Context, c interface {
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
-		vendorPaging, pagingErr := applyPipedriveOffset(data, pageSize.cursorParam, params["start"], len(items), prune, &nextCursor, &hasMore)
+		vendorPaging, pagingErr := applyPipedriveOffset(data, pageSize.cursorParam, params["start"], len(items), requireOffsetPage, &nextCursor, &hasMore)
 		if pagingErr != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: pagingErr, IntegrityFailure: true, Duration: time.Since(started)}
 		}
+		requireOffsetPage = requireOffsetPage || vendorPaging
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)
 			if !humanFriendly {
@@ -972,6 +977,7 @@ func syncResource(ctx context.Context, c interface {
 			if capResumed {
 				if !latestOnly {
 					capExitHit = true
+					capExitCursor = offsetCheckpointCursor(pageSize.cursorParam, capExitCursor, vendorPaging)
 					if humanFriendly {
 						fmt.Fprintf(os.Stderr, "\n  %s: reached --max-pages limit (%d pages, %d items)\n", resource, maxPages, totalCount)
 					} else {
@@ -1046,7 +1052,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		// Save cursor after each page for resumability
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, nextCursor, totalCount); err != nil {
+		if err := db.SaveSyncProgressInScope(resource, scopeKey, offsetCheckpointCursor(pageSize.cursorParam, nextCursor, vendorPaging), totalCount); err != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
@@ -1225,22 +1231,31 @@ type paginationDefaults struct {
 	limit          int
 }
 
+// Preserve vendor offsets in their original numeric checkpoint format.
+func offsetCheckpointCursor(param, cursor string, vendorPaging bool) string {
+	if param == "start" && !vendorPaging && cursor != "" {
+		return "inferred:" + cursor
+	}
+	return cursor
+}
+
 // applyPipedriveOffset handles the vendor's explicit next_start for both
 // flat lists and lists nested under a parent. An empty nonterminal page
 // cannot establish completeness or safely authorize reconciliation.
-func applyPipedriveOffset(data json.RawMessage, param, start string, count int, prune bool, nextCursor *string, hasMore *bool) (bool, error) {
+func applyPipedriveOffset(data json.RawMessage, param, start string, count int, requireMetadata bool, nextCursor *string, hasMore *bool) (bool, error) {
 	if param != "start" {
 		return false, nil
 	}
-	if !prune && len(data) > 0 && data[0] == '[' {
+	if !requireMetadata && len(data) > 0 && data[0] == '[' {
 		return false, nil
 	}
 	var meta struct {
 		Data       json.RawMessage `json:"data"`
 		Additional struct {
 			Pagination *struct {
-				More *bool `json:"more_items_in_collection"`
-				Next *int  `json:"next_start"`
+				More  *bool           `json:"more_items_in_collection"`
+				Start json.RawMessage `json:"start"`
+				Next  *int            `json:"next_start"`
 			} `json:"pagination"`
 		} `json:"additional_data"`
 	}
@@ -1249,7 +1264,7 @@ func applyPipedriveOffset(data json.RawMessage, param, start string, count int, 
 	}
 	page := meta.Additional.Pagination
 	if page == nil || page.More == nil {
-		if prune || page != nil {
+		if requireMetadata || page != nil {
 			return false, fmt.Errorf("Pipedrive response lacks an authoritative pagination end")
 		}
 		return false, nil
@@ -1260,6 +1275,12 @@ func applyPipedriveOffset(data json.RawMessage, param, start string, count int, 
 	current, err := strconv.Atoi(start)
 	if err != nil {
 		return false, fmt.Errorf("invalid Pipedrive start offset %q", start)
+	}
+	if page.Start != nil {
+		var echoed *int
+		if err := json.Unmarshal(page.Start, &echoed); err != nil || echoed == nil || *echoed != current {
+			return false, fmt.Errorf("Pipedrive response start does not match requested offset %d", current)
+		}
 	}
 	if !*page.More && page.Next != nil && *page.Next > current {
 		return false, fmt.Errorf("Pipedrive terminal page supplied an advancing next_start")
@@ -3841,6 +3862,7 @@ func syncOneParent(
 		queryParams = append(queryParams, pathParam)
 	}
 
+	requireOffsetPage := prune && dep.ReconcileMode == "per_parent"
 	cursor := ""
 	pagesFetched := 0
 	lastNextCursor := ""
@@ -3920,12 +3942,13 @@ func syncOneParent(
 		}
 
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(dep.Name, path)...)
-		vendorPaging, pagingErr := applyPipedriveOffset(data, pageSize.cursorParam, params["start"], len(items), prune && dep.ReconcileMode == "per_parent", &nextCursor, &hasMore)
+		vendorPaging, pagingErr := applyPipedriveOffset(data, pageSize.cursorParam, params["start"], len(items), requireOffsetPage, &nextCursor, &hasMore)
 		if pagingErr != nil {
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, pagingErr)
 			return rep
 		}
+		requireOffsetPage = requireOffsetPage || vendorPaging
 		if responseDeclaresFailure(data) {
 			outcome.reason = "response_declared_failure"
 			rep.integrityFailure = true

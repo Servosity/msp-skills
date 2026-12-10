@@ -10,6 +10,7 @@ import (
 	"pipedrive-pp-cli/internal/cliutil/testenv"
 	"pipedrive-pp-cli/internal/store"
 	"runtime"
+	"strconv"
 	"sync/atomic"
 	"testing"
 )
@@ -32,7 +33,7 @@ func compiledSync(t *testing.T, server *httptest.Server) (string, func(bool, ...
 	dbPath := filepath.Join(home, "sync.db")
 	return dbPath, func(success bool, args ...string) {
 		t.Helper()
-		args = append([]string{"sync", "--strict", "--concurrency", "1", "--db", dbPath}, args...)
+		args = append([]string{"sync", "--strict", "--concurrency", "1", "--rate-limit", "0", "--db", dbPath}, args...)
 		output, err := exec.Command(binary, args...).CombinedOutput()
 		if (err == nil) != success {
 			t.Fatalf("%v: %v\n%s", args, err, output)
@@ -88,11 +89,33 @@ func TestCompiledOffsetCompleteness(t *testing.T) {
 				t.Errorf("unexpected %s start %q", r.URL.Path, start)
 			}
 		}
+		// Some child endpoints omit pagination altogether. An initial short
+		// response remains a valid complete walk for that parent.
+		if mode.Load() == 5 && r.URL.Path == "/deals/41/files" {
+			fmt.Fprintf(w, `{"success":true,"data":[{"id":1200}]}`)
+			return
+		}
+		if mode.Load() == 4 && start == "38" && r.URL.Path == "/deals/41/files" {
+			fmt.Fprintf(w, `{"success":true,"data":%s}`, rows)
+			return
+		}
+		echo := ""
+		if start != "" {
+			offset, err := strconv.Atoi(start)
+			if err != nil {
+				t.Error(err)
+			}
+			if mode.Load() == 3 && start == "38" && r.URL.Path == "/deals" {
+				offset = 0
+				rows = `[{"id":41}]`
+			}
+			echo = fmt.Sprintf(`,"start":%d`, offset)
+		}
 		next := ""
 		if more {
 			next = `,"next_start":38`
 		}
-		fmt.Fprintf(w, `{"success":true,"data":%s,"additional_data":{"pagination":{"more_items_in_collection":%t%s}}}`, rows, more, next)
+		fmt.Fprintf(w, `{"success":true,"data":%s,"additional_data":{"pagination":{"more_items_in_collection":%t%s%s}}}`, rows, more, next, echo)
 	}))
 	defer server.Close()
 	path, run := compiledSync(t, server)
@@ -106,17 +129,26 @@ func TestCompiledOffsetCompleteness(t *testing.T) {
 	for _, tc := range []struct {
 		mode     int32
 		resource string
-	}{{1, "deals"}, {2, "deals_files"}} {
+	}{{3, "deals"}, {4, "deals_files"}, {1, "deals"}, {2, "deals_files"}} {
 		mode.Store(tc.mode)
 		_, before := syncAttempt(t, path, tc.resource)
 		run(false, args...)
 		complete, after := syncAttempt(t, path, tc.resource)
-		if complete || after > before {
+		if complete || after != before {
 			t.Fatalf("%s incomplete attempt advanced %s to %s or marked complete=%v", tc.resource, before, after, complete)
 		}
 		assertSyncedRows(t, path, "deals", "41", "79")
 		assertSyncedRows(t, path, "deals_files", "1200\x0041", "1238\x0041", "1200\x0079", "1238\x0079")
 	}
+	mode.Store(5)
+	run(true, args...)
+	for _, resource := range []string{"deals", "deals_files"} {
+		complete, _ := syncAttempt(t, path, resource)
+		if !complete {
+			t.Fatal("genuine completed walk marked incomplete", resource)
+		}
+	}
+
 }
 func assertSyncedRows(t *testing.T, path, resource string, ids ...string) {
 	t.Helper()
@@ -131,5 +163,49 @@ func assertSyncedRows(t *testing.T, path, resource string, ids ...string) {
 		if err != nil || count != 1 {
 			t.Errorf("stored %s/%s count = %d, error %v", resource, id, count, err)
 		}
+	}
+}
+
+// Resumed walks keep their paging contract even across separate CLI processes.
+func TestCompiledResumedOffsetMetadata(t *testing.T) {
+	var vendor atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path != "/activities" {
+			t.Errorf("unexpected route %s", r.URL.Path)
+		}
+		switch r.URL.Query().Get("start") {
+		case "0":
+			if vendor.Load() {
+				fmt.Fprint(w, `{"data":[{"id":1}],"additional_data":{"pagination":{"start":0,"more_items_in_collection":true,"next_start":38}}}`)
+				return
+			}
+			fmt.Fprint(w, `{"data":[`)
+			for i := 1; i <= 100; i++ {
+				if i > 1 {
+					fmt.Fprint(w, ",")
+				}
+				fmt.Fprintf(w, `{"id":%d}`, i)
+			}
+			fmt.Fprint(w, "]}")
+		case "100", "38":
+			fmt.Fprint(w, `{"data":[{"id":101}]}`)
+		default:
+			t.Errorf("unexpected offset %v", r.URL.Query())
+		}
+	}))
+	defer server.Close()
+	path, run := compiledSync(t, server)
+	args := []string{"--resources", "activities"}
+	run(true, append(args, "--max-pages", "1")...)
+	run(true, args...)
+	assertSyncedRows(t, path, "activities", "1", "100", "101")
+	_, previous := syncAttempt(t, path, "activities")
+	vendor.Store(true)
+	run(true, append(args, "--max-pages", "1")...)
+	run(false, args...)
+	complete, current := syncAttempt(t, path, "activities")
+	if complete || current != previous {
+		t.Fatalf("resumed vendor walk: complete=%v, watermark %s (was %s)", complete, current, previous)
 	}
 }

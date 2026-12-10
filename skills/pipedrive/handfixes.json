@@ -1104,6 +1104,29 @@
      "code_only": true
     }
    ]
+  },
+  {
+   "id": "offset-response-continuity",
+   "status": "active",
+   "summary": "Validate returned start offsets and retain authoritative pagination through completion.",
+   "why": "A repeated page or disappeared pagination block cannot prove absence. Preserve the last successful checkpoint when a full walk fails.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "*echoed != current",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "requireOffsetPage = requireOffsetPage || vendorPaging",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "func offsetCheckpointCursor(",
+     "code_only": true
+    }
+   ]
   }
  ],
  "retired": [
