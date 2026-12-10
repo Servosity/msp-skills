@@ -317,7 +317,7 @@
       "asserts": [
         {
           "file": "cli/go.mod",
-          "contains": "golang.org/x/text v0.41.0"
+          "contains": "golang.org/x/text v0.42.0"
         },
         {
           "file": "cli/go.mod",

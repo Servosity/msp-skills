@@ -13,8 +13,8 @@ require (
 require modernc.org/sqlite v1.37.0
 
 require (
-	github.com/mark3labs/mcp-go v0.57.0
-	golang.org/x/text v0.43.0
+	github.com/mark3labs/mcp-go v1.8.0
+	golang.org/x/text v0.44.0
 )
 
 require (
@@ -46,10 +46,10 @@ require (
 // single x/sys version is pinned. `go mod tidy` on linux/darwin keeps the
 // require direct because a unix import is compiled there; tidy on Windows
 // keeps it direct because of the windows import.
-require golang.org/x/sys v0.49.0
+require golang.org/x/sys v0.50.0
 
 // Floor x/crypto, pulled in only transitively via the Chrome TLS stack, above
 // its vulnerable versions (osv flags module presence; govulncheck reachability
 // = 0 for these REST CLIs). Emitted only when the Chrome transport is present,
 // so MVS keeps the floor; tidy drops it for CLIs without it.
-require golang.org/x/crypto v0.58.0 // indirect
+require golang.org/x/crypto v0.59.0 // indirect

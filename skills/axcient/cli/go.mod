@@ -10,7 +10,7 @@ require (
 
 require modernc.org/sqlite v1.37.0
 
-require github.com/mark3labs/mcp-go v0.57.0
+require github.com/mark3labs/mcp-go v1.8.0
 
 require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2 // indirect
@@ -38,7 +38,7 @@ require (
 	// single x/sys version is pinned. `go mod tidy` on linux/darwin keeps the
 	// require direct because a unix import is compiled there; tidy on Windows
 	// keeps it direct because of the windows import.
-	golang.org/x/sys v0.46.0
+	golang.org/x/sys v0.47.0
 	modernc.org/libc v1.62.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.9.1 // indirect
