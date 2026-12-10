@@ -2697,6 +2697,11 @@
      "file": "cli/internal/cli/reports_get-psoperation-logs.go",
      "contains": "\"page_size\", 0, \"next_page_token\", \"\", \"\"",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cursorParam != \"next_page_token\" && v == \"0\"",
+     "code_only": true
     }
    ]
   }

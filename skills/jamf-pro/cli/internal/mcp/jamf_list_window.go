@@ -19,7 +19,8 @@ func jamfListWindow(ep *codeOrchEndpoint, origin, identity, path string, params 
 	if ep.Method != "GET" || ep.Mutating || ep.NeedsConfirm || ep.Page.CursorParam != "page" {
 		return nil, "", nil
 	}
-	var defaultKey, sizeKey, size string
+	var defaultKey, size string
+	var suppliedKeys []string
 	sizeKeys := map[string]bool{}
 	for _, binding := range ep.QueryParams {
 		switch binding.WireName {
@@ -30,21 +31,23 @@ func jamfListWindow(ep *codeOrchEndpoint, origin, identity, path string, params 
 			}
 			if v := params[binding.WireName]; v != nil {
 				value := formatMCPParamValue(v)
-				if sizeKey != "" && size != value {
+				if size != "" && size != value {
 					if opaque != "" {
 						return nil, "", fmt.Errorf("resume with the original page size")
 					}
 					return nil, "", nil
 				}
-				sizeKey, size = binding.WireName, value
+				suppliedKeys = append(suppliedKeys, binding.WireName)
+				size = value
 			}
 		}
 	}
 	if defaultKey == "" {
 		return nil, "", nil
 	}
-	if sizeKey == "" {
-		sizeKey = defaultKey
+	wireKeys := strings.Join(suppliedKeys, ",")
+	if wireKeys == "" {
+		wireKeys = defaultKey
 	}
 	filters := make(map[string]any, len(params))
 	for key, v := range params {
@@ -60,7 +63,7 @@ func jamfListWindow(ep *codeOrchEndpoint, origin, identity, path string, params 
 	scope := hex.EncodeToString(sum[:16])
 	if opaque != "" && strings.Contains(upstream, ":") {
 		parts := strings.Split(upstream, ":")
-		if len(parts) != 3 || parts[2] != scope || (size != "" && size != parts[1]) {
+		if (len(parts) != 3 && len(parts) != 4) || parts[2] != scope || (size != "" && size != parts[1]) {
 			return nil, "", fmt.Errorf("resume with the original endpoint, page size and filters")
 		}
 		upstream, size = parts[0], parts[1]
@@ -68,11 +71,23 @@ func jamfListWindow(ep *codeOrchEndpoint, origin, identity, path string, params 
 			return nil, "", fmt.Errorf("invalid Jamf page cursor")
 		}
 		params["page"] = upstream
-		params[sizeKey] = size
+		// Older cursors held the size only. New cursors retain the exact wire keys.
+		if len(parts) == 4 {
+			if len(suppliedKeys) > 0 && parts[3] != wireKeys {
+				return nil, "", fmt.Errorf("resume with the original page size parameter")
+			}
+			wireKeys = parts[3]
+		}
+		for _, key := range strings.Split(wireKeys, ",") {
+			if !sizeKeys[key] {
+				return nil, "", fmt.Errorf("invalid Jamf page size parameter")
+			}
+			params[key] = size
+		}
 	}
 	window, ok := jamfpage.Requested(upstream, size)
 	if !ok {
 		return nil, "", nil
 	}
-	return &window, ":" + strconv.Itoa(window.Size) + ":" + scope, nil
+	return &window, ":" + strconv.Itoa(window.Size) + ":" + scope + ":" + wireKeys, nil
 }

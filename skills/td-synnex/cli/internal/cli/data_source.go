@@ -292,7 +292,7 @@ func resolvePaginatedReadWithStrategyAndJSONGuard(ctx context.Context, c *client
 	if flags != nil && flags.dryRun {
 		fetchAll = false
 	}
-	reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath}
+	reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath, collection: responsePath}
 	if strategy == "local" {
 		data, prov, err := resolveLocal(ctx, flags, hintWriter, resourceType, true, path, params, "strategy_local")
 		return data, attachFreshness(prov, flags), err

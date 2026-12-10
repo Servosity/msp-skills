@@ -18,6 +18,7 @@ type liveListPageReader struct {
 	single      bool
 	cursorParam string
 	nextPath    string
+	collection  string
 	page        *liveListPage
 }
 

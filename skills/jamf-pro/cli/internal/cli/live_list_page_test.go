@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"jamf-pro-pp-cli/internal/cliutil/testenv"
@@ -58,5 +59,40 @@ func TestLiveListContinuation(t *testing.T) {
 	last := read(append(args, first["next_cursor_flag"].(string), first["next_cursor"].(string)))
 	if last["has_more"] != false || last["next_cursor"] != nil || last["next_cursor_flag"] != nil || calls != 2 {
 		t.Fatalf("final page after %d requests: %v", calls, last)
+	}
+}
+
+func TestComputersPreviewAllPreservesPageSize(t *testing.T) {
+	t.Setenv("JAMF_PRO_HOME", testenv.Isolate(t))
+	var pages []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/api/v1/oauth/token" {
+			_, _ = io.WriteString(w, `{"access_token":"test-token","expires_in":3600}`)
+			return
+		}
+		q := r.URL.Query()
+		if r.URL.Path != "/api/preview/computers" || q.Get("page-size") != "2" || q.Has("pagesize") {
+			t.Errorf("unexpected request %s", r.URL)
+		}
+		page := q.Get("page")
+		pages = append(pages, page)
+		rows := []int{}
+		switch page {
+		case "", "0":
+			rows = []int{1, 2}
+		case "1":
+			rows = []int{3}
+		default:
+			t.Errorf("unexpected page %s", page)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"results": rows, "totalCount": 3})
+	}))
+	defer srv.Close()
+	pointAt(t, srv, "cid", "csecret")
+	out, stderr, err := runRootArgs(t, "computers-preview", "--page-size", "2", "--all", "--json", "--no-cache", "--data-source", "live")
+	var result struct{ Results []int }
+	if err != nil || json.Unmarshal([]byte(out), &result) != nil || !slices.Equal(result.Results, []int{1, 2, 3}) || len(pages) != 2 {
+		t.Fatalf("pages %v, err %v, stdout %s, stderr %s", pages, err, out, stderr)
 	}
 }

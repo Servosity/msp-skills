@@ -9,12 +9,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"td-synnex-pp-cli/internal/ionpage"
 )
 
 const (
@@ -49,9 +46,6 @@ const (
 // and ExternalContinuation apply to read-only non-GET lists. GET paging leaves
 // them unset so an existing GET response shape is unchanged.
 type PageOptions struct {
-	Window               *ionpage.Window
-	Suffix               string
-	knownTotal           bool
 	Cursor               string
 	CursorParam          string
 	NextCursorPath       string
@@ -366,15 +360,6 @@ func boundedSingleArrayPageObject(data json.RawMessage, opts PageOptions) ([]byt
 		return nil, false
 	}
 	nextUpstream := extractStringPath(data, opts.NextCursorPath)
-	if opts.Window != nil && arrayField == "items" {
-		if _, next, more, ok := opts.Window.Read(data); ok {
-			opts.knownTotal = true
-			opts.RequestCursor = strconv.Itoa(opts.Window.Start) + opts.Suffix
-			if more {
-				nextUpstream = strconv.Itoa(next) + opts.Suffix
-			}
-		}
-	}
 	if nextUpstream != "" {
 		if state, err := decodeEndpointCursor(opts.Cursor); err == nil && nextUpstream == state.UpstreamCursor {
 			nextUpstream = ""
@@ -444,9 +429,6 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 			out["item_preview"] = itemPreview
 		}
 		nextCursor = presentedPageCursor(nextCursor, opts)
-		if opts.knownTotal {
-			out["has_more"] = nextCursor != ""
-		}
 		if nextCursor != "" {
 			out["truncated"] = true
 			out["_pp_truncated"] = true
@@ -464,7 +446,7 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 	}
 
 	currentUpstream := state.UpstreamCursor
-	if currentUpstream == "" || opts.knownTotal {
+	if currentUpstream == "" {
 		currentUpstream = opts.RequestCursor
 	}
 	out := fitJSONPageItems(items, start, currentUpstream, nextUpstream, build)

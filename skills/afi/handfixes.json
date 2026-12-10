@@ -2218,6 +2218,11 @@
      "contains": "func TestLiveListContinuation(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cursorParam != \"page_token\" && v == \"0\"",
+     "code_only": true
     }
    ]
   },

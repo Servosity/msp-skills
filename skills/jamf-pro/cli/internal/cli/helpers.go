@@ -1491,7 +1491,7 @@ func paginatedGet(ctx context.Context, c interface {
 		if v == "" {
 			continue
 		}
-		if k == cursorParam && paginationType != "offset" && v == "0" {
+		if k == cursorParam && paginationType != "offset" && cursorParam != "page" && v == "0" {
 			continue
 		}
 		if (k == cursorParam && paginationType == "offset") || v != "" {
@@ -1514,6 +1514,9 @@ func paginatedGet(ctx context.Context, c interface {
 		return data, nil
 	}
 
+	if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" && clean["page-size"] != "" {
+		limitParam = "page-size"
+	}
 	pageSize := 0
 	if paginationType == "offset" || paginationType == "page" {
 		pageSize = defaultPageSize

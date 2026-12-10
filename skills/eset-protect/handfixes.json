@@ -8083,6 +8083,11 @@
      "file": "cli/internal/cli/promoted_device-os-vulnerabilities.go",
      "contains": "cmd.Flags().StringVar(&flagPageToken, \"page-token\"",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cursorParam != \"pageToken\" && v == \"0\"",
+     "code_only": true
     }
    ]
   }

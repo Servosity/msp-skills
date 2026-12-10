@@ -39,7 +39,10 @@ func (r *liveListPageReader) readContinuation(data json.RawMessage, params map[s
 	if p.Count != nil && *p.Count >= 0 {
 		page.count = p.Count
 	}
-	if p.Next == nil || json.Unmarshal(p.Next, &page.next) != nil || (page.next != "" && page.next == params["cursor"]) {
+	if p.Next == nil {
+		return page
+	}
+	if json.Unmarshal(p.Next, &page.next) != nil || (page.next != "" && page.next == params["cursor"]) {
 		return nil
 	}
 	return page

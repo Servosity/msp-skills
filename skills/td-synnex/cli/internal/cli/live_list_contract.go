@@ -34,6 +34,11 @@ func (r *liveListPageReader) readContinuation(data json.RawMessage, params map[s
 	}
 	raw, _ := rawAtPath(envelope, r.nextPath)
 	if raw == nil {
+		// The optional nextPageToken is omitted on terminal collection responses.
+		var rows []json.RawMessage
+		if json.Unmarshal(envelope[r.collection], &rows) == nil && rows != nil {
+			return &liveListPage{}
+		}
 		return nil
 	}
 	var next string

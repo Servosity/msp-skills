@@ -3615,6 +3615,55 @@
      "file": "cli/internal/radarpage/window.go",
      "contains": "func (w Window) Read(",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cursorParam != \"cursor\" && v == \"0\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "if p.Next == nil {",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "metadata-page-budget",
+   "class": "generated-runtime",
+   "summary": "Fit read collections and platform metadata together using the original request cursor.",
+   "why": "Fit typed GET collections, continuations and platform metadata in the same byte budget.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageTraversal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageCompleteAndOpaqueContinuation(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageNumericSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/metadata_page_test.go",
+     "contains": "func TestMetadataPageExternalSourceTraversal(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
@@ -3632,11 +3681,6 @@
      "code_only": true
     },
     {
-     "file": "cli/internal/mcp/bound/bound.go",
-     "contains": "opts.Window.Read(data)",
-     "code_only": true
-    },
-    {
      "file": "cli/internal/mcp/radar_list_window.go",
      "contains": "func radarListWindow(",
      "code_only": true
@@ -3649,6 +3693,11 @@
     {
      "file": "cli/internal/radarpage/window.go",
      "contains": "func (w Window) Read(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata, source)",
      "code_only": true
     }
    ]

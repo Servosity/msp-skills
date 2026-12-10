@@ -1449,7 +1449,7 @@ func paginatedGet(ctx context.Context, c interface {
 		if v == "" {
 			continue
 		}
-		if k == cursorParam && paginationType != "offset" && v == "0" {
+		if k == cursorParam && paginationType != "offset" && cursorParam != "pageToken" && v == "0" {
 			continue
 		}
 		if (k == cursorParam && paginationType == "offset") || v != "" {

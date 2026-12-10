@@ -1,6 +1,7 @@
 --- a/source
 +++ b/source
-@@ -22,8 +22,10 @@
+@@ -21,10 +21,12 @@
+ 	"github.com/mark3labs/mcp-go/server"
  	"modernc.org/sqlite"
  	sqlite3 "modernc.org/sqlite/lib"
 +
@@ -11,7 +12,9 @@
 +	"td-synnex-pp-cli/internal/ionpage"
  	"td-synnex-pp-cli/internal/learn"
  	"td-synnex-pp-cli/internal/mcp/bound"
-@@ -779,10 +781,11 @@
+ 	"td-synnex-pp-cli/internal/mcp/cobratree"
+@@ -778,12 +780,13 @@
+ 			mcplib.WithString("resourceType", mcplib.Description("Resource type, for example AZURE::Subscription or ACRONIS::Tenant.")),
  			mcplib.WithString("accountName", mcplib.Description("Account name.")),
  			mcplib.WithString("billingCycle", mcplib.Description("Billing cycle, for example monthly.")),
 -			mcplib.WithSchemaAdditionalProperties(false),
@@ -29,14 +32,18 @@
 +		makeAPIHandler("GET", "/accounts/{accountId}/subscriptions", true, false, nil, mcpPageConfig{CursorParam: ionpage.Offset}, []mcpParamBinding{{PublicName: "accountId", WireName: "accountId", Location: "path"}, {PublicName: "customerId", WireName: "customerId", Location: "query"}, {PublicName: "subscriptionId", WireName: "subscriptionId", Location: "query"}, {PublicName: "resellerId", WireName: "resellerId", Location: "query"}, {PublicName: "providerId", WireName: "providerId", Location: "query"}, {PublicName: "subscriptionStatus", WireName: "subscriptionStatus", Location: "query"}, {PublicName: "startDateRange.relativeDateRange", WireName: "startDateRange.relativeDateRange", Location: "query"}, {PublicName: "startDateRange.fixedDateRange.startDate", WireName: "startDateRange.fixedDateRange.startDate", Location: "query"}, {PublicName: "startDateRange.fixedDateRange.endDate", WireName: "startDateRange.fixedDateRange.endDate", Location: "query"}, {PublicName: "endDate", WireName: "endDate", Location: "query"}, {PublicName: "endDateRange.relativeDateRange", WireName: "endDateRange.relativeDateRange", Location: "query"}, {PublicName: "endDateRange.fixedDateRange.startDate", WireName: "endDateRange.fixedDateRange.startDate", Location: "query"}, {PublicName: "endDateRange.fixedDateRange.endDate", WireName: "endDateRange.fixedDateRange.endDate", Location: "query"}, {PublicName: "billingTerm", WireName: "billingTerm", Location: "query"}, {PublicName: "totalLicense", WireName: "totalLicense", Location: "query"}, {PublicName: "ccpProductId", WireName: "ccpProductId", Location: "query"}, {PublicName: "providerProductId", WireName: "providerProductId", Location: "query"}, {PublicName: "customerPo", WireName: "customerPo", Location: "query"}, {PublicName: "resellerPo", WireName: "resellerPo", Location: "query"}, {PublicName: "pagination.limit", WireName: "pagination.limit", Location: "query"}, {PublicName: "pagination.offset", WireName: "pagination.offset", Location: "query"}, {PublicName: "pagination.filter", WireName: "pagination.filter", Location: "query"}, {PublicName: "pagination.sortBy", WireName: "pagination.sortBy", Location: "query"}, {PublicName: "pagination.sortOrder", WireName: "pagination.sortOrder", Location: "query"}, {PublicName: "pagination.userId", WireName: "pagination.userId", Location: "query"}, {PublicName: "customField.field", WireName: "customField.field", Location: "query"}, {PublicName: "customField.value", WireName: "customField.value", Location: "query"}, {PublicName: "cloudProviderName", WireName: "cloudProviderName", Location: "query"}, {PublicName: "customerName", WireName: "customerName", Location: "query"}, {PublicName: "subscriptionName", WireName: "subscriptionName", Location: "query"}, {PublicName: "resourceType", WireName: "resourceType", Location: "query"}, {PublicName: "accountName", WireName: "accountName", Location: "query"}, {PublicName: "billingCycle", WireName: "billingCycle", Location: "query"}}, []string{"accountId"}),
  	)
  	s.AddTool(
-@@ -869,4 +872,6 @@
+ 		mcplib.NewTool("verticals_list",
+@@ -868,6 +871,8 @@
+ }
  
  type mcpPageConfig struct {
 +	window               *ionpage.Window
 +	suffix               string
  	CursorParam          string
  	NextCursorPath       string
-@@ -1126,4 +1131,13 @@
+ 	HasMoreField         string
+@@ -1125,6 +1130,15 @@
+ 			}
  		}
  
 +		responsePage := pageConfig
@@ -50,17 +57,33 @@
 +		}
  		var data json.RawMessage
  		switch method {
-@@ -1252,5 +1266,5 @@
+ 		case "GET":
+@@ -1251,7 +1265,7 @@
+ 			return mcplib.NewToolResultText(result), nil
  		}
  		if pageConfig.CursorParam != "" || pageConfig.NextCursorPath != "" || pageConfig.ExternalContinuation {
 -			return mcpToolPageResultTextWithPlatform(method, data, pageConfig, mcpCursor, requestCursor, readOnly, platformSession), nil
 +			return mcpToolPageResultTextWithPlatform(method, data, responsePage, mcpCursor, requestCursor, readOnly, platformSession), nil
  		}
  		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
-@@ -1444,4 +1458,6 @@
- 	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
- 		Cursor:               cursor,
-+		Window:               pageConfig.window,
-+		Suffix:               pageConfig.suffix,
- 		CursorParam:          pageConfig.CursorParam,
- 		NextCursorPath:       pageConfig.NextCursorPath,
+ 	}
+@@ -1453,6 +1467,19 @@
+ 	var metadata any
+ 	if platformSession != nil {
+ 		metadata = platformSession.OutputMetadata()
++	}
++	if w := pageConfig.window; w != nil {
++		source := bound.ReadPageSource{
++			CollectionField: "items",
++			CurrentCursor:   strconv.Itoa(w.Start) + pageConfig.suffix,
++		}
++		if total, next, more, ok := w.Read(data); ok {
++			source.Total = &total
++			if more {
++				source.NextCursor = strconv.Itoa(next) + pageConfig.suffix
++			}
++		}
++		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source))
+ 	}
+ 	result := bound.EndpointPageWithMetadata(method, data, opts, metadata)
+ 	return mcplib.NewToolResultText(result)

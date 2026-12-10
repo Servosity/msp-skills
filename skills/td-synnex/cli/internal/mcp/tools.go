@@ -1455,20 +1455,33 @@ func mcpToolPageResultText(method string, data json.RawMessage, pageConfig mcpPa
 }
 
 func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, pageConfig mcpPageConfig, cursor, requestCursor string, readOnly bool, platformSession *platform.Session) *mcplib.CallToolResult {
-	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
+	opts := bound.PageOptions{
 		Cursor:               cursor,
-		Window:               pageConfig.window,
-		Suffix:               pageConfig.suffix,
 		CursorParam:          pageConfig.CursorParam,
 		NextCursorPath:       pageConfig.NextCursorPath,
 		HasMoreField:         pageConfig.HasMoreField,
 		RequestCursor:        requestCursor,
 		ReadOnly:             readOnly,
 		ExternalContinuation: pageConfig.ExternalContinuation,
-	})
-	if platformSession != nil {
-		result = bound.WithMetadata(result, platformSession.OutputMetadata())
 	}
+	var metadata any
+	if platformSession != nil {
+		metadata = platformSession.OutputMetadata()
+	}
+	if w := pageConfig.window; w != nil {
+		source := bound.ReadPageSource{
+			CollectionField: "items",
+			CurrentCursor:   strconv.Itoa(w.Start) + pageConfig.suffix,
+		}
+		if total, next, more, ok := w.Read(data); ok {
+			source.Total = &total
+			if more {
+				source.NextCursor = strconv.Itoa(next) + pageConfig.suffix
+			}
+		}
+		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source))
+	}
+	result := bound.EndpointPageWithMetadata(method, data, opts, metadata)
 	return mcplib.NewToolResultText(result)
 }
 

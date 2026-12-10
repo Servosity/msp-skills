@@ -1,19 +1,24 @@
 --- a/source
 +++ b/source
-@@ -27,4 +27,5 @@
+@@ -26,6 +26,7 @@
+ 	"backup-radar-pp-cli/internal/mcp/bound"
  	"backup-radar-pp-cli/internal/mcp/cobratree"
  	"backup-radar-pp-cli/internal/platform"
 +	"backup-radar-pp-cli/internal/radarpage"
  	"backup-radar-pp-cli/internal/store"
  	mcplib "github.com/mark3labs/mcp-go/mcp"
-@@ -312,4 +313,6 @@
+ 	"github.com/mark3labs/mcp-go/server"
+@@ -311,6 +312,8 @@
+ }
  
  type mcpPageConfig struct {
 +	window               *radarpage.Window
 +	suffix               string
  	CursorParam          string
  	NextCursorPath       string
-@@ -583,4 +586,13 @@
+ 	HasMoreField         string
+@@ -582,6 +585,15 @@
+ 			}
  		}
  
 +		responsePage := pageConfig
@@ -27,17 +32,33 @@
 +		}
  		var data json.RawMessage
  		switch method {
-@@ -757,5 +769,5 @@
+ 		case "GET":
+@@ -756,7 +768,7 @@
+ 			return mcpResultText(result), nil
  		}
  		if pageConfig.CursorParam != "" || pageConfig.NextCursorPath != "" || pageConfig.ExternalContinuation {
 -			return mcpToolPageResultTextWithPlatform(method, data, pageConfig, mcpCursor, requestCursor, readOnly, platformSession), nil
 +			return mcpToolPageResultTextWithPlatform(method, data, responsePage, mcpCursor, requestCursor, readOnly, platformSession), nil
  		}
  		return mcpToolResultTextWithPlatform(method, data, readOnly, platformSession), nil
-@@ -949,4 +961,6 @@
- 	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
- 		Cursor:               cursor,
-+		Window:               pageConfig.window,
-+		Suffix:               pageConfig.suffix,
- 		CursorParam:          pageConfig.CursorParam,
- 		NextCursorPath:       pageConfig.NextCursorPath,
+ 	}
+@@ -958,6 +970,19 @@
+ 	var metadata any
+ 	if platformSession != nil {
+ 		metadata = platformSession.OutputMetadata()
++	}
++	if w := pageConfig.window; w != nil {
++		source := bound.ReadPageSource{
++			CollectionField: "Results",
++			CurrentCursor:   strconv.Itoa(w.Number) + pageConfig.suffix,
++		}
++		if total, more, ok := w.Read(data); ok {
++			source.Total = &total
++			if more {
++				source.NextCursor = strconv.Itoa(w.Number+1) + pageConfig.suffix
++			}
++		}
++		return mcpResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source))
+ 	}
+ 	result := bound.EndpointPageWithMetadata(method, data, opts, metadata)
+ 	return mcpResultText(result)

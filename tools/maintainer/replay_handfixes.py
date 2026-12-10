@@ -3893,6 +3893,8 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
         p.restore(hid, directory + "ion_subscription_page_test.go")
     anchor = 'if strategy == "local" {'
     reader = "reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath}"
+    if p.slug == "td-synnex":
+        reader = reader[:-1] + ", collection: responsePath}"
     p.edit(hid, directory + "data_source.go", "request-scoped continuation reader", anchor,
            reader + "\n\t" + anchor, reader, scope="resolvePaginatedReadWithStrategyAndJSONGuard")
     for stem in ("data_source", "helpers"):
@@ -3903,8 +3905,25 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
             file = directory + "promoted_" + name + ".go"
             if not apply_source_patch(p, hid, file, "5430-eset-" + name):
                 return {}
+    wire = {
+        "afi": "page_token", "apple-business": "cursor", "backup-radar": "cursor",
+        "eset-protect": "pageToken", "hook-security": "cursor", "jamf-pro": "page",
+        "td-synnex": "pageToken", "warranty": "cursor", "zoom-phone": "next_page_token",
+    }.get(p.slug)
+    if wire:
+        old = 'if k == cursorParam && paginationType != "offset" && v == "0" {'
+        marker = f'cursorParam != "{wire}" && v == "0"'
+        p.edit(hid, directory + "helpers.go", "preserve the explicit vendor cursor", old,
+               old.replace('v == "0"', marker), marker, scope="paginatedGet")
+    if p.slug == "jamf-pro":
+        anchor = "pageSize := 0"
+        select_size = 'if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" && clean["page-size"] != "" {\n\t\tlimitParam = "page-size"\n\t}\n\t'
+        p.edit(hid, directory + "helpers.go", "keep the requested Jamf size alias", anchor,
+               select_size + anchor, 'limitParam = "page-size"', scope="paginatedGet")
     tmpl = "live_list_page.go.tmpl"
     want = render(tmpl, MODULE=p.module)
+    if p.slug == "td-synnex":
+        want = want.replace("nextPath    string", "nextPath    string\n\tcollection  string")
     write_template(p, hid, directory + "live_list_page.go", want, tmpl, "capture upstream list continuation")
     tokens = {"afi": ("page_token", "next_page_token", "page-token"),
               "hook-security": ("cursor", "next_cursor", "cursor"),
@@ -3913,7 +3932,7 @@ def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
     if p.slug in tokens:
         wire, path, flag = tokens[p.slug]
         tmpl = "live_list_token.go.tmpl"
-        required = 'if raw == nil {\n\t\treturn nil\n\t}\n\t' if p.slug in ("hook-security", "td-synnex") else ""
+        required = 'if raw == nil {\n\t\treturn nil\n\t}\n\t' if p.slug == "hook-security" else ""
         want = render(tmpl, **{"{{WIRE}}": wire, "{{NEXT}}": path, "{{FLAG}}": flag, "{{REQUIRE_TOKEN}}": required})
         write_template(p, hid, directory + "live_list_contract.go", want, tmpl, "read declared token")
     else:
@@ -3942,18 +3961,16 @@ def r_afi_list_items(p: Plan, hid: str, entry: dict) -> dict:
 
 
 def r_radar_page_total(p: Plan, hid: str, entry: dict) -> dict:
-    for file, patch in (("mcp/tools", "5503-radar-tools"), ("mcp/bound/bound", "5503-radar-bound")):
-        if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
-            return {}
+    if not apply_source_patch(p, hid, "cli/internal/mcp/tools.go", "5503-radar-tools"):
+        return {}
     for file in ("radarpage/window", "mcp/radar_list_window", "mcp/radar_list_window_test"):
         p.restore(hid, "cli/internal/" + file + ".go")
     return {}
 
 
 def r_ion_page_total(p: Plan, hid: str, entry: dict) -> dict:
-    for file, patch in (("mcp/tools", "5503-ion-tools"), ("mcp/bound/bound", "5503-ion-bound")):
-        if not apply_source_patch(p, hid, "cli/internal/" + file + ".go", patch):
-            return {}
+    if not apply_source_patch(p, hid, "cli/internal/mcp/tools.go", "5503-ion-tools"):
+        return {}
     for file in ("ionpage/subscriptions", "mcp/ion_list_window", "mcp/ion_list_window_test"):
         p.restore(hid, "cli/internal/" + file + ".go")
     return {}
