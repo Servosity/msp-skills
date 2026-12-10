@@ -3818,6 +3818,9 @@ def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
     if p.slug == "dnsfilter":
         replay_support_file(p, hid, "store", "sync_preview")
         replay_support_file(p, hid, "store", "sync_preview_test")
+        replay_support_file(p, hid, "cli", "dnsfilter_sync_preview_test")
+    elif p.slug == "rewst":
+        replay_support_file(p, hid, "rewstblackbox", "rewst_sync_preview_test")
     search = folder + "search.go"
     variant = f"5398-{p.slug}-search"
     if (CANON / (variant + ".patch")).is_file():
