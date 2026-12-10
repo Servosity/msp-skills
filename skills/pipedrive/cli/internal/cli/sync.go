@@ -557,6 +557,34 @@ func syncResource(ctx context.Context, c interface {
 		}
 	}
 
+	cursor := existingCursor
+	pageSize := determinePaginationDefaults(resource)
+	// Previous releases saved both inferred and vendor-supplied offsets as
+	// plain numbers. Replay a fresh walk to establish their provenance.
+	requireOffsetPage := prune
+	restartOffset := false
+	if pageSize.cursorParam == "start" && cursor != "" {
+		switch {
+		case strings.HasPrefix(cursor, "vendor:"):
+			cursor = strings.TrimPrefix(cursor, "vendor:")
+			requireOffsetPage = true
+		case strings.HasPrefix(cursor, "inferred:"):
+			cursor = strings.TrimPrefix(cursor, "inferred:")
+		default:
+			restartOffset = true
+			cursor = ""
+		}
+		if offset, unfiltered := strings.CutPrefix(cursor, "unfiltered:"); unfiltered {
+			cursor = offset
+			lastSynced = time.Time{}
+		}
+	}
+	if full || restartOffset {
+		// A legacy capped page may have recorded its request time as a
+		// watermark. It is not a lower bound for the replay.
+		lastSynced = time.Time{}
+	}
+
 	// Determine the since param value:
 	// 1. Explicit --since flag takes priority
 	// 2. Otherwise use last_synced_at from sync_state for incremental sync
@@ -583,24 +611,7 @@ func syncResource(ctx context.Context, c interface {
 		effectiveSince = formatSyncSinceValue(effectiveSince, syncResourceSinceParamFormat(resource))
 	}
 
-	cursor := existingCursor
-	pageSize := determinePaginationDefaults(resource)
-	// Previous releases saved both inferred and vendor-supplied offsets as
-	// plain numbers. Replay a fresh walk to establish their provenance.
-	requireOffsetPage := prune
-	restartOffset := false
-	if pageSize.cursorParam == "start" && cursor != "" {
-		switch {
-		case strings.HasPrefix(cursor, "vendor:"):
-			cursor = strings.TrimPrefix(cursor, "vendor:")
-			requireOffsetPage = true
-		case strings.HasPrefix(cursor, "inferred:"):
-			cursor = strings.TrimPrefix(cursor, "inferred:")
-		default:
-			restartOffset = true
-			cursor = ""
-		}
-	}
+	unfilteredOffset := sinceParam != "" && effectiveSince == ""
 	sortParam := syncResourceSortParam(resource)
 	sortValue := syncResourceSortValue(resource)
 	sortField := syncResourceSortField(resource)
@@ -643,7 +654,7 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Err: stateErr, Duration: time.Since(started)}
 		}
 		existingCount = bindCount
-		if full || restartOffset {
+		if full {
 			// Start at the head and retain the last successful watermark if
 			// this attempt fails. SaveSyncProgressInScope marks it incomplete.
 			persistedCursor = ""
@@ -984,7 +995,7 @@ func syncResource(ctx context.Context, c interface {
 			if capResumed {
 				if !latestOnly {
 					capExitHit = true
-					capExitCursor = offsetCheckpointCursor(pageSize.cursorParam, capExitCursor, vendorPaging)
+					capExitCursor = offsetCheckpointCursor(pageSize.cursorParam, capExitCursor, vendorPaging, unfilteredOffset)
 					if humanFriendly {
 						fmt.Fprintf(os.Stderr, "\n  %s: reached --max-pages limit (%d pages, %d items)\n", resource, maxPages, totalCount)
 					} else {
@@ -1059,7 +1070,7 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		// Save cursor after each page for resumability
-		if err := db.SaveSyncProgressInScope(resource, scopeKey, offsetCheckpointCursor(pageSize.cursorParam, nextCursor, vendorPaging), totalCount); err != nil {
+		if err := db.SaveSyncProgressInScope(resource, scopeKey, offsetCheckpointCursor(pageSize.cursorParam, nextCursor, vendorPaging, unfilteredOffset), totalCount); err != nil {
 			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
@@ -1239,9 +1250,12 @@ type paginationDefaults struct {
 }
 
 // Persist which paging contract must hold when the CLI resumes.
-func offsetCheckpointCursor(param, cursor string, vendorPaging bool) string {
+func offsetCheckpointCursor(param, cursor string, vendorPaging, unfiltered bool) string {
 	if param != "start" || cursor == "" {
 		return cursor
+	}
+	if unfiltered {
+		cursor = "unfiltered:" + cursor
 	}
 	if vendorPaging {
 		return "vendor:" + cursor

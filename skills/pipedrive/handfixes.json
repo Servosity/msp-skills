@@ -1149,6 +1149,11 @@
      "file": "cli/internal/cli/sync.go",
      "contains": "return \"vendor:\" + cursor",
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "cursor = \"unfiltered:\" + cursor",
+     "code_only": true
     }
    ]
   }

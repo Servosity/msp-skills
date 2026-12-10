@@ -212,8 +212,9 @@ func TestCompiledResumedOffsetMetadata(t *testing.T) {
 }
 
 func TestCompiledReleaseOffsetUpgrade(t *testing.T) {
-	for _, key := range []string{"PIPEDRIVE_TEST_RELEASE_CLI", "PIPEDRIVE_TEST_PREVIOUS_CLI"} {
-		t.Run(key, func(t *testing.T) {
+	for _, tc := range []struct{ key, resource string }{{"PIPEDRIVE_TEST_RELEASE_CLI", "activities"}, {"PIPEDRIVE_TEST_PREVIOUS_CLI", "activities"}, {"PIPEDRIVE_TEST_RELEASE_CLI", "leads"}} {
+		t.Run(tc.key+"-"+tc.resource, func(t *testing.T) {
+			key, resource := tc.key, tc.resource
 			old := os.Getenv(key)
 			if old == "" {
 				t.Skip("set " + key + " to the baseline CLI for cross-version verification")
@@ -223,8 +224,13 @@ func TestCompiledReleaseOffsetUpgrade(t *testing.T) {
 			var replayHead atomic.Bool
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				if r.URL.Path != "/activities" {
+				if r.URL.Path != "/"+resource {
 					t.Error(r.URL.Path)
+				}
+				if !seed.Load() && r.URL.Query().Has("updated_since") {
+					t.Error("replayed offset inherited a partial watermark")
+					fmt.Fprint(w, `{"data":[]}`)
+					return
 				}
 				offset := r.URL.Query().Get("start")
 				switch offset {
@@ -248,7 +254,7 @@ func TestCompiledReleaseOffsetUpgrade(t *testing.T) {
 			}))
 			defer server.Close()
 			path, run := compiledSync(t, server)
-			args := []string{"--resources", "activities"}
+			args := []string{"--resources", resource}
 			legacy := append([]string{"sync", "--strict", "--max-pages", "1", "--db", path}, args...)
 			if out, err := exec.Command(old, legacy...).CombinedOutput(); err != nil {
 				t.Fatalf("seeding released DB: %v\n%s", err, out)
@@ -258,18 +264,19 @@ func TestCompiledReleaseOffsetUpgrade(t *testing.T) {
 				t.Fatal(err)
 			}
 			var cursor string
-			err = db.DB().QueryRow("SELECT last_cursor FROM sync_state WHERE resource_type='activities'").Scan(&cursor)
+			err = db.DB().QueryRow("SELECT last_cursor FROM sync_state WHERE resource_type=?", resource).Scan(&cursor)
 			db.Close()
 			if err != nil || cursor != "100" {
 				t.Fatalf("baseline saved %q, error %v", cursor, err)
 			}
 			seed.Store(false)
+			run(true, append(args, "--max-pages", "1")...)
 			run(true, args...)
 			if !replayHead.Load() {
 				t.Fatal("ambiguous legacy cursor bypassed the first page")
 			}
-			assertSyncedRows(t, path, "activities", "1", "100", "101")
-			complete, _ := syncAttempt(t, path, "activities")
+			assertSyncedRows(t, path, resource, "1", "100", "101")
+			complete, _ := syncAttempt(t, path, resource)
 			if !complete {
 				t.Fatal("metadata-free upgrade incomplete")
 			}
