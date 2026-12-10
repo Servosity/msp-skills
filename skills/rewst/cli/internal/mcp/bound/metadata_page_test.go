@@ -413,3 +413,33 @@ func TestMetadataPageCursorScalar(t *testing.T) {
 		}
 	}
 }
+
+func TestMetadataPageDefersConfiguredCursor(t *testing.T) {
+	rows := make([]int, MaxItems+1)
+	for _, raw := range []string{`"0012"`, "9007199254740993", "1.200e+2"} {
+		data, _ := json.Marshal(map[string]any{"rows": rows, "paging": map[string]any{"after": json.RawMessage(raw), "label": "fixture"}})
+		opts := PageOptions{CursorParam: "after", NextCursorPath: "paging.after", ReadOnly: true}
+		for call := 0; call < 2; call++ {
+			var page struct {
+				Rows   []int
+				Next   string `json:"next_cursor"`
+				Paging map[string]json.RawMessage
+			}
+			text := EndpointPageWithMetadata("GET", data, opts, nil)
+			if json.Unmarshal([]byte(text), &page) != nil || string(page.Paging["label"]) != `"fixture"` || page.Next == "" {
+				t.Fatal("missing bounded continuation or vendor field")
+			}
+			if call == 0 {
+				if page.Paging["after"] != nil || len(page.Rows) != MaxItems {
+					t.Fatal("early vendor continuation")
+				}
+			} else {
+				up, err := UpstreamCursor(page.Next)
+				if err != nil || up != strings.Trim(raw, `"`) || string(page.Paging["after"]) != raw || len(page.Rows) != 1 {
+					t.Fatal("incorrect final handoff", raw, up, err)
+				}
+			}
+			opts.Cursor = page.Next
+		}
+	}
+}
