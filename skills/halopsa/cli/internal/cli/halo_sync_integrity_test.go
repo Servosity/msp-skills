@@ -700,3 +700,40 @@ func TestHaloArchiveMigrationNamesTargetedSync(t *testing.T) {
 		t.Fatalf("recovery=%s", got)
 	}
 }
+
+func TestHaloArchiveRecoveryCommandsOnSeparateLines(t *testing.T) {
+	testenv.Isolate(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("HALOPSA_BASE_URL", "http://127.0.0.1:1")
+	t.Setenv("HALOPSA_TOKEN", "local-archive-fixture")
+	const path = "O'Brien archive.db"
+	db, err := store.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// An ambiguous checkpoint for the first archive resource stops before HTTP.
+	_, err = db.DB().Exec("INSERT INTO sync_state(resource_type, last_cursor) VALUES('actions', '2')")
+	closeErr := db.Close()
+	if err != nil || closeErr != nil {
+		t.Fatalf("seed legacy checkpoint: insert=%v close=%v", err, closeErr)
+	}
+
+	cmd := RootCmd()
+	cmd.SetArgs([]string{"workflow", "archive", "--db", path})
+	cmd.SetOut(io.Discard)
+	cmd.SetErr(io.Discard)
+	err = cmd.Execute()
+	if err == nil {
+		t.Fatal("archive accepted an ambiguous checkpoint")
+	}
+	want := []string{
+		"POSIX shell:",
+		`halopsa-cli sync --resources actions --full --db 'O'"'"'Brien archive.db'`,
+		"PowerShell:",
+		`halopsa-cli sync --resources actions --full --db 'O''Brien archive.db'`,
+		"Then rerun the original workflow archive command.",
+	}
+	if !strings.HasSuffix(err.Error(), "\n"+strings.Join(want, "\n")) {
+		t.Fatalf("unexpected archive recovery instructions:\n%s", err)
+	}
+}

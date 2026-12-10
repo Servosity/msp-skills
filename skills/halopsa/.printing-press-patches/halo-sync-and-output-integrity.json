@@ -74,6 +74,8 @@
     "{\"--ca-cert\", flags.caCert}",
     "{\"--tls-server-name\", flags.tlsServerName}",
     "haloPowerShellQuotes.Replace(arg)",
+    "%s\\nThen rerun the original workflow archive command.",
+    "TestHaloArchiveRecoveryCommandsOnSeparateLines",
     "TestHaloArchiveMigrationNamesTargetedSync"
   ],
   "findings_addressed": [

@@ -314,6 +314,16 @@
      "min_count": 1
     },
     {
+     "file": "cli/internal/cli/channel_workflow.go",
+     "contains": "%s\\nThen rerun the original workflow archive command.",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_sync_integrity_test.go",
+     "contains": "TestHaloArchiveRecoveryCommandsOnSeparateLines",
+     "min_count": 1
+    },
+    {
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloArchiveMigrationNamesTargetedSync",
      "min_count": 1
