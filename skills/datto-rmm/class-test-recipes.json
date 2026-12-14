@@ -1,0 +1,5 @@
+{
+  "fixture_env": {
+    "DATTO_RMM_PLATFORM": ""
+  }
+}

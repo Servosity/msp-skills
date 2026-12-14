@@ -1,0 +1,32 @@
+{
+  "write_cli": {
+    "target": "seats bulk-change",
+    "args": [
+      "123456",
+      "Classic:Office365:654321",
+      "--seat-type=User",
+      "--action-type=Pause",
+      "--ids=00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "PUT",
+    "path": "/saas/123456/Classic:Office365:654321/bulkSeatChange"
+  },
+  "write_mcp": {
+    "target": "datto-saas_execute",
+    "args": {
+      "endpoint_id": "seats.bulk-change",
+      "confirm": true,
+      "params": {
+        "saasCustomerId": "123456",
+        "externalSubscriptionId": "Classic:Office365:654321",
+        "seat_type": "User",
+        "action_type": "Pause",
+        "ids": [
+          "00000000-0000-4000-8000-000000000001"
+        ]
+      }
+    },
+    "method": "PUT",
+    "path": "/saas/123456/Classic:Office365:654321/bulkSeatChange"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "fixture_env": {
+    "GOOGLE_WORKSPACE_TENANT": ""
+  },
+  "write_cli": {
+    "target": "groups update",
+    "args": [
+      "class-test@example.invalid",
+      "--name=cls-test"
+    ],
+    "method": "PUT",
+    "path": "/admin/directory/v1/groups/class-test@example.invalid"
+  },
+  "write_mcp": {
+    "target": "google-workspace_execute",
+    "args": {
+      "endpoint_id": "groups.update",
+      "params": {
+        "groupKey": "class-test@example.invalid",
+        "name": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "PUT",
+    "path": "/admin/directory/v1/groups/class-test@example.invalid"
+  }
+}

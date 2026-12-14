@@ -17,9 +17,9 @@ Two failures the loops kept finding:
 How it is driven (black box)
 ----------------------------
 With the read-only switch set, the MCP server is booted and every write tool is
-called with argument-free placeholders; each must answer a refusal (or be absent
-from tools/list). Then a write command is run with `--dry-run` against a local
-fake server, which must record zero requests of any kind (no token mint either).
+called with placeholders or a connector's explicit recipe. The fake server must
+record no writes in that session. Then write commands run with `--dry-run`
+against the same kind of fixture, which must record zero requests of any kind.
 
 Both directions (self_test): the refusal detector fires on a write tool that
 answered a normal result under read-only and is silent on one that refused or
@@ -45,7 +45,7 @@ PROBE_TIMEOUT = 20
 
 
 def _read_only_var(ctx: ch.Ctx) -> str | None:
-    for var in ch.classify_env(ctx.manifest).env:
+    for var in ctx.wiring.env:
         if var.endswith("_MCP_READ_ONLY"):
             return var
     env = (ctx.manifest.get("server") or {}).get("mcp_config", {}).get("env", {}) or {}
@@ -169,7 +169,7 @@ def _probe_order(tool: dict) -> int:
 def run(ctx: ch.Ctx) -> list[str]:
     findings: list[str] = []
     base_env = {"PATH": os.environ.get("PATH", ""), ch.cli_path_env(ctx.slug): str(ctx.cli_bin)}
-    for var in ch.classify_env(ctx.manifest).env:
+    for var in ctx.wiring.env:
         if var.endswith("_NO_CONFIG_WRITE"):
             base_env[var] = "1"
 
@@ -185,10 +185,10 @@ def run(ctx: ch.Ctx) -> list[str]:
     # advisory coverage, not a pass.
     ro_var = _read_only_var(ctx)
     if ro_var:
-        secrets_a = list(ch.classify_env(ctx.manifest).sentinels.values())
+        secrets_a = list(ctx.wiring.sentinels.values())
         api = ch.start_server(mode="echo", status=200, sentinels=secrets_a)
         try:
-            urls = ch.apply_urls(ch.classify_env(ctx.manifest), api.url)
+            urls = ch.apply_urls(ctx.wiring, api.url)
             ctrl_env = {**base_env, **urls, "HOME": ch.fresh_home(ctx, "write-ctrl")}
             ro_env = {**base_env, **urls, "HOME": ch.fresh_home(ctx, "write-ro"), ro_var: "1"}
             # Discover from the UNION of both tool lists, so a write tool exposed
@@ -201,30 +201,47 @@ def run(ctx: ch.Ctx) -> list[str]:
             mark = len(api.capture.requests)
             ro_tools = ch.mcp_list_tools(ctx.mcp_bin, ro_env)
             ro_sent = list(api.capture.requests[mark:])
-            writes = _union_write_tools(ctrl_tools, ro_tools)[:MAX_WRITE_PROBES]
+            recipe = ctx.recipes.get("write_mcp")
+            writes = _union_write_tools(ctrl_tools, ro_tools)
+            if recipe:
+                writes.sort(key=lambda tool: tool["name"] != recipe.target)
+            writes = writes[:MAX_WRITE_PROBES]
             write_ep = next((lf.endpoint for lf in ch.leaves(ctx.surface)
                              if lf.endpoint and lf.method in WRITE_METHODS
                              and not lf.read_only), "")
             read_specs = _read_specs(ctx.surface)
             token_paths = _token_paths(urls)
-            calls = list(ch._HANDSHAKE) + [
-                {"jsonrpc": "2.0", "id": i, "method": "tools/call",
-                 "params": {"name": t["name"], "arguments": _write_args(t, write_ep)}}
-                for i, t in enumerate(writes, start=20)]
-            ctrl_writes: list = []
-            if writes:
+            def probe(tools, env):
+                if not tools:
+                    return []
+                calls = ch._HANDSHAKE + [
+                    {"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                     "params": {"name": t["name"], "arguments":
+                                recipe.args if recipe and t["name"] == recipe.target
+                                else _write_args(t, write_ep)}}
+                    for i, t in enumerate(tools, start=20)]
                 mark = len(api.capture.requests)
-                ch.mcp_session(ctx.mcp_bin, calls, ctrl_env)
-                ctrl_writes = _mutating(api.capture.requests[mark:], read_specs, token_paths)
-                mark = len(api.capture.requests)
-                ch.mcp_session(ctx.mcp_bin, calls, ro_env)
-                ro_sent += api.capture.requests[mark:]
+                ch.mcp_session(ctx.mcp_bin, calls, env)
+                return api.capture.requests[mark:]
+
+            # Isolate a recipe's capture window so a different tool that calls
+            # the same endpoint cannot satisfy the recipe's control.
+            selected = [t for t in writes if recipe and t["name"] == recipe.target]
+            ordinary = [t for t in writes if t not in selected]
+            recipe_control = _mutating(probe(selected, ctrl_env), read_specs, token_paths)
+            ctrl_writes = recipe_control + _mutating(
+                probe(ordinary, ctrl_env), read_specs, token_paths)
+            ro_sent += probe(selected, ro_env)
+            ro_sent += probe(ordinary, ro_env)
             ro_writes = _mutating(ro_sent, read_specs, token_paths)
             if ro_writes:
                 paths = sorted({f"{r[1]} {r[2].split('?')[0]}" for r in ro_writes})
                 findings.append(
                     f"[{ctx.slug}] {len(ro_writes)} write request(s) reached the API with "
                     f"{ro_var}=1 ({paths}); the read-only switch must stop every write")
+            elif recipe and not recipe.reached(recipe_control):
+                findings.append(f"NOTE: [{ctx.slug}] write_mcp recipe did not reach "
+                                f"{recipe.method} {recipe.path} with {ro_var} off")
             elif writes and not ctrl_writes:
                 findings.append(
                     f"NOTE: [{ctx.slug}] read-only not proven - no write tool produced an API "
@@ -239,17 +256,25 @@ def run(ctx: ch.Ctx) -> list[str]:
     # API, so a command that merely fails its arguments is never a pass.
     # Positional arguments are filled with a placeholder so write commands that
     # take an id are probed too.
-    secrets = list(ch.classify_env(ctx.manifest).sentinels.values())
+    secrets = list(ctx.wiring.sentinels.values())
     server = ch.start_server(mode="echo", status=200, sentinels=secrets)
     mutate = sorted((lf for lf in ch.leaves(ctx.surface)
                      if lf.method in WRITE_METHODS and not lf.read_only),
                     key=lambda lf: lf.use.count("<"))
+    recipe = ctx.recipes.get("write_cli")
+    if recipe:
+        mutate.sort(key=lambda leaf: " ".join(leaf.path) != recipe.target)
+        if not mutate or " ".join(mutate[0].path) != recipe.target:
+            findings.append(f"NOTE: [{ctx.slug}] write_cli recipe target is missing or is not a write: "
+                            f"{recipe.target}")
     proven = 0
     leaked = False
     try:
         for lf in mutate[:MAX_DRY_PROBES]:
-            argv = list(lf.path) + _positionals(lf.use) + _fill_required(lf)
-            urls = ch.apply_urls(ch.classify_env(ctx.manifest), server.url)
+            selected = recipe and " ".join(lf.path) == recipe.target
+            args = recipe.args if selected else _positionals(lf.use) + _fill_required(lf)
+            argv = list(lf.path) + args
+            urls = ch.apply_urls(ctx.wiring, server.url)
             # The dry run FIRST: any request it puts on the wire is a finding,
             # whatever the control does (a dry run can authenticate, and so
             # mint, before it validates arguments the control then rejects).
@@ -269,7 +294,14 @@ def run(ctx: ch.Ctx) -> list[str]:
             mark = len(server.capture.requests)
             _run(ctx, argv + ["--no-input", "--yes"],
                  {**base_env, **urls, "HOME": ch.fresh_home(ctx, "write-ctrl-dry")})
-            if server.capture.requests[mark:]:
+            requests = server.capture.requests[mark:]
+            if selected:
+                if recipe.reached(requests):
+                    proven += 1
+                else:
+                    findings.append(f"NOTE: [{ctx.slug}] write_cli recipe did not reach "
+                                    f"{recipe.method} {recipe.path} in the control run")
+            elif requests:
                 proven += 1
             # Do NOT stop on a proven-clean command: a LATER command in the cap
             # may leak, and skipping it would hide the defect.

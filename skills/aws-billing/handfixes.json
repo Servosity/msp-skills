@@ -4,6 +4,40 @@
  "_comment": "Connector-specific edits to GENERATED/authored files that a cli-printing-press reprint must NOT clobber. check_handfixes.py asserts every marker below is still present (and banned anti-patterns absent) and fails CI if a reprint dropped one.",
  "handfixes": [
   {
+   "id": "loose-profile-store-refused",
+   "class": "credential-sent-to-another-host",
+   "summary": "A profiles.json other users can change is refused, not applied: --profile would otherwise set root flags such as --ca-cert, --tls-server-name and --deliver from it",
+   "why": "A run profile can set TLS or delivery flags. ReadConfigTrust checks the same open file that supplied the bytes, including when the CLI falls back to the legacy path. Fleet replay uses ReadOpenedConfig once a reprint provides it.",
+   "status": "active",
+   "spec_encode_followup": "cli-printing-press: the profile store should be read and judged like the config file (upstream note, not filed)",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "data, trusted, err := cliutil.ReadConfigTrust(p)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "data, trusted, err = cliutil.ReadConfigTrust(legacy)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "if err == nil && !trusted {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/loose_profile_store_test.go",
+     "contains": "func TestLooseRunProfileStoreIsRefused(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
    "id": "doctor-verdict-tracks-reality",
    "summary": "doctor probes a real GET endpoint with the real credential and refuses to dial a placeholder base_url, instead of calling any HTTP response 'reachable' and never checking the credential",
    "why": "`doctor` is the command every SKILL, guide and docs page tells an operator to run to confirm the connector works, and it could not tell a working install from a broken one. It called any HTTP response to `GET /` \"reachable\" and rendered it green, so a base_url aimed at the vendor's web UI (where every API path 404s) and a token rejected with 401 on every call both produced an all-green report. On this connector family it also never probed the credential at all: it printed \"present, not verified\" and left the operator to guess. The mirror defect: a connector whose shipped base_url default is a placeholder dialled the placeholder host, and the DNS failure rendered as \"FAIL API: unreachable\" - telling a correctly-credentialled operator they were broken without naming the one variable that would fix it. Several placeholder hosts resolve through live wildcard DNS and answer real HTTP, so dialling one produced a confident green verdict against a stranger's server. Measured and gated by tools/maintainer/check_doctor_truth.py. See issue #282. aws-billing 4.34.2 reprint: the fleet replay pinned the generic base_url probe, which on this synthetic connector would call a healthy install's nominal base_url a placeholder; the asserts pin the AWS doctor instead (awsDoctorReport owns api and credentials). Kit adoption (credkit-wiring): the cliutil.ShowOwnValue marker left with the connector's output chokepoint; the kit shows the doctor's own verdicts unchanged (TestDoctorJSONShowsItsOwnVerdicts).",

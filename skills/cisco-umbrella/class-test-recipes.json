@@ -1,0 +1,17 @@
+{
+  "fixture_env": {
+    "CISCO_UMBRELLA_ORG_ID": "1"
+  },
+  "write_mcp": {
+    "target": "cisco-umbrella_execute",
+    "args": {
+      "endpoint_id": "api_keys.delete",
+      "params": {
+        "apiKeyId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/admin/v2/apiKeys/cls-test"
+  }
+}
