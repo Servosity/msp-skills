@@ -3262,6 +3262,76 @@
       ],
       "press": "4.35.1",
       "reason": "jira-service-management, press 4.35.1 reprint, reviewed 2026-11-06. loadSpacefastDelivery reads this program's own delivery record: the directory is the CLI's state dir and the file name is the hex of a SHA-256 of the delivery key, so no input picks a path outside that directory. --deliver is refused over MCP (check_mcp_file_flags PASS)."
+    },
+    {
+      "file": "skills/halopsa/cli/internal/cliutil/darwin_acl.go",
+      "rule": "G115",
+      "bind": "decl",
+      "sha256": [
+        "sha256:3169b88766fd6a68a351b9835429ea367d12723cf699ea676a6f91e6b90e8a83"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. The native-endian field encodes a signed Darwin attrreference offset. darwinAttrBlob rejects negative offsets and bounds the entire blob against the fixed header and buffer length in int64 before slicing."
+    },
+    {
+      "file": "skills/halopsa/cli/internal/cli/resource_paths.go",
+      "rule": "G101",
+      "bind": "decl",
+      "sha256": [
+        "sha256:5f2cb50fb39c2ecb965e0de63989d7ed8ef31b49cae4850dd3bc5774d3c3aca4"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. resourceReadPaths maps CLI resource names to Halo API endpoint paths. The literals are routing metadata and contain no credential values."
+    },
+    {
+      "file": "skills/halopsa/cli/cmd/halopsa-mcp/main.go",
+      "rule": "G101",
+      "bind": "decl",
+      "sha256": [
+        "sha256:897b69547ac7b517e3873f7379be4ac646d22ee746c887e389d654822d730ec3"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. httpTokenEnvVar names the environment key. The HTTP transport calls os.Getenv and validates the supplied token at runtime."
+    },
+    {
+      "file": "skills/halopsa/cli/internal/cliutil/creds_perms_unix.go",
+      "rule": "G304",
+      "bind": "decl",
+      "sha256": [
+        "sha256:95e4973bb1ebae741652bbd736b621c1b66f6329b3b8641804ad20c4807a9a2c"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. The nonblocking open supports local config and intentional global aliases. VerifyCredsPerms and readTrustedSnapshot judge the opened file. ReadOpenedConfig carries its same-descriptor owner, mode and Darwin ACL verdict to config loading, which refuses untrusted credentials and drops untrusted TLS and routing settings."
+    },
+    {
+      "file": "skills/halopsa/cli/internal/cliutil/creds_perms_unix.go",
+      "rule": "G304",
+      "bind": "decl",
+      "sha256": [
+        "sha256:bb8632fc713c2eda8201051f3ce836582bd4029b3631b54b4b38fde85316a228"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. The operator chooses the profile root. Its descriptor anchors single-component no-follow opens of the data directory and credential file. verifyUnixCredentialDir and readVerifiedCredential check the opened objects before accepting credentials."
+    },
+    {
+      "file": "skills/halopsa/cli/internal/cliutil/creds_perms_unix.go",
+      "rule": "G304",
+      "bind": "decl",
+      "sha256": [
+        "sha256:eccd4d03a9eef29cfea82b66308a25dfd2dacbffce3787b4ceb1bcb977651783"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. The global credential reader opens the selected file read-only with O_NOFOLLOW and O_NONBLOCK. readVerifiedCredential checks the same descriptor for regular type, effective UID, private mode and Darwin ACL. A trust failure returns no credential bytes to the caller."
+    },
+    {
+      "file": "skills/halopsa/cli/internal/cliutil/creds_perms_windows.go",
+      "rule": "G304",
+      "bind": "decl",
+      "sha256": [
+        "sha256:d4bf88f9d18010cd7837627e3277a106695e420c28208972decaf9df66d69171"
+      ],
+      "press": "4.35.6",
+      "reason": "HaloPSA 4473ce65. The open supports local config and intentional global aliases. ReadOpenedConfig checks regular type and evaluates owner and DACL on the open handle. Config loading refuses untrusted credentials and drops untrusted TLS and routing settings. readTrustedSnapshot verifies its handle before accepting bytes."
     }
   ]
 }
