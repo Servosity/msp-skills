@@ -59,7 +59,16 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-	data, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)
+	// Hand-fix (handfixes.json loose-profile-store-refused): use the same handle for the trust check and the read.
+	data, trusted, err := cliutil.ReadConfigTrust(p)
+	sourcePath := p
+	if os.IsNotExist(err) && legacy != "" {
+		data, trusted, err = cliutil.ReadConfigTrust(legacy)
+		sourcePath = legacy
+	}
+	if err == nil && !trusted {
+		return nil, fmt.Errorf("refusing profiles from an untrusted file")
+	}
 	if err != nil {
 		if os.IsNotExist(err) || sourcePath == legacy {
 			return &profileStore{Profiles: map[string]Profile{}}, nil

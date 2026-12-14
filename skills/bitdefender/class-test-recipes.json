@@ -1,0 +1,8 @@
+{
+  "write_cli": {
+    "target": "aws-ec2 disable",
+    "args": [],
+    "method": "POST",
+    "path": "/v1.0/jsonrpc/integrations"
+  }
+}

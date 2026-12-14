@@ -1,0 +1,11 @@
+{
+  "write_cli": {
+    "target": "sessions update-name",
+    "args": [
+      "--session-id=00000000-0000-4000-8000-000000000001",
+      "--new-name=cls-test"
+    ],
+    "method": "POST",
+    "path": "/Services/PageService.ashx/UpdateSessionName"
+  }
+}

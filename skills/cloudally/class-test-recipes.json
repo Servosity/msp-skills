@@ -1,0 +1,10 @@
+{
+  "write_cli": {
+    "target": "distributor delete-user",
+    "args": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "DELETE",
+    "path": "/v2/distributors/users/00000000-0000-4000-8000-000000000001"
+  }
+}

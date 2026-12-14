@@ -1,0 +1,15 @@
+{
+  "write_mcp": {
+    "target": "action1_execute",
+    "args": {
+      "endpoint_id": "automations.policies-instances-org-id-instance-id-stop-post",
+      "params": {
+        "orgId": "cls-test",
+        "instanceId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/automations/instances/cls-test/cls-test/stop"
+  }
+}

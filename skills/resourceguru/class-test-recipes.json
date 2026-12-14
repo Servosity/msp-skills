@@ -1,0 +1,30 @@
+{
+  "write_cli": {
+    "target": "custom-available-periods create",
+    "args": [
+      "cls-test",
+      "--custom-available-periods-start-date=2026-01-01",
+      "--custom-available-periods-end-date=2026-01-02",
+      "--custom-available-periods-resource-instance-id=00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "POST",
+    "path": "/v1/cls-test/custom_available_periods"
+  },
+  "write_mcp": {
+    "target": "resourceguru_execute",
+    "args": {
+      "endpoint_id": "custom-available-periods.create",
+      "params": {
+        "account": "cls-test",
+        "custom_available_periods": {
+          "start_date": "2026-01-01",
+          "end_date": "2026-01-02",
+          "resource_instance_id": "00000000-0000-4000-8000-000000000001"
+        }
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/v1/cls-test/custom_available_periods"
+  }
+}

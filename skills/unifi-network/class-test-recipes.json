@@ -1,0 +1,26 @@
+{
+  "write_cli": {
+    "target": "sites acl-rules update-ordering",
+    "args": [
+      "cls-test",
+      "--ordered-acl-rule-ids=00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "PUT",
+    "path": "/cls-test/v1/sites/cls-test/acl-rules/ordering"
+  },
+  "write_mcp": {
+    "target": "unifi_execute",
+    "args": {
+      "endpoint_id": "sites.acl-rules.update-ordering",
+      "params": {
+        "siteId": "cls-test",
+        "orderedAclRuleIds": [
+          "00000000-0000-4000-8000-000000000001"
+        ]
+      },
+      "confirm": true
+    },
+    "method": "PUT",
+    "path": "/cls-test/v1/sites/cls-test/acl-rules/ordering"
+  }
+}
