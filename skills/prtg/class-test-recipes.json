@@ -1,0 +1,15 @@
+{
+  "fixture_env": {
+    "PRTG_CORE": ""
+  },
+  "write_cli": {
+    "target": "devices multi-pause",
+    "args": [
+      "--filter=id=1",
+      "--duration=1",
+      "--message=class-fixture"
+    ],
+    "method": "POST",
+    "path": "/devices/pause"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "write_cli": {
+    "target": "service-provider cancel-subscriptions",
+    "args": [
+      "--customer-id=00000000-0000-4000-8000-000000000001",
+      "--subscription-ids=00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "POST",
+    "path": "/service-provider/v1/billing/subscriptions/cancellations"
+  }
+}

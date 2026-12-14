@@ -1,0 +1,12 @@
+{
+  "write_cli": {
+    "target": "company public-create",
+    "args": [
+      "--name=cls-test",
+      "--number=1",
+      "--type=customer"
+    ],
+    "method": "POST",
+    "path": "/company"
+  }
+}
