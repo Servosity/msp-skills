@@ -67,6 +67,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:APPDIRECT_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:APPDIRECT_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held through BaseURL"},
 		{Source: "config:token_url", Reason: "the token URL; credentialFiles holds a credential inside it"},
 		{Source: "config:ca_cert", Reason: "a path to a CA certificate file"},

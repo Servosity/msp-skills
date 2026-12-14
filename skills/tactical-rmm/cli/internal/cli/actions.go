@@ -13,7 +13,7 @@ func newNovelActionsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "actions",
 		Short:       "Cross-fleet agent pending-action views",
 		Long:        "Cross-fleet views of queued agent actions. The 'pending' subcommand fans out live to surface stuck dispatches grouped by agent and age.",
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelActionsPendingCmd(flags))

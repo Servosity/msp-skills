@@ -1,0 +1,11 @@
+{
+  "write_cli": {
+    "target": "groups create",
+    "args": [
+      "--account-id=",
+      "--name=cls-test"
+    ],
+    "method": "POST",
+    "path": "/admin/v1/groups"
+  }
+}

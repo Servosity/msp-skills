@@ -1,0 +1,18 @@
+{
+  "fixture_env": {
+    "ESET_PROTECT_REGION": "eu"
+  },
+  "write_mcp": {
+    "target": "eset-protect_execute",
+    "args": {
+      "endpoint_id": "devices.move",
+      "params": {
+        "deviceUuid": "00000000-0000-4000-8000-000000000001",
+        "newParentUuid": "00000000-0000-4000-8000-000000000002"
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/v1/devices/00000000-0000-4000-8000-000000000001:move"
+  }
+}

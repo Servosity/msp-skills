@@ -56,6 +56,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:tls-key", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:ESET_PROTECT_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "env:ESET_PROTECT_USERNAME", Reason: "the API user's email: it names a user and authenticates nothing without the password, and ESET lists it in its own answers"},
 		{Source: "config:protect_username", Reason: "the API user's email, as ESET_PROTECT_USERNAME"},
 		{Source: "config:client_id", Reason: "the stored token's stamp: region and a hash of the API user, not a credential"},

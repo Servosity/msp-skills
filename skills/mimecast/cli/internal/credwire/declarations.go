@@ -107,6 +107,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:MIMECAST_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:MIMECAST_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:ca_cert", Reason: "path to a PEM trust bundle, not a credential"},
 		{Source: "config:tls_server_name", Reason: "TLS server name override, a host name"},

@@ -1,0 +1,14 @@
+{
+  "write_mcp": {
+    "target": "kaseya-bms_execute",
+    "args": {
+      "endpoint_id": "admin.delete-k1-access-control-mapping",
+      "params": {
+        "mappingId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/v2/admin/k1/accesscontrol/mappings/cls-test"
+  }
+}

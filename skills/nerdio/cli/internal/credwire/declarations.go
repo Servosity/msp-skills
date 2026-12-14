@@ -88,6 +88,7 @@ var Declarations = credkit.Declarations{
 		{Source: "proxy-userinfo", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:NERDIO_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:token_url", Reason: "the token endpoint URL; a credential inside it is held as userinfo"},
 		{Source: "config:ca_cert", Reason: "path to a PEM trust bundle, not a credential"},

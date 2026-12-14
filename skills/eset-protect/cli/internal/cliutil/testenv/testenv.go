@@ -33,6 +33,9 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"ESET_PROTECT_PASSWORD",
+	"ESET_PROTECT_TOKEN",
+	"ESET_PROTECT_USERNAME",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

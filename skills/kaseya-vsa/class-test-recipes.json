@@ -1,0 +1,28 @@
+{
+  "write_cli": {
+    "target": "custom-fields assign",
+    "args": [
+      "1",
+      "--context-item-id=2",
+      "--context-type=Organization",
+      "--value=cls-test"
+    ],
+    "method": "POST",
+    "path": "/customfields/1/assign"
+  },
+  "write_mcp": {
+    "target": "kaseya-vsa_execute",
+    "args": {
+      "endpoint_id": "custom_fields.assign",
+      "params": {
+        "customFieldId": "1",
+        "ContextItemId": "2",
+        "ContextType": "Organization",
+        "Value": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/customfields/1/assign"
+  }
+}

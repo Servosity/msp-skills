@@ -1,0 +1,18 @@
+--- a/source
++++ b/source
+@@ -22,4 +22,5 @@
+ func mintFallbackEnv(t *testing.T, tokenURL, apiURL string, seed bool) string {
+ 	t.Helper()
++	home := testenv.Isolate(t)
+ 	esetTokenURLOverride = tokenURL
+ 	t.Cleanup(func() { esetTokenURLOverride = "" })
+@@ -32,7 +33,7 @@
+ 	t.Setenv(cliutil.DogfoodEnvVar, "")
+ 	if seed {
+-		return localQuerySeed(t)
+-	}
+-	return testenv.Isolate(t)
++		return seedLocalQueryHome(t, home)
++	}
++	return home
+ }

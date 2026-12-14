@@ -1,0 +1,19 @@
+--- a/source
++++ b/source
+@@ -17,2 +17,6 @@
+ )
++
++// darwinSystemChmod is macOS /bin/chmod. A PATH lookup of "chmod" can
++// select Homebrew GNU coreutils, which has no +a or -N.
++const darwinSystemChmod = "/bin/chmod"
+ 
+@@ -49,3 +53,3 @@
+ 
+-	clear := exec.Command("chmod", "-N", path) // #nosec G204 -- path is a temp file this test created.
++	clear := exec.Command(darwinSystemChmod, "-N", path) // #nosec G204 -- path is a temp file this test created.
+ 	if out, err := clear.CombinedOutput(); err != nil {
+@@ -60,3 +64,3 @@
+ 	t.Helper()
+-	cmd := exec.Command("chmod", "+a", entry, path) // #nosec G204 -- entry is a fixed ACL spec; path is a temp file this test created.
++	cmd := exec.Command(darwinSystemChmod, "+a", entry, path) // #nosec G204 -- entry is a fixed ACL spec; path is a temp file this test created.
+ 	if out, err := cmd.CombinedOutput(); err != nil {

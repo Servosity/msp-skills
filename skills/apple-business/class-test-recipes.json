@@ -1,0 +1,31 @@
+{
+  "write_cli": {
+    "target": "blueprints update",
+    "args": [
+      "cls-test",
+      "--data-id=cls-test",
+      "--data-attributes-name=cls-test"
+    ],
+    "method": "PATCH",
+    "path": "/blueprints/cls-test"
+  },
+  "write_mcp": {
+    "target": "apple-business_execute",
+    "args": {
+      "endpoint_id": "blueprints.update",
+      "confirm": true,
+      "params": {
+        "id": "cls-test",
+        "data": {
+          "id": "cls-test",
+          "type": "blueprints",
+          "attributes": {
+            "name": "cls-test"
+          }
+        }
+      }
+    },
+    "method": "PATCH",
+    "path": "/blueprints/cls-test"
+  }
+}

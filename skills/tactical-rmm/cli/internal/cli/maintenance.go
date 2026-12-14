@@ -13,7 +13,7 @@ func newNovelMaintenanceCmd(flags *rootFlags) *cobra.Command {
 		Use:         "maintenance",
 		Short:       "Put filtered cohorts of agents into maintenance mode",
 		Long:        "Cohort maintenance-mode controls. The 'set' subcommand toggles maintenance mode for a filtered cohort of agents via the live API.",
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelMaintenanceSetCmd(flags))

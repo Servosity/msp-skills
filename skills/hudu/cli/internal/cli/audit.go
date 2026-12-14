@@ -16,7 +16,7 @@ func newNovelAuditCmd(flags *rootFlags) *cobra.Command {
 		Use:         "audit",
 		Short:       "Work with audit",
 		Example:     "  hudu-cli audit completeness --cross-tenant --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelAuditCompletenessCmd(flags))

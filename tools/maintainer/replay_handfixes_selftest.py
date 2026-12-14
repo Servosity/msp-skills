@@ -1153,6 +1153,36 @@ def loose_profile_cases(m, expect) -> None:
         expect(apply("acme") == 0 and m.LPS_GUARD in (skill / rel).read_text() and (skill / rel_test).is_file(),
                "after a reprint the recorded entry re-applies the fix and restores the test")
 
+        # The older reader must bind the verdict to the current or fallback bytes.
+        skill = connector("older", cliutil=False)
+        util = skill / "cli/internal/cliutil"
+        trust = "package cliutil\nfunc ReadConfigTrust(path string) ([]byte, bool, error) {\n\treturn nil, true, nil\n}\n"
+        w(util / "filelock_unix.go", GEN + trust)
+        w(util / "filelock_windows.go", GEN + "/*\n" + trust + "*/\n")
+        before = snap(skill)
+        expect(apply("older") == 1 and snap(skill) == before, "one platform alone cannot prove ReadConfigTrust")
+        w(util / "filelock_windows.go", GEN + trust)
+        ledger = skill / "handfixes.json"
+        pins = [dict(asserts[0], contains=x) for x in (m.LPS_TRUST_OPEN, m.LPS_TRUST_LEGACY, m.LPS_TRUST_GUARD)]
+        doc = json.loads(ledger.read_text())
+        doc["handfixes"][0]["asserts"] = pins + [asserts[-1]]
+        w(ledger, json.dumps(doc, indent=1) + "\n")
+        rc = apply("older")
+        text = (skill / rel).read_text()
+        expect(rc == 0 and m.LPS_TRUST_OPEN in text and m.LPS_TRUST_LEGACY in text
+               and text.index(m.LPS_TRUST_GUARD) < text.index("json.Unmarshal"),
+               "ReadConfigTrust protects both reads before parsing")
+        before = snap(skill)
+        expect(apply("older") == 0 and snap(skill) == before, "the older reader is idempotent")
+        w(skill / rel, text.replace(m.LPS_TRUST_LEGACY, "data, _, err = cliutil.ReadConfigTrust(legacy)"))
+        before = snap(skill)
+        expect(apply("older") == 1 and snap(skill) == before, "a discarded fallback verdict needs hand wiring")
+        w(skill / rel, GEN + LPS_SRC)
+        w(util / "creds_perms_unix.go", GEN + LPS_CLIUTIL)
+        expect(apply("older") == 0 and m.LPS_GUARD in (skill / rel).read_text()
+               and "ReadConfigTrust" not in ledger.read_text() and m.LPS_OPEN in ledger.read_text(),
+               "a new generation upgrades the reader and its ledger pins together")
+
         # Fail closed, writing nothing.
         for why, src, cliutil, needle in (
                 ("no ReadOpenedConfig in cliutil", LPS_SRC, False, "no ReadOpenedConfig"),
