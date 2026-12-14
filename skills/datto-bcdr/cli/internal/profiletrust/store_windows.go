@@ -8,8 +8,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func openStore(path string) (*os.File, error) {
-	return os.Open(path) // #nosec G304 -- app-derived profile path; check and read use this handle.
+func openStore(root *os.Root) (*os.File, error) {
+	return root.Open("profiles.json")
 }
 
 func checkStore(f *os.File, _ os.FileInfo, _ string) error {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 )
 
 var errUntrustedStore = errors.New("untrusted profile store")
@@ -23,7 +24,17 @@ func Read(path, legacy string) ([]byte, error) {
 }
 
 func readStore(path string) ([]byte, error) {
-	f, err := openStore(path)
+	// The loader selects a directory. Only its profiles.json can supply
+	// flags, and a link must not redirect the read outside that directory.
+	if filepath.Base(path) != "profiles.json" {
+		return nil, errUntrustedStore
+	}
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	f, err := openStore(root)
 	if err != nil {
 		return nil, err
 	}

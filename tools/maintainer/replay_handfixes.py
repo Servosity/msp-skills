@@ -3001,7 +3001,7 @@ LEGACY_PROFILE_DIR = "cli/internal/profiletrust"
 LEGACY_PROFILE_TEST = "cli/internal/cli/legacy_profile_store_test.go"
 LEGACY_PROFILE_FILES = {
     "store.go": "return readStore(legacy)",
-    "store_unix.go": "st.Uid != uint32(os.Geteuid())",
+    "store_unix.go": "int64(st.Uid) != int64(os.Geteuid())",
     "store_windows.go": "windows.GetSecurityInfo(windows.Handle(f.Fd())",
     "creds_perms_eval.go": "func evalCredsSecurityResolved(",
     "windows_account.go": "func currentUserSID(",

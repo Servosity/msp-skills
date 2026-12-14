@@ -154,7 +154,7 @@ func parseDarwinAttrList(buf []byte) ([]byte, [16]byte, error) {
 		return nil, owner, errDarwinACLDecode
 	}
 	total := binary.NativeEndian.Uint32(buf[:4])
-	if total < darwinAttrListFixedHeader+darwinAttrReturnedSize || int(total) > len(buf) {
+	if total < darwinAttrListFixedHeader+darwinAttrReturnedSize || uint64(total) > uint64(len(buf)) {
 		return nil, owner, errDarwinACLDecode
 	}
 	buf = buf[:total]
@@ -180,7 +180,7 @@ func parseDarwinAttrList(buf []byte) ([]byte, [16]byte, error) {
 	off := darwinAttrListFixedHeader + darwinAttrReturnedSize
 	var filesec []byte
 	if common&darwinAttrCommonExtendedSecurity != 0 {
-		rel := int32(binary.NativeEndian.Uint32(buf[off : off+4]))
+		rel := binary.NativeEndian.Uint32(buf[off : off+4])
 		n := binary.NativeEndian.Uint32(buf[off+4 : off+8])
 		blob, err := darwinAttrBlob(buf, off, rel, n, fixed)
 		if err != nil {
@@ -195,8 +195,10 @@ func parseDarwinAttrList(buf []byte) ([]byte, [16]byte, error) {
 	return filesec, owner, nil
 }
 
-func darwinAttrBlob(buf []byte, base int, rel int32, n uint32, fixedEnd int) ([]byte, error) {
-	if rel < 0 || base < 0 || base > len(buf) {
+func darwinAttrBlob(buf []byte, base int, rel, n uint32, fixedEnd int) ([]byte, error) {
+	// attrreference uses a signed 32-bit offset. Reject negative encodings
+	// before widening the offset for bounds checks.
+	if rel > 0x7fffffff || base < 0 || base > len(buf) {
 		return nil, errDarwinACLDecode
 	}
 	start := int64(base) + int64(rel)

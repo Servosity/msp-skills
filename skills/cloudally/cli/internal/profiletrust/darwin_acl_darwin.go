@@ -140,7 +140,7 @@ func readDarwinFileSec(fd uintptr) ([]byte, error) {
 			return nil, errDarwinACLDecode
 		}
 		need := binary.NativeEndian.Uint32(buf[:4])
-		if need < 4 || need > maxAttrBuf || (errno == unix.ERANGE && need <= uint32(len(buf))) {
+		if need < 4 || need > maxAttrBuf || (errno == unix.ERANGE && int(need) <= len(buf)) {
 			if errno != 0 {
 				return nil, errno
 			}

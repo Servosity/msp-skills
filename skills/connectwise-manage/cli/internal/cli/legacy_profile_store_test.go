@@ -67,4 +67,16 @@ func TestLegacyProfileStoreTrust(t *testing.T) {
 	if err := os.Remove(current); err != nil {
 		t.Fatal(err)
 	}
+	// A valid store outside the selected directory cannot provide flags.
+	outside := t.TempDir() + "/profiles.json"
+	write(outside)
+	if err := os.Symlink(outside, current); err != nil {
+		t.Fatal(err)
+	}
+	if profile, err := GetProfile("nightly"); err == nil || profile != nil {
+		t.Fatalf("external profile symlink applied: profile=%v err=%v", profile, err)
+	}
+	if err := os.Remove(current); err != nil {
+		t.Fatal(err)
+	}
 }

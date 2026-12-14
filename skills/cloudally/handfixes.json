@@ -1855,7 +1855,7 @@
         },
         {
           "file": "cli/internal/profiletrust/store_unix.go",
-          "contains": "st.Uid != uint32(os.Geteuid())",
+          "contains": "int64(st.Uid) != int64(os.Geteuid())",
           "min_count": 1,
           "code_only": true
         },
