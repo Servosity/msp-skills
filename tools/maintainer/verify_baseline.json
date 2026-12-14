@@ -47,11 +47,9 @@
    "local-data"
   ],
   "levelio": [
-   "mcp-http",
    "local-data"
   ],
   "n-central": [
-   "mcp-http",
    "local-data"
   ],
   "pandadoc": [
