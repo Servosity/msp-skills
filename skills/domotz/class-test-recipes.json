@@ -1,0 +1,14 @@
+{
+  "write_mcp": {
+    "target": "domotz_execute",
+    "args": {
+      "endpoint_id": "agent.delete",
+      "params": {
+        "agent_id": "00000000-0000-4000-8000-000000000001"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/agent/00000000-0000-4000-8000-000000000001"
+  }
+}

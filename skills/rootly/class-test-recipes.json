@@ -1,0 +1,11 @@
+{
+  "write_cli": {
+    "target": "alert-fields create",
+    "args": [
+      "--data-attributes-name=cls-test",
+      "--data-type=alert_fields"
+    ],
+    "method": "POST",
+    "path": "/v1/alert_fields"
+  }
+}

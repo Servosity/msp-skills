@@ -4,6 +4,40 @@
  "_comment": "Connector-specific edits a cli-printing-press reprint must NOT clobber. check_handfixes.py asserts every marker below is still present (and banned anti-patterns absent) and fails CI if a reprint dropped one. Provenance: issue #115 (reporter @AvlCompCo), fixed 2026-06-16. The fix is documentation + error-string only; no new flag/command. N-able removed the per-user 'API access' checkbox and moved to dedicated API Users; API Users still authenticate via the JSON-RPC Login method (partner=customer name, username=API-user login, password=API token -> visa), so COVE_PARTNER is REQUIRED for them. There is no bearer/header auth in the Cove API; the API token is the Login password, not a visa. Issue #133 (same reporter, on v0.1.2): clarified that COVE_PARTNER must be the FULL customer/partner string shown in the Cove console customer dropdown (usually including the account email in parentheses, e.g. 'Acme Corp (admin@acme.com)'), not just the company name -- Cove returns the same 2100 error for a wrong COVE_PARTNER format as for a bad password; and decoded the 13501 'Operation failed because of security reasons' visa error (the API User's role may not permit the method) while documenting that the raw generated endpoint commands need an explicit --visa \"$(cove-cli auth token)\" and that `cove-cli call <Method>` injects it automatically. Documentation + error-string only; no new flag/command.",
  "handfixes": [
   {
+   "id": "loose-profile-store-refused",
+   "class": "credential-sent-to-another-host",
+   "summary": "A profiles.json other users can change is refused, not applied: --profile would otherwise set root flags such as --ca-cert, --tls-server-name and --deliver from it",
+   "why": "A run profile can set TLS or delivery flags. ReadConfigTrust checks the same open file that supplied the bytes, including when the CLI falls back to the legacy path. Fleet replay uses ReadOpenedConfig once a reprint provides it.",
+   "status": "active",
+   "spec_encode_followup": "cli-printing-press: the profile store should be read and judged like the config file (upstream note, not filed)",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "data, trusted, err := cliutil.ReadConfigTrust(p)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "data, trusted, err = cliutil.ReadConfigTrust(legacy)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/profile.go",
+     "contains": "if err == nil && !trusted {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/loose_profile_store_test.go",
+     "contains": "func TestLooseRunProfileStoreIsRefused(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
    "id": "apiuser-auth-error-hints",
    "summary": "Credential error hints (data 2100 / missing creds) name COVE_PARTNER as required for API Users",
    "why": "Cove's data-2100 'Unknown partner/username' is most often an empty COVE_PARTNER for an API User scoped to a customer. The original hint pointed at the removed per-user 'API access' checkbox, which no longer exists in backup.management. Re-derived from N-able's API User authorization docs (issue #115).",

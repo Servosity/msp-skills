@@ -1,0 +1,16 @@
+{
+  "read_cli": {
+    "target": "approvals count",
+    "args": [],
+    "method": "GET",
+    "path": "/ApprovalRequest/ApprovalRequestGetCount"
+  },
+  "read_mcp": {
+    "target": "threatlocker_read",
+    "args": {
+      "endpoint_id": "approvals.count"
+    },
+    "method": "GET",
+    "path": "/ApprovalRequest/ApprovalRequestGetCount"
+  }
+}

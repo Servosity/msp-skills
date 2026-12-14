@@ -18,6 +18,9 @@ import (
 // saw the read, stored it. The child argv check refuses a shown tenant secret
 // in any form, as it refuses a held credential.
 func TestChildArgvNeverRepeatsAShownTenantSecret(t *testing.T) {
+	if rerunCredentialFixture(t) {
+		return
+	}
 	const laps = "LapsArgv-8d21f9c4Q"
 	cliutil.ShowTenantSecrets([]byte(`{"password":"` + laps + `","accountName":"admin"}`))
 	for _, argv := range [][]string{

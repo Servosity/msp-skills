@@ -1,0 +1,24 @@
+{
+  "write_cli": {
+    "target": "exports create",
+    "args": [
+      "--format=json",
+      "--company-id=1"
+    ],
+    "method": "POST",
+    "path": "/exports"
+  },
+  "write_mcp": {
+    "target": "hudu_execute",
+    "args": {
+      "endpoint_id": "exports.create",
+      "params": {
+        "format": "json",
+        "company_id": 1
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/exports"
+  }
+}
