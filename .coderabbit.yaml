@@ -2839,7 +2839,6 @@ reviews:
     - "!skills/cove/cli/internal/cli/partners*.go"
     - "!skills/cove/cli/internal/cli/platform*.go"
     - "!skills/cove/cli/internal/cli/playbook*.go"
-    - "!skills/cove/cli/internal/cli/profile*.go"
     - "!skills/cove/cli/internal/cli/promoted_columns*.go"
     - "!skills/cove/cli/internal/cli/promoted_labels*.go"
     - "!skills/cove/cli/internal/cli/promoted_products*.go"
