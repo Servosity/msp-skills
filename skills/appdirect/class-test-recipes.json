@@ -9,9 +9,6 @@
     "target": "appdirect_execute",
     "args": {
       "endpoint_id": "checkout.notify-locked-carts",
-      "params": {
-        "name": "cls-test"
-      },
       "confirm": true
     },
     "method": "POST",

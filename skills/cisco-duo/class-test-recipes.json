@@ -1,4 +1,7 @@
 {
+  "fixture_env": {
+    "CISCO_DUO_ACCOUNT_ID": ""
+  },
   "write_cli": {
     "target": "groups create",
     "args": [
