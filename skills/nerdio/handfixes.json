@@ -1053,6 +1053,16 @@
     },
     {
      "file": "cli/internal/mcp/cobratree/nerdio_argv_tenant_test.go",
+     "contains": "if rerunCredentialFixture(t) {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/nerdio_argv_test.go",
+     "contains": "if rerunCredentialFixture(t) {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/nerdio_argv_tenant_test.go",
      "contains": "func TestChildArgvNeverRepeatsAShownTenantSecret(t *testing.T) {",
      "code_only": true
     },
