@@ -2971,6 +2971,12 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
         p.hand(site, "cli/go.mod: no module path, so the regression test cannot import cliutil")
         return {}
     want = render("loose_profile_store_test.go.tmpl", MODULE=p.module)
+    # Newer prints resolve the profile path without creating its parent on reads.
+    # The test owns the temporary directory in that case.
+    for start, end in func_spans(s, "profileStorePath"):
+        if "os.MkdirAll(" not in code_only(LPS_REL, s[start:end]):
+            want = want.replace("\tbody :=", "\tif err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {\n"
+                                "\t\tt.Fatal(err)\n\t}\n\tbody :=", 1)
     cur = p.read(LPS_TEST)
     if cur is not None and cur != want:
         p.hand(site, f"{LPS_TEST}: differs from tools/maintainer/handfix_replay/loose_profile_store_test.go.tmpl; "

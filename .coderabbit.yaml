@@ -4071,7 +4071,6 @@ reviews:
     - "!skills/halopsa/cli/internal/cli/power*.go"
     - "!skills/halopsa/cli/internal/cli/priority*.go"
     - "!skills/halopsa/cli/internal/cli/product*.go"
-    - "!skills/halopsa/cli/internal/cli/profile*.go"
     - "!skills/halopsa/cli/internal/cli/projects_create*.go"
     - "!skills/halopsa/cli/internal/cli/promoted_agent*.go"
     - "!skills/halopsa/cli/internal/cli/promoted_alemba*.go"
