@@ -529,6 +529,7 @@ def run(m) -> int:  # m: the replay_handfixes module
     skill_md_cases(m, expect)
     sync_writer_cases(m, expect)
     loose_profile_cases(m, expect)
+    legacy_profile_cases(m, expect)
     read_only_preset_cases(m, expect)
     sync_honesty_cases(m, expect)
     search_desc_cases(m, expect)
@@ -1031,6 +1032,66 @@ LPS_SRC = ("package cli\n\nfunc loadProfileStore() (*profileStore, error) {\n"
            "\tvar s profileStore\n\tif err := json.Unmarshal(data, &s); err != nil {\n\t\treturn nil, err\n\t}\n"
            "\treturn &s, nil\n}\n")
 LPS_CLIUTIL = "package cliutil\n\nfunc ReadOpenedConfig(path string) (OpenedConfig, error) {\n\treturn OpenedConfig{}, nil\n}\n"
+
+
+def legacy_profile_cases(m, expect) -> None:
+    legacy_id, modern_id = m.LEGACY_PROFILE_ID, m.MODERN_PROFILE_ID
+    fleet = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"]
+    reg = {"handfixes": {hid: fleet[hid] for hid in (legacy_id, modern_id)}}
+    with tempfile.TemporaryDirectory(prefix="replay-legacy-profile-") as td:
+        root = Path(td)
+        skill = root / "skills/acme"
+        header = 'package cli\n\nimport (\n\t"github.com/spf13/cobra"\n)\n\n'
+        w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.26\n\nrequire golang.org/x/sys v0.46.0\n")
+        w(skill / "cli/internal/cliutil/paths.go", 'package cliutil\n\nconst envPrefix = "ACME"\n')
+        for fallback in (False, True):
+            (skill / "handfixes.json").unlink(missing_ok=True)
+            (skill / m.LEGACY_PROFILE_TEST).unlink(missing_ok=True)
+            baseline, _, marker = m.legacy_profile_shape(fallback)
+            w(skill / m.LPS_REL, header + baseline + "\n")
+            p = m.plan_connector(root, "acme", "HEAD", reg)
+            m.r_legacy_profile_store(p, legacy_id, {})
+            expect(not p.needs_hand and p.present(m.LPS_REL, marker, m.LPS_SCOPE),
+                   f"legacy profile: wire shape with fallback={fallback}: {p.needs_hand}")
+            expect(not m.failing_asserts(p, p.pins[legacy_id]), "legacy profile: ledger matches planned files")
+            ledger = {"slug": "acme", "handfixes": [{"id": legacy_id, "asserts": p.pins[legacy_id]}]}
+            w(skill / "handfixes.json", json.dumps(ledger, indent=2) + "\n")
+            for rel, source in p.texts.items():
+                if rel != "handfixes.json":
+                    w(skill / rel, source)
+            again = m.plan_connector(root, "acme", "HEAD", reg)
+            expect(not again.needs_hand and not again.made, f"legacy profile: idempotent ({again.made})")
+
+            w(skill / m.LPS_REL, header + baseline.replace("json.Unmarshal", "other.Unmarshal") + "\n")
+            unknown = m.plan_connector(root, "acme", "HEAD", reg)
+            expect(bool(unknown.needs_hand) and not unknown.made, "legacy profile: reject an unknown loader shape")
+
+            w(skill / m.LPS_REL, header + baseline + "\n")
+            (skill / m.LEGACY_PROFILE_TEST).unlink()
+            replay = m.plan_connector(root, "acme", "HEAD", reg)
+            expect(not replay.needs_hand and replay.present(m.LPS_REL, marker, m.LPS_SCOPE)
+                   and replay.present(m.LEGACY_PROFILE_TEST, "func TestLegacyProfileStoreTrust("),
+                   "legacy profile: restore an overwritten reader and lost test")
+            for rel, (source, _) in m.legacy_profile_layout(p, fallback).items():
+                w(skill / rel, source)
+
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@example.test",
+                        "commit", "-qm", "Legacy backport"], check=True)
+        w(skill / "cli/internal/cliutil/creds_perms_unix.go", LPS_CLIUTIL)
+        migrated = m.plan_connector(root, "acme", "HEAD", reg)
+        expect(not migrated.needs_hand, f"legacy profile: migration succeeds ({migrated.needs_hand})")
+        migrated_entries = json.loads(migrated.read("handfixes.json"))["handfixes"]
+        expect([e["id"] for e in migrated_entries] == [modern_id]
+               and not m.failing_asserts(migrated, migrated_entries[0]["asserts"]),
+               "legacy profile: replace the ledger entry with modern checks")
+        expect(set(m.legacy_profile_layout(p, True)) == migrated.deleted,
+               "legacy profile: remove only carried backport files")
+        w(skill / m.LEGACY_PROFILE_TEST, "// local modification\n")
+        clash = m.plan_connector(root, "acme", "HEAD", reg)
+        expect(bool(clash.needs_hand) and not clash.deleted and not clash.made,
+               "legacy profile: preserve an edited carried file for manual reconciliation")
 
 
 def loose_profile_cases(m, expect) -> None:

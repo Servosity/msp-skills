@@ -687,6 +687,13 @@
     "quotewerks": "Its own hand-fix mcp-read-only-drops-endpoint-writes drops the endpoint-mirror tools before the Cobra-tree mirror and keeps the previewing typed writes listed on purpose (the mirror refuses --confirm); a person reconciles it with this id."
    }
   },
+  "legacy-loose-profile-store-refused": {
+   "verdict": "replay",
+   "recipe": "legacy-profile-store",
+   "reason": "Legacy profile loaders without ReadOpenedConfig need a same-handle private-file check before decoding. The isolated reader checks file type, Unix mode and owner, Darwin ACLs, and Windows owner and DACL. Migrate to loose-profile-store-refused when a reprint provides ReadOpenedConfig.",
+   "proof": "TestLegacyProfileStoreTrust, TestLegacyProfileStoreWindowsSecurity and TestLegacyProfileStoreWindowsDACL cover private and refused stores.",
+   "gates": []
+  },
   "loose-profile-store-refused": {
    "verdict": "replay",
    "recipe": "loose-profile-store",

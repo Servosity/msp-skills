@@ -2995,10 +2995,166 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+LEGACY_PROFILE_ID = "legacy-loose-profile-store-refused"
+MODERN_PROFILE_ID = "loose-profile-store-refused"
+LEGACY_PROFILE_DIR = "cli/internal/profiletrust"
+LEGACY_PROFILE_TEST = "cli/internal/cli/legacy_profile_store_test.go"
+LEGACY_PROFILE_FILES = {
+    "store.go": "return readStore(legacy)",
+    "store_unix.go": "st.Uid != uint32(os.Geteuid())",
+    "store_windows.go": "windows.GetSecurityInfo(windows.Handle(f.Fd())",
+    "creds_perms_eval.go": "func evalCredsSecurityResolved(",
+    "windows_account.go": "func currentUserSID(",
+    "darwin_acl.go": "func evalDarwinFileSec(",
+    "darwin_acl_darwin.go": "unix.SYS_FGETATTRLIST",
+    "creds_perms_eval_test.go": "func TestLegacyProfileStoreWindowsSecurity(",
+    "store_windows_test.go": "func TestLegacyProfileStoreWindowsDACL(",
+}
+
+LEGACY_PROFILE_FALLBACK_TEST = """legacy, err := legacyProfileStorePath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write(legacy)
+	check(true, false)
+	write(current)
+	if err := os.Chmod(current, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	check(false, true)
+	if err := os.Remove(current); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(legacy, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	check(false, true)"""
+
+
+def legacy_profile_layout(p: Plan, fallback: bool) -> dict[str, tuple[str, str]]:
+    credkit = p.exists("cli/internal/credkit/exec.go")
+    files = {
+        f"{LEGACY_PROFILE_DIR}/{name}": (
+            render(f"legacy_profile_{name}.tmpl",
+                   CREDKIT_IMPORT=f'\n\n\t"{p.module}/internal/credkit"' if credkit else "",
+                   MEMBERSHIP_RUN="credkit.RunCommand(cmd)" if credkit else "cmd.Run()"),
+            marker,
+        )
+        for name, marker in LEGACY_PROFILE_FILES.items()
+    }
+    env = re.search(r'^const envPrefix = "(\w+)"', p.read("cli/internal/cliutil/paths.go") or "", re.M)
+    if fallback and not env:
+        return {}
+    test = render("legacy_profile_load_test.go.tmpl",
+                  CONFIG_ENV=f't.Setenv("{env[1]}_CONFIG_DIR", t.TempDir())' if fallback else "",
+                  FALLBACK_TEST=LEGACY_PROFILE_FALLBACK_TEST if fallback else "")
+    if fallback:
+        test = test.replace('\t"os/exec"\n', '\t"os/exec"\n\t"path/filepath"\n')
+    else:
+        test = test.replace("\n\t\n", "\n")
+    files[LEGACY_PROFILE_TEST] = test, "func TestLegacyProfileStoreTrust("
+    return files
+
+
+def legacy_profile_shape(fallback: bool) -> tuple[str, str, str]:
+    kind = "fallback" if fallback else "single"
+    baseline = render(f"legacy_profile_load_{kind}.txt").rstrip()
+    marker = 'profiletrust.Read(p, legacy)' if fallback else 'profiletrust.Read(p, "")'
+    patched = baseline.replace(LPS_READ.rstrip() if fallback else "data, err := os.ReadFile(p)",
+                               f"data, err := {marker}")
+    patched = patched.replace("os.IsNotExist(err) || sourcePath == legacy", "os.IsNotExist(err)")
+    return baseline, patched, marker
+
+
+def r_legacy_profile_store(p: Plan, hid: str, entry: dict) -> dict:
+    site = "legacy-profile-store"
+    code = p.read(LPS_REL) or ""
+    spans = func_spans(code, LPS_SCOPE)
+    if len(spans) != 1 or not p.module:
+        p.hand(site, "cannot identify the profile loader and module")
+        return {}
+    a, b = spans[0]
+    body = code[a:b].rstrip()
+    fallback = "legacyProfileStorePath()" in body
+    baseline, patched, marker = legacy_profile_shape(fallback)
+    import_line = f'\t"{p.module}/internal/profiletrust"\n'
+    anchor = '\t"github.com/spf13/cobra"\n'
+    if body == baseline and code.count(anchor) == 1 and import_line not in code:
+        code = (code[:a] + patched + code[a + len(body):]).replace(anchor, import_line + anchor, 1)
+    elif body != patched or code.count(import_line) != 1:
+        p.hand(site, "profile loader differs from the supported legacy shapes")
+        return {}
+    files = legacy_profile_layout(p, fallback)
+    if not files or not re.search(r"^\s*(?:require )?golang\.org/x/sys v", p.read("cli/go.mod") or "", re.M):
+        p.hand(site, "cannot render the isolated profile reader with the existing module dependencies and paths")
+        return {}
+    for rel, (want, _) in files.items():
+        if not p.safe(rel) or p.read(rel) not in (None, want):
+            p.hand(site, f"{rel}: differs from the legacy profile reader template")
+            return {}
+    p.write(LPS_REL, code, "judge the legacy profile store before reading it")
+    p.pin(hid, LPS_REL, marker)
+    for rel, (want, pin) in files.items():
+        p.write(rel, want, "legacy profile store trust check and proof")
+        p.pin(hid, rel, pin)
+        p.add_tests_from(rel)
+    return {}
+
+
+def migrate_legacy_profile_store(p: Plan, entries: list[dict]) -> list[dict]:
+    """A reprint with the new API uses the modern recipe and drops the backport."""
+    if not any(e.get("id") == LEGACY_PROFILE_ID for e in entries):
+        return entries
+    if not any(p.present(f"cli/internal/cliutil/{f.name}",
+                         "func ReadOpenedConfig(path string) (OpenedConfig, error) {")
+               for f in sorted((p.cli / "internal/cliutil").glob("*.go"))):
+        return entries
+
+    site = "legacy-profile-store"
+    # Verify carried files before removing them. A reprint may already have
+    # dropped them, and may have introduced credkit where it used to be absent.
+    stale = []
+    for rel in [*(f"{LEGACY_PROFILE_DIR}/{name}" for name in LEGACY_PROFILE_FILES), LEGACY_PROFILE_TEST]:
+        if not p.safe(rel):
+            return entries
+        if p.read(rel) is None:
+            continue
+        original = p.at_base(rel)
+        if original is None or p.read(rel) != original:
+            p.hand(site, f"{rel}: carried file differs from the base; reconcile before migration")
+            return entries
+        stale.append(rel)
+
+    code = p.read(LPS_REL) or ""
+    if "profiletrust.Read(" in code:
+        p.hand(site, "restore the reprinted profile loader before migrating the legacy reader")
+        return entries
+
+    errors_before = len(p.needs_hand)
+    r_loose_profile_store(p, MODERN_PROFILE_ID, {})
+    if len(p.needs_hand) != errors_before:
+        return entries
+    for rel in stale:
+        p.delete(rel, "reprint provides ReadOpenedConfig")
+    p.notes.append(f"migrated [{LEGACY_PROFILE_ID}] to [{MODERN_PROFILE_ID}]")
+    modern = next((e for e in entries if e.get("id") == MODERN_PROFILE_ID), None)
+    if modern is None:
+        modern = dict(next(e for e in entries if e.get("id") == LEGACY_PROFILE_ID),
+                      id=MODERN_PROFILE_ID,
+                      summary="Use ReadOpenedConfig to refuse an untrusted profile store.",
+                      why="The reprinted CLI supplies the same-handle config reader used to validate the profile store.")
+    modern = dict(modern, asserts=p.pins[MODERN_PROFILE_ID])
+    return [e for e in entries if e.get("id") not in (LEGACY_PROFILE_ID, MODERN_PROFILE_ID)] + [modern]
+
+
 RECIPES = {
     "derive-lock-canonical": r_derive_lock,
     "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,
+    "legacy-profile-store": r_legacy_profile_store,
     "token-host-compare": r_token_host,
     "auth-dry-run": r_auth_dry_run,
     "doctor-verdict": r_doctor,
@@ -3021,7 +3177,8 @@ RECIPES = {
 # the shape around the markers and change nothing where it is right.
 SHAPE_CHECKED = {"sync-event-writer-serialized": r_sync_event_writer,
                  "skill-md-untrusted-data": r_skill_md_untrusted,
-                 "sync-forbidden": r_sync_forbidden_dependent}
+                 "sync-forbidden": r_sync_forbidden_dependent,
+                 "legacy-profile-store": r_legacy_profile_store}
 
 # Runs on every apply so a partly reverted guide (one config back to "0", a
 # dropped -e flag) is repaired and its per-connector pins are kept current.
@@ -3164,7 +3321,7 @@ def plan_connector(root: Path, slug: str, base: str, registry: dict) -> Plan:
            and failing_asserts(p, e.get("asserts", []))
            for e in (data or {}).get("handfixes") or []):
         manifest_env_union(p)
-    for e in (data or {}).get("handfixes") or []:
+    for e in migrate_legacy_profile_store(p, (data or {}).get("handfixes") or []):
         hid = e.get("id")
         r = (registry.get("handfixes") or {}).get(hid)
         if not isinstance(r, dict):
