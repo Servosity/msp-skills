@@ -73,7 +73,7 @@
     "state": "binary-pending",
     "version": "0.1.12",
     "latest_tag": "aws-billing-v0.1.12",
-    "current_hash": "sha256:dbbdfb2bfbcb8cf177af56937da86c37f5d189e8010527394674e404d98149cd",
+    "current_hash": "sha256:97087b418bbe7f8ab99b57364c9719ac93b587b234b74da2854f8aa7a88ae100",
     "released_hash": "sha256:05034a3a8eb34dda0b18c03789edd6d2e1fb81fde01399d258e815a90017e6cd"
   },
   "axcient": {
@@ -213,7 +213,7 @@
     "state": "binary-pending",
     "version": "0.1.14",
     "latest_tag": "cove-v0.1.14",
-    "current_hash": "sha256:5f02faed17a6d61afed845a2524868623b09e7269bd91dee53ee0d3d79b3c887",
+    "current_hash": "sha256:9418bac61c655a6458046fa5f44132fffe2dae398ead69fa828e4d1a44d3d2a5",
     "released_hash": "sha256:e64497c3b16174434c5a7028324a132379ff3cded9b0926418b3510bb9ed0533"
   },
   "crowdstrike": {
@@ -262,7 +262,7 @@
     "state": "binary-pending",
     "version": "0.1.4",
     "latest_tag": "domain-cert-tracker-v0.1.4",
-    "current_hash": "sha256:83a729d4d306257a02794a0bc94d960302a7bae498894048c7007b94080f7a84",
+    "current_hash": "sha256:2fda9f3a7b541d945091eb7d6489b1880371737aaae5a2c673eddbb6f76d9efd",
     "released_hash": "sha256:b1f09a8aee5df716b65411214168898d45937520f8ad6e11068be178a699613c"
   },
   "domotz": {
