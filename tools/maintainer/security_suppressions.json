@@ -3332,6 +3332,276 @@
       ],
       "press": "4.35.6",
       "reason": "HaloPSA 4473ce65. The open supports local config and intentional global aliases. ReadOpenedConfig checks regular type and evaluates owner and DACL on the open handle. Config loading refuses untrusted credentials and drops untrusted TLS and routing settings. readTrustedSnapshot verifies its handle before accepting bytes."
+    },
+    {
+      "file": "skills/cisco-duo/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/cisco-duo/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/cisco-duo/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/cloudally/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:f9c1b110c1260395a955c6c3d4dd90ffda3372f635878d06533a4d5d47e04763"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/cloudally/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:f9c1b110c1260395a955c6c3d4dd90ffda3372f635878d06533a4d5d47e04763"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/cloudally/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:f9c1b110c1260395a955c6c3d4dd90ffda3372f635878d06533a4d5d47e04763"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected. credkit.RunCommand checks the child environment and arguments before starting the same command."
+    },
+    {
+      "file": "skills/connectwise-manage/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/connectwise-manage/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/connectwise-manage/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/datagate/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/datagate/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/datagate/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/datto-bcdr/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/datto-bcdr/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/datto-bcdr/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/quotewerks/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/quotewerks/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/quotewerks/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/resourceguru/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/resourceguru/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/resourceguru/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/saas-alerts/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/saas-alerts/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/saas-alerts/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/unifi-network/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/unifi-network/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/unifi-network/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
+    },
+    {
+      "file": "skills/wordpress/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/wordpress/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "msp-unsafe-import",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The Darwin ACL reader uses unsafe for Attrlist layout assertions and a synchronous fgetattrlist on the open store. It passes local pointers with the actual buffer length, keeps both objects alive and bounds the returned size to 1 MiB before copying."
+    },
+    {
+      "file": "skills/wordpress/cli/internal/profiletrust/darwin_acl_darwin.go",
+      "rule": "G204",
+      "bind": "file",
+      "sha256": [
+        "sha256:ccbec324420c2d3bda7797b57a4418af08791122188fc17a84591b90a8a57f1e"
+      ],
+      "reason": "Legacy profile store #776 at 5c60642d. The absolute /usr/bin/dsmemberutil command has fixed getuuid -u arguments and a decimal UID from fstat on the open store. No shell is used. Failed lookups and invalid or zero UUIDs are rejected."
     }
   ]
 }
