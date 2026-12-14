@@ -330,6 +330,16 @@
    "spec_encode_followup": "Press-side: generate the kit wiring (mains, transport, file sinks, SQLite driver) so a reprint carries it.",
    "asserts": [
     {
+     "file": "cli/internal/applebusinessblackbox/blackbox_test.go",
+     "contains": "func TestOperatorEnvOmitsRunnerState(t *testing.T) {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/applebusinessblackbox/blackbox_test.go",
+     "contains": "result[\"isError\"] == true",
+     "code_only": true
+    },
+    {
      "file": "cli/internal/credwire/declarations.go",
      "contains": "var Declarations = credkit.Declarations{",
      "min_count": 1,

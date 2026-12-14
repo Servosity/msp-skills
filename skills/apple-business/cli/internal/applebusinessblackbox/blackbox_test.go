@@ -334,19 +334,30 @@ func binaries(t *testing.T) string {
 // the environment, every CLI and XDG override cleared. keyRef is the private
 // key reference: a path or the PEM text itself.
 func env(home, keyRef string, f *fake) []string {
+	// The harness supplies the connector configuration below. Forward only
+	// process-launch and temporary-directory settings from the test runner.
 	var out []string
-	for _, kv := range os.Environ() {
-		name, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(name, "APPLE_BUSINESS_") || strings.HasPrefix(name, "XDG_") || name == "HOME" || name == "USERPROFILE" || name == "APPDATA" || name == "LOCALAPPDATA" {
-			continue
+	for _, name := range []string{"PATH", "SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TMPDIR", "TMP", "TEMP"} {
+		if value, ok := os.LookupEnv(name); ok {
+			out = append(out, name+"="+value)
 		}
-		out = append(out, kv)
 	}
 	return append(out, "HOME="+home, "USERPROFILE="+home, "APPDATA="+filepath.Join(home, "AppData", "Roaming"),
 		"LOCALAPPDATA="+filepath.Join(home, "AppData", "Local"),
 		"APPLE_BUSINESS_CLIENT_ID="+clientID, "APPLE_BUSINESS_KEY_ID="+keyID, "APPLE_BUSINESS_PRIVATE_KEY="+keyRef,
 		"APPLE_BUSINESS_BASE_URL="+f.srv.URL+"/v1", "APPLE_BUSINESS_TOKEN_URL="+f.srv.URL+"/auth/oauth2/token",
 		"APPLE_BUSINESS_CA_CERT="+f.caFile, "SSL_CERT_FILE="+f.caFile)
+}
+
+func TestOperatorEnvOmitsRunnerState(t *testing.T) {
+	const name = "APPLE_BLACKBOX_AMBIENT_TEST_VALUE"
+	t.Setenv(name, "runner-only")
+	f := newFake(t)
+	for _, entry := range env(t.TempDir(), "fixture-key", f) {
+		if strings.HasPrefix(entry, name+"=") {
+			t.Fatal("the operator fixture inherited the test runner's environment")
+		}
+	}
 }
 
 // keyFile writes the key outside home: the operator's own .pem, which the
@@ -628,8 +639,10 @@ func TestMCPRunLeaksNoCredentialAndWritesNeedConfirm(t *testing.T) {
 	for _, id := range []string{"ECHOTOKEN", "ECHOKEY", "ECHOBODY", "ECHOASSERT", "REDIRECT", "REDIRECTPUB"} {
 		s.call("apple-business_read", map[string]any{"endpoint_id": "devices.get", "params": map[string]any{"id": id}})
 	}
-	if res := s.call("sync", map[string]any{"resources": "devices", "confirm": true}); strings.Contains(res, `\"isError\":true`) || strings.Contains(res, "Preview only") {
-		t.Errorf("a confirmed sync must run: %.400s", res)
+	syncReply := s.send("tools/call", map[string]any{"name": "sync", "arguments": map[string]any{"resources": "devices", "confirm": true}})
+	result, ok := syncReply["result"].(map[string]any)
+	if !ok || result["isError"] == true || strings.Contains(fmt.Sprint(result["content"]), "Preview only") {
+		t.Fatalf("confirmed sync failed before the SQL check: %.400v", syncReply)
 	}
 	if res := s.call("sql", map[string]any{"query": "SELECT data FROM resources"}); !strings.Contains(res, "SERIALA001") {
 		t.Errorf("the synced device must come back through sql: %.400s", res)
