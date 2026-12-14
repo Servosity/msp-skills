@@ -1,0 +1,14 @@
+{
+  "write_mcp": {
+    "target": "cisco-meraki_execute",
+    "args": {
+      "endpoint_id": "networks.delete",
+      "params": {
+        "networkId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/networks/cls-test"
+  }
+}

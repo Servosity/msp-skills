@@ -1,0 +1,14 @@
+{
+  "write_mcp": {
+    "target": "abnormal_execute",
+    "args": {
+      "endpoint_id": "api_resources.resources-create-create",
+      "params": {
+        "name": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/resources/create"
+  }
+}

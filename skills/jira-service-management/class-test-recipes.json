@@ -1,0 +1,14 @@
+{
+  "write_mcp": {
+    "target": "jira-service-management_execute",
+    "args": {
+      "endpoint_id": "organization.delete",
+      "params": {
+        "organizationId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/organization/cls-test"
+  }
+}

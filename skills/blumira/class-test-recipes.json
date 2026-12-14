@@ -1,0 +1,11 @@
+{
+  "write_cli": {
+    "target": "org controller-direct-resolve-finding",
+    "args": [
+      "00000000-0000-4000-8000-000000000001",
+      "--resolution=20"
+    ],
+    "method": "POST",
+    "path": "/org/findings/00000000-0000-4000-8000-000000000001/resolve"
+  }
+}
