@@ -158,8 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The fleet-precedent cases build the gate's go/parser helper, so the self-test
-      # needs the same pinned Go the rows use.
+      # Run the parser fixtures on the pinned scanner build toolchain.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.SCANNER_GO }}
@@ -259,11 +258,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Pinned, not "1.26": the gate's go/parser helper (fleet precedent) runs on this Go
-      # with GOTOOLCHAIN=local.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # setup-go exports GOTOOLCHAIN=local. Match the release build for package
+      # loading. The separate scanners job still builds with SCANNER_GO.
+      - name: Set up connector Go
+        if: hashFiles(format('skills/{0}/cli/go.mod', matrix.slug)) != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ env.SCANNER_GO }}
+          go-version-file: skills/${{ matrix.slug }}/cli/go.mod
           cache: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -316,6 +317,7 @@ jobs:
           # changes no scanner input, so it cannot weaken the gate either. The target
           # list is read from check_security_gate.py (as data) so the two cannot drift.
           if [ -f "skills/$SLUG/cli/go.mod" ]; then
+            (cd "skills/$SLUG/cli" && go version) || exit 1
             # A cold HaloPSA vet can compile several large variants of internal/cli
             # concurrently. Limit package builds only during cache preparation.
             set --

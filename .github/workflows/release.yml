@@ -172,6 +172,25 @@ jobs:
             echo "::error::a required scanner did not install after 3 attempts (fail-closed)"
           fi
           exit "$rc"
+      # The cold scanner build above pins its own compiler. Select the same
+      # module as the release build before loading any connector packages.
+      - name: Locate the tagged connector module
+        id: connector
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          slug="${TAG%-v*}"
+          [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || exit 1
+          if [ -f "skills/$slug/cli/go.mod" ]; then
+            echo "module=skills/$slug/cli/go.mod" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up connector Go
+        if: steps.connector.outputs.module != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ steps.connector.outputs.module }}
+          cache: false
       - name: Pre-warm scanner caches for the tagged connector
         env:
           TAG: ${{ github.ref_name }}
@@ -195,6 +214,7 @@ jobs:
           slug="${TAG%-v*}"
           if [ -f "skills/$slug/cli/go.mod" ]; then
             echo "::group::pre-warm $slug"
+            (cd "skills/$slug/cli" && go version) || exit 1
             # A cold HaloPSA vet can compile several large variants of internal/cli
             # concurrently. Limit package builds only during cache preparation.
             set --
