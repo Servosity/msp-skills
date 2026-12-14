@@ -1,0 +1,17 @@
+{
+  "read_cli": {
+    "target": "devices",
+    "args": [],
+    "method": "GET",
+    "path": "/clients/devices"
+  },
+  "write_cli": {
+    "target": "backups retire",
+    "args": [
+      "--client-id=00000000-0000-4000-8000-000000000001",
+      "--reason=class-fixture"
+    ],
+    "method": "POST",
+    "path": "/backups/retire"
+  }
+}

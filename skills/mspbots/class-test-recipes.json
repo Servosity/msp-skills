@@ -1,0 +1,18 @@
+{
+  "read_cli": {
+    "target": "dataset",
+    "args": [
+      "cls-test"
+    ],
+    "method": "GET",
+    "path": "/api/dataset/cls-test"
+  },
+  "read_mcp": {
+    "target": "dataset_get",
+    "args": {
+      "resourceId": "cls-test"
+    },
+    "method": "GET",
+    "path": "/api/dataset/cls-test"
+  }
+}
