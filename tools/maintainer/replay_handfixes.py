@@ -2894,7 +2894,7 @@ def r_write_tools_destructive(p: Plan, hid: str, entry: dict) -> dict:
 # A run profile sets root flags (--ca-cert, --tls-server-name, --deliver, ...),
 # and the generated profile store reads profiles.json with no permission check,
 # so a store other local users can change was applied. The recipe reads it
-# through cliutil.ReadOpenedConfig (the verdict and the bytes share one open
+# through ReadOpenedConfig or ReadConfigTrust (the verdict and the bytes share one open
 # file, as config.go does) and refuses a store that fails it. It knows the
 # ReadFileWithLegacyFallback shape press 4.27 to 4.35 generates and refuses any
 # other; every check runs before the first write.
@@ -2922,6 +2922,21 @@ LPS_REFUSE = ("\t// {tag}: a run profile sets root\n"
               "\t}\n" + LPS_DECL)
 
 
+LPS_TRUST_OPEN = "data, trusted, err := cliutil.ReadConfigTrust(p)"
+LPS_TRUST_LEGACY = "data, trusted, err = cliutil.ReadConfigTrust(legacy)"
+LPS_TRUST_GUARD = "if err == nil && !trusted {"
+LPS_TRUST_OPENED = ("\t// {tag}: use the same handle for the trust check and the read.\n"
+                    "\t" + LPS_TRUST_OPEN + "\n"
+                    "\tsourcePath := p\n"
+                    "\tif os.IsNotExist(err) && legacy != \"\" {\n"
+                    "\t\t" + LPS_TRUST_LEGACY + "\n"
+                    "\t\tsourcePath = legacy\n"
+                    "\t}\n")
+LPS_TRUST_REFUSE = ("\t" + LPS_TRUST_GUARD + "\n"
+                    "\t\treturn nil, fmt.Errorf(\"refusing profiles from an untrusted file\")\n"
+                    "\t}\n")
+
+
 def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
     """Both edits are built in memory, checked against executable code, and
     written together, so a refused connector gets nothing. An applied store is
@@ -2938,35 +2953,56 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
     a, b = spans[0]
     body = s[a:b]
     code = code_only(LPS_REL, body)
-    opened_block, refuse_block = LPS_OPENED.replace("{tag}", tag(hid)), LPS_REFUSE.replace("{tag}", tag(hid))
+
+    # Prefer the newer API after a reprint. The older one must exist on
+    # both platforms, even when the reprint runs on just one of them.
+    def declares(name: str, signature: str) -> bool:
+        rel = "cli/internal/cliutil/" + name
+        source = p.read(rel) or ""
+        return signature in source and signature in code_only(rel, source).splitlines()
+
+    obsolete = {}
+    if any(declares(f.name, "func ReadOpenedConfig(path string) (OpenedConfig, error) {")
+           for f in sorted((p.cli / "internal" / "cliutil").glob("*.go")) if not f.name.endswith("_test.go")):
+        reader, ident, uses = "ReadOpenedConfig", "opened", 5
+        first, guard = LPS_OPEN, LPS_GUARD
+        opened_block, refuse_block = LPS_OPENED, LPS_REFUSE
+        obsolete = dict.fromkeys((LPS_TRUST_OPEN, LPS_TRUST_LEGACY, LPS_TRUST_GUARD),
+                                 "ReadOpenedConfig now supplies the verdict")
+    elif all(declares(f"filelock_{platform}.go", "func ReadConfigTrust(path string) ([]byte, bool, error) {")
+             for platform in ("unix", "windows")):
+        reader, ident, uses = "ReadConfigTrust", "trusted", 3
+        first, guard = LPS_TRUST_OPEN, LPS_TRUST_GUARD
+        # Refuse before any credential registration sees the bytes. Keep
+        # the generated error handling for absent or unreadable stores.
+        opened_block, refuse_block = LPS_TRUST_OPENED + LPS_TRUST_REFUSE, LPS_DECL
+    else:
+        p.hand(site, "cli/internal/cliutil: no ReadOpenedConfig or cross-platform ReadConfigTrust")
+        return {}
+    opened_block = opened_block.replace("{tag}", tag(hid))
+    refuse_block = refuse_block.replace("{tag}", tag(hid))
     reads = code.count("ReadFileWithLegacyFallback(") + code.count("os.ReadFile(")
-    if LPS_OPEN in code or LPS_GUARD in code or "ReadOpenedConfig(" in code:
-        # opened: the two reads, opened.Data, the guard and its error.
+    checked = code.count("ReadOpenedConfig(") + code.count("ReadConfigTrust(")
+    if checked or guard in code:
         applied = (body.count(opened_block) == 1 and body.count(refuse_block) == 1 and reads == 0
-                   and code.count("ReadOpenedConfig(") == 2 and len(re.findall(r"\bopened\b", code)) == 5
-                   and body.index(opened_block) < body.index(refuse_block))
+                   and checked == code.count(reader + "(") == 2 and len(re.findall(rf"\b{ident}\b", code)) == uses
+                   and code.count(first) == code.count(guard) == 1 and body.index(opened_block) < body.index(refuse_block))
         if not applied:
-            p.hand(site, f"{LPS_REL}: {LPS_SCOPE} reads through ReadOpenedConfig in a shape this recipe did not "
+            p.hand(site, f"{LPS_REL}: {LPS_SCOPE} reads through {reader} in a shape this recipe did not "
                          f"write, so it cannot tell the refusal judges the bytes parsed; check it by hand")
             return {}
         new_body = body
     else:
-        if reads != 1 or code.count(LPS_READ) != 1 or code.count(LPS_DECL) != 1 or re.search(r"\bopened\b", code) \
+        if reads != 1 or code.count(LPS_READ) != 1 or code.count(LPS_DECL) != 1 or re.search(rf"\b{ident}\b", code) \
                 or body.count(LPS_READ) != 1 or body.count(LPS_DECL) != 1:
             p.hand(site, f"{LPS_REL}: {LPS_SCOPE} does not read the store once with ReadFileWithLegacyFallback "
                          f"and declare one profileStore, the shape this recipe knows; refuse a loose store by hand")
             return {}
         new_body = body.replace(LPS_READ, opened_block, 1).replace(LPS_DECL, refuse_block, 1)
         new_code = code_only(LPS_REL, new_body)
-        if new_code.count(LPS_OPEN) != 1 or new_code.count(LPS_GUARD) != 1:
+        if new_code.count(first) != 1 or new_code.count(guard) != 1 or new_code.index(first) > new_code.index(guard):
             p.hand(site, f"{LPS_REL}: {LPS_SCOPE}: an anchor sits in a comment, so the edit would not wire it")
             return {}
-    cliutil_dir = p.cli / "internal" / "cliutil"
-    if not any("func ReadOpenedConfig(path string) (OpenedConfig, error) {" in (p.read(f"cli/internal/cliutil/{f.name}") or "")
-               for f in sorted(cliutil_dir.glob("*.go"))):
-        p.hand(site, "cli/internal/cliutil: no ReadOpenedConfig, so the store cannot be judged on the file it is "
-                     "read from; this cliutil generation needs the fix by hand")
-        return {}
     if not p.module:
         p.hand(site, "cli/go.mod: no module path, so the regression test cannot import cliutil")
         return {}
@@ -2987,12 +3023,14 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
         p.write(LPS_TEST, want, "the loose profile store test")
     if new_body != body:
         p.write(LPS_REL, s[:a] + new_body + s[b:],
-                "the profile store is read through ReadOpenedConfig and a loose one is refused")
+                f"the profile store is read through {reader} and a loose one is refused")
     p.add_tests_from(LPS_TEST)
-    p.pin(hid, LPS_REL, LPS_OPEN)
-    p.pin(hid, LPS_REL, LPS_GUARD)
+    p.pin(hid, LPS_REL, first)
+    if reader == "ReadConfigTrust":
+        p.pin(hid, LPS_REL, LPS_TRUST_LEGACY)
+    p.pin(hid, LPS_REL, guard)
     p.pin(hid, LPS_TEST, "func TestLooseRunProfileStoreIsRefused(t *testing.T) {")
-    return {}
+    return obsolete
 
 
 RECIPES = {
