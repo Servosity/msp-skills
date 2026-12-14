@@ -69,8 +69,34 @@ def run(ctx: ch.Ctx) -> list[str]:
         e = {**base_env, **ch.apply_urls(ctx.wiring, server.url), "HOME": ch.fresh_home(ctx, "secret-echo")}
         return e
 
-    reached_server = 0
-    read_leaves = [lf for lf in ch.leaves(ctx.surface) if ch.runnable_read(lf)][:MAX_LEAVES]
+    reached_server = False
+    leaves = ch.leaves(ctx.surface)
+    read_leaves = [lf for lf in leaves if ch.runnable_read(lf)][:MAX_LEAVES]
+
+    cli_recipe = ctx.recipes.get("read_cli")
+    mcp_recipe = ctx.recipes.get("read_mcp")
+    read_probes = [(lf.path, [], None) for lf in read_leaves]
+    if cli_recipe:
+        target = tuple(cli_recipe.target.split())
+        if any(lf.path == target and lf.method == cli_recipe.method
+               and (lf.method in {"GET", "HEAD"} or lf.read_only)
+               for lf in leaves):
+            read_probes = [(target, cli_recipe.args, cli_recipe)] + [
+                probe for probe in read_probes if probe[0] != target]
+            read_probes = read_probes[:MAX_LEAVES]
+        else:
+            findings.append(f"NOTE: [{ctx.slug}] read_cli recipe target is missing or is not a read: "
+                            f"{cli_recipe.target}")
+
+    def cli_reads(server: ch.Server, env: dict, probes: list, suffix: str = "") -> None:
+        for path, args, recipe in probes:
+            before = len(server.capture.requests)
+            for mode in ("--json", "--agent"):
+                out = _run_cli(ctx, list(path) + args + [mode, "--no-input"], env)
+                scan(f"`{' '.join(path)} {mode}`{suffix}", out)
+            if recipe and not recipe.reached(server.capture.requests[before:]):
+                findings.append(f"NOTE: [{ctx.slug}] read_cli recipe did not reach "
+                                f"{recipe.method} {recipe.path}{suffix}")
 
     def scan(where: str, text: str) -> bool:
         for secret in secrets:
@@ -81,24 +107,23 @@ def run(ctx: ch.Ctx) -> list[str]:
                 return True
         return False
 
+    def mcp_reads(server: ch.Server, env: dict, where: str) -> None:
+        tools = _read_tools(ctx, ch.mcp_list_tools(ctx.mcp_bin, env))
+        if not _probe_mcp(ctx, tools, server, env, scan, where) and mcp_recipe:
+            findings.append(f"NOTE: [{ctx.slug}] read_mcp recipe did not reach "
+                            f"{mcp_recipe.method} {mcp_recipe.path} ({where})")
+
     # An authenticated error that an API returns, reflecting the credentials in
     # body AND headers, in every encoding.
     server = ch.start_server(mode="echo", status=403, sentinels=secrets)
     try:
         env = env_for(server)
         # (A) Error-path CLI output in the two agent-facing modes.
-        for lf in read_leaves:
-            for mode in ("--json", "--agent"):
-                out = _run_cli(ctx, list(lf.path) + [mode, "--no-input"], env)
-                scan(f"`{' '.join(lf.path)} {mode}`", out)
+        cli_reads(server, env, read_probes)
 
-        # (B) MCP read tools on the error path. Scan the WHOLE raw stdout+stderr
-        # of the server (so a secret in structuredContent or on stderr is seen),
-        # and keep trying read tools until one actually reaches the API (a
-        # local-only tool tests nothing), rather than stopping at the first.
-        read_tools = _read_tools(ctx, ch.mcp_list_tools(ctx.mcp_bin, env))
-        _probe_mcp(ctx, read_tools, server, env, scan, "error")
-        reached_server = len(server.capture.requests)
+        # (B) MCP read tools on the error path, scanning raw stdout and stderr.
+        mcp_reads(server, env, "error")
+        reached_server = _has_data_request(server.capture.requests)
     finally:
         server.stop()
 
@@ -106,7 +131,7 @@ def run(ctx: ch.Ctx) -> list[str]:
     dry_server = ch.start_server(mode="echo", status=200, sentinels=secrets)
     try:
         env = env_for(dry_server)
-        mutate = [lf for lf in ch.leaves(ctx.surface)
+        mutate = [lf for lf in leaves
                   if lf.method in ("POST", "PUT", "PATCH", "DELETE")
                   and "<" not in lf.use and not _required_flags(lf)]
         if mutate:
@@ -124,33 +149,26 @@ def run(ctx: ch.Ctx) -> list[str]:
     ok_server = ch.start_server(mode="echo", status=200, sentinels=secrets, body_echo=False)
     try:
         env = env_for(ok_server)
-        for lf in read_leaves[:2]:
-            for mode in ("--json", "--agent"):
-                out = _run_cli(ctx, list(lf.path) + [mode, "--no-input"], env)
-                scan(f"`{' '.join(lf.path)} {mode}` (success headers)", out)
-        # The MCP probe gets its OWN fresh HOME (#439 gap 4): a response cache
-        # it shared with the CLI runs above could serve it the cached body, so
-        # the reflected header would never reach the MCP surface.
-        mcp_env = env_for(ok_server)
-        _probe_mcp(ctx, _read_tools(ctx, ch.mcp_list_tools(ctx.mcp_bin, mcp_env)),
-                   ok_server, mcp_env, scan, "success headers")
-        reached_server += len(ok_server.capture.requests)
+        cli_reads(ok_server, env, read_probes[:2], " (success headers)")
+        # MCP uses a fresh HOME so a CLI cache cannot hide response headers.
+        mcp_reads(ok_server, env_for(ok_server), "success headers")
+        reached_server |= _has_data_request(ok_server.capture.requests)
     finally:
         ok_server.stop()
-    if reached_server == 0 and not findings:
+    if not reached_server and not findings:
         # Honest coverage: no probe reached the client error path, so this
         # connector's redaction funnel was not tested. Report it; do not count
         # it as a clean pass.
         findings.append(
-            f"NOTE: [{ctx.slug}] secret-echo not exercised - no argument-free GET read or "
+            f"NOTE: [{ctx.slug}] secret-echo not exercised - no CLI read or "
             f"MCP read tool reached the client error path (reads are local/novel commands)")
     return findings
 
 
 def _read_tools(ctx: ch.Ctx, tools: list[dict]) -> list[dict]:
-    """Argument-free read tools, with a mirror of a real API GET ordered before
-    a mirror of a local-only command (sql, recall, learnings) that never reaches
-    the fake API and would use up the probe cap."""
+    """Order a configured read tool first, then the argument-free read tools.
+    API mirrors precede local mirrors so the latter do not exhaust the cap.
+    """
     api_reads = {" ".join(lf.path) for lf in ch.leaves(ctx.surface)
                  if lf.method == "GET" and lf.api_path}
 
@@ -158,27 +176,39 @@ def _read_tools(ctx: ch.Ctx, tools: list[dict]) -> list[dict]:
         mirrored = (t.get("_meta") or {}).get("pp:cli-command")
         return 0 if (not mirrored or mirrored in api_reads) else 1
 
+    recipe = ctx.recipes.get("read_mcp")
     return sorted((t for t in tools
                    if (t.get("annotations") or {}).get("readOnlyHint")
                    and not (t.get("annotations") or {}).get("destructiveHint")
-                   and not (t.get("inputSchema") or {}).get("required")),
-                  key=order)
+                   and ((recipe and t["name"] == recipe.target)
+                        or not (t.get("inputSchema") or {}).get("required"))),
+                  key=lambda t: -1 if recipe and t["name"] == recipe.target else order(t))
 
 
 def _probe_mcp(ctx: ch.Ctx, read_tools: list[dict], server: ch.Server,
-               env: dict, scan, where: str) -> None:
+               env: dict, scan, where: str) -> bool:
     """Call read tools over stdio until one reaches the fake server, scanning the
     session's whole raw stdout, stderr and result for a leaked credential."""
+    recipe = ctx.recipes.get("read_mcp")
     for t in read_tools[:MAX_MCP_PROBES]:
+        selected = recipe and t["name"] == recipe.target
         before = len(server.capture.requests)
         msgs = ch._HANDSHAKE + [{"jsonrpc": "2.0", "id": 10, "method": "tools/call",
-                                 "params": {"name": t["name"], "arguments": {}}}]
+                                 "params": {"name": t["name"], "arguments": recipe.args if selected else {}}}]
         resps, out, err = ch.mcp_session(ctx.mcp_bin, msgs, env)
         answered = [m for m in resps if m.get("id") == 10]
         blob = out + "\n" + err + "\n" + "\n".join(ch.mcp_result_text(m) for m in answered)
         scan(f"MCP tool `{t['name']}` ({where})", blob)
-        if len(server.capture.requests) > before:
-            break  # a tool that reached the API proves this surface
+        requests = server.capture.requests[before:]
+        if selected and recipe.reached(requests):
+            return True
+        if not selected and _has_data_request(requests):
+            break
+    return False
+
+
+def _has_data_request(requests: list) -> bool:
+    return any(path.split("?", 1)[0] != ch.TOKEN_PATH for _, _, path, _, _ in requests)
 
 
 def _required_flags(lf: ch.Leaf) -> list[dict]:

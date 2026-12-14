@@ -16,7 +16,7 @@ func newNovelSnapshotsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "snapshots",
 		Short:       "Snapshot hygiene across the vCenter",
 		Example:     "  vsphere-cli snapshots audit --older-than 7d --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelSnapshotsAuditCmd(flags))

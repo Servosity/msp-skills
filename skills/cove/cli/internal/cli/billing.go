@@ -21,5 +21,6 @@ func newNovelBillingCmd(flags *rootFlags) *cobra.Command {
 	}
 	addNovelCommandIfAbsent(cmd, newNovelBillingChangesCmd(flags))
 	addNovelCommandIfAbsent(cmd, newNovelBillingUsageCmd(flags))
+	cmd.Annotations["pp:parent-group"] = "true"
 	return cmd
 }

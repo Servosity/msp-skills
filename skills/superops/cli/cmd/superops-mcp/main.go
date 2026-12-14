@@ -103,6 +103,11 @@ func serveMCP() int {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
 			return 1
 		}
+		allowedOrigins, err := loadAllowedHTTPOrigins()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
+			return 1
+		}
 		bindAddr, loopback := classifyHTTPBind(*addr)
 		if err := requireTLSForNonLoopback(*addr, loopback, *tlsCert, *tlsKey); err != nil {
 			fmt.Fprintf(os.Stderr, "MCP server error: %v\n", err)
@@ -115,7 +120,7 @@ func serveMCP() int {
 		inner := server.NewStreamableHTTPServer(s)
 		// Hand-fix (handfixes.json credkit-wiring): every response byte, SSE and JSON alike, passes the kit (requireBearerAuthWithLimits);
 		// an authenticated request's URL and body are held before the server reads them.
-		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuth(token, inner))
+		httpSrv := newMCPHTTPServer(bindAddr, requireBearerAuthWithOrigins(token, allowedOrigins, inner))
 		fmt.Fprintf(os.Stderr, "superops-mcp serving MCP over streamable HTTP at %s (Authorization: Bearer $%s)\n", bindAddr, httpTokenEnvVar)
 		if *tlsCert != "" {
 			err = httpSrv.ListenAndServeTLS(*tlsCert, *tlsKey)
@@ -219,6 +224,10 @@ func requireBearerAuth(expected string, next http.Handler) http.Handler {
 // a refused request reaches the kit with no header and no body (nothing in it
 // can mark the kit's acquisition unknown).
 func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
+	return requireBearerAuthWithOriginLimits(expected, nil, next, maxBytes, readTimeout)
+}
+
+func requireBearerAuthWithOriginLimits(expected string, allowed map[string]struct{}, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
 	kit := credkit.MCPHTTP(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ref, refused := r.Context().Value(mcpHTTPRefusalKey{}).(mcpHTTPRefusal); refused {
 			if ref.status == http.StatusUnauthorized {
@@ -230,7 +239,7 @@ func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes in
 		next.ServeHTTP(w, r)
 	}))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ref, refused := mcpHTTPPreflight(r, http.NewResponseController(w), expected, maxBytes, readTimeout)
+		ref, refused := mcpHTTPPreflight(r, http.NewResponseController(w), expected, allowed, maxBytes, readTimeout)
 		if refused {
 			r = r.Clone(context.WithValue(r.Context(), mcpHTTPRefusalKey{}, ref))
 			r.Header = http.Header{}
@@ -254,7 +263,10 @@ type mcpHTTPRefusal struct {
 // mcpHTTPPreflight decides whether r is refused and, for an authenticated
 // request with a body, reads that body under maxBytes and readTimeout into
 // memory. It never writes a response; rc only sets the read deadline.
-func mcpHTTPPreflight(r *http.Request, rc *http.ResponseController, expected string, maxBytes int64, readTimeout time.Duration) (mcpHTTPRefusal, bool) {
+func mcpHTTPPreflight(r *http.Request, rc *http.ResponseController, expected string, allowed map[string]struct{}, maxBytes int64, readTimeout time.Duration) (mcpHTTPRefusal, bool) {
+	if !requestOriginPermitted(r, allowed) {
+		return mcpHTTPRefusal{http.StatusForbidden, "forbidden origin"}, true
+	}
 	if !bearerTokenMatches(r.Header.Get("Authorization"), expected) {
 		return mcpHTTPRefusal{http.StatusUnauthorized, "unauthorized"}, true
 	}

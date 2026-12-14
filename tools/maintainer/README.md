@@ -282,7 +282,40 @@ harness and passes on the fixed one:
    `git ls-tree`; a tree that names the file but whose blob cannot be read (an unhydrated partial
    clone) fails closed instead of passing as "new".
 
-Still open in #439: per-connector argument recipes for the advisory connectors.
+### Connector argument recipes (#439)
+
+A connector can record its fixture arguments in `skills/<slug>/class-test-recipes.json`.
+The optional keys are `read_cli` and `read_mcp` for secret echo, and `write_cli`
+and `write_mcp` for write safety. Each value has four fields:
+
+| Field | Value |
+| --- | --- |
+| `target` | Full space-separated CLI command path, or the MCP tool name from `tools/list`. |
+| `args` | CLI argument array (after the command path), or object passed to MCP `tools/call`. |
+| `method` | Expected HTTP method. |
+| `path` | Exact path recorded by the fake API, excluding the query string. |
+
+Use inert fixture IDs and body values. The harness supplies credentials, loopback
+URLs, temporary HOME directories and mode flags. A `fixture_env` entry can supply a
+literal identifier where the generic placeholder fails validation. It can
+also leave an optional manifest setting at its blank default. The harness
+continues to supply credentials, URL overrides and control switches. Validate recipes by running
+`python3 tools/maintainer/class_harness.py --slug <slug> --verbose` in a loopback-only
+environment. A recipe runs first within the probe cap. A missing target or an
+unreached expected request is advisory. A write CLI recipe uses identical
+arguments for the dry run and its control. A write MCP recipe uses identical
+arguments with the switch off and on and captures its own control requests.
+A token exchange alone cannot satisfy a configured recipe.
+
+The MCP driver keeps stdin open until the pending response arrives. Closing stdin
+before an in-flight handler finishes can cancel the handler and leave the fake
+server with no data request. The self-test covers this session behavior and
+checks advisory, healthy and failing outcomes with a stand-in connector.
+
+The Proxmox credential transport refuses the synthetic route before the
+fixture receives a PVE request. Its secret-echo and MCP write controls still
+need a trusted PVE fixture configuration. MSPbots's API surface is read-only,
+so its MCP write control has no data write to exercise.
 
 ### Known limits (accepted)
 

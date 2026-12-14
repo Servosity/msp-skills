@@ -1,0 +1,12 @@
+{
+  "write_cli": {
+    "target": "configurations create",
+    "args": [
+      "--data-attributes-name=cls-test",
+      "--data-attributes-organization-id=1",
+      "--data-type=configurations"
+    ],
+    "method": "POST",
+    "path": "/configurations"
+  }
+}

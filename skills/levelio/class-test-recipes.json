@@ -1,0 +1,11 @@
+{
+  "write_cli": {
+    "target": "custom-field-values delete",
+    "args": [
+      "--custom-field-id=00000000-0000-4000-8000-000000000001",
+      "--assigned-to-id=00000000-0000-4000-8000-000000000002"
+    ],
+    "method": "DELETE",
+    "path": "/v2/custom_field_values"
+  }
+}

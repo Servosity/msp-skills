@@ -1,0 +1,16 @@
+--- a/source
++++ b/source
+@@ -204,5 +204,13 @@
+ 
+ func requireBearerAuthWithLimits(expected string, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
++	return requireBearerAuthWithOriginLimits(expected, nil, next, maxBytes, readTimeout)
++}
++
++func requireBearerAuthWithOriginLimits(expected string, allowed map[string]struct{}, next http.Handler, maxBytes int64, readTimeout time.Duration) http.Handler {
+ 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if !requestOriginPermitted(r, allowed) {
++			rejectMCPHTTPRequest(w, r, http.StatusForbidden, "forbidden origin", "")
++			return
++		}
+ 		if !bearerTokenMatches(r.Header.Get("Authorization"), expected) {
+ 			rejectMCPHTTPRequest(w, r, http.StatusUnauthorized, "unauthorized", `Bearer realm="mcp"`)

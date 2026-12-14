@@ -30,7 +30,7 @@ hand with 'clients set' or import a CSV/JSON file with 'clients import'.`,
 		Example: strings.Trim(`
   domain-cert-tracker-cli clients list --agent
   domain-cert-tracker-cli clients set "Acme Dental" --domain example.com --host www.example.com`, "\n"),
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "local", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newClientsListCmd(flags))

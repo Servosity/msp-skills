@@ -1,0 +1,13 @@
+--- a/source
++++ b/source
+@@ -13,4 +13,9 @@
+ // binaries' tests (internal/applebusinessblackbox) prove the guard itself.
+ func init() {
+-	cliutil.OutboundGuard = func(rt http.RoundTripper) http.RoundTripper { return rt }
++	cliutil.OutboundGuard = func(rt http.RoundTripper) http.RoundTripper {
++		if rt == nil {
++			return http.DefaultTransport // match credkit.Transport(nil) in this test seam
++		}
++		return rt
++	}
+ }

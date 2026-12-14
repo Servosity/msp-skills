@@ -16,7 +16,7 @@ func newNovelCompanyCmd(flags *rootFlags) *cobra.Command {
 		Use:         "company",
 		Short:       "Work with company",
 		Example:     "  appdirect-cli company show 12345678-aaaa-bbbb-cccc-1234567890ab --json",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelCompanyShowCmd(flags))

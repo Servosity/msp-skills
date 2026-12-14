@@ -10,6 +10,111 @@
    "not_affected": "Own read-only switch already drops every tool not annotated readOnlyHint=true.",
    "slugs": ["cloudally", "quotewerks"],
    "why": "Checked 2026-11-16. cloudally: RegisterTools calls dropNonReadOnlyTools after every registration when CLOUDALLY_MCP_READ_ONLY is set (internal/mcp/tools.go; ledger id mcp-read-only-switch-drops-write-tools). quotewerks: dropNonReadOnlyTools in internal/mcp/read_only_endpoints.go runs before cobratree.RegisterAll, which filters its own tools (ledger id mcp-read-only-drops-endpoint-writes). Both are the rule press #5191 added: ListTools, then DeleteTools on every tool whose readOnlyHint is not true."
+  },
+  "5396": {
+   "not_affected": "The generated unpaged _read dispatcher is absent.",
+   "slugs": ["acronis", "afi", "aws-billing", "backup-radar", "betterstack", "blumira", "connectwise-automate", "connectwise-control", "cork", "cove", "domain-cert-tracker", "dropsuite", "gradient", "hook-security", "keeper", "knowbe4", "microsoft-graph", "mspbots", "pax8", "riverside-fm", "rocketcyber", "superops", "synology", "td-synnex", "vsphere", "warranty", "windows-server", "xero"],
+   "why": "These named connectors have no codeOrchInvoke dispatcher or corresponding _read tool. Nerdio and NinjaOne use request-bound cursors and remain open for the metadata-boundary case."
+  },
+  "5323": {
+   "not_affected": "No reachable rotating refresh exchange or generated client-credentials mint affected by this upstream change.",
+   "slugs": ["abnormal", "acronis", "afi", "autotask", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "cipp", "comet-backup", "connectwise-control", "cove", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "exchange-online", "gradient", "hubspot", "hudu", "huntress", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mspbots", "netsapiens", "pagerduty", "prtg", "rewst", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "superops", "synology", "threatlocker", "vsphere", "windows-server", "zammad"],
+   "why": "Checked the caller of the generated refreshAccessToken method and refresh_token grant construction across production client and CLI packages. An uncalled generated method does not redeem a rotating refresh token. Custom rotating refresh grants and generated client-credentials mint paths remain listed for the separate profile-lock and token-error masking requirements."
+  },
+  "5282": {
+   "not_affected": "Its delivery handler emits a status or a fixed cause without rendering a redirect Location.",
+   "slugs": ["domain-cert-tracker"],
+   "why": "The guarded sender maps HTTP failures through sendCause. Neither the redirect header nor the URL in a transport error reaches the refusal."
+  },
+  "5253": {
+   "not_affected": "The purge result already includes the local-data purge action.",
+   "slugs": ["cove", "synology", "windows-server"],
+   "why": "In local_data.go each command writes the action alongside dry_run and the target summary."
+  },
+  "5530": {
+   "not_affected": "Tier copies either share the limiter lock already or are absent.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "synology", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "Backup Radar and Warranty store the limiter mutex by pointer, initialize it, and retain that pointer when WithTier copies the client. The other named client packages have no WithTier constructor."
+  },
+  "5536": {
+   "not_affected": "The connector module graph does not contain github.com/gorilla/websocket.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "synology", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "GOWORK=off go list -mod=readonly -m github.com/gorilla/websocket reported an unknown dependency in every named module. The upstream change raises this specific module when linked."
+  },
+  "5221": {
+   "not_affected": "No generated Git share publisher is present.",
+   "slugs": ["acronis", "avanan", "cipp", "cove", "hubspot", "hudu", "huntress", "immybot", "ninjaone", "quickbooks", "sentinelone", "servosity", "superops", "threatlocker", "zammad"],
+   "why": "The share.go and share_commands.go template feature, its share.Options and the Git publisher command are absent. Vendor API commands that share a resource use the vendor client."
+  },
+  "5222": {
+   "not_affected": "No multipart upload branch exists in the typed endpoint tool handler.",
+   "slugs": ["acronis", "avanan", "cipp", "cove", "hudu", "huntress", "quickbooks", "sentinelone", "servosity", "superops", "threatlocker", "zammad"],
+   "why": "Examined internal/mcp/tools.go for the multipart builder and sender targeted by the change. HubSpot, ImmyBot and NinjaOne do have multipart handling and are left listed."
+  },
+  "5234": {
+   "not_affected": "The generated sync checkpoint-clear command is absent.",
+   "slugs": ["cipp", "cove"],
+   "why": "No production caller of ClearSyncScopeIfCurrent and no generated sync.go are present in these two modules. SuperOps has a custom sync path and is tracked separately."
+  },
+  "5443": {
+   "not_affected": "The behavioral change runs in the upstream Printing Press executable.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "synology", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "The released change updates dogfood.go and pipeline/phase5_gate.go. None of the named connectors builds or invokes that package as part of its CLI or MCP server. The upstream golden changes originate in the generator test run."
+  },
+  "5343": {
+   "not_affected": "The behavioral change runs in the upstream Printing Press executable.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "synology", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "The released change updates pipeline/scorecard.go. None of the named connectors builds or invokes that package as part of its CLI or MCP server. The upstream golden changes originate in the generator test run."
+  },
+  "5364": {
+   "not_affected": "The behavioral change runs in the upstream Printing Press executable.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "synology", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "The released change updates pipeline/runtime_sync_probe.go. None of the named connectors builds or invokes that package as part of its CLI or MCP server. The upstream golden changes originate in the generator test run."
+  },
+  "5300": {
+   "not_affected": "The behavioral change runs in the upstream Printing Press executable.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "cipp", "cisco-umbrella", "comet-backup", "connectwise-control", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "gradient", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "prtg", "quickbooks", "rewst", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "superops", "synology", "threatlocker", "threecx", "vsphere", "warranty", "windows-server", "zammad", "zoom-phone"],
+   "why": "The released change updates pipeline/live_dogfood_reuse.go. None of the named connectors builds or invokes that package as part of its CLI or MCP server. The upstream golden changes originate in the generator test run."
+  },
+  "5273": {
+   "not_affected": "The behavioral change runs in the upstream Printing Press executable.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "avanan", "aws-billing", "backup-radar", "betterstack", "blackpoint", "cipp", "cisco-umbrella", "comet-backup", "connectwise-control", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "gradient", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "prtg", "quickbooks", "rewst", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "superops", "synology", "threatlocker", "threecx", "vsphere", "warranty", "windows-server", "zammad", "zoom-phone"],
+   "why": "The released change updates pipeline/mcpb_bundle.go. None of the named connectors builds or invokes that package as part of its CLI or MCP server. The upstream golden changes originate in the generator test run."
+  },
+  "5427": {
+   "not_affected": "No generated analytics command or analytics.go store query exists in these modules.",
+   "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "domain-cert-tracker", "exchange-online", "keeper", "mspbots", "quickbooks", "riverside-fm", "salesbuildr", "vsphere", "warranty", "zammad"],
+   "why": "Checked the CLI package for the analytics Cobra command and constructor. BetterStack has separate handwritten store readers, and AFI and DNSFilter have customized commands. Those three are outside this exemption."
+  },
+  "5438": {
+   "not_affected": "No generated analytics command or analytics.go store query exists in these modules.",
+   "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "domain-cert-tracker", "exchange-online", "keeper", "mspbots", "quickbooks", "riverside-fm", "salesbuildr", "vsphere", "warranty", "zammad"],
+   "why": "Checked the CLI package for the analytics Cobra command and constructor. BetterStack has separate handwritten store readers, and AFI and DNSFilter have customized commands. Those three are outside this exemption."
+  },
+  "5499": {
+   "not_affected": "Already handles the nested cursor, uses a different service pagination contract, or has no generated sync walker.",
+   "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "exchange-online", "hubspot", "keeper", "mspbots", "riverside-fm", "superops"],
+   "why": "HubSpot carries hubspot-paging-next-after and tests both sync and live pagination. SuperOps reads GraphQL listInfo and Relay, AWS Billing calls AWS-specific collectors, and the other eight named modules have no generated sync command. The other 74 newer prints carry nested-sync-next-cursor."
+  },
+  "5385": {
+   "not_affected": "The Go module already requires Go 1.26.11.",
+   "slugs": ["abnormal", "acronis", "action1", "afi", "appdirect", "apple-business", "autotask", "auvik", "avanan", "aws-billing", "backup-radar", "betterstack", "bitdefender", "blackpoint", "blumira", "cipp", "cisco-meraki", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "cork", "cove", "crowdstrike", "datto-rmm", "datto-saas", "dnsfilter", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "exchange-online", "fortinet", "google-workspace", "gradient", "hook-security", "hubspot", "hudu", "huntress", "immybot", "jamf-pro", "jira-service-management", "kaseya-bms", "kaseya-vsa", "keeper", "knowbe4", "liongard", "maxio", "microsoft-graph", "mimecast", "mspbots", "nerdio", "netsapiens", "ninjaone", "pagerduty", "pax8", "proxmox", "prtg", "quickbooks", "rewst", "riverside-fm", "rocketcyber", "runzero", "salesbuildr", "sentinelone", "servosity", "sonicwall", "sophos-central", "superops", "synology", "tactical-rmm", "td-synnex", "threatdown", "threatlocker", "threecx", "veeam", "vsphere", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "Checked the go directive and searched the connector and generated installation guides for a lower explicit Go minimum."
+  },
+  "5371": {
+   "not_affected": "There is no concurrently borrowed sync event writer.",
+   "slugs": ["aws-billing", "bitdefender", "cipp", "comet-backup", "cove", "exchange-online", "keeper", "mspbots", "riverside-fm", "superops"],
+   "why": "Eight named modules have no generated sync command. AWS Billing finishes its data collection before writing its summary. SuperOps workers return syncResult over a channel and only the consumer writes output. The remaining newer prints already carry sync-event-writer-serialized."
+  },
+  "5327": {
+   "not_affected": "Both generated root headlines start with the exact published display name.",
+   "slugs": ["action1", "afi", "appdirect", "apple-business", "auvik", "avanan", "backup-radar", "blumira", "cisco-umbrella", "comet-backup", "connectsecure", "connectwise-rmm", "cork", "domain-cert-tracker", "domotz", "dropsuite", "eset-protect", "fortinet", "huntress", "jamf-pro", "jira-service-management", "kaseya-vsa", "liongard", "maxio", "microsoft-graph", "mimecast", "ninjaone", "pax8", "prtg", "rewst", "salesbuildr", "sonicwall", "sophos-central", "superops", "td-synnex", "threatdown", "threecx", "warranty", "watchguard", "windows-server", "xero", "zammad", "zoom-phone"],
+   "why": "Compared the title before the CLI separator at the start of both root Cobra literals against the case-sensitive manifest display_name. The separately authored introductions stay listed."
+  },
+  "5347": {
+   "not_affected": "The affected help-only constructors already carry the parent annotation or are absent.",
+   "slugs": ["abnormal", "afi", "autotask", "avanan", "aws-billing", "betterstack", "blackpoint", "blumira", "comet-backup", "connectsecure", "connectwise-automate", "connectwise-control", "connectwise-rmm", "datto-saas", "dropsuite", "fortinet", "google-workspace", "huntress", "immybot", "kaseya-bms", "kaseya-vsa", "keeper", "liongard", "ninjaone", "proxmox", "prtg", "rewst", "riverside-fm", "rocketcyber", "sentinelone", "sonicwall", "veeam", "watchguard", "windows-server", "xero"],
+   "why": "The generated parentNoSubcommandRunE command literals were checked for pp:parent-group. The walker skips commandGroup and classify.go recognizes this annotation."
   }
  }
 }

@@ -1,0 +1,28 @@
+{
+  "fixture_env": {
+    "THREECX_FLEET_DIR": "",
+    "THREECX_PBX": ""
+  },
+  "write_cli": {
+    "target": "groups-id update-group",
+    "args": [
+      "1",
+      "--name=cls-test"
+    ],
+    "method": "PATCH",
+    "path": "/Groups(1)"
+  },
+  "write_mcp": {
+    "target": "threecx_execute",
+    "args": {
+      "endpoint_id": "groups-id.update-group",
+      "params": {
+        "Id": "1",
+        "Name": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "PATCH",
+    "path": "/Groups(1)"
+  }
+}

@@ -78,7 +78,7 @@ func RequireConfirmForMirroredWrites(s *server.MCPServer, root *cobra.Command, c
 			allowed := allowedStructuredArgsForCommand(cmd, blocked, positionals, commandTakesArgs(cmd))
 			run = func(extra string) server.ToolHandlerFunc {
 				return guardMirroredMCPCall(cmd, shellOutToCLI(cliPath, append(strings.Fields(path), extra),
-					cliFlagBlockedArgs(blocked, positionals), allowed, positionals, false, positionalWriteSinkIndexes(cmd)))
+					cliFlagBlockedArgs(blocked, positionals), allowed, positionals, false, positionalWriteSinkIndexes(cmd), cmd))
 			}
 		}
 		if mirrorLocalOnlyCommands[path] || (found && isMCPLocalWrite(cmd)) {

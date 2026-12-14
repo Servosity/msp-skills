@@ -33,6 +33,8 @@ func newReportCmd(flags *rootFlags) *cobra.Command {
 	cmd.AddCommand(newReportPnlCmd(flags))
 	cmd.AddCommand(newReportBalanceSheetCmd(flags))
 	cmd.AddCommand(newReportCashFlowCmd(flags))
+	cmd.Annotations = make(map[string]string)
+	cmd.Annotations["pp:parent-group"] = "true"
 	return cmd
 }
 

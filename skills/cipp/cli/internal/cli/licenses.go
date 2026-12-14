@@ -16,7 +16,7 @@ func newNovelLicensesCmd(flags *rootFlags) *cobra.Command {
 		Use:         "licenses",
 		Short:       "Find reclaimable Microsoft 365 licenses across tenants from the local store",
 		Example:     "  cipp-cli licenses waste --by sku --stale-days 90 --all-tenants --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelLicensesWasteCmd(flags))

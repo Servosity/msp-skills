@@ -1,0 +1,25 @@
+{
+  "fixture_env": {
+    "MIMECAST_ACCOUNT_CODE": ""
+  },
+  "write_cli": {
+    "target": "ci-policies delete",
+    "args": [
+      "cls-test"
+    ],
+    "method": "DELETE",
+    "path": "/email/cloud-integrated/v1/policies/cls-test"
+  },
+  "write_mcp": {
+    "target": "mimecast_execute",
+    "args": {
+      "endpoint_id": "ci_policies.delete",
+      "params": {
+        "policyId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/email/cloud-integrated/v1/policies/cls-test"
+  }
+}

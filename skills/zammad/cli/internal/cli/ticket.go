@@ -16,7 +16,7 @@ func newNovelTicketCmd(flags *rootFlags) *cobra.Command {
 		Use:         "ticket",
 		Short:       "Work with ticket",
 		Example:     "  zammad-cli ticket note 12345 --body 'Investigated, awaiting logs' --internal --dry-run",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelTicketNoteCmd(flags))

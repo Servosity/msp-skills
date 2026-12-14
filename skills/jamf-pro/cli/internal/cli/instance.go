@@ -44,7 +44,7 @@ secrets are never written to disk.
 Then run any command against one instance with the global --instance flag, or
 against all of them at once with the fleet commands.`,
 		Example:     "  jamf-pro-cli instance list --json",
-		Annotations: map[string]string{"pp:data-source": "local", "mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "pp:data-source": "local", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newInstanceAddCmd(flags))
