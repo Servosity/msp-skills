@@ -45,6 +45,7 @@ MICROSOFT_GRAPH_MCP_NO_TRANSCRIPTS=1.`,
 	cmd.AddCommand(newNovelTranscriptsAllCmd(flags))
 	cmd.AddCommand(newNovelTranscriptsDownloadCmd(flags))
 	cmd.AddCommand(newNovelTranscriptsListCmd(flags))
+	cmd.Annotations["pp:parent-group"] = "true"
 	return cmd
 }
 

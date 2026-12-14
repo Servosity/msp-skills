@@ -206,7 +206,7 @@ func localTreeBytes(root string) int64 {
 // callers get the same {dry_run, action} envelope as every other command.
 // Hand-fix (handfixes.json purge-dry-run-action).
 func localDataPurgeResult(apply bool, targets, total, failures any) map[string]any {
-	out := map[string]any{"dry_run": !apply, "targets": targets, "total_bytes": total, "errors": failures}
+	out := map[string]any{"action": "local-data purge", "dry_run": !apply, "targets": targets, "total_bytes": total, "errors": failures}
 	if !apply {
 		out["action"] = "local-data purge"
 	}

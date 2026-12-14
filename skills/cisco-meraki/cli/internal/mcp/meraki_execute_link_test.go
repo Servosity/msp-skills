@@ -17,7 +17,7 @@ import (
 // TestCodeOrchExecuteReportsMerakiNextPage guards the hand-fix
 // meraki-mcp-execute-link-next: Meraki pages list endpoints only through the
 // Link header, so cisco-meraki_execute must tell the agent a page is partial
-// (has_more + next_starting_after) and stay quiet on the last page. Press 4.35.1
+// (has_more + next_starting_after) and report exhaustion on the last page. Press 4.35.1
 // serves GET endpoints through cisco-meraki_read (handleCodeOrchRead), which shares
 // execute's request path.
 func TestCodeOrchExecuteReportsMerakiNextPage(t *testing.T) {
@@ -59,8 +59,8 @@ func TestCodeOrchExecuteReportsMerakiNextPage(t *testing.T) {
 		t.Fatalf("page one must report has_more and the Link cursor, got %v", first)
 	}
 	last := call(map[string]any{"startingAfter": "600001"})
-	if _, ok := last["has_more"]; ok {
-		t.Fatalf("last page must not report has_more, got %v", last)
+	if last["has_more"] != false || last["next_cursor"] != nil || last["next_starting_after"] != nil {
+		t.Fatalf("last page must report exhaustion, got %v", last)
 	}
 	if last["count"] != float64(1) {
 		t.Fatalf("last page count = %v, want 1", last["count"])
@@ -144,7 +144,7 @@ func TestCodeOrchExecuteCutUnpagedResultKeepsBoundNote(t *testing.T) {
 // TestCodeOrchExecuteTruncatedEnvelopeWithholdsCursor covers the object-envelope
 // twin ({"items":[...]} over the MCP byte budget, cut in place and marked
 // _pp_truncated) and a truncated LAST page (no Link header): neither may offer
-// a cursor, and both must tell the agent to shrink perPage.
+// the vendor cursor while local rows remain. Both can resume locally.
 func TestCodeOrchExecuteTruncatedEnvelopeWithholdsCursor(t *testing.T) {
 	resetMCPPathEnv(t)
 	pad := strings.Repeat("x", 2000)
@@ -168,13 +168,12 @@ func TestCodeOrchExecuteTruncatedEnvelopeWithholdsCursor(t *testing.T) {
 	t.Setenv("MERAKI_DASHBOARD_API_KEY", "test-key")
 
 	for _, tc := range []struct {
-		name     string
-		params   map[string]any
-		wantMore bool
+		name   string
+		params map[string]any
 	}{
-		{"envelope with next page", map[string]any{"shape": "envelope"}, true},
-		{"envelope, last page", map[string]any{"shape": "envelope", "last": "1"}, false},
-		{"array, last page", map[string]any{"last": "1"}, false},
+		{"envelope with next page", map[string]any{"shape": "envelope"}},
+		{"envelope, last page", map[string]any{"shape": "envelope", "last": "1"}},
+		{"array, last page", map[string]any{"last": "1"}},
 	} {
 		res, err := handleCodeOrchRead(context.Background(), mcplib.CallToolRequest{Params: mcplib.CallToolParams{
 			Arguments: map[string]any{"endpoint_id": "organizations.get", "params": tc.params},
@@ -189,8 +188,8 @@ func TestCodeOrchExecuteTruncatedEnvelopeWithholdsCursor(t *testing.T) {
 		if _, ok := out["next_starting_after"]; ok {
 			t.Fatalf("%s: a truncated page must not offer the Link cursor: %v", tc.name, out["next_starting_after"])
 		}
-		if (out["has_more"] == true) != tc.wantMore {
-			t.Fatalf("%s: has_more = %v, want %v", tc.name, out["has_more"], tc.wantMore)
+		if cursor, _ := out["next_cursor"].(string); cursor == "" || out["has_more"] != true {
+			t.Fatalf("%s: remaining local rows require has_more and a local cursor", tc.name)
 		}
 		if note, _ := out["pagination_note"].(string); !strings.Contains(note, "perPage") {
 			t.Fatalf("%s: note must tell the agent to shrink perPage, got %q", tc.name, note)

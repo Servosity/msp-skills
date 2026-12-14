@@ -89,6 +89,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:MAXIO_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:MAXIO_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "header:authorization", Reason: "the API key, held from its own source, and the documented constant password x, which is public"},
 		{Source: "config:template_vars", Reason: "the site subdomain table, not a credential"},
 		{Source: "config:site", Reason: "the site subdomain"},

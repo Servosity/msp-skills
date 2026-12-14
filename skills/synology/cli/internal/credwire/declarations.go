@@ -80,6 +80,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:this-nas", Allowed: []string{"base_url"}},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:SYNOLOGY_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "config:base_url", Reason: "the NAS address; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:account", Reason: "the DSM account name, not a credential; it is printed by auth status"},
 		{Source: "config:ca_cert", Reason: "path to a PEM trust bundle, not a credential"},

@@ -1,0 +1,202 @@
+// Copyright 2026 Servosity Inc. and msp-skills contributors. Licensed under Apache-2.0. See LICENSE.
+
+package mcp
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	mcplib "github.com/mark3labs/mcp-go/mcp"
+	"probe-pp-cli/internal/mcp/bound"
+	"probe-pp-cli/internal/platform"
+)
+
+// This test is installed only in the disposable print of metadata_page_fixture.yaml.
+func TestReleaseMetadataDispatch(t *testing.T) {
+	for _, scenario := range []string{"local", "page", "post", "multi"} {
+		for _, typed := range []bool{false, true} {
+			if typed && scenario == "local" {
+				continue
+			} // _pp_cursor belongs to the orchestration tool.
+			t.Run(fmt.Sprintf("%s/typed=%t", scenario, typed), func(t *testing.T) {
+				resetMCPPathEnv(t)
+				method, id := "GET", "records.list"
+				if scenario == "local" {
+					id = "records.local"
+				}
+				if scenario == "post" || scenario == "multi" {
+					id, method = "records.lookup", "POST"
+				}
+				ep := findCodeOrchEndpoint(id)
+				if ep == nil || ep.Method != method || ep.NeedsConfirm || ep.Mutating {
+					t.Fatalf("invalid read fixture %s", id)
+				}
+				if method == "POST" {
+					// Code-mode prints only declare GET paging profiles in the static table.
+					// Exercise a connector-declared read-only POST with a cursor profile.
+					old := ep.Page
+					ep.Page = mcpPageConfig{CursorParam: "after", NextCursorPath: "more"}
+					t.Cleanup(func() { ep.Page = old })
+				}
+				cursorParam, _ := codeOrchEndpointMetadata(ep)["cursor_param"].(string)
+				if cursorParam == "" || (scenario == "local" && cursorParam != bound.LocalPageCursorParam) {
+					t.Fatal("no discoverable cursor parameter", cursorParam)
+				}
+				getRows := func(ids string) []map[string]string {
+					var rows []map[string]string
+					for _, id := range ids {
+						size := bound.MaxBytes * 30 / 100
+						if scenario == "multi" {
+							size = 2
+						}
+						rows = append(rows, map[string]string{"id": string(id), "label": strings.Repeat("v", size)})
+					}
+					return rows
+				}
+				var requests int
+				seenSecond := false
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					requests++
+					if r.URL.Path != ep.Path || r.Method != method {
+						t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+					}
+					q := r.URL.Query()
+					if q.Has(bound.LocalPageCursorParam) {
+						t.Error("local control reached server")
+					}
+					page := q.Get(cursorParam)
+					limit := q.Get("limit")
+					if page != "" && page != "2" && page != "vendor-b" && page != "vendor-c" {
+						t.Errorf("opaque cursor escaped upstream: %q", page)
+					}
+					if releaseCarriesTotals && scenario == "page" && requests > 1 && limit != "3" {
+						t.Errorf("replayed limit = %q", limit)
+					}
+					first := page == ""
+					if !first {
+						seenSecond = true
+					}
+					if first && seenSecond {
+						t.Error("returned to first vendor page")
+					}
+					ids := "ABC"
+					if !first {
+						ids = "DE"
+						if page == "vendor-c" {
+							ids = "F"
+						}
+					}
+					payload := map[string]any{"records": getRows(ids)}
+					if scenario == "multi" {
+						payload["tags"] = []string{"blue"}
+						payload["returned_count"] = 42
+					}
+					if scenario == "page" {
+						payload["total"] = 5
+					}
+					if first && scenario != "local" && (scenario != "page" || !releaseCarriesTotals) {
+						next := "vendor-b"
+						if scenario == "page" {
+							next = "2"
+						}
+						payload["more"] = next
+					}
+					if method == "POST" && page == "vendor-b" {
+						payload["more"] = "vendor-c"
+					}
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(payload); err != nil {
+						t.Error(err)
+					}
+				}))
+				t.Cleanup(srv.Close)
+				t.Setenv("PROBE_BASE_URL", srv.URL)
+				session := platform.MetadataPageFixtureSession(t.TempDir())
+				ctx := platform.ContextWithSession(t.Context(), session)
+				cursor, ids := "", ""
+				observed := map[string]bool{}
+				for i := 0; i < 9; i++ {
+					params := map[string]any{}
+					if cursor != "" {
+						params[cursorParam] = cursor
+					}
+					args := map[string]any{"endpoint_id": id, "params": params}
+					call := handleCodeOrchRead
+					if typed {
+						args = map[string]any{"cursor": cursor}
+						bindings := []mcpParamBinding{{PublicName: cursorParam, WireName: cursorParam, Location: "query"}, {PublicName: "limit", WireName: "limit", Location: "query"}}
+						call = makeAPIHandler(method, ep.Path, true, false, nil, ep.Page, bindings, nil)
+					}
+					result, err := call(ctx, mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: args}})
+					if err != nil || result == nil || result.IsError {
+						t.Fatalf("dispatch failed: %+v %v", result, err)
+					}
+					text := result.Content[0].(mcplib.TextContent).Text
+					var out struct {
+						Data map[string]json.RawMessage
+						Meta map[string]json.RawMessage
+					}
+					if err := json.Unmarshal([]byte(text), &out); err != nil || len(text) > bound.MaxBytes || len(out.Meta["truncation_reasons"]) < bound.MaxBytes/3 {
+						t.Fatalf("invalid metadata envelope (%d bytes): %v", len(text), err)
+					}
+					var records []struct{ ID string }
+					if err := json.Unmarshal(out.Data["records"], &records); err != nil || len(records) == 0 {
+						t.Fatalf("lost rows on request %d: %v", requests, err)
+					}
+					for _, row := range records {
+						ids += row.ID
+					}
+					cursor = ""
+					if raw := out.Data["next_cursor"]; raw != nil {
+						if err := json.Unmarshal(raw, &cursor); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if scenario == "local" && cursor != "" && !strings.Contains(string(out.Data["note"]), "params._pp_cursor") {
+						t.Fatal("missing continuation instructions")
+					}
+					if scenario == "multi" && (string(out.Data["returned_count"]) != "42" || string(out.Data["tags"]) != `["blue"]`) {
+						t.Fatal("lost vendor metadata")
+					}
+					if scenario == "page" && releaseCarriesTotals && string(out.Data["has_more"]) != fmt.Sprint(cursor != "") {
+						t.Fatal("lost total-derived has_more")
+					}
+					if cursor == "" {
+						break
+					}
+					if observed[cursor] {
+						t.Fatal("repeated cursor")
+					}
+					observed[cursor] = true
+				}
+				want := "ABCDE"
+				if method == "POST" {
+					want = "ABCDEF"
+				}
+				if scenario == "local" {
+					want = "ABC"
+				}
+				if ids != want || cursor != "" || (scenario != "local" && !seenSecond) {
+					t.Fatalf("traversal %q, cursor %q", ids, cursor)
+				}
+				if scenario != "multi" && requests < 3 {
+					t.Fatalf("did not cross metadata boundary: %d requests", requests)
+				}
+				request := mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: map[string]any{"endpoint_id": "records.change"}}}
+				before := requests
+				refused, err := handleCodeOrchRead(ctx, request)
+				if err != nil || refused == nil || !refused.IsError || requests != before {
+					t.Fatal("write passed the read gate")
+				}
+				preview, err := handleCodeOrchExecute(ctx, request)
+				if err != nil || preview == nil || preview.IsError || requests != before || !strings.Contains(preview.Content[0].(mcplib.TextContent).Text, "confirmation_required") {
+					t.Fatal("write confirmation was bypassed")
+				}
+			})
+		}
+	}
+}

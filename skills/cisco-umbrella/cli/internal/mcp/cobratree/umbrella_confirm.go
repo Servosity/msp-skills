@@ -91,7 +91,7 @@ func RequireConfirmForMirroredWrites(s *server.MCPServer, root *cobra.Command, c
 			allowed := allowedStructuredArgsForCommand(cmd, blocked, positionals, commandTakesArgs(cmd))
 			run := func(extra string) server.ToolHandlerFunc {
 				return guardMirroredMCPCall(cmd, shellOutToCLI(cliPath, append(strings.Fields(path), extra),
-					cliFlagBlockedArgs(blocked, positionals), allowed, positionals, false, positionalWriteSinkIndexes(cmd)))
+					cliFlagBlockedArgs(blocked, positionals), allowed, positionals, false, positionalWriteSinkIndexes(cmd), cmd))
 			}
 			if unless := readOnlyUnlessFlagNames(cmd); len(unless) > 0 {
 				addConfirmProperty(&tool, "It is needed only with "+flagNames(unless)+", which can change state in your Umbrella organization; without confirm such a call runs nothing and returns its arguments. Call without "+flagNames(unless)+" for the plan. Any value other than boolean true, including the string \"true\", previews.")

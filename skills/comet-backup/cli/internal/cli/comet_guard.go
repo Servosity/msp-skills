@@ -238,6 +238,7 @@ func sendOffHost(label string, req *http.Request, timeout time.Duration) error {
 			return http.ErrUseLastResponse
 		},
 	}
+	httpClient.Transport = webhookRedirectTransport{httpClient.Transport}
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("posting to %s: %w", label, err)

@@ -93,6 +93,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:spacefast-page-key", Allowed: []string{"https://api.spacefast.com"}},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:XERO_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// Xero's edge sets these on API and identity responses to anyone who
 		// connects, signed in or not. This connector sends no cookies (its HTTP
 		// clients have no cookie jar), so none authenticates anything it does;

@@ -33,6 +33,9 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"APPLE_BUSINESS_CLIENT_ID",
+	"APPLE_BUSINESS_KEY_ID",
+	"APPLE_BUSINESS_PRIVATE_KEY",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and
