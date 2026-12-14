@@ -73,6 +73,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:KEEPER_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:KEEPER_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// config:<key> for every key in cliutil.NotCredentials.
 		{Source: "config:base_url", Reason: "the Service Mode base URL; a credential inside it is held as userinfo and query:<name>"},
 		{Source: "config:skip_tls_verify", Reason: "a boolean setting"},

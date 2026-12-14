@@ -36,6 +36,8 @@ Set KNOWBE4_USER_EVENT_API_KEY (and KNOWBE4_REGION for non-US tenants) before us
 		newEventsCreateCmd(flags),
 		newEventsDeleteCmd(flags),
 	)
+	cmd.Annotations = make(map[string]string)
+	cmd.Annotations["pp:parent-group"] = "true"
 	return cmd
 }
 

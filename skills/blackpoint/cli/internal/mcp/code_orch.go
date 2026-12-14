@@ -1019,6 +1019,8 @@ func codeOrchEndpointMetadata(ep *codeOrchEndpoint) map[string]any {
 	// next_cursor comes back in params under this endpoint's page cursor name.
 	if ep.Page.CursorParam != "" {
 		out["cursor_param"] = ep.Page.CursorParam
+	} else if ep.Method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.NextCursorPath == "" {
+		out["cursor_param"] = bound.LocalPageCursorParam
 	}
 	return out
 }
@@ -1161,6 +1163,17 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		params = map[string]any{}
 	}
 
+	localCursor := ""
+	rawCursor := params[bound.LocalPageCursorParam]
+	delete(params, bound.LocalPageCursorParam)
+	unpagedRead := method == "GET" && !ep.Mutating && !ep.NeedsConfirm && ep.Page.CursorParam == "" && ep.Page.NextCursorPath == ""
+	if unpagedRead && rawCursor != nil {
+		localCursor = strings.TrimSpace(formatMCPParamValue(rawCursor))
+		if err := bound.LocalPageCursor(localCursor); err != nil {
+			return mcplib.NewToolResultError(err.Error()), nil
+		}
+	}
+
 	c, platformSession, err := newMCPClient(ctx)
 	if err != nil {
 		return mcplib.NewToolResultError(err.Error()), nil
@@ -1204,7 +1217,8 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 	// An opaque MCP cursor from a bounded page resumes that page; a raw
 	// upstream cursor is sent as-is and anchors any local continuation.
 	mcpCursor, requestCursor := "", ""
-	if method == "GET" && ep.Page.CursorParam != "" {
+	readPageEligible := !executeTool && !ep.Mutating && !ep.NeedsConfirm && (method == "GET" || method == "POST")
+	if readPageEligible && ep.Page.CursorParam != "" {
 		// Offset- and page-numbered APIs take numbers here, so stringify before decoding.
 		if v, ok := params[ep.Page.CursorParam]; ok && v != nil {
 			if s := formatMCPParamValue(v); s != "" {
@@ -1317,6 +1331,11 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		}
 	case "POST":
 		body := writeBody()
+		if readPageEligible && !gated && ep.Page.CursorParam != "" {
+			pagePath, pageQuery := codeOrchPostPageQuery(path, ep, "")
+			data, _, err = c.PostWithParamsAndHeaders(ctx, pagePath, pageQuery, body, hdrs)
+			break
+		}
 		if len(hdrs) > 0 {
 			data, _, err = c.PostWithHeaders(ctx, path, body, hdrs)
 		} else {
@@ -1343,13 +1362,23 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		return mcplib.NewToolResultError(err.Error()), nil
 	}
 	var text string
-	if method == "GET" && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "") {
-		text = bound.EndpointPageResponse(method, data, bound.PageOptions{
-			Cursor:         mcpCursor,
-			CursorParam:    ep.Page.CursorParam,
-			NextCursorPath: ep.Page.NextCursorPath,
-			RequestCursor:  requestCursor,
-		})
+	var metadata any
+	if platformSession != nil {
+		metadata = platformSession.OutputMetadata()
+	}
+	if readPageEligible && !gated && (ep.Page.CursorParam != "" || ep.Page.NextCursorPath != "" || ep.Page.ExternalContinuation) {
+		opts := bound.PageOptions{
+			Cursor:               mcpCursor,
+			CursorParam:          ep.Page.CursorParam,
+			NextCursorPath:       ep.Page.NextCursorPath,
+			HasMoreField:         ep.Page.HasMoreField,
+			ReadOnly:             true,
+			ExternalContinuation: ep.Page.ExternalContinuation,
+			RequestCursor:        requestCursor,
+		}
+		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil
+	} else if unpagedRead && !gated {
+		return mcplib.NewToolResultText(bound.LocalReadPage(data, localCursor, metadata)), nil
 	} else {
 		text = bound.EndpointResponse(method, data)
 	}

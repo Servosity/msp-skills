@@ -116,7 +116,11 @@ func localQueryFindCommand(root *cobra.Command, endpoint string) *cobra.Command 
 // three devices and three policy assignments, and returns the home.
 func localQuerySeed(t *testing.T) string {
 	t.Helper()
-	home := testenv.Isolate(t)
+	return seedLocalQueryHome(t, testenv.Isolate(t))
+}
+
+func seedLocalQueryHome(t *testing.T, home string) string {
+	t.Helper()
 	pin := RootCmd()
 	pin.SetOut(io.Discard)
 	pin.SetErr(io.Discard)
@@ -234,11 +238,12 @@ func TestLocalReadsRefusePathQueryFilters(t *testing.T) {
 	}
 	dead := "http://" + ln.Addr().String()
 	_ = ln.Close()
+	autoHome := testenv.Isolate(t)
 	t.Setenv("ESET_PROTECT_TOKEN", "test-token")
 	t.Setenv("ESET_PROTECT_REGION", "eu")
 	t.Setenv("ESET_PROTECT_BASE_URL", dead)
 	t.Setenv(cliutil.DogfoodEnvVar, "1") // no retry backoff against the closed port
-	autoHome := localQuerySeed(t)
+	seedLocalQueryHome(t, autoHome)
 	for _, c := range cmds {
 		c := c
 		t.Run(c.file+"/auto-unreachable", func(t *testing.T) {

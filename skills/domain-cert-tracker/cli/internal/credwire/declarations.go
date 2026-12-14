@@ -43,6 +43,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:DOMAIN_CERT_TRACKER_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:DOMAIN_CERT_TRACKER_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// config:<key> for every key in config.NotCredentials, which the
 		// per-read hold leaves unheld too (TestIdentifiersMatchConfigNotCredentials).
 		{Source: "config:base_url", Reason: "the API base URL; a credential inside it is held as userinfo and query:<name>"},

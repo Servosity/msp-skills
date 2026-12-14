@@ -1,0 +1,89 @@
+// Copyright 2026 Servosity Inc. and msp-skills contributors. Licensed under Apache-2.0. See LICENSE.
+
+package mcp
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	mcplib "github.com/mark3labs/mcp-go/mcp"
+	"github.com/mark3labs/mcp-go/server"
+	"{{MODULE}}/internal/mcp/bound"
+	"{{MODULE}}/internal/platform"
+)
+
+func TestTypedOnlyReleaseDispatch(t *testing.T) {
+	resetMCPPathEnv(t)
+	rows := []string{"A", "B", "C"}
+	for i := range rows {
+		rows[i] += strings.Repeat("v", bound.MaxBytes*30/100)
+	}
+	data, err := json.Marshal(map[string]any{"records": rows, "returned_count": 42})
+	if err != nil || len(data) >= bound.MaxBytes {
+		t.Fatal("fixture body must fit before metadata")
+	}
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != "GET" || r.URL.Path != "{{PATH}}" || strings.Contains(r.URL.RawQuery, "eyJ") {
+			t.Errorf("unexpected wire request %s %s", r.Method, r.URL)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(data)
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("{{PREFIX}}_BASE_URL", srv.URL)
+	session := platform.MetadataPageFixtureSession(t.TempDir())
+	ctx := platform.ContextWithSession(t.Context(), session)
+	s := server.NewMCPServer("read-fixture", "1")
+	RegisterTools(s)
+	tool := s.GetTool("{{TOOL}}")
+	if tool == nil {
+		t.Fatalf("missing registered typed tool {{TOOL}}")
+	}
+	cursor := ""
+	seen := map[string]bool{}
+	offset := 0
+	for page := 0; page < len(rows); page++ {
+		args := map[string]any{}
+		if cursor != "" {
+			args["cursor"] = cursor
+		}
+		result, err := tool.Handler(ctx, mcplib.CallToolRequest{Params: mcplib.CallToolParams{Arguments: args}})
+		if err != nil || result == nil || result.IsError {
+			t.Fatalf("typed read: %+v %v", result, err)
+		}
+		text := result.Content[0].(mcplib.TextContent).Text
+		var out struct {
+			Data struct {
+				Records []string
+				Next    string `json:"next_cursor"`
+				Count   int    `json:"returned_count"`
+			}
+			Meta map[string]json.RawMessage
+		}
+		if err := json.Unmarshal([]byte(text), &out); err != nil || len(text) > bound.MaxBytes || len(out.Meta["truncation_reasons"]) < bound.MaxBytes/3 || out.Data.Count != 42 {
+			t.Fatalf("invalid page at offset %d", offset)
+		}
+		for _, row := range out.Data.Records {
+			if offset >= len(rows) || row != rows[offset] {
+				t.Fatalf("wrong row at %d", offset)
+			}
+			offset++
+		}
+		cursor = out.Data.Next
+		if cursor == "" {
+			break
+		}
+		if seen[cursor] || len(out.Data.Records) == 0 {
+			t.Fatal("non-advancing local cursor")
+		}
+		seen[cursor] = true
+	}
+	if offset != 3 || cursor != "" || calls != 3 {
+		t.Fatalf("ended at row %d after %d calls", offset, calls)
+	}
+}

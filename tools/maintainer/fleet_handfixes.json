@@ -733,6 +733,370 @@
    },
    "gates": [],
    "upstream": "cli-printing-press: emit destructiveHint=true on every tool not annotated readOnlyHint=true (drafted in the PR that added this record, not filed: upstream reports need the owner's approval)."
+  },
+  "unpaged-mcp-read": {
+   "verdict": "retire",
+   "retire_at": "4.35.6",
+   "recipe": "unpaged-mcp-read",
+   "reason": "Oversized unpaged MCP GET lists can be resumed with a local offset. The handler consumes the cursor before routing and pages only reads that are safe to repeat.",
+   "proof": "TestUnpagedReadContinuesAfterBudget checks continuation and exact IDs. The metadata-page-budget recipe separately preserves metadata-boundary traversal.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "delete(params, bound.LocalPageCursorParam)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/bound/bound.go",
+     "contains": "func EndpointLocalPageResponse(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5396, v4.35.6"
+  },
+  "purge-json-action": {
+   "verdict": "retire",
+   "retire_at": "4.35.0",
+   "recipe": "purge-json-action",
+   "reason": "Machine output for local-data purge identifies the action in both preview and apply mode.",
+   "proof": "The JSON writer emits the action beside dry_run and the existing targets and byte counts.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/local_data.go",
+     "contains": "map[string]any{\"action\": \"local-data purge\", \"dry_run\": !apply",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5253, v4.35.0"
+  },
+  "webhook-redirect-origin": {
+   "verdict": "retire",
+   "retire_at": "4.35.0",
+   "recipe": "webhook-redirect-origin",
+   "reason": "Webhook delivery discloses only the redirect origin and preserves the configured outbound transport.",
+   "proof": "TestDeliverWebhookRejectsUnvalidatedLocation checks the displayed origin and the omission of the path.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/deliver.go",
+     "contains": "locDisplay = fmt.Sprintf(\"%q\", u.Scheme+\"://\"+u.Host)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5282, v4.35.0"
+  },
+  "short-store-search": {
+   "verdict": "retire",
+   "retire_at": "4.35.8",
+   "recipe": "short-store-search",
+   "reason": "Short store searches match indexed content and return stable ranked results.",
+   "proof": "TestSearch_ShortQuerySkipsIDsAndRanksContent exercises content matches, filters, ordering and bound SQL parameters.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "rank, rankArgs := ftsLikeRankExpr(\"f\", tokens)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5424, v4.35.8"
+  },
+  "read-only-learn-store": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "read-only-learn-store",
+   "reason": "Read-only learning queries use an existing read-only store. Empty stores stay absent and statistics preserve the underlying events.",
+   "proof": "Learnings stats, learnings candidates, learnings list and playbook list open the store read-only. TestLearningsStats_DoesNotPrune checks that the backdated row remains included. Recall records telemetry separately.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/teach.go",
+     "contains": "s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach_playbook.go",
+     "contains": "s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/learnings_candidates.go",
+     "contains": "s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/learnings_stats.go",
+     "contains": "s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teach.go",
+     "contains": "db, err := store.OpenReadOnlyContext(ctx, dbPath)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5492, v4.36.2"
+  },
+  "test-rate-default": {
+   "verdict": "retire",
+   "retire_at": "4.35.7",
+   "recipe": "test-rate-default",
+   "reason": "The CLI test process disables default request pacing against fixtures. Production retains the rate declared by the connector.",
+   "proof": "The rate flag binds to defaultRateLimit, which only TestMain sets to zero.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "Float64Var(&flags.rateLimit, \"rate-limit\", defaultRateLimit,",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root_test.go",
+     "contains": "defaultRateLimit = 0",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5400, v4.35.7"
+  },
+  "mcp-variadic-positionals": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "mcp-variadic-positionals",
+   "reason": "Variadic MCP positionals accept an array and preserve one CLI argument per item. Each item passes the existing read-only and flag checks.",
+   "proof": "TestVariadicPositionalsPreserveItemBoundaries passes a two-item array including a string containing a space. TestPositionalInputRepresentations also checks JSON input, fixed arrays, numeric aliases and invalid shapes.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/mcp/cobratree/typemap.go",
+     "contains": "return mcplib.WithArray(positional.InputName, propOpts...)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "texts, err := positionalTexts(positional, value)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5487, v4.36.2"
+  },
+  "clear-sync-incomplete": {
+   "verdict": "retire",
+   "retire_at": "4.34.1",
+   "recipe": "clear-sync-incomplete",
+   "reason": "Clearing a checkpoint leaves the walk incomplete. Sync validates --since before opening the store and observes cancellation before starting work.",
+   "proof": "ClearSyncScopeIfCurrent leaves last_attempt_complete zero until a walk completes.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "total_count = 0, last_attempt_complete = 0 WHERE resource_type = ?",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5234, v4.34.1"
+  },
+  "sandbox-auth-inputs": {
+   "verdict": "replay",
+   "recipe": "sandbox-auth-inputs",
+   "reason": "Generated Go tests clear this connector's declared authentication environment variables in their temporary home. The Darwin ACL test uses the system chmod.",
+   "proof": "The per-connector assertions name the authentication declarations in press/tools-manifest.json. Isolate and RunSandboxed both consume clearedVars.",
+   "gates": [],
+   "upstream": "cli-printing-press #5415, v4.35.7"
+  },
+  "mcp-mirror-local-paths": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "mcp-mirror-local-paths",
+   "reason": "Read-only command mirrors validate arguments against their Cobra command and run in an empty working directory. Operator configuration paths retain their server-relative meaning.",
+   "proof": "The child still starts through its connector-specific credential handoff. Direct handler fixtures retain their independent test tree. TestOperatorPathValuesKeepBlankAndListSemantics checks operator path settings in the child environment.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "dir, err := os.MkdirTemp(\"\", \"mcp-read-only-\")",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/shellout.go",
+     "contains": "localPathArgRefusal(finalArgs[len(prefixArgs):], flags)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/typemap.go",
+     "contains": "func commandFlags(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/cobratree/walker.go",
+     "contains": "positionalWriteSinkIndexes(cmd), cmd)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "path = cliutil.AnchorMCPOperatorPath(path)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5481, v4.36.2"
+  },
+  "analytics-read-only": {
+   "verdict": "retire",
+   "retire_at": "4.35.8",
+   "recipe": "analytics-read-only",
+   "reason": "Analytics opens the local store read-only, emits JSON for MCP children, and accepts compiled resource types on an empty store. Its example names a compiled type.",
+   "proof": "The store open uses OpenReadOnlyContext, explicit output flags retain precedence, and the command validates the requested type against the store and its compiled type list.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/analytics.go",
+     "contains": "db, err := store.OpenReadOnlyContext(ctx, dbPath)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/analytics.go",
+     "contains": "func analyticsCompiledResourceType(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5427, #5438 (v4.35.8 includes both)."
+  },
+  "nested-sync-next-cursor": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "nested-sync-next-cursor",
+   "reason": "Sync follows an object-valued next cursor inside a pagination wrapper after looking for the scalar cursor.",
+   "proof": "A real wrapper field takes precedence over a link and an empty wrapper stays exhausted.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "cursorFromNextObject(inner, cursorParam, cursorKeys)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "func cursorFromNextObject(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5499, v4.36.2"
+  },
+  "which-live-command-tree": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "which-live-command-tree",
+   "reason": "The which ranker includes runnable commands, aliases and curated descriptions from the live Cobra tree.",
+   "proof": "An exact path and an alias-qualified path resolve an uncurated nested command.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/which.go",
+     "contains": "index := whichCommandIndex(cmd.Root())",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/which.go",
+     "contains": "func whichIncludeCommand(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5489, v4.36.2"
+  },
+  "runtime-exit-codes": {
+   "verdict": "retire",
+   "retire_at": "4.36.2",
+   "recipe": "runtime-exit-codes",
+   "reason": "Cobra positional validation uses the usage error class. A persistent 429 returns the typed rate-limit error after a bounded refill.",
+   "proof": "The root wraps Args validators without wrapping RunE. The transport retains cancellation semantics and permits only one refill retry.",
+   "native_asserts": [
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "wrapPositionalUsageErrors(rootCmd)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "rateLimitRefills < maxRateLimitRefills",
+     "min_count": 1,
+     "code_only": true
+    }
+   ],
+   "gates": [],
+   "upstream": "cli-printing-press #5490, v4.36.2"
+  },
+  "novel-group-parent": {
+   "verdict": "replay",
+   "recipe": "novel-group-parent",
+   "reason": "Help-only novel grouping commands are explicitly marked as parents. Their runnable children remain discoverable.",
+   "proof": "The existing Cobra walker classifies the parent annotation before adding a tool. The ledger pins each affected generated constructor.",
+   "gates": [],
+   "upstream": "cli-printing-press #5347, v4.35.3"
+  },
+  "root-help-display-name": {
+   "verdict": "replay",
+   "recipe": "root-help-display-name",
+   "reason": "The root help opens with the connector display name from its published manifest.",
+   "proof": "Both the short and long root headlines carry the published vendor name.",
+   "gates": [],
+   "upstream": "cli-printing-press #5327, v4.35.2"
+  },
+  "mcp-listener-origin-token": {
+   "verdict": "replay",
+   "recipe": "mcp-listener-origin-token",
+   "reason": "The MCP HTTP listener validates Origin against its configured allowlist and requires a bearer of at least 32 characters. Mirror children omit the listener token.",
+   "proof": "The listener authenticates before processing the request body and maintains its existing TLS, bind and request-size protections.",
+   "gates": [],
+   "upstream": "cli-printing-press #5210, v4.34.1"
+  },
+  "metadata-page-budget": {
+   "verdict": "replay",
+   "recipe": "metadata-page-budget",
+   "reason": "Fit read collections and platform metadata together using the original request cursor.",
+   "proof": "TestMetadataPageTraversal checks row order to exhaustion. TestMetadataPageCompleteAndOpaqueContinuation checks counts and vendor cursors. The release dispatch fixture replays GET and declared read-only POST routes through loopback.",
+   "gates": []
+  },
+  "operator-path-env-names": {
+   "verdict": "replay",
+   "recipe": "operator-path-env-names",
+   "reason": "Keep path-valued child environment names distinct and classify the server working directory.",
+   "proof": "TestOperatorPathValuesKeepBlankAndListSemantics checks relative file paths, blanks and path lists.",
+   "gates": []
+  },
+  "typed-positional-inputs": {
+   "verdict": "replay",
+   "recipe": "typed-positional-inputs",
+   "reason": "Validate each positional value, preserving JSON argument boundaries and the numeric precision of typed Go callers.",
+   "proof": "TestPositionalInputRepresentations traverses wire JSON, typed slices, fixed arrays and invalid shapes.",
+   "gates": []
   }
  },
  "floors": [

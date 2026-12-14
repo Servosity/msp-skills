@@ -31,6 +31,9 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 	s := server.NewMCPServer("mirror-confirm", "test")
 	RegisterTools(s)
 	tools := s.ListTools()
+	if _, exposed := tools["fleet"]; exposed {
+		t.Error("help-only fleet parent was registered")
+	}
 	if len(tools) < 30 { // nerdio: Cloudflare pattern (search, read, get, execute, command mirrors)
 		t.Fatalf("only %d tools registered", len(tools))
 	}
@@ -67,7 +70,7 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 	// novels (the fleet fan-outs, usages drift, job wait) and their parent
 	// group read only.
 	for _, name := range []string{"nerdio_search", "nerdio_get", "nerdio_read", "search", "sql", "context",
-		"fleet", "fleet_autoscale_audit", "fleet_host_estate", "fleet_billing_rollup", "usages_drift", "job_wait",
+		"fleet_autoscale_audit", "fleet_host_estate", "fleet_billing_rollup", "usages_drift", "job_wait",
 		"workflow_status", "learnings_list", "learnings_stats", "learnings_candidates", "recall", "playbook_list", "tail", "analytics"} {
 		entry, ok := tools[name]
 		if !ok {
