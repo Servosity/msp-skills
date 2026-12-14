@@ -1674,7 +1674,7 @@ assert sys.argv[1:3] == ["--transport", "http"]
 assert os.environ["PP_MCP_TRANSPORT"] == "http"
 token_set = "LEVELIO_MCP_HTTP_TOKEN" in os.environ
 assert token_set == ("--addr" in sys.argv)
-if {mode!r} == "listener" and token_set:
+if {mode!r} in ("listener", "future-reprint") and token_set:
     listener = socket.socket()
     listener.bind(("127.0.0.1", 0))
     listener.listen()
