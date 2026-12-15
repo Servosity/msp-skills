@@ -1,0 +1,20 @@
+--- a/spec.yaml
++++ b/spec.yaml
+@@ -60,7 +60,7 @@
+       operationId: listContacts
+       tags: [Contacts]
+       summary: List contacts
+-      description: Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates.
++      description: List contacts, optionally filtering by email or organization ID.
+       parameters:
+         - $ref: "#/components/parameters/FilterId"
+         - $ref: "#/components/parameters/FilterName"
+@@ -198,7 +198,7 @@
+       operationId: listPasswords
+       tags: [Passwords]
+       summary: List passwords
+-      description: Use filter[name] plus filter[organization_id] before creating password mirror records.
++      description: List passwords, optionally filtering by name or organization ID.
+       parameters:
+         - $ref: "#/components/parameters/FilterId"
+         - $ref: "#/components/parameters/FilterName"

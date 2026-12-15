@@ -29,7 +29,10 @@ import (
 
 // stubRestorePointClient returns a fixed per-device restore_point payload,
 // matching the live API shape (no device_id, no numeric id).
+func (s *stubRestorePointClient) IsDryRun() bool { return s.dryRun }
+
 type stubRestorePointClient struct {
+	dryRun  bool
 	payload json.RawMessage
 	paths   []string
 }
@@ -78,7 +81,7 @@ func TestSyncDependentResource_RestorePointFlattensVaultGroupsAndPopulates(t *te
 		t.Fatal("restore_point dependent definition not found")
 	}
 
-	res := syncDependentResource(context.Background(), client, db, dep, "", false, 0, false, &syncUserParams{}, io.Discard)
+	res := syncDependentResource(context.Background(), client, db, dep, "", false, 0, false, false, &syncUserParams{}, io.Discard, 1)
 	if res.Err != nil {
 		t.Fatalf("syncDependentResource returned error: %v", res.Err)
 	}
@@ -150,7 +153,7 @@ func TestSyncDependentResource_RestorePointFlatArrayPassthrough(t *testing.T) {
 		t.Fatal("restore_point dependent definition not found")
 	}
 
-	res := syncDependentResource(context.Background(), client, db, dep, "", false, 0, false, &syncUserParams{}, io.Discard)
+	res := syncDependentResource(context.Background(), client, db, dep, "", false, 0, false, false, &syncUserParams{}, io.Discard, 1)
 	if res.Err != nil {
 		t.Fatalf("syncDependentResource returned error: %v", res.Err)
 	}
@@ -190,7 +193,7 @@ func TestSyncDependentResource_DryRunDoesNotMutateSyncState(t *testing.T) {
 	}
 
 	// The client returns the dry-run sentinel the real client emits under --dry-run.
-	client := &stubRestorePointClient{payload: json.RawMessage(`{"dry_run": true}`)}
+	client := &stubRestorePointClient{dryRun: true, payload: json.RawMessage(`{"dry_run": true}`)}
 
 	var dep dependentResourceDef
 	for _, d := range dependentResourceDefs() {
@@ -203,7 +206,7 @@ func TestSyncDependentResource_DryRunDoesNotMutateSyncState(t *testing.T) {
 		t.Fatal("restore_point dependent definition not found")
 	}
 
-	res := syncDependentResource(context.Background(), client, db, dep, "", false, 0, false, &syncUserParams{}, io.Discard)
+	res := syncDependentResource(context.Background(), client, db, dep, "", false, 0, false, false, &syncUserParams{}, io.Discard, 1)
 	if res.Err != nil {
 		t.Fatalf("syncDependentResource (dry-run) returned error: %v", res.Err)
 	}

@@ -246,7 +246,7 @@ Manage contacts
 
 - **`itglue-cli contacts create`** - Idempotent callers should first search by organization id and email address.
 - **`itglue-cli contacts get`** - Retrieve a contact
-- **`itglue-cli contacts list`** - Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates.
+- **`itglue-cli contacts list`** - List contacts, optionally filtering by email or organization ID.
 - **`itglue-cli contacts update`** - Use PATCH for contact deactivation; this spec intentionally does not expose DELETE.
 
 ### documents
@@ -271,7 +271,7 @@ Manage passwords
 
 - **`itglue-cli passwords create`** - Creates either a general password or an embedded password when resource-id and resource-type are supplied.
 - **`itglue-cli passwords get`** - Retrieve a password metadata record
-- **`itglue-cli passwords list`** - Use filter[name] plus filter[organization_id] before creating password mirror records.
+- **`itglue-cli passwords list`** - List passwords, optionally filtering by name or organization ID.
 - **`itglue-cli passwords update`** - Update a password
 
 

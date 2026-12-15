@@ -66,7 +66,14 @@ func TestRedirectLeavingTheOriginStripsEveryCredential(t *testing.T) {
 		"http://api.example.test/x",        // https down to http
 	} {
 		next, via := redirectTestHop(t, http.MethodGet, "https://api.example.test/v1/items", to)
-		if err := c.HTTPClient.CheckRedirect(next, via); err != nil {
+		err := c.HTTPClient.CheckRedirect(next, via)
+		if next.URL.Scheme == "http" {
+			if err == nil {
+				t.Fatal("HTTPS downgrade accepted")
+			}
+			continue
+		}
+		if err != nil {
 			t.Fatalf("GET redirect to %s refused: %v", to, err)
 		}
 		for k := range redirectTestCredentials {

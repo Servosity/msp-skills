@@ -88,7 +88,7 @@ func TestSyncProgressReportsMeasuredRowsNotTheLimiter(t *testing.T) {
 	for _, resource := range defaultSyncResources() {
 		c := &syncRateFake{}
 		var events bytes.Buffer
-		_ = syncResource(context.Background(), c, db, resource, "", false, 0, false, &syncUserParams{}, &events)
+		_ = syncResource(context.Background(), c, db, resource, "", false, 0, false, false, &syncUserParams{}, &events)
 		for _, line := range strings.Split(events.String(), "\n") {
 			if !strings.Contains(line, `"event":"sync_progress"`) {
 				continue

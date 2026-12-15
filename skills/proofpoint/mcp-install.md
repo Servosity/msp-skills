@@ -48,7 +48,10 @@ Add (or merge with your existing `mcpServers` block):
         "PROOFPOINT_API_SECRET": "<your-proofpoint_api_secret>",
         "PROOFPOINT_BASE_URL": "https://tap-api-v2.proofpoint.com/v2",
         "PROOFPOINT_SERVICE_PRINCIPAL": "<your-proofpoint_service_principal>",
-        "PROOFPOINT_MCP_READ_ONLY": "1"
+        "PROOFPOINT_MCP_READ_ONLY": "1",
+        "PROOFPOINT_MCP_HTTP_TOKEN": "",
+        "PROOFPOINT_NO_LOCAL_DATA": "",
+        "PROOFPOINT_USER_AGENT": ""
       }
     }
   }
@@ -92,7 +95,10 @@ Configuration**) and add:
         "PROOFPOINT_API_SECRET": "<your-proofpoint_api_secret>",
         "PROOFPOINT_BASE_URL": "https://tap-api-v2.proofpoint.com/v2",
         "PROOFPOINT_SERVICE_PRINCIPAL": "<your-proofpoint_service_principal>",
-        "PROOFPOINT_MCP_READ_ONLY": "1"
+        "PROOFPOINT_MCP_READ_ONLY": "1",
+        "PROOFPOINT_MCP_HTTP_TOKEN": "",
+        "PROOFPOINT_NO_LOCAL_DATA": "",
+        "PROOFPOINT_USER_AGENT": ""
       }
     }
   }
@@ -116,7 +122,10 @@ Claude Desktop:
         "PROOFPOINT_API_SECRET": "<your-proofpoint_api_secret>",
         "PROOFPOINT_BASE_URL": "https://tap-api-v2.proofpoint.com/v2",
         "PROOFPOINT_SERVICE_PRINCIPAL": "<your-proofpoint_service_principal>",
-        "PROOFPOINT_MCP_READ_ONLY": "1"
+        "PROOFPOINT_MCP_READ_ONLY": "1",
+        "PROOFPOINT_MCP_HTTP_TOKEN": "",
+        "PROOFPOINT_NO_LOCAL_DATA": "",
+        "PROOFPOINT_USER_AGENT": ""
       }
     }
   }

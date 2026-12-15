@@ -129,7 +129,7 @@ so it can gate a pipeline.`,
 			if gerr != nil {
 				report.Checks = append(report.Checks, guardianCheck{
 					Name: "ok-error", Status: "WARN",
-					Detail: fmt.Sprintf("could not probe /server-info: %v", classifyAPIError(gerr, flags)),
+					Detail: fmt.Sprintf("could not probe /server-info: %v", classifyAPIError(cmd.ErrOrStderr(), gerr, flags)),
 				})
 			} else if msg := guardianScanOKError(raw); msg != "" {
 				report.OkErrorDetected = true
