@@ -158,8 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The fleet-precedent cases build the gate's go/parser helper, so the self-test
-      # needs the same pinned Go the rows use.
+      # Run the parser fixtures on the pinned scanner build toolchain.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.SCANNER_GO }}
@@ -259,11 +258,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Pinned, not "1.26": the gate's go/parser helper (fleet precedent) runs on this Go
-      # with GOTOOLCHAIN=local.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # setup-go exports GOTOOLCHAIN=local. Match the release build for package
+      # loading. The separate scanners job still builds with SCANNER_GO.
+      - name: Set up connector Go
+        if: hashFiles(format('skills/{0}/cli/go.mod', matrix.slug)) != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ env.SCANNER_GO }}
+          go-version-file: skills/${{ matrix.slug }}/cli/go.mod
           cache: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -316,7 +317,13 @@ jobs:
           # changes no scanner input, so it cannot weaken the gate either. The target
           # list is read from check_security_gate.py (as data) so the two cannot drift.
           if [ -f "skills/$SLUG/cli/go.mod" ]; then
-            (cd "skills/$SLUG/cli" && go vet ./...) >/dev/null 2>&1 || echo "pre-warm vet for $SLUG reported issues (non-fatal)"
+            (cd "skills/$SLUG/cli" && go version) || exit 1
+            # A cold HaloPSA vet can compile several large variants of internal/cli
+            # concurrently. Limit package builds only during cache preparation.
+            set --
+            if [ "$SLUG" = halopsa ]; then set -- -p=1; fi
+            echo "Pre-warming native Go packages at ${SECONDS}s"
+            (cd "skills/$SLUG/cli" && go vet "$@" ./...) >/dev/null 2>&1 || echo "pre-warm vet for $SLUG reported issues (non-fatal)"
             # GOSEC_TARGETS is read as DATA (ast.literal_eval of the assignment), never
             # imported: the checkout is PR-controlled, and putting it on sys.path would let a
             # PR-added module shadow the standard library. -I keeps the working directory off
@@ -328,7 +335,8 @@ jobs:
             targets="$(python3 -I -c 'import ast, re; m = ast.parse(open("tools/maintainer/check_security_gate.py", encoding="utf-8").read()); v = [n.value for n in m.body if isinstance(n, (ast.Assign, ast.AnnAssign)) and "GOSEC_TARGETS" in [t.id for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)]]; out = [f"{t[0]}/{t[1]}" for t in ast.literal_eval(v[-1]) if t]; assert out and all(re.fullmatch(r"[a-z0-9]+/[a-z0-9]+", x) for x in out); print(" ".join(out))')" \
               || { targets="windows/amd64 darwin/arm64"; echo "pre-warm could not read GOSEC_TARGETS; using the fixed list (non-fatal)"; }
             for tgt in $targets; do
-              (cd "skills/$SLUG/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list -pgo=off -export -deps ./...) >/dev/null 2>&1 \
+              echo "Pre-warming $tgt Go packages at ${SECONDS}s"
+              (cd "skills/$SLUG/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list "$@" -pgo=off -export -deps ./...) >/dev/null 2>&1 \
                 || echo "pre-warm $tgt for $SLUG reported issues (non-fatal)"
             done
           fi
