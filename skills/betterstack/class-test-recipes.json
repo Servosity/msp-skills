@@ -1,0 +1,10 @@
+{
+  "write_cli": {
+    "target": "heartbeat-groups create",
+    "args": [
+      "--name=cls-test"
+    ],
+    "method": "POST",
+    "path": "/heartbeat-groups"
+  }
+}

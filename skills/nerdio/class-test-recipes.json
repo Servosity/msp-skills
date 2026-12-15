@@ -1,0 +1,24 @@
+{
+  "write_cli": {
+    "target": "backup disable",
+    "args": [
+      "00000000-0000-4000-8000-000000000001",
+      "--source-resource-id=/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/class-test/providers/Microsoft.Compute/virtualMachines/class-test"
+    ],
+    "method": "POST",
+    "path": "/rest-api/v1/accounts/00000000-0000-4000-8000-000000000001/backup/disable"
+  },
+  "write_mcp": {
+    "target": "nerdio_execute",
+    "args": {
+      "endpoint_id": "backup.disable",
+      "params": {
+        "account_id": "00000000-0000-4000-8000-000000000001",
+        "sourceResourceId": "/subscriptions/00000000-0000-4000-8000-000000000001/resourceGroups/class-test/providers/Microsoft.Compute/virtualMachines/class-test"
+      },
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/rest-api/v1/accounts/00000000-0000-4000-8000-000000000001/backup/disable"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "write_mcp": {
+    "target": "ninjaone_execute",
+    "args": {
+      "endpoint_id": "checklist.delete-template",
+      "params": {
+        "checklistTemplateId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/v2/checklist/template/cls-test"
+  }
+}

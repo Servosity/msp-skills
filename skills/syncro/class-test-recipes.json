@@ -1,0 +1,12 @@
+{
+  "write_cli": {
+    "target": "appointments create",
+    "args": [
+      "--start-at=2030-01-01T00:00:00Z",
+      "--end-at=2030-01-01T00:15:00Z",
+      "--summary=cls-test"
+    ],
+    "method": "POST",
+    "path": "/appointments"
+  }
+}

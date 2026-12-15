@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"DATTO_SAAS_PUBLIC_KEY",
+	"DATTO_SAAS_SECRET_KEY",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

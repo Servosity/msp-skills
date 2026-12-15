@@ -59,6 +59,7 @@ var Declarations = credkit.Declarations{
 	// Every credential may reach only the virtual base.
 	Origins: []credkit.Origin{{Source: "*", Allowed: []string{"base_url"}}},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:WINDOWS_SERVER_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		// Loop ruling 9 holds every string of a credential file outside the
 		// canonical subset. This connector's files are never in it: the config
 		// lists servers as a [[servers]] array of tables, and the per-server

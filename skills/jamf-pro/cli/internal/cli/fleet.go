@@ -20,7 +20,7 @@ instance, or run any read-only API GET (fleet exec). Register instances first
 with 'instance add'. Use --only or --tag to narrow a run, or the global
 --instance flag to target one client.`,
 		Example:     "  jamf-pro-cli fleet posture --stale-days 14 --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "live", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "live", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelFleetAppCmd(flags))

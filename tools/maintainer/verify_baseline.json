@@ -4,15 +4,6 @@
   "acronis": [
    "install"
   ],
-  "atera": [
-   "mcp-http",
-   "write-gating",
-   "local-data"
-  ],
-  "axcient": [
-   "mcp-http",
-   "local-data"
-  ],
   "backup-radar": [
    "mcp-stdio"
   ],
@@ -42,30 +33,6 @@
    "write-gating",
    "local-data"
   ],
-  "itglue": [
-   "mcp-http",
-   "local-data"
-  ],
-  "levelio": [
-   "local-data"
-  ],
-  "n-central": [
-   "local-data"
-  ],
-  "pandadoc": [
-   "mcp-http",
-   "write-gating",
-   "local-data"
-  ],
-  "pipedrive": [
-   "mcp-http",
-   "write-gating",
-   "local-data"
-  ],
-  "proofpoint": [
-   "mcp-http",
-   "local-data"
-  ],
   "proxmox": [
    "mcp-stdio"
   ],
@@ -78,25 +45,7 @@
    "write-gating",
    "local-data"
   ],
-  "rootly": [
-   "mcp-http",
-   "write-gating",
-   "local-data"
-  ],
   "saas-alerts": [
-   "write-gating",
-   "local-data"
-  ],
-  "sherweb": [
-   "mcp-http",
-   "local-data"
-  ],
-  "skykick": [
-   "mcp-http",
-   "local-data"
-  ],
-  "syncro": [
-   "mcp-http",
    "write-gating",
    "local-data"
   ],

@@ -12,5 +12,10 @@ import (
 // and would refuse every credentialed request to a loopback test server. The built
 // binaries' tests (internal/applebusinessblackbox) prove the guard itself.
 func init() {
-	cliutil.OutboundGuard = func(rt http.RoundTripper) http.RoundTripper { return rt }
+	cliutil.OutboundGuard = func(rt http.RoundTripper) http.RoundTripper {
+		if rt == nil {
+			return http.DefaultTransport // match credkit.Transport(nil) in this test seam
+		}
+		return rt
+	}
 }

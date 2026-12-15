@@ -1,0 +1,20 @@
+{
+  "write_mcp": {
+    "target": "connectwise-rmm_execute",
+    "args": {
+      "endpoint_id": "custom_fields.set-company",
+      "params": {
+        "companyId": "cls-test",
+        "body": [
+          {
+            "definitionId": "00000000-0000-4000-8000-000000000001",
+            "value": "cls-test"
+          }
+        ]
+      },
+      "confirm": true
+    },
+    "method": "PUT",
+    "path": "/api/platform/v1/company/companies/cls-test/custom-fields"
+  }
+}

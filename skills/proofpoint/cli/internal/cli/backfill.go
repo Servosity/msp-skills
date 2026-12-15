@@ -7,7 +7,9 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -80,6 +82,127 @@ func extractEnvelopeEvents(data json.RawMessage, key string) ([]json.RawMessage,
 		return nil, fmt.Errorf("parsing %s array: %w", key, err)
 	}
 	return items, nil
+}
+
+// TAP uses a server clock rounded to minutes. Offer the earlier minute
+// first and advance only if the vendor explicitly rejects it as expired.
+func siemRetentionStarts(now, wanted time.Time) (start, retry time.Time) {
+	first := now.UTC().Truncate(time.Minute).Add(-7 * 24 * time.Hour)
+	if wanted.Before(first) {
+		wanted = first
+	}
+	next := first.Add(time.Minute)
+	if wanted.Before(next) {
+		return wanted, next
+	}
+	return wanted, time.Time{}
+}
+
+func isSIEMRetentionRejection(err error) bool {
+	var apiErr *client.APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {
+		return false
+	}
+	// Only a complete diagnostic affirming expiry can move the time
+	// boundary. Examples, negations, and server advice are not evidence.
+	body := strings.TrimSpace(apiErr.Body)
+	var diagnostic struct{ Error, Message string }
+	if json.Unmarshal([]byte(body), &diagnostic) == nil {
+		switch {
+		case diagnostic.Error == "" || strings.EqualFold(diagnostic.Error, "bad request"):
+			body = diagnostic.Message
+		case diagnostic.Message == "" || diagnostic.Error == diagnostic.Message:
+			body = diagnostic.Error
+		default:
+			return false
+		}
+	}
+	body = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(body)), ".")
+	body = strings.ReplaceAll(body, "seven days", "7 days")
+	switch body {
+	case "outside retention", "outside the retention window",
+		"requested interval is outside the retention window",
+		"requested interval is older than 7 days",
+		"interval start is older than 7 days",
+		"requested start is older than 7 days":
+		return true
+	default:
+		return false
+	}
+}
+
+// The aggregate feed has four event arrays and a scalar queryEndTime.
+func siemResponseEnd(data json.RawMessage) (time.Time, error) {
+	var envelope struct {
+		End time.Time `json:"queryEndTime"`
+	}
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return time.Time{}, fmt.Errorf("invalid SIEM queryEndTime: %w", err)
+	}
+	if envelope.End.IsZero() || envelope.End.After(time.Now().Add(time.Minute)) {
+		return time.Time{}, fmt.Errorf("missing or invalid SIEM queryEndTime")
+	}
+	return envelope.End.UTC(), nil
+}
+
+func siemEventCollection(data json.RawMessage, key string) (json.RawMessage, error) {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return nil, err
+	}
+	rows := envelope[key]
+	if len(rows) == 0 || rows[0] != '[' {
+		return nil, fmt.Errorf("SIEM response lacks event array %s", key)
+	}
+	return rows, nil
+}
+
+func aggregateSIEMEvents(data json.RawMessage) (json.RawMessage, error) {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return nil, fmt.Errorf("decoding aggregate SIEM feed: %w", err)
+	}
+	events := make([]json.RawMessage, 0)
+	found := false
+	for _, key := range []string{"clicksBlocked", "clicksPermitted", "messagesBlocked", "messagesDelivered"} {
+		raw, ok := envelope[key]
+		if !ok {
+			continue
+		}
+		if len(raw) == 0 || raw[0] != '[' {
+			return nil, fmt.Errorf("invalid SIEM event array %s", key)
+		}
+		found = true
+		var rows []json.RawMessage
+		if err := json.Unmarshal(raw, &rows); err != nil {
+			return nil, fmt.Errorf("decoding SIEM %s: %w", key, err)
+		}
+		for _, row := range rows {
+			var event map[string]json.RawMessage
+			if err := json.Unmarshal(row, &event); err != nil {
+				return nil, err
+			}
+			field := "GUID"
+			if strings.HasPrefix(key, "clicks") {
+				field = "id"
+			}
+			var id string
+			if err := json.Unmarshal(event[field], &id); err != nil || id == "" {
+				return nil, fmt.Errorf("SIEM %s event missing %s", key, field)
+			}
+			event["eventType"], _ = json.Marshal(key)
+			event["eventKey"], _ = json.Marshal(key + ":" + id)
+			encoded, err := json.Marshal(event)
+			if err != nil {
+				return nil, err
+			}
+			events = append(events, encoded)
+		}
+	}
+	if !found {
+		return nil, fmt.Errorf("aggregate SIEM response has no event arrays")
+	}
+	return json.Marshal(events)
 }
 
 type backfillResourceResult struct {
@@ -273,3 +396,6 @@ a quick last-hour live check; use 'siem list-issues' instead.`, "\n"),
 	cmd.Flags().StringVar(&flagDB, "db", "", "Database path")
 	return cmd
 }
+
+// A partial Proofpoint report uses the established partial-failure exit code.
+func partialFailureErr(err error) error { return &cliError{code: 6, err: err} }

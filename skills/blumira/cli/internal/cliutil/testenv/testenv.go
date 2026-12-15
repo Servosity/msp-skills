@@ -33,6 +33,9 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"BLUMIRA_API_TOKEN",
+	"BLUMIRA_CLIENT_ID",
+	"BLUMIRA_CLIENT_SECRET",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

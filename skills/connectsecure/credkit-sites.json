@@ -755,6 +755,30 @@
    "count": 1,
    "kind": "exempt",
    "reason": "creates SQLite's journal file empty at 0600 and closes it; it writes no bytes"
+  },
+  {
+   "file": "internal/mcp/cobratree/shellout.go",
+   "func": "typedPositionalItems",
+   "what": "reflect",
+   "count": 6,
+   "kind": "exempt",
+   "reason": "Reads the kind, length and individual elements of a Go array or slice supplied to the positional decoder. Each element undergoes scalar and argv validation."
+  },
+  {
+   "file": "internal/mcp/cobratree/shellout.go",
+   "func": "formatPositionalScalar",
+   "what": "reflect",
+   "count": 8,
+   "kind": "exempt",
+   "reason": "Reads signed, unsigned or floating point values and their precision from Go numeric aliases. The result is formatted with strconv and validated as one argv item."
+  },
+  {
+   "file": "internal/mcp/cobratree/shellout.go",
+   "func": "positionalValueKind",
+   "what": "reflect",
+   "count": 4,
+   "kind": "exempt",
+   "reason": "Reads the Go kind of an invalid positional value to name its shape in a diagnostic. The value itself is never formatted here."
   }
  ]
 }

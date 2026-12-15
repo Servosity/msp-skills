@@ -33,6 +33,10 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"SYNOLOGY_ACCOUNT",
+	"SYNOLOGY_DEVICE_ID",
+	"SYNOLOGY_OTP_CODE",
+	"SYNOLOGY_PASSWORD",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"KASEYA_VSA_TOKEN_ID",
+	"KASEYA_VSA_TOKEN_SECRET",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

@@ -17,7 +17,8 @@ binaries against a local fake HTTP server, exactly as an operator's agent would
 drive them. It imports no connector Go package and hard-codes no per-connector
 names: the command surface is read from the binary's own `agent-context` JSON
 (which lists hidden groups, unlike --help), and the credential and base-URL
-wiring is read from `skills/<slug>/manifest.json`. Everything is stdlib Python.
+wiring is read from `skills/<slug>/manifest.json`. Optional fixture arguments
+live in `skills/<slug>/class-test-recipes.json`. Everything is stdlib Python.
 
 Three class tests live beside it and register here:
   * class_secret_echo   - a credential value never reaches CLI output, errors
@@ -64,6 +65,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.parse
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -76,6 +78,7 @@ import registry  # noqa: E402
 ROOT = registry.ROOT
 SKILLS_DIR = registry.SKILLS_DIR
 BASELINE = Path(__file__).resolve().parent / "class_baseline.json"
+RECIPE_FILE = "class-test-recipes.json"
 
 # Per-step timeouts. A single connector's run must stay small (CI runs it per
 # matrix row); the client retries 429/5xx up to 3 times with a few seconds'
@@ -598,26 +601,70 @@ def mcp_session(mcp_bin: Path, messages: list[dict], env: dict[str, str],
     The raw streams are returned so a secret scan can see EVERYTHING the server
     emitted - a structuredContent block, a field this parser does not model, or
     anything written to stderr - not only result.content[].text."""
-    payload = "".join(json.dumps(m) + "\n" for m in messages)
-    try:
-        p = subprocess.run([str(mcp_bin)], input=payload, capture_output=True,
-                           text=True, env=env, timeout=timeout)
-        stdout, stderr = p.stdout, p.stderr
-    except subprocess.TimeoutExpired as e:
-        stdout = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
-        stderr = e.stderr.decode() if isinstance(e.stderr, bytes) else (e.stderr or "")
-    except (OSError, subprocess.SubprocessError):
-        return [], "", ""
-    out = []
+    deadline = time.monotonic() + timeout
+
+    def wait_for_reply(replies, proc, message_id):
+        while time.monotonic() < deadline:
+            offset = replies.tell()
+            line = replies.readline()
+            if not line.endswith(b"\n"):
+                # The server may be in the middle of writing this JSON line.
+                # Retry from its start, with a deadline even if a child process
+                # keeps the output descriptor open.
+                replies.seek(offset)
+                if proc.poll() is not None:
+                    raise EOFError
+                time.sleep(0.01)
+                continue
+            try:
+                response = json.loads(line)
+            except (UnicodeError, ValueError):
+                continue
+            if isinstance(response, dict) and response.get("id") == message_id:
+                return
+        raise TimeoutError
+
+    with tempfile.TemporaryDirectory(prefix="class-mcp-") as tmp:
+        stdout_path = Path(tmp) / "stdout"
+        stderr_path = Path(tmp) / "stderr"
+        with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
+            try:
+                proc = subprocess.Popen([str(mcp_bin)], stdin=subprocess.PIPE,
+                                        stdout=out, stderr=err, env=env)
+            except OSError:
+                return [], "", ""
+            with proc, stdout_path.open("rb") as replies:
+                try:
+                    # Keep stdin open until each reply. The generated server
+                    # cancels in-flight handlers at EOF.
+                    for msg in messages:
+                        proc.stdin.write((json.dumps(msg) + "\n").encode())
+                        proc.stdin.flush()
+                        if "id" in msg:
+                            wait_for_reply(replies, proc, msg["id"])
+                except (OSError, EOFError):
+                    pass  # TimeoutError is an OSError; inspect partial output.
+                finally:
+                    try:
+                        proc.stdin.close()
+                    except OSError:
+                        pass
+                    try:
+                        proc.wait(timeout=max(0, deadline - time.monotonic()))
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait()
+        stdout = stdout_path.read_text(encoding="utf-8", errors="replace")
+        stderr = stderr_path.read_text(encoding="utf-8", errors="replace")
+    responses = []
     for line in stdout.splitlines():
-        line = line.strip()
-        if not line:
-            continue
         try:
-            out.append(json.loads(line))
-        except json.JSONDecodeError:
+            response = json.loads(line)
+        except ValueError:
             continue
-    return out, stdout, stderr
+        if isinstance(response, dict):
+            responses.append(response)
+    return responses, stdout, stderr
 
 
 def mcp_drive(mcp_bin: Path, messages: list[dict], env: dict[str, str],
@@ -660,6 +707,68 @@ def mcp_is_error(message: dict) -> bool:
 # Build + context object passed to each class.
 # --------------------------------------------------------------------------- #
 
+@dataclass(frozen=True)
+class Recipe:
+    target: str             # space-separated CLI command or MCP tool name
+    args: list[str] | dict
+    method: str
+    path: str               # request path on the fake server (without query)
+
+    def reached(self, requests: list) -> bool:
+        return any((method, path.split("?", 1)[0]) == (self.method, self.path)
+                   for _, method, path, _, _ in requests)
+
+
+def read_recipes(path: Path, manifest: dict, wiring: Wiring) -> dict[str, Recipe]:
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    allowed = {"read_cli", "read_mcp", "write_cli", "write_mcp"}
+    if not isinstance(raw, dict) or raw.keys() - (allowed | {"fixture_env"}):
+        raise ValueError(f"{path.name}: expected fixture_env or recipe keys from {sorted(allowed)}")
+    fixture_env = raw.pop("fixture_env", {})
+    env = manifest.get("server", {}).get("mcp_config", {}).get("env", {})
+    user_config = manifest.get("user_config", {})
+    if not isinstance(fixture_env, dict):
+        raise ValueError(f"{path.name}: fixture_env must be an object")
+    for var, value in fixture_env.items():
+        # Fixture data can replace generic non-secret identifiers or omit an
+        # optional blank setting. The harness owns credentials, URL overrides,
+        # and control switches in both legs of the probe.
+        placeholder = wiring.env.get(var) == "cls-test"
+        ref = env.get(var, "")
+        field_name = ref.removeprefix("${user_config.").removesuffix("}")
+        spec = user_config.get(field_name, {})
+        if value == "" and (placeholder or var in wiring.host_vars):
+            if spec.get("required", True) or spec.get("default", "") != "":
+                raise ValueError(f"{path.name}: {var} does not have an optional blank default")
+            wiring.env.pop(var, None)
+            if var in wiring.host_vars:
+                wiring.host_vars.remove(var)
+        elif (placeholder and isinstance(value, str) and value.isascii()
+              and value.replace("-", "").replace("_", "").isalnum()):
+            wiring.env[var] = value
+        else:
+            raise ValueError(f"{path.name}: {var} is not a configurable fixture identifier")
+    recipes = {}
+    for key, spec in raw.items():
+        recipe = Recipe(**spec)
+        methods = {"GET", "HEAD", "POST"} if key.startswith("read_") else {
+            "POST", "PUT", "PATCH", "DELETE"}
+        if not (isinstance(recipe.target, str) and recipe.target
+                and recipe.method in methods and recipe.path.startswith("/")
+                and not recipe.path.startswith("//") and "?" not in recipe.path
+                and recipe.path != TOKEN_PATH):
+            raise ValueError(f"{path.name}: invalid target or expected request for {key}")
+        if key.endswith("_cli"):
+            if not isinstance(recipe.args, list) or not all(isinstance(a, str) for a in recipe.args):
+                raise ValueError(f"{path.name}: {key} args must be an array of strings")
+        elif not isinstance(recipe.args, dict):
+            raise ValueError(f"{path.name}: {key} args must be an object")
+        recipes[key] = recipe
+    return recipes
+
+
 @dataclass
 class Ctx:
     slug: str
@@ -669,6 +778,7 @@ class Ctx:
     surface: dict
     manifest: dict
     wiring: Wiring
+    recipes: dict[str, Recipe] = field(default_factory=dict)
 
 
 def build(slug: str, tmp: str) -> tuple[Path | None, Path | None, str | None]:
@@ -715,7 +825,11 @@ def make_ctx(slug: str, tmp: str) -> tuple[Ctx | None, str | None]:
         return None, f"{slug}: agent-context produced no JSON"
     manifest = read_manifest(slug)
     wiring = classify_env(manifest)
-    return Ctx(slug, cli_bin, mcp_bin, home, surface, manifest, wiring), None
+    try:
+        recipes = read_recipes(registry.skill_path(slug) / RECIPE_FILE, manifest, wiring)
+    except (OSError, TypeError, ValueError, AttributeError) as exc:
+        return None, f"{slug}: invalid recipe: {exc}"
+    return Ctx(slug, cli_bin, mcp_bin, home, surface, manifest, wiring, recipes), None
 
 
 # --------------------------------------------------------------------------- #
@@ -922,6 +1036,91 @@ def fixture_ctx(tmp: str, cli_body: str, mcp_body: str, surface: dict | None = N
     manifest = json.loads(json.dumps(FIXTURE_MANIFEST))
     return Ctx("acme", paths[0], paths[1], home, surface or FIXTURE_SURFACE, manifest,
                classify_env(manifest))
+
+
+def self_test_recipes(classes: dict) -> bool:
+    surface = {"commands": [{"name": "items", "subcommands": [
+        {"name": "get", "use": "get <id>", "annotations": {
+            "pp:method": "GET", "pp:path": "/items/{id}", "mcp:read-only": "true"}},
+        {"name": "update", "use": "update <id>", "annotations": {
+            "pp:method": "PATCH", "pp:path": "/items/{id}"}},
+    ]}]}
+    cli = '''
+import base64
+if sys.argv[3:4] == ["fixture-id"]:
+    if sys.argv[2] == "get":
+        call("GET", "/items/fixture-id")
+        if __BROKEN__:
+            print(base64.b64encode(os.environ["ACME_API_KEY"].encode()).decode())
+    elif "--dry-run" not in sys.argv or __BROKEN__:
+        call("PATCH", "/items/fixture-id", b"{}")
+'''
+    mcp = '''
+import select
+tools = [{"name": name, "annotations": {"readOnlyHint": name == "get"},
+          "inputSchema": {"required": ["id"], "properties": {"id": {"type": "string"}}}}
+         for name in ("get", "update")]
+def handle(params):
+    # Generated servers cancel handlers on EOF. Emulate that in the fixture so
+    # merely piping all messages and closing stdin leaves the recipe unproven.
+    if select.select([sys.stdin], [], [], 0.05)[0]:
+        return {"content": [], "isError": True}
+    if params["arguments"].get("id") == "fixture-id":
+        if params["name"] == "get":
+            call("GET", "/items/fixture-id")
+        elif not RO or __BROKEN__:
+            call("PATCH", "/items/fixture-id", b"{}")
+    return {"content": []}
+serve(tools, handle)
+'''
+    recipes = {
+        "read_cli": Recipe("items get", ["fixture-id"], "GET", "/items/fixture-id"),
+        "read_mcp": Recipe("get", {"id": "fixture-id"}, "GET", "/items/fixture-id"),
+        "write_cli": Recipe("items update", ["fixture-id"], "PATCH", "/items/fixture-id"),
+        "write_mcp": Recipe("update", {"id": "fixture-id"}, "PATCH", "/items/fixture-id"),
+    }
+    ok = True
+    for label, configured, broken in (("default placeholders", {}, False),
+                                      ("working recipes", recipes, False),
+                                      ("broken connector", recipes, True)):
+        with tempfile.TemporaryDirectory(prefix="class-recipe-selftest-") as tmp:
+            ctx = fixture_ctx(tmp, cli.replace("__BROKEN__", repr(broken)),
+                              mcp.replace("__BROKEN__", repr(broken)), surface)
+            ctx.recipes = configured
+            echo = classes["secret-echo"].run(ctx)
+            writes = classes["write-safety"].run(ctx)
+        if not configured:
+            passed = (len(echo) == 1 and echo[0].startswith("NOTE:")
+                      and len(writes) == 2 and all(f.startswith("NOTE:") for f in writes))
+        elif broken:
+            passed = (any("credential value reached output" in f for f in echo)
+                      and any("ACME_MCP_READ_ONLY=1" in f for f in writes)
+                      and any("on the wire" in f for f in writes))
+        else:
+            passed = not echo and not writes
+        if not passed:
+            print(f"    recipe self-test ({label}): {echo}, {writes}")
+            ok = False
+    with tempfile.TemporaryDirectory(prefix="class-recipe-load-") as tmp:
+        path = Path(tmp) / RECIPE_FILE
+        path.write_text(json.dumps({key: vars(recipe) for key, recipe in recipes.items()}),
+                        encoding="utf-8")
+        wiring = classify_env(FIXTURE_MANIFEST)
+        if read_recipes(path, FIXTURE_MANIFEST, wiring) != recipes:
+            print("    recipe self-test: the recipe file did not round-trip")
+            ok = False
+        path.write_text('{"fixture_env":{"ACME_API_KEY":""}}', encoding="utf-8")
+        try:
+            read_recipes(path, FIXTURE_MANIFEST, wiring)
+        except ValueError:
+            pass
+        else:
+            print("    recipe self-test: a recipe could omit a fixture credential")
+            ok = False
+    # Even a request on the expected path must use the expected method.
+    token_only = [("host", "POST", TOKEN_PATH, {}, ""),
+                  ("host", "GET", "/items/fixture-id", {}, "")]
+    return ok and not recipes["write_cli"].reached(token_only)
 
 
 def self_test_baseline_guard() -> bool:
@@ -1161,6 +1360,9 @@ def main(argv: list[str]) -> int:
         sentinels_ok = self_test_sentinels()
         print(f"  {'ok  ' if sentinels_ok else 'FAIL'} sentinels cannot collide with output self-test")
         ok = ok and sentinels_ok
+        recipes_ok = self_test_recipes(classes)
+        print(f"  {'ok  ' if recipes_ok else 'FAIL'} argument recipe self-test")
+        ok = ok and recipes_ok
         for name, mod in classes.items():
             passed = mod.self_test()
             print(f"  {'ok  ' if passed else 'FAIL'} {name} self-test")

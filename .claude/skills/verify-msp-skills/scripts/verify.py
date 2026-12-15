@@ -1311,11 +1311,11 @@ def rpc_body(headers, body: str) -> dict | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-# e0a9bc02: these entry points call ServeStdio directly. Pin the whole CLI
+# 2974ec65: these entry points call ServeStdio directly. Pin the whole CLI
 # source, including dependencies and other files that can affect startup.
 REVIEWED_STDIO_ONLY = {
-    "levelio": "sha256:3477d3659805659391faa92ebcfd4a79e480e4dc3674bedd25d86e4e01231971",
-    "n-central": "sha256:ad8d68db14eee3956b10e841eb20434a732654d34d8d5fc445971256e08e9f90",
+    "levelio": "sha256:9035d05e6a5448ea365dc07ddea37bdf04e31a85b0ce3df70c537e39b237a86f",
+    "n-central": "sha256:7f6bcf4282d5d3bef5f19c939b035a397319f621c8ac42caf7b801c851e299cf",
 }
 
 

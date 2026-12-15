@@ -4,6 +4,158 @@
  "_comment": "Connector-specific edits to GENERATED/authored files that a cli-printing-press reprint must NOT clobber. check_handfixes.py asserts every marker below is still present (and banned anti-patterns absent) and fails CI if a reprint dropped one. Not applicable on this print: mcp-recipe-argv-not-flag-like (press 4.33.5 emits no internal/mcp/intents.go for this connector); mcp-argv-value-joined, mcp-filesystem-destination-gate and mcp-tenant-gate-allows-ungated-invocation are emitted natively by press 4.33.5.",
  "handfixes": [
   {
+   "id": "secret-echo-decoded-funnel",
+   "class": "secret-echo",
+   "summary": "One decoded output funnel for every server text the client shows, applied by tools/maintainer/apply_secret_funnel.py: maskCredentialText still masks each held credential as written and URL-escaped, then withholds the WHOLE text if a held value survives in any view of it (control characters, JSON and JavaScript escapes, the identity escape, percent, HTML entities, tags, base64 and hex, searched breadth-first and capped by total work; cliutil.FunnelWithhold, shared byte-identical across the fleet). The API error body is checked whole before the display cut; the 2xx HTML summary and the token mint, refresh and auth login error bodies are funnelled when present; the client holds its credentials when built and its resolved auth header on every request; every command error before Cobra prints it, every JSON/agent error envelope, and every MCP error result pass the same funnel over everything the process holds. Success output is never funnelled.",
+   "why": "class_harness.py secret-echo drives the built CLI and MCP server against a fake server that reflects each configured credential in every encoding; before press 4.34.0 the generated masks cover only the raw, QueryEscape and PathEscape forms (cli-printing-press #5145), so a fresh print fails it. Press 4.34.0 (#5169) masks encoded forms too; the funnel stays for the connector's hand-written code (token endpoints, novel commands), which the generated masks never see. Matching encoded needles one at a time never converged in review, so the fix is a decode-then-check backstop that withholds the whole text and fails closed (text over 1 MiB or work past the cap is withheld). The withheld notice keeps the auth reading of an auth failure, so exit codes still classify. Known limits: values under 8 characters are only masked as written; case-changed, split-and-interleaved, compressed or encrypted echoes are not reconstructed. A reprint that drops these edits fails class_harness.py secret-echo in CI and these asserts; re-run tools/maintainer/apply_secret_funnel.py --slug <slug>.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: cli-printing-press issue #5145 (encoded credential echo). The generated maskCredentialText should end in a decode-then-check backstop over every held credential, and the error-body and token-endpoint paths should check the whole body before the display cut.",
+   "asserts": [
+    {
+     "file": "cli/internal/cliutil/secret_funnel.go",
+     "contains": "func FunnelEchoes(text string, secrets []string) bool {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/secret_funnel_test.go",
+     "contains": "func TestFunnelRecognizesEveryEncodingOfAHeldSecret(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "held = append(held, value)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "return cliutil.FunnelWithhold(masked, held)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "func (c *Client) shownErrorBody(body []byte, extraCredentials ...string) string {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "not_contains": "cliutil.SanitizeErrorBody(string(body))"
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "not_contains": "cliutil.SanitizeErrorBody(truncateBody(body))"
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "bodyText := c.shownErrorBody(respBody, authHeader)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "not_contains": "bodyText := truncateBody(respBody)"
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "c.shownSummary(respBody, summary, authHeader)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "func (c *Client) shownSummary(body []byte, summary string, extraCredentials ...string) string {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "funnelShownError(err),",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "not_contains": "\"error\": err.Error(),"
+    },
+    {
+     "file": "cli/internal/cliutil/secret_funnel.go",
+     "contains": "var funnelSteps = []func(string) []string{",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/secret_funnel.go",
+     "contains": "funnelTextStep(funnelIdentityUnescape),",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/secret_funnel.go",
+     "contains": "func FunnelHeld(text string) string {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/secret_funnel_test.go",
+     "contains": "func TestFunnelCodexRound2(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/secret_funnel_cli.go",
+     "contains": "func funnelCommandErrors(root *cobra.Command) {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/secret_funnel_cli_test.go",
+     "contains": "func TestFunnelCommandErrorsWithholdsAnEchoedCredential(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/root.go",
+     "contains": "funnelCommandErrors(rootCmd)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/cisco-duo-mcp/main.go",
+     "contains": "server.WithToolHandlerMiddleware(funnelToolErrors),",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/cisco-duo-mcp/secret_funnel_mcp.go",
+     "contains": "func funnelToolErrors(next server.ToolHandlerFunc) server.ToolHandlerFunc {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/cmd/cisco-duo-mcp/secret_funnel_mcp_test.go",
+     "contains": "func TestFunnelToolErrorsWithholdsAnEchoedCredential(t *testing.T) {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "c.holdCredentials()",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/client/client.go",
+     "contains": "cliutil.FunnelHold(authHeader)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
    "id": "duo-v5-hmac-signer-subaccount-routing",
    "summary": "Hand-written Duo Admin API v5 HMAC-SHA512 request signer with MSP subaccount routing, installed on every CLI and MCP client",
    "why": "Duo signs every Admin API request (https://duo.com/docs/adminapi#authentication); the generated client only knows a static Basic header, so without this transport every call answers 401 code 40101. internal/client/duo_signer.go replaces the generated 'Basic ikey:skey' header with a per-request v5 signature (the secret key never leaves the process) and routes a pinned subaccount to that subaccount's own api_hostname with account_id. Two security properties the factory's 11 Codex review rounds converged on: (1) only an exact cached account ID is answered from the subaccount cache - a name is always re-resolved against a freshly fetched /accounts/v1/account/list, so a newly created or newly duplicated name is never routed to a stale tenant; (2) an Authorization header the signer cannot parse is DROPPED, never forwarded unsigned (it may still carry the secret), and Duo answers 401 itself. internal/cli/duo_hooks.go installs the signer through registerClientHook on CLI and MCP clients, declares the root --account-id flag (env CISCO_DUO_ACCOUNT_ID), and keeps a separate local store per pinned subaccount (pinSubaccountDataDir) so one customer's mirror can never be adopted by another. Source of truth: ~/Documents/Dev/cli-factory/cisco-duo/handwritten/ (re-applied by tools/regen.sh). The factory HANDFIXES.md rows for internal/config/cisco_duo_config.go (StoreScopeIdentity) and the go.mod golang.org/x/net v0.60.0 pin are superseded in the published tree: store isolation moved to pinSubaccountDataDir, and x/net is no longer a dependency at all. Codex review 2026-10-13 (P1): a store keyed by a subaccount NAME (subaccounts/name-<slug>-<hash>) was never tied to an account, so after a customer rename or reassignment the name's mirror held the previous customer's data and a sync mixed both. The signer now reports every resolution through client.AccountResolvedHook, and duo_hooks.go bindNameStore writes the resolved account ID into an account-id marker on first use and refuses the store (HTTP 400 40002, naming the new ID) once the name resolves elsewhere; ID-keyed stores need no marker. Receipt: stub e2e, run 1 bound the name to DA..A, run 2 after the name moved to DB..B was refused, run 3 by ID succeeded. A local-only read sends no request, so it cannot notice the move before the next live call (documented: pin by ID). Codex review round 2: the binding skipped every ID-SHAPED pin, so a subaccount whose NAME looks like an account ID escaped it; it now skips only a pin that resolved to itself (the account's own ID). The marker is read through cliutil.ReadFileWithLegacyFallback, which keeps gosec G703 off the env-derived path, and written 0600 by claimStoreMarker (round 5). Codex review round 3: (a) ID pins are bound too (an account deleted and its ID string later used as another account's name would otherwise adopt the old mirror), so the only skip is a request for a subaccount other than the pin; (b) `sync --param/--global-param account_id=...` is refused (refuseSyncParams), because it fetched one subaccount into the current store; --account-id routes the sync and gives it its own store. Receipts: the old skip fails TestNameStoreBoundToResolvedAccount; stub e2e `sync --param account_id=...` exits 2 before any request. Codex round 4: `sync --resource-param <resource>:account_id=...` was a third route around the guard; it is refused too (TestRefuseSyncParams; e2e exit 2 for all forms). Codex round 5: (a) the sync-param guard now runs AFTER the generated pre-run, which applies a saved --profile's values, so a profile cannot carry account_id past it (e2e: profile-carried param exits 2 with zero requests; a benign profile still syncs); (b) the store marker is published by claimStoreMarker with a hard link, so two first runs racing on one store cannot both claim it (TestClaimStoreMarkerIsExclusive fails when the link is swapped for an overwriting rename). Codex round 6: (a) the generated response cache keys on the request as built, so any name-routed call (the billing commands' own local --account-id, an MCP execute account_id) could be served a reassigned name's response; the client hook now sets NoCache unconditionally (e2e: two identical reads reach the API twice; with the cache, once); (b) sync refuses every filter parameter except limit, because sync marks what it fetched as complete and the audits trust that (a filtered mirror reported a partial tenant as clean). Codex round 7: limit is refused too (limit=1 ends the paginator after one page, a partial mirror marked complete), so sync takes no --param/--global-param/--resource-param at all. Adversarial round 6 (pass; P2s fixed): on a filesystem without hard links (exFAT) the marker claim falls back to an O_EXCL create (e2e on an exFAT disk image: binds, re-runs, refuses a moved name); the three refused sync flags are hidden, so --help and the MCP sync tool schema no longer advertise them. Codex round 8 (P2) + round 9 (P1 on the first fix): the O_EXCL fallback creates the marker before writing it, so a concurrent first run could read it empty and report a false tenant mismatch. bindNameStore now waits up to 1s for a concurrent claimant to finish; a marker still empty after that is refused with an explicit 'empty account-id marker' error and is NEVER overwritten (round 9 showed a takeover lets a delayed claimant's account A be overwritten by B, which adopts A's store). TestEmptyStoreMarker fails against both the pre-fix code (false mismatch) and the takeover (overwrite). Adversarial round 7 (pass; P2 fixed): the empty-marker refusal advises deleting the store DIRECTORY, not just the marker, because a crash can leave the marker empty next to another tenant's synced rows, and deleting only the marker would let the next run adopt them. Codex merge review 2026-10-15 (P1, see request-account-must-match-pin): the hook now always receives the PIN and the account it resolved to, on every request routed while a pin is set, so a name-keyed store is checked even when the request itself names the same account by ID.",

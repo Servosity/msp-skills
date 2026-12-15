@@ -1,0 +1,16 @@
+--- a/source
++++ b/source
+@@ -74,5 +74,5 @@
+ 	t.Setenv("SUPEROPS_API_TOKEN", "sop-mcp-identity-token")
+ 	t.Setenv("SUPEROPS_SUBDOMAIN", "acme-a")
+-	runCLI(t, "learnings", "list", "--json")
++	runCLI(t, "teach", "--query", "fixture", "--resource-type", "tickets", "--resource", "T-1", "--no-validate")
+ 	runCLI(t, "sync", "--resources", "tickets")
+ 
+@@ -154,5 +154,5 @@
+ 	}
+ 
+-	runCLI(t, "learnings", "list", "--json")
++	runCLI(t, "teach", "--query", "fixture", "--resource-type", "tickets", "--resource", "T-1", "--no-validate")
+ 	for _, query := range []string{"SELECT tenant FROM superops_store_tenant", "SELECT scope_key FROM sync_state"} {
+ 		result := callMCPSQL(t, context.Background(), query)

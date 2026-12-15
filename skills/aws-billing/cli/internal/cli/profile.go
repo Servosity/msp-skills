@@ -60,7 +60,16 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-	data, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)
+	// Hand-fix (handfixes.json loose-profile-store-refused): use the same handle for the trust check and the read.
+	data, trusted, err := cliutil.ReadConfigTrust(p)
+	sourcePath := p
+	if os.IsNotExist(err) && legacy != "" {
+		data, trusted, err = cliutil.ReadConfigTrust(legacy)
+		sourcePath = legacy
+	}
+	if err == nil && !trusted {
+		return nil, fmt.Errorf("refusing profiles from an untrusted file")
+	}
 	credkit.HoldBody(data) // Hand-fix (handfixes.json credkit-wiring): a value under a credential flag's name, every duplicate
 	if err != nil {
 		if os.IsNotExist(err) || sourcePath == legacy {
