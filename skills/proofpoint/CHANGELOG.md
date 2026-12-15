@@ -4,6 +4,13 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.12] - unreleased
+
+### Changed
+- SIEM sync catches up from its saved checkpoint in windows of at most one hour. It saves each completed window and resumes there after an interruption. For a checkpoint older than TAP's seven-day retention, sync recovers the available history and keeps previously cached events. Machine output reports the expired interval in `retention_gaps`, and `--strict` exits unsuccessfully when history has expired.
+- Default sync fetches both blocked and delivered message feeds. Use `sync --resources siem` for the aggregate feed. Forensics requires a threat or campaign ID and stays available through explicit sync and the `forensics` command.
+- Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
+
 ## [0.1.11] - 2026-11-14
 
 ### Fixed

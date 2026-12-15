@@ -1168,6 +1168,11 @@ def loose_profile_cases(m, expect) -> None:
         w(skill / rel, (skill / rel).read_text().replace(m.LPS_GUARD, "if false {"))
         expect(apply("acme", check=True) == 1, "a refusal removed by hand is caught")
 
+        path_only = '\nfunc profileStorePath() (string, error) {\n\treturn filepath.Join(dir, "profiles.json"), nil\n}\n'
+        skill = connector("pathonly", LPS_SRC + path_only)
+        expect(apply("pathonly") == 0 and "os.MkdirAll(filepath.Dir(p), 0o700)" in (skill / rel_test).read_text()
+               and apply("pathonly", check=True) == 0, "the fixture creates the parent for a read-only path resolver")
+
 
 def sync_writer_cases(m, expect) -> None:
     hid = "sync-event-writer-serialized"

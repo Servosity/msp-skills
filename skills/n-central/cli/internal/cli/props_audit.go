@@ -102,7 +102,7 @@ per-device).`,
 				path := "/devices/" + d.deviceID + "/custom-properties"
 				raw, gerr := c.Get(cmd.Context(), path, nil)
 				if gerr != nil {
-					fmt.Fprintf(cmd.ErrOrStderr(), "warning: custom-properties fetch failed for device %s: %v\n", d.deviceID, classifyAPIError(gerr, flags))
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: custom-properties fetch failed for device %s: %v\n", d.deviceID, classifyAPIError(cmd.ErrOrStderr(), gerr, flags))
 					cust.Missing++
 					cust.MissingDevices = append(cust.MissingDevices, propsDevice{DeviceID: d.deviceID, LongName: d.longName})
 					continue

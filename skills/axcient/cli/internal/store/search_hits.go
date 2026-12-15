@@ -9,6 +9,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"strings"
@@ -24,10 +25,14 @@ type SearchHit struct {
 // row's resource_type, letting callers label results without re-deriving the
 // type from the data blob.
 func (s *Store) SearchHits(query string, limit int, resourceTypes ...string) ([]SearchHit, error) {
+	return s.SearchHitsContext(context.Background(), query, limit, resourceTypes...)
+}
+
+func (s *Store) SearchHitsContext(ctx context.Context, query string, limit int, resourceTypes ...string) ([]SearchHit, error) {
 	if limit <= 0 {
 		limit = 50
 	}
-	matchQuery := ftsMatchQuery(query)
+	matchQuery := FTSMatchQuery(query)
 	if matchQuery == "" {
 		return nil, nil
 	}
@@ -39,7 +44,7 @@ func (s *Store) SearchHits(query string, limit int, resourceTypes ...string) ([]
 	var rows *sql.Rows
 	var err error
 	if resourceType != "" {
-		rows, err = s.db.Query(
+		rows, err = s.db.QueryContext(ctx,
 			`SELECT r.resource_type, r.data FROM resources r
 			 JOIN resources_fts f ON r.id = f.id AND r.resource_type = f.resource_type
 			 WHERE resources_fts MATCH ?
@@ -49,7 +54,7 @@ func (s *Store) SearchHits(query string, limit int, resourceTypes ...string) ([]
 			matchQuery, resourceType, limit,
 		)
 	} else {
-		rows, err = s.db.Query(
+		rows, err = s.db.QueryContext(ctx,
 			`SELECT r.resource_type, r.data FROM resources r
 			 JOIN resources_fts f ON r.id = f.id AND r.resource_type = f.resource_type
 			 WHERE resources_fts MATCH ?

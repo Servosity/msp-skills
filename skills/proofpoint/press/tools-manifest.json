@@ -1,7 +1,7 @@
 {
   "api_name": "proofpoint",
   "base_url": "https://tap-api-v2.proofpoint.com/v2",
-  "description": "Proofpoint Targeted Attack Protection (TAP) Threat Insight API. Query SIEM click/message threat events, campaign intelligence, per-threat forensics, Very Attacked People and top clickers, threat summaries, and decode TAP-rewritten (urldefense) URLs. Authentication is HTTP Basic over TLS using a TAP service principal and secret created in the TAP Dashboard under Settings.",
+  "description": "Every TAP Threat Insight endpoint, plus a local threat store that answers the cross-endpoint questions — who is both attacked and clicking, what touched this user — inside Proofpoint's punishing daily quotas.",
   "mcp_ready": "full",
   "http_transport": "standard",
   "auth": {
@@ -75,7 +75,7 @@
     },
     {
       "name": "forensics_get",
-      "description": "Provide exactly one of threatId or campaignId. threatId queries are limited to 50 per rolling 24 hours; campaignId queries to 1800. Optional: threatId, campaignId, includeCampaignForensics (default: false). Returns array of ForensicReport.",
+      "description": "Provide exactly one of threatId or campaignId. threatId queries are limited to 50 per rolling 24 hours; campaignId queries to 1800. Optional: threatId, campaignId, includeCampaignForensics (default: false). Returns the ForensicsResponse.",
       "method": "GET",
       "path": "/forensics",
       "params": [
@@ -101,7 +101,7 @@
     },
     {
       "name": "people_list-top-clickers",
-      "description": "List users who clicked the most malicious links in a window. Optional: window (default: 30), size (default: 100), page (default: 1). Returns array of ClickerUser.",
+      "description": "List users who clicked the most malicious links in a window. Optional: window (default: 30), size (default: 100), page (default: 1). Returns the TopClickersResponse.",
       "method": "GET",
       "path": "/people/top-clickers",
       "params": [
@@ -127,7 +127,7 @@
     },
     {
       "name": "people_list-vap",
-      "description": "List Very Attacked People (highest attack index) for a window. Optional: window (default: 30), size (default: 1000), page (default: 1). Returns array of VapUser.",
+      "description": "List Very Attacked People (highest attack index) for a window. Optional: window (default: 30), size (default: 1000), page (default: 1). Returns the VapResponse.",
       "method": "GET",
       "path": "/people/vap",
       "params": [
@@ -445,6 +445,38 @@
           "required": true
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "SIEM window-loop backfill",
+      "command": "backfill",
+      "description": "Reconstruct up to 7 days of SIEM threat events in one command — the CLI auto-loops the API's mandatory 1-hour windows and persists every page locally."
+    },
+    {
+      "name": "Incident brief composer",
+      "command": "incident",
+      "description": "Turn a threatId into a single incident brief: severity, actors, malware, techniques, forensic evidence, and every local event that touched it."
+    },
+    {
+      "name": "Flat IOC extractor",
+      "command": "iocs",
+      "description": "Flatten TAP's nested forensic evidence tree into a paste-ready indicator table: hashes, URLs, domains, IPs, files, registry keys, processes."
+    },
+    {
+      "name": "VAP and top-clicker overlap",
+      "command": "risk-overlap",
+      "description": "List the people who are both Very Attacked AND top clickers — attack index beside click count — your highest-risk humans."
+    },
+    {
+      "name": "Per-user activity timeline",
+      "command": "user",
+      "description": "Everything the local store knows about one person: clicks, threat messages, VAP status, and clicker status in one view."
+    },
+    {
+      "name": "Campaign threats expansion",
+      "command": "campaign-threats",
+      "description": "Expand one campaign into the threats inside it, enriched with severity and family from the local threat store."
     }
   ]
 }

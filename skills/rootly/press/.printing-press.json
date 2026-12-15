@@ -1,0 +1,142 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-12-09T21:41:16.615332Z",
+  "printing_press_version": "4.35.6",
+  "api_name": "rootly",
+  "display_name": "Rootly",
+  "cli_name": "rootly-pp-cli",
+  "creator": {
+    "handle": "dstevens",
+    "name": "Damien Stevens"
+  },
+  "contributors": [
+    {
+      "handle": "DamienStevens",
+      "name": "Damien Stevens"
+    }
+  ],
+  "owner": "dstevens",
+  "printer": "dstevens",
+  "printer_name": "Damien Stevens",
+  "spec_path": "spec.json",
+  "spec_format": "openapi3",
+  "spec_source": "official",
+  "spec_checksum": "sha256:21caf14cd7337053cc12b60f825f7072d13b96b4fcb57044426aee8e70227968",
+  "run_id": "20261209-214116",
+  "category": "monitoring",
+  "description": "Every Rootly incident, alert, and on-call object as a typed command, with a local SQLite mirror for offline analytics.",
+  "mcp_binary": "rootly-pp-mcp",
+  "mcp_tool_count": 534,
+  "mcp_ready": "full",
+  "api_version": "v1",
+  "auth_type": "bearer_token",
+  "auth_preference": "bearer_auth",
+  "auth_env_vars": [
+    "ROOTLY_API_KEY",
+    "ROOTLY_API_TOKEN"
+  ],
+  "auth_env_var_specs": [
+    {
+      "name": "ROOTLY_API_KEY",
+      "kind": "per_call",
+      "required": true,
+      "sensitive": true,
+      "description": "Rootly API key, sent as a Bearer token (JSON:API). Create one at Rootly > Settings > API Keys. Set this OR ROOTLY_API_TOKEN."
+    },
+    {
+      "name": "ROOTLY_API_TOKEN",
+      "kind": "per_call",
+      "required": false,
+      "sensitive": true,
+      "description": "Accepted as an alias for ROOTLY_API_KEY (the variable the Rootly MCP server uses)."
+    }
+  ],
+  "auth_key_url": "https://api.rootly.com/v1",
+  "novel_features": [
+    {
+      "name": "Related past incidents",
+      "command": "related",
+      "description": "Find the past incidents most similar to a given one, ranked, so you can see how this class of problem played out before."
+    },
+    {
+      "name": "Incident war room",
+      "command": "war-room",
+      "description": "One screen for an active incident: header, severity/status, full timeline, open action items, the on-call for the affected service, and the next escalation rung."
+    },
+    {
+      "name": "What fixed it last time",
+      "command": "fixed-last-time",
+      "description": "Mine the resolution notes and action items from a service's past incidents to surface what actually resolved this class of problem."
+    },
+    {
+      "name": "Coverage gap detector",
+      "command": "coverage-gaps",
+      "description": "Scan every on-call schedule for unstaffed windows over the next N days so you catch holiday and weekend gaps before a page is missed."
+    },
+    {
+      "name": "MTTR / MTTA analytics",
+      "command": "mttr",
+      "description": "Compute mean time to acknowledge and resolve from incident timestamps, grouped by service, team, or severity, with optional volume counts."
+    },
+    {
+      "name": "Service reliability scorecard",
+      "command": "service-health",
+      "description": "Per-service scorecard: incident count, MTTR, last incident, open action items, current on-call, and SLA status in one row."
+    },
+    {
+      "name": "Who's on call everywhere",
+      "command": "oncall-now",
+      "description": "Show who is on call right now across every schedule and service in one table, escalation tier included."
+    },
+    {
+      "name": "Shift handoff summary",
+      "command": "handoff",
+      "description": "End-of-shift summary: incidents opened, closed, and still open during the outgoing shift window, plus open action items and severity mix."
+    },
+    {
+      "name": "Post-mortem skeleton",
+      "command": "postmortem-skeleton",
+      "description": "Emit a paste-ready post-mortem markdown skeleton for an incident: timeline, action items, severity, duration, and affected services."
+    },
+    {
+      "name": "Pre-deploy guard",
+      "command": "deploy-guard",
+      "description": "Pre-deploy gate for a service: checks for an open incident, confirms someone is on call, and flags recent flakiness, returning a non-zero exit code when it is unsafe to ship."
+    },
+    {
+      "name": "On-call burden report",
+      "command": "oncall-load",
+      "description": "Rank people by on-call hours and pages received across every schedule, so uneven rotations and burnout risk surface before someone quits."
+    },
+    {
+      "name": "Escalation path trace",
+      "command": "escalation-trace",
+      "description": "Print the full ordered escalation ladder for a service or incident \u2014 every rung, the policy it comes from, who currently sits at each level, and the delay before the next page."
+    },
+    {
+      "name": "Action-item backlog",
+      "command": "action-items-overdue",
+      "description": "List every open or overdue incident action item across all incidents, grouped by owner or team, with incident, severity, and age."
+    },
+    {
+      "name": "Config drift / snapshot diff",
+      "command": "config-diff",
+      "description": "Diff the current synced Rootly config (services, escalation policies, workflows, severities, schedules) against the last saved snapshot to see what was added, removed, or changed \u2014 'config-diff --save' records the baseline."
+    },
+    {
+      "name": "Severity SLA breach watch",
+      "command": "sla-breach",
+      "description": "List incidents that have breached or are about to breach their SLA target, sorted by time remaining, with a non-zero exit when any active breach exists."
+    },
+    {
+      "name": "Alert noise / flapping report",
+      "command": "alert-noise",
+      "description": "Rank alert sources and services by alert volume, repeat-fire rate, and how many alerts never became incidents \u2014 the signal-to-noise view that finds a flapping integration."
+    },
+    {
+      "name": "Incident digest since",
+      "command": "digest",
+      "description": "Time-windowed rollup of everything that moved since a timestamp: incidents opened/resolved, severity changes, new action items, alerts fired."
+    }
+  ]
+}

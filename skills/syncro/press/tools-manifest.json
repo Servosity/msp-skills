@@ -2692,7 +2692,7 @@
     },
     {
       "name": "invoices_line-items_create",
-      "description": "Required permission: Invoices - Edit. Required: id. Optional: cost, discount_dollars, id (plus 5 more).",
+      "description": "Required permission: Invoices - Edit. Required: id. Optional: cost, discount_dollars, id-2 (plus 5 more).",
       "method": "POST",
       "path": "/invoices/{id}/line_items",
       "params": [
@@ -2778,7 +2778,7 @@
     },
     {
       "name": "invoices_line-items_update",
-      "description": "This updates an existing Invoice's line item, all parameters overwrite existing params. Required: id, line_item_id. Optional: cost, discount_dollars, id (plus 5 more).",
+      "description": "This updates an existing Invoice's line item, all parameters overwrite existing params. Required: id, line_item_id. Optional: cost, discount_dollars, id-2 (plus 5 more).",
       "method": "PUT",
       "path": "/invoices/{id}/line_items/{line_item_id}",
       "params": [
@@ -7405,6 +7405,58 @@
           "description": "Visibility"
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "Uninvoiced time",
+      "command": "billing uninvoiced",
+      "description": "Find logged-but-unbilled labor across every customer so no billable time slips."
+    },
+    {
+      "name": "Invoice drift audit",
+      "command": "billing drift",
+      "description": "Surface tickets closed long ago that have logged time but were never invoiced."
+    },
+    {
+      "name": "AR aging report",
+      "command": "billing ar-aging",
+      "description": "Bucket unpaid invoices into 0-30/30-60/60-90/90+ day aging tiers."
+    },
+    {
+      "name": "Customer profitability",
+      "command": "customers margin",
+      "description": "Compare logged labor against invoiced revenue per customer over a window."
+    },
+    {
+      "name": "SLA aging triage",
+      "command": "tickets aging",
+      "description": "List open tickets past SLA with no comment in the last N hours."
+    },
+    {
+      "name": "Patch gap sweep",
+      "command": "assets patch-gaps",
+      "description": "Rank assets missing critical patches across every customer."
+    },
+    {
+      "name": "Alert noise ranking",
+      "command": "alerts noise",
+      "description": "Rank customers by RMM alert volume over a time window."
+    },
+    {
+      "name": "Alert to ticket orphans",
+      "command": "alerts orphans",
+      "description": "Surface RMM alerts that never became a ticket within a window."
+    },
+    {
+      "name": "Snapshot diff",
+      "command": "snapshot diff",
+      "description": "Diff two retained local sync snapshots across all entities."
+    },
+    {
+      "name": "Customer 360",
+      "command": "customers profile",
+      "description": "One-shot cross-entity customer snapshot: open tickets, assets, AR balance, contracts, and latest RMM alerts in a single card."
     }
   ]
 }
