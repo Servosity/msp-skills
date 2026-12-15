@@ -1,0 +1,10 @@
+{
+  "write_cli": {
+    "target": "devices refetch-profile",
+    "args": [
+      "--target-id=00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "POST",
+    "path": "/api/v1/admin/dispatcher/refetch-profile"
+  }
+}

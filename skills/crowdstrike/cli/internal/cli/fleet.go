@@ -17,7 +17,7 @@ func newNovelFleetCmd(flags *rootFlags) *cobra.Command {
 			"child CID into one local store; the rollups (scorecard, vulns, stale, " +
 			"policy-drift, alerts, search, tenants, remediate, trend) then answer " +
 			"cross-tenant questions instantly and offline.",
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelFleetAlertsCmd(flags))

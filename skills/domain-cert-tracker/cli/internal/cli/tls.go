@@ -15,7 +15,7 @@ func newNovelTlsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "tls",
 		Short:       "Live TLS checks: probe the certificate a host serves",
 		Example:     "  domain-cert-tracker-cli tls probe example.com --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelTlsProbeCmd(flags))

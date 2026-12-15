@@ -63,10 +63,15 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 		}
 	}
 	// The registry and read tools, the local-store queries and the six novel
-	// local-store views (and their parent groups) read only.
+	// local-store views read only. Help-only parents do not expose a tool.
+	for _, parent := range []string{"subs", "payments", "company"} {
+		if _, exposed := tools[parent]; exposed {
+			t.Errorf("%s: help-only grouping parent was registered", parent)
+		}
+	}
 	for _, name := range []string{"appdirect_search", "appdirect_get", "appdirect_read", "search", "sql", "context",
 		"reconcile", "subs_changed", "payments_unpaid", "pipeline", "pipeline_stale", "company_show",
-		"subs", "payments", "company", "workflow_status", "learnings_list", "learnings_stats", "learnings_candidates", "recall", "playbook_list", "tail", "analytics"} {
+		"workflow_status", "learnings_list", "learnings_stats", "learnings_candidates", "recall", "playbook_list", "tail", "analytics"} {
 		entry, ok := tools[name]
 		if !ok {
 			t.Fatalf("%s not registered", name)

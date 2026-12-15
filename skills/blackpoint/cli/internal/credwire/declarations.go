@@ -51,6 +51,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:tls-key", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:BLACKPOINT_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "header:" + cliutil.TenantSelectorHeader, Reason: "selects a tenant: a UUID every row of that tenant repeats, not a credential"},
 		{Source: "response:password", Reason: "a dark web exposure's breached password: data about a third-party breach, not a credential this program uses. The client masks it by name before any sink (cliutil.MaskedResponseFields), and holding it would withhold every later result sharing eight characters with it"},
 		{Source: "response:ikey", Reason: "Duo's integration key: it identifies an integration and authenticates nothing without skey"},

@@ -197,6 +197,7 @@ func deliverWebhook(url string, body []byte, compact bool) error {
 			return http.ErrUseLastResponse
 		},
 	}
+	httpClient.Transport = webhookRedirectTransport{httpClient.Transport}
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("posting to webhook: %w", err)

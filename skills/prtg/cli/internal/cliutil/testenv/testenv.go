@@ -33,6 +33,7 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"PRTG_API_KEY",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

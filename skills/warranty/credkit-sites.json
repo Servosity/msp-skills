@@ -135,6 +135,54 @@
    "count": 1,
    "kind": "exempt",
    "reason": "a config file or run profile store read only to hold what it carries, before any output; the bytes reach nothing but credkit.Hold"
+  },
+  {
+   "file": "internal/mcp/cobratree/shellout.go",
+   "func": "typedPositionalItems",
+   "what": "reflect",
+   "count": 6,
+   "kind": "exempt",
+   "reason": "Reads the kind, length and individual elements of a Go array or slice supplied to the positional decoder. Each element undergoes scalar and argv validation."
+  },
+  {
+   "file": "internal/mcp/cobratree/shellout.go",
+   "func": "formatPositionalScalar",
+   "what": "reflect",
+   "count": 8,
+   "kind": "exempt",
+   "reason": "Reads signed, unsigned or floating point values and their precision from Go numeric aliases. The result is formatted with strconv and validated as one argv item."
+  },
+  {
+   "file": "internal/mcp/cobratree/shellout.go",
+   "func": "positionalValueKind",
+   "what": "reflect",
+   "count": 4,
+   "kind": "exempt",
+   "reason": "Reads the Go kind of an invalid positional value to name its shape in a diagnostic. The value itself is never formatted here."
+  },
+  {
+   "file": "internal/cli/deliver.go",
+   "func": "deliverWebhook",
+   "what": "net/http.Client.Transport",
+   "count": 1,
+   "kind": "exempt",
+   "reason": "The redirect wrapper holds the existing credkit.Transport(nil) from deliverWebhook and delegates the single request to that guard before processing the response Location."
+  },
+  {
+   "file": "internal/cli/deliver.go",
+   "func": "deliverWebhook",
+   "what": "convert:warranty-pp-cli/internal/cli.webhookRedirectTransport.RoundTrip",
+   "count": 1,
+   "kind": "exempt",
+   "reason": "The redirect wrapper holds the existing credkit.Transport(nil) from deliverWebhook and delegates the single request to that guard before processing the response Location."
+  },
+  {
+   "file": "internal/cli/webhook_redirect.go",
+   "func": "webhookRedirectTransport.RoundTrip",
+   "what": "net/http.RoundTripper.RoundTrip",
+   "count": 1,
+   "kind": "exempt",
+   "reason": "The redirect wrapper holds the existing credkit.Transport(nil) from deliverWebhook and delegates the single request to that guard before processing the response Location."
   }
  ]
 }

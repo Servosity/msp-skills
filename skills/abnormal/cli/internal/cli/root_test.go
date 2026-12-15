@@ -23,6 +23,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	defaultRateLimit = 0
 	// See client.OutboundGuard: no test here runs credkit.Start.
 	client.OutboundGuard = func(rt http.RoundTripper) http.RoundTripper { return rt }
 	cliutil.NoHolds()

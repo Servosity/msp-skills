@@ -2465,6 +2465,20 @@ def workflow_problems(gate_yml: str, release_yml: str) -> list[str]:
         problems.append("release.yml's security_gate job must keep setup-go caching off and restore no cache")
     if 'export GOTOOLCHAIN="go$SCANNER_GO" CGO_ENABLED=0 GOFLAGS=-trimpath' not in rel_gate:
         problems.append("release.yml must build the scanners with the reproducible contract")
+    # setup-go exports GOTOOLCHAIN=local. The scanner compiler can be older
+    # than the module, so check the last setup before connector analysis.
+    pr_gate = code_text.partition("\n  gate:\n")[2]
+    pr_gate = re.split(r"\n  [A-Za-z0-9_-]+:\n", pr_gate, maxsplit=1)[0]
+    for label, job, module in (
+        ("security-gate.yml", pr_gate, "skills/${{ matrix.slug }}/cli/go.mod"),
+        ("release.yml", rel_gate, "${{ steps.connector.outputs.module }}"),
+    ):
+        lines = [ln for ln in job.splitlines() if not ln.lstrip().startswith("#")]
+        before, warm, after = "\n".join(lines).partition("go vet ")
+        setup_steps = [s for s in before.split("\n      - ") if "uses: actions/setup-go@" in s]
+        if (not warm or not setup_steps or f"go-version-file: {module}" not in setup_steps[-1]
+                or "uses: actions/setup-go@" in after or "--require-scanners" not in after):
+            problems.append(f"{label}: select the connector go.mod for warm-up and scanning")
     # -I: a PR can add tools/maintainer/json.py (or ./re.py, ./pip/) and Python would
     # import it ahead of the standard library from the script's or current directory.
     for ln in gate_code:
@@ -2561,6 +2575,11 @@ def _self_test_workflows() -> int:
          False),
         ("release builds scanners without the reproducible contract", gate_yml, rel_yml.replace(
             'export GOTOOLCHAIN="go$SCANNER_GO" CGO_ENABLED=0 GOFLAGS=-trimpath', "true"), False),
+        ("PR scans with the scanner compiler", gate_yml.replace(
+            "go-version-file: skills/${{ matrix.slug }}/cli/go.mod", "go-version: ${{ env.SCANNER_GO }}"),
+         rel_yml, False),
+        ("release scans with a floating Go version", gate_yml, rel_yml.replace(
+            "go-version-file: ${{ steps.connector.outputs.module }}", 'go-version: "1.26"'), False),
         ("the inline zizmor-ignore refusal searches nothing", gate_yml.replace(
             "if git grep -nE 'zizmor:", "if printf x | grep -nE 'zizmor:"), rel_yml, False),
         ("the inline zizmor-ignore refusal does not fail", gate_yml.replace(

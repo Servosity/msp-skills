@@ -22,6 +22,9 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 	s := server.NewMCPServer("mirror-confirm", "test")
 	RegisterTools(s)
 	tools := s.ListTools()
+	if _, exposed := tools["fleet"]; exposed {
+		t.Error("help-only fleet parent was registered")
+	}
 	if len(tools) < 30 {
 		t.Fatalf("only %d tools registered", len(tools))
 	}
@@ -53,7 +56,7 @@ func TestRegisteredMirroredWritesNeedConfirm(t *testing.T) {
 			t.Errorf("%s: a Domotz write must carry the confirm gate", name)
 		}
 	}
-	for _, name := range []string{"domotz_search", "domotz_read", "domotz_get", "fleet", "fleet_agents", "fleet_alerts",
+	for _, name := range []string{"domotz_search", "domotz_read", "domotz_get", "fleet_agents", "fleet_alerts",
 		"fleet_breakdown", "fleet_events", "fleet_health", "fleet_inventory", "fleet_ip_conflicts", "fleet_new",
 		"fleet_offline", "fleet_speedtest", "fleet_stale", "fleet_triggers", "fleet_unalerted", "fleet_unmonitored", "topology", "drift",
 		"sql", "search"} {

@@ -11,7 +11,7 @@ func newNovelMrrCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "mrr",
 		Short:       "Recurring revenue: current MRR, the movement waterfall, per-client revenue, and snapshot sync",
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newNovelMrrNowCmd(flags))

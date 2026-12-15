@@ -1,0 +1,20 @@
+{
+  "read_cli": {
+    "target": "accepted-domains",
+    "args": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "method": "POST",
+    "path": "/adminapi/v2.0/00000000-0000-4000-8000-000000000001/AcceptedDomain"
+  },
+  "write_cli": {
+    "target": "auto-reply set",
+    "args": [
+      "00000000-0000-4000-8000-000000000001",
+      "--identity=class-test@example.invalid",
+      "--auto-reply-state=Disabled"
+    ],
+    "method": "POST",
+    "path": "/adminapi/beta/00000000-0000-4000-8000-000000000001/InvokeCommand"
+  }
+}

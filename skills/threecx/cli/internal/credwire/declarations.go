@@ -122,6 +122,7 @@ var Declarations = credkit.Declarations{
 		{Source: "env:THREECX_MCP_HTTP_TOKEN", Allowed: nil},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:THREECX_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "response:VMPIN", Reason: "a voicemail PIN in a listing often equals the extension number beside it; replaced by name in every response, stored nowhere"},
 		{Source: "response:PinNumber", Reason: "a user PIN in a listing often equals the extension number beside it; replaced by name in every response, stored nowhere"},
 		// config:<key> for every key in cliutil.NotCredentials, which the per-read

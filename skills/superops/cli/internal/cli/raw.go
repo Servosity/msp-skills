@@ -45,7 +45,7 @@ it prints the request it would send.
 This is the supported path for any operation the typed commands do not wrap yet
 (e.g. createTicket, updateTicket, resolveAlerts, reference-data lookups). Pair
 with --dry-run to print the exact request without sending it.`,
-		Annotations: map[string]string{"mcp:read-only": "false"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "false"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newRawOpCmd(flags, "query", false))

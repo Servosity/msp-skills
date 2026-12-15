@@ -56,7 +56,7 @@ jobs:
       mcpb_asset: ${{ steps.gen.outputs.mcpb_asset }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Reads the repo to compute a matrix; never pushes. No git-usable
           # credential is left in .git/config for anything this job runs.
@@ -85,14 +85,14 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # This job downloads and executes third-party scanners. It never
           # pushes, so it must not leave a git-usable repository credential in
           # .git/config where a compromised scanner could read it.
           persist-credentials: false
       - name: Setup Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
           # Cold on purpose: this job executes third-party scanners, so it never
@@ -172,6 +172,25 @@ jobs:
             echo "::error::a required scanner did not install after 3 attempts (fail-closed)"
           fi
           exit "$rc"
+      # The cold scanner build above pins its own compiler. Select the same
+      # module as the release build before loading any connector packages.
+      - name: Locate the tagged connector module
+        id: connector
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          slug="${TAG%-v*}"
+          [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || exit 1
+          if [ -f "skills/$slug/cli/go.mod" ]; then
+            echo "module=skills/$slug/cli/go.mod" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up connector Go
+        if: steps.connector.outputs.module != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ steps.connector.outputs.module }}
+          cache: false
       - name: Pre-warm scanner caches for the tagged connector
         env:
           TAG: ${{ github.ref_name }}
@@ -195,7 +214,13 @@ jobs:
           slug="${TAG%-v*}"
           if [ -f "skills/$slug/cli/go.mod" ]; then
             echo "::group::pre-warm $slug"
-            (cd "skills/$slug/cli" && go vet ./...) >/dev/null 2>&1 || echo "pre-warm vet for $slug reported issues (non-fatal)"
+            (cd "skills/$slug/cli" && go version) || exit 1
+            # A cold HaloPSA vet can compile several large variants of internal/cli
+            # concurrently. Limit package builds only during cache preparation.
+            set --
+            if [ "$slug" = halopsa ]; then set -- -p=1; fi
+            echo "Pre-warming native Go packages at ${SECONDS}s"
+            (cd "skills/$slug/cli" && go vet "$@" ./...) >/dev/null 2>&1 || echo "pre-warm vet for $slug reported issues (non-fatal)"
             # GOSEC_TARGETS is read as DATA (ast.literal_eval of the assignment), never
             # imported: the checkout is PR-controlled, and putting it on sys.path would let a
             # PR-added module shadow the standard library. -I keeps the working directory off
@@ -207,7 +232,8 @@ jobs:
             targets="$(python3 -I -c 'import ast, re; m = ast.parse(open("tools/maintainer/check_security_gate.py", encoding="utf-8").read()); v = [n.value for n in m.body if isinstance(n, (ast.Assign, ast.AnnAssign)) and "GOSEC_TARGETS" in [t.id for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)]]; out = [f"{t[0]}/{t[1]}" for t in ast.literal_eval(v[-1]) if t]; assert out and all(re.fullmatch(r"[a-z0-9]+/[a-z0-9]+", x) for x in out); print(" ".join(out))')" \
               || { targets="windows/amd64 darwin/arm64"; echo "pre-warm could not read GOSEC_TARGETS; using the fixed list (non-fatal)"; }
             for tgt in $targets; do
-              (cd "skills/$slug/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list -pgo=off -export -deps ./...) >/dev/null 2>&1 \
+              echo "Pre-warming $tgt Go packages at ${SECONDS}s"
+              (cd "skills/$slug/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list "$@" -pgo=off -export -deps ./...) >/dev/null 2>&1 \
                 || echo "pre-warm $tgt for $slug reported issues (non-fatal)"
             done
             echo "::endgroup::"
@@ -245,7 +271,7 @@ jobs:
       sealed: ${{ steps.ensure.outputs.sealed }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # The release is created through `gh` with GH_TOKEN; git itself is
@@ -340,14 +366,14 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Assets are uploaded through `gh` with GH_TOKEN; this job never
           # pushes with git.
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ matrix.skill.dir }}/go.mod
           # A sealed artifact must never be built from a restored cache (setup-go
@@ -526,7 +552,7 @@ jobs:
       CLI_BIN: ${{ fromJSON(needs.prepare.outputs.matrix).skill[0].cli_bin }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The bundle is attached through `gh` with GH_TOKEN; git never pushes.
           persist-credentials: false
@@ -682,7 +708,7 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -759,7 +785,7 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 

@@ -23,7 +23,7 @@ func newNovelStaleCmd(flags *rootFlags) *cobra.Command {
 		Use:         "stale",
 		Short:       "Find stale contacts or deals (no engagement in N days)",
 		Long:        `Surface contacts or deals with no engagement in the last N days. Reads from the local SQLite mirror — run 'hubspot-cli sync' first.`,
-		Annotations: map[string]string{"mcp:read-only": "true"},
+		Annotations: map[string]string{"pp:parent-group": "true", "mcp:read-only": "true"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	cmd.AddCommand(newStaleContactsCmd(flags))
