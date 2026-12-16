@@ -287,9 +287,9 @@
     "released_hash": "sha256:bb8ed67ace861c03ad468bd2ec27437040c258da18f4e7c42e6e951dc1214e70"
   },
   "exchange-online": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "exchange-online-v0.1.5",
+    "latest_tag": "exchange-online-v0.1.6",
     "current_hash": "sha256:74eab800f9c6600bdd417183534ee0d4b1864511ee3c3126c57d210cc9adfcaf",
     "released_hash": "sha256:74eab800f9c6600bdd417183534ee0d4b1864511ee3c3126c57d210cc9adfcaf"
   },
@@ -392,9 +392,9 @@
     "released_hash": "sha256:a064f194d748e9d09828682379f6e4fd81ea90394fb52463be6cb5e234d7623b"
   },
   "kaseya-vsa": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.8",
-    "latest_tag": "kaseya-vsa-v0.1.7",
+    "latest_tag": "kaseya-vsa-v0.1.8",
     "current_hash": "sha256:760fc3946467f2001fa0815b343512d7e831b980728c35c254302866f2ffd2bd",
     "released_hash": "sha256:760fc3946467f2001fa0815b343512d7e831b980728c35c254302866f2ffd2bd"
   },
@@ -567,9 +567,9 @@
     "released_hash": "sha256:e8d3f954104d773ba53309dd26a47d02acf104bd2a6d07cc85657a3ac1d8375f"
   },
   "riverside-fm": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "riverside-fm-v0.1.9",
+    "latest_tag": "riverside-fm-v0.1.10",
     "current_hash": "sha256:1a127b74b6d9cfb4e8d086d5e2a3889990252f7ead1373ab01aebdcd5f2522d1",
     "released_hash": "sha256:1a127b74b6d9cfb4e8d086d5e2a3889990252f7ead1373ab01aebdcd5f2522d1"
   },

@@ -293,7 +293,7 @@
       "type": "skill-md",
       "description": "Exchange Online admin for MSPs over REST: forwarding audits, EWS posture, offboarding and quarantine across client tenants, no PowerShell session. Trigger phrases: `audit mailbox forwarding`, `which mailboxes still have EWS on`, `offboard this user's mailbox`, `why didn't this email arrive`, `release quarantined email`, `use exchange-online`, `run exchange-online`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/exchange-online/SKILL.md",
-      "digest": "sha256:44d8daf96cb753b2f769d16e9649fbd10b097db148cf7263252ad9987c300839"
+      "digest": "sha256:109b0e594ec6ce5b376d8067eb9b9a3162e42b3c8a43be82e782ce8468324eef"
     },
     {
       "name": "fortinet",
@@ -398,7 +398,7 @@
       "type": "skill-md",
       "description": "Every VSA 10 API endpoint, plus a local fleet database that answers patch, health, and software questions across all your clients offline. Trigger phrases: `which devices are missing critical patches`, `kaseya vsa fleet health`, `run a vsa script on a device and get the output`, `who has this software installed in vsa`, `use kaseya vsa`, `run kaseya-vsa`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-vsa/SKILL.md",
-      "digest": "sha256:7013181e1e8a0f9b49913eb655bdb2326632fc9c2b7b329d704e9eab2a2131f5"
+      "digest": "sha256:b495724d34dbb965a70cd93d5f84848f3f8aaaed7cbc4c36d3905e6d81087fb7"
     },
     {
       "name": "keeper",
@@ -573,7 +573,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to download, back up, export, or search their own Riverside.com (Riverside.fm) podcast or video account: bulk-export a studio's transcripts, audio, and video; grab a single recording; convert a transcript to VTT/SRT/Markdown; compute per-speaker talktime; or harvest Magic Clips with fresh URLs. Works on Pro/Live/Webinar accounts with no Business-plan API key. Trigger phrases: `download my riverside transcripts`, `back up my riverside studio`, `bulk export riverside studio`, `search riverside transcripts`, `convert riverside transcript to vtt`, `harvest magic clips`, `use riverside-fm`, `run riverside-fm`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/riverside-fm/SKILL.md",
-      "digest": "sha256:032fabeb7d1cff75c22eea1e6dcb13a88255048a730b653f6da61f8645bc3bda"
+      "digest": "sha256:ae2c85142dd04e820c244050b63439eff613b173940cae7cda7d6eae33d9f5e3"
     },
     {
       "name": "rocketcyber",

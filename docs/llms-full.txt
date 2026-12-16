@@ -1552,7 +1552,7 @@ Governance: The skill signs in as the ESET Connect API user you create, so that 
 
 Page: [Exchange Online](https://msp-skills.compoundingteams.com/skills/exchange-online.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/exchange-online-v0.1.5/skills/exchange-online/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/exchange-online-v0.1.6/skills/exchange-online/install.sh)
 
 Ask your AI "is mail leaving this client's tenant?" or "which mailboxes still use EWS?" and get the answer from Exchange Online's REST admin endpoints, one customer tenant per call, with no PowerShell session to open. Forwarding audits, inbox-rule sweeps, compromise triage, offboarding with a per-step receipt and a cross-tenant quarantine queue, from one local binary and MCP server.
 
@@ -2096,7 +2096,7 @@ Governance: The skill reads everything - tickets, CRM, contracts, finance, proje
 
 Page: [Kaseya VSA 10](https://msp-skills.compoundingteams.com/skills/kaseya-vsa.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-vsa-v0.1.7/skills/kaseya-vsa/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-vsa-v0.1.8/skills/kaseya-vsa/install.sh)
 
 Ask which devices across every client are offline, unprotected or missing a critical patch, and get the list. Kaseya VSA 10 plus your AI agent reads a local mirror of your whole fleet, so the cross-client questions the portal answers one policy or one device at a time become one reproducible answer. It also runs a VSA script on a device and hands back the output in one call.
 
@@ -2992,7 +2992,7 @@ Governance: The skill is read-first: the seven GraphQL rollups (orgs, health, fa
 
 Page: [Riverside.fm](https://msp-skills.compoundingteams.com/skills/riverside-fm.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/riverside-fm-v0.1.9/skills/riverside-fm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/riverside-fm-v0.1.10/skills/riverside-fm/install.sh)
 
 Pull every transcript, audio track, and video out of your own Riverside.com account in one command - no Business plan, no API key, no clicking Studio then Project then Take for each file. Ask your agent to archive a whole studio, find a quote across every episode, or convert a transcript to WebVTT, and it runs the real command against the same internal API the web app already uses.
 
