@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-06-13T04:19:58.233514Z",
-  "printing_press_version": "4.24.0",
+  "schema_version": 2,
+  "generated_at": "2026-12-09T21:41:20.867988Z",
+  "printing_press_version": "4.35.6",
   "api_name": "sherweb",
   "display_name": "Sherweb",
   "cli_name": "sherweb-pp-cli",
@@ -18,9 +18,11 @@
   "owner": "dstevens",
   "printer": "dstevens",
   "printer_name": "Damien Stevens",
+  "spec_path": "spec.yaml",
   "spec_format": "openapi3",
+  "spec_source": "official",
   "spec_checksum": "sha256:955f940f67454a55314f7ef83a136d29952f3ce5d0ad0ad1ae69529deea9a0d4",
-  "run_id": "20260613-041821",
+  "run_id": "20261209-214120",
   "category": "commerce",
   "description": "Every Sherweb Partner API capability, plus a local SQLite store, offline analytics, and margin/drift/orphan joins no other Sherweb tool has.",
   "mcp_binary": "sherweb-pp-mcp",
@@ -93,49 +95,5 @@
       "command": "usage-leak",
       "description": "Flag metered platform usage that has no matching receivable charge - consumption you absorb instead of billing."
     }
-  ],
-  "scorecard": {
-    "api_name": "sherweb",
-    "steinberger": {
-      "output_modes": 10,
-      "auth": 10,
-      "error_handling": 10,
-      "terminal_ux": 10,
-      "readme": 10,
-      "doctor": 10,
-      "agent_native": 10,
-      "mcp_quality": 10,
-      "mcp_description_quality": 10,
-      "mcp_token_efficiency": 7,
-      "mcp_remote_transport": 10,
-      "mcp_tool_design": 0,
-      "mcp_surface_strategy": 0,
-      "local_cache": 10,
-      "cache_freshness": 5,
-      "breadth": 9,
-      "vision": 10,
-      "workflows": 10,
-      "insight": 10,
-      "agent_workflow_readiness": 9,
-      "path_validity": 10,
-      "auth_protocol": 10,
-      "data_pipeline_integrity": 7,
-      "sync_correctness": 10,
-      "type_fidelity": 4,
-      "dead_code": 5,
-      "live_api_verification": 0,
-      "total": 93,
-      "percentage": 93
-    },
-    "competitor_scores": null,
-    "overall_grade": "A",
-    "gap_report": [
-      "MCP: 19 tools (0 public, 19 auth-required) \u2014 readiness: full"
-    ],
-    "unscored_dimensions": [
-      "mcp_tool_design",
-      "mcp_surface_strategy",
-      "live_api_verification"
-    ]
-  }
+  ]
 }

@@ -1934,7 +1934,7 @@ Governance: The skill authenticates with a Microsoft Entra ID app registration y
 
 Page: [IT Glue](https://msp-skills.compoundingteams.com/skills/itglue.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/itglue-v0.1.11/skills/itglue/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/itglue-v0.1.12/skills/itglue/install.sh)
 
 MSPs keep their whole client world in IT Glue - organizations, contacts, passwords, configurations, documents - but the API answers one record at a time under a 3000-request rate ceiling. Ask your AI "which clients are under-documented," "which credentials haven't rotated in a year," or "which client owns this serial number," and get fleet-wide answers from a local mirror in one query - no portal clicking, no rate-limit math.
 

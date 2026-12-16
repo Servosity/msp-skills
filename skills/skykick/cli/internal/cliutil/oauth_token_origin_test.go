@@ -35,7 +35,7 @@ func TestOAuthTokenSameOriginComparesHostsLikeTheNetwork(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := oauthTokenSameOrigin(target, origin); got != tc.same {
+		if got := SameCredentialOrigin(target, origin); got != tc.same {
 			t.Errorf("%s -> %s: same origin = %v, want %v", tc.origin, tc.target, got, tc.same)
 		}
 	}

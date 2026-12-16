@@ -3,7 +3,7 @@
   "name": "io.github.Servosity/itglue-mcp",
   "title": "IT Glue MCP",
   "description": "Every IT Glue resource, plus an offline SQLite mirror, fleet-wide cross-resource search, and",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "icons": [
     {
       "src": "https://raw.githubusercontent.com/servosity/msp-skills/main/docs/assets/social/itglue/itglue-512x512.png",
@@ -21,8 +21,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/servosity/msp-skills/releases/download/itglue-v0.1.11/itglue-mcp.mcpb",
-      "version": "0.1.11",
+      "identifier": "https://github.com/servosity/msp-skills/releases/download/itglue-v0.1.12/itglue-mcp.mcpb",
+      "version": "0.1.12",
       "fileSha256": "PLACEHOLDER_SHA256_FILLED_BY_CI",
       "transport": {
         "type": "stdio"
@@ -44,6 +44,24 @@
         {
           "name": "ITGLUE_MCP_READ_ONLY",
           "description": "Optional. Set to 1 to list only read-only tools.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ITGLUE_MCP_HTTP_TOKEN",
+          "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "ITGLUE_NO_LOCAL_DATA",
+          "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "ITGLUE_USER_AGENT",
+          "description": "Overrides the User-Agent the CLI sends on IT Glue / MyGlue requests. Leave blank to use the CLI's own built-in User-Agent.",
           "isRequired": false,
           "isSecret": false
         }

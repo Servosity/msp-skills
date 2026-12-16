@@ -1,0 +1,15 @@
+{
+  "/siem/all": {
+    "x-resource-id": "GUID",
+    "x-pp-syncable": true
+  },
+  "/siem/messages/blocked": {
+    "x-resource-id": "GUID"
+  },
+  "/siem/messages/delivered": {
+    "x-resource-id": "GUID"
+  },
+  "/people/vap": {
+    "x-pp-syncable": true
+  }
+}

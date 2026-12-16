@@ -1322,8 +1322,8 @@
       "tagline": "Find any device, audit stale passwords, and rank thin client docs by asking.",
       "cli_hash": "sha256:44fe705965479fe4768c5a454a586581767cd3ae025cf19fc02236c3ddeb6c5b",
       "template_version": 3,
-      "version": "0.1.11",
-      "cli_hash_at_release": "sha256:4f5c8e581818c10ff255df42f5370d7deac7793557793c4274f20cbd68e6d33b",
+      "version": "0.1.12",
+      "cli_hash_at_release": "sha256:c5516b027b1ca8f26f4d3a8280f8b523329ff959dce8fe8881960ee6f5d27d0c",
       "has_video": true,
       "live_verified": {
         "status": "awaiting",

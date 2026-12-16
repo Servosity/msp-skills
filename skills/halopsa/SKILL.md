@@ -1608,9 +1608,9 @@ These capabilities aren't available in any other tool for this API.
 
 **lap-safe**  -  Manage lap safe
 
-- `halopsa-cli lap-safe list`  -  List
-- `halopsa-cli lap-safe list-lapsafe`  -  List lapsafe
-- `halopsa-cli lap-safe list-lapsafe-2`  -  List lapsafe 2
+- `halopsa-cli lap-safe list` - Read locker information.
+- `halopsa-cli lap-safe cancel --yes` - Cancel a locker transaction.
+- `halopsa-cli lap-safe complete --yes` - Complete a locker transaction.
 
 **ldapconnection**  -  Manage ldapconnection
 
