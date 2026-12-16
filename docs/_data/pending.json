@@ -679,9 +679,9 @@
     "released_hash": "sha256:c518085772fa67cb2dbde63d171a16db0bbd2998080a667057f11d601bdd2d3f"
   },
   "td-synnex": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.8",
-    "latest_tag": "td-synnex-v0.1.7",
+    "latest_tag": "td-synnex-v0.1.8",
     "current_hash": "sha256:601105bfea146452310e19490dac660126b4391781ec60a837cf1cef590ce875",
     "released_hash": "sha256:601105bfea146452310e19490dac660126b4391781ec60a837cf1cef590ce875"
   },
@@ -714,9 +714,9 @@
     "released_hash": "sha256:29be85c4a0cf01d4db855062910fab60da0ce4b8a6d9a250a11a92faab9283ab"
   },
   "veeam": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "veeam-v0.1.13",
+    "latest_tag": "veeam-v0.1.14",
     "current_hash": "sha256:d413782593a6ab58e5a2b3e8491deff970e278f838901ae57c8eb1eda2c43db8",
     "released_hash": "sha256:d413782593a6ab58e5a2b3e8491deff970e278f838901ae57c8eb1eda2c43db8"
   },
@@ -728,9 +728,9 @@
     "released_hash": "sha256:5ea0aaa8d6f08fa9816746fe11f4a1de78def03745803354d24420f14895e044"
   },
   "warranty": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "warranty-v0.1.5",
+    "latest_tag": "warranty-v0.1.6",
     "current_hash": "sha256:bd75b178f4a2d510f48ff5ee6e48f3a5eef5012f384139c2dba97725bbddffea",
     "released_hash": "sha256:bd75b178f4a2d510f48ff5ee6e48f3a5eef5012f384139c2dba97725bbddffea"
   },

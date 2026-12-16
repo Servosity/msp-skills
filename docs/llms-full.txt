@@ -3600,7 +3600,7 @@ Governance: The skill reads everything across your fleet - agents, clients, site
 
 Page: [TD SYNNEX StreamOne ION](https://msp-skills.compoundingteams.com/skills/td-synnex.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.7/skills/td-synnex/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/td-synnex-v0.1.8/skills/td-synnex/install.sh)
 
 MSPs buying Microsoft 365, Azure and security through TD SYNNEX StreamOne ION check renewals, margin and seat counts one customer at a time. Ask your AI "what renews in the next 30 days with auto-renew off," "which customers am I selling at a loss," or "do my TD SYNNEX and Pax8 seats match what I bill," and get the answer from a local copy of your ION book in one query.
 
@@ -3792,7 +3792,7 @@ Governance: Most read commands - the local-mirror views, reports, and the non-mu
 
 Page: [Veeam](https://msp-skills.compoundingteams.com/skills/veeam.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/veeam-v0.1.13/skills/veeam/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/veeam-v0.1.14/skills/veeam/install.sh)
 
 Ask your AI "which customers have failing backups?" or "who's past their RPO?" and get a cross-tenant answer in one shot. Veeam Service Provider Console is built per-tenant. This skill syncs every company's jobs, agents, alarms, and license usage into a local mirror, then answers the multi-tenant backup questions the console makes you click through company by company.
 
@@ -3861,7 +3861,7 @@ Governance: Every command that talks to vCenter is a read: the skill cannot powe
 
 Page: [Device Warranty](https://msp-skills.compoundingteams.com/skills/warranty.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/warranty-v0.1.5/skills/warranty/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.sh)
 
 Ask which client devices go out of warranty this quarter and get the list, per client. Device Warranty plus your AI agent looks up Dell, Lenovo and Apple serials with whichever vendor credentials you have, keeps every answer in a local warranty mirror, and answers fleet questions offline: what expires soon, what to refresh next year, and which devices were never verified.
 

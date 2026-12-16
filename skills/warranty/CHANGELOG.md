@@ -4,7 +4,7 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.1.6] - unreleased
+## [0.1.6] - 2026-12-16
 
 ### Security
 - Updated the CLI and MCP server to Go 1.26.12 and `mcp-go` v1.8.0.
