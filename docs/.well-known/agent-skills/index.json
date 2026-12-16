@@ -41,7 +41,7 @@
       "type": "skill-md",
       "description": "Every Apple Business API call, plus offline fleet answers: unassigned devices, AppleCare expiry and Activation Lock. Trigger phrases: `which MDM is this serial assigned to`, `find Apple devices not assigned to an MDM`, `AppleCare expiring for this customer`, `assign these serials to Jamf in Apple Business`, `Apple Business audit log`, `use apple-business`, `run apple-business-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/apple-business/SKILL.md",
-      "digest": "sha256:fb9bdde157d06196ebb06eba9bc9d5e8de7bf31abc30d80b7b0c1c13ff5f213b"
+      "digest": "sha256:612f6d41d895d7844b91e6bd948f3c5ca0ea1cd5c944f9cb22c3518cd4e5687a"
     },
     {
       "name": "atera",
@@ -90,7 +90,7 @@
       "type": "skill-md",
       "description": "Every Backup Radar v3 and v2 endpoint plus a local store that finds the backups nobody is watching. Trigger phrases: `which backups is nobody watching`, `morning backup check`, `backup compliance for a client`, `retire stale backups`, `backup radar failures today`, `use backup-radar`, `run backup-radar`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/backup-radar/SKILL.md",
-      "digest": "sha256:2c83f1da7ff49a9520e457637be874a77ee458b7175306c3641dad11c16ee7db"
+      "digest": "sha256:13e5e0ee93a261db06c5893eb5d573227afeb19f88c0e4aea9797dc0efbb5dc8"
     },
     {
       "name": "betterstack",
@@ -286,7 +286,7 @@
       "type": "skill-md",
       "description": "Use when the user asks about ESET PROTECT across every customer: which customers have devices that need attention, are muted or stopped checking in, the morning detection and incident queue, which customers and devices have a CVE, missing security patches, how far a file hash spread, one customer's QBR summary, or scanning, isolating or releasing a device by name. Covers every ESET Connect endpoint (101 operations) as commands, with a local SQLite mirror for per-customer rollups. Trigger phrases: `which eset customers need attention`, `eset protect stale devices`, `are we affected by this CVE in eset`, `eset detections this morning`, `eset qbr report for a customer`, `isolate this machine in eset`, `use eset-protect`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/eset-protect/SKILL.md",
-      "digest": "sha256:0a99845330bbdacee8c36b8d06d3e8d069f69c3a85323c4ebf4e911d4e27e57b"
+      "digest": "sha256:da90c825038d3d514a006dc3067af74909013f003fb3ca6f32433253c261545d"
     },
     {
       "name": "exchange-online",
