@@ -19,10 +19,34 @@ import (
 	"strings"
 	"time"
 
+	"betterstack-pp-cli/internal/cliutil"
 	"betterstack-pp-cli/internal/store"
 
 	"github.com/spf13/cobra"
 )
+
+func analyticsOutputFlags(cmd *cobra.Command, flags *rootFlags) *rootFlags {
+	if flags == nil || !cliutil.IsMCPChildEnv() || analyticsOutputExplicit(cmd) {
+		return flags
+	}
+	copied := *flags
+	copied.agent = true
+	copied.asJSON = true
+	copied.compact = true
+	return &copied
+}
+
+func analyticsOutputExplicit(cmd *cobra.Command) bool {
+	if cmd == nil {
+		return false
+	}
+	for _, name := range []string{"agent", "json", "csv", "compact", "quiet", "plain", "select"} {
+		if flag := cmd.Flags().Lookup(name); flag != nil && flag.Changed {
+			return true
+		}
+	}
+	return false
+}
 
 // openAnalyticsStore opens the local SQLite mirror for read-only analytics and
 // returns a friendly "run sync first" hint when the store can't be opened.
@@ -30,7 +54,7 @@ func openAnalyticsStore(cmd *cobra.Command, dbPath string) (*store.Store, error)
 	if dbPath == "" {
 		dbPath = defaultDBPath("betterstack-cli")
 	}
-	s, err := store.OpenWithContext(cmd.Context(), dbPath)
+	s, err := store.OpenReadOnlyContext(cmd.Context(), dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("opening local store: %w (run `betterstack-cli sync` first)", err)
 	}

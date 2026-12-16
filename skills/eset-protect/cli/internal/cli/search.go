@@ -75,12 +75,19 @@ refused; for live detection groups use 'detection-groups-search --filter'.`,
 				return cmd.Help()
 			}
 			query := args[0]
+			if limit < 0 {
+				return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))
+			}
 			// Hand-fix search-is-local-only: ESET has no general search
 			// endpoint. The generated live path posted the query as `q` to
 			// detection-groups:search, which accepts only `filter`, and
 			// ignored --type, so it returned unrelated detection groups.
 			if flags.dataSource == "live" {
 				return usageErr(fmt.Errorf("search runs on the local mirror (run 'eset-protect-cli sync' first); ESET has no general search endpoint. For live detection groups use 'eset-protect-cli detection-groups-search --filter ...'"))
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "search")
 			}
 
 			// Local FTS search

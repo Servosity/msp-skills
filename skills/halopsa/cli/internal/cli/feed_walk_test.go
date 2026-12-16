@@ -51,7 +51,7 @@ func syncFeed(t *testing.T, api *fakeFeed, maxPages int) (syncResult, *store.Sto
 		t.Fatalf("open store: %v", err)
 	}
 	t.Cleanup(func() { db.Close() })
-	res := syncResource(context.Background(), api, db, "feed", "", true, maxPages, false,
+	res := syncResource(context.Background(), api, db, "feed", "", true, maxPages, false, false,
 		&syncUserParams{}, nil)
 	if res.Err != nil {
 		t.Fatalf("sync feed: %v", res.Err)
@@ -99,7 +99,7 @@ func TestFeedResyncIsIdempotent(t *testing.T) {
 	}
 	defer db.Close()
 	for i := 0; i < 3; i++ {
-		if res := syncResource(context.Background(), api, db, "feed", "", true, 0, false,
+		if res := syncResource(context.Background(), api, db, "feed", "", true, 0, false, false,
 			&syncUserParams{}, nil); res.Err != nil {
 			t.Fatalf("sync %d: %v", i, res.Err)
 		}
@@ -125,7 +125,7 @@ func TestFeedWindowIsUserOverridable(t *testing.T) {
 	}
 	defer db.Close()
 	up := &syncUserParams{flatGlobal: map[string]string{"count": "250"}}
-	if res := syncResource(context.Background(), api, db, "feed", "", true, 0, false, up, nil); res.Err != nil {
+	if res := syncResource(context.Background(), api, db, "feed", "", true, 0, false, false, up, nil); res.Err != nil {
 		t.Fatalf("sync: %v", res.Err)
 	}
 	if got := api.calls[0]["count"]; got != "250" {
@@ -147,14 +147,14 @@ func TestFeedIncrementalSyncStillFetchesOneWindow(t *testing.T) {
 	defer db.Close()
 
 	// First pass records a last-synced timestamp.
-	if res := syncResource(context.Background(), api, db, "feed", "", true, 0, false,
+	if res := syncResource(context.Background(), api, db, "feed", "", true, 0, false, false,
 		&syncUserParams{}, nil); res.Err != nil {
 		t.Fatalf("seed sync: %v", res.Err)
 	}
 	// Second pass is incremental: full=false, and the store now has a
 	// last-synced time, so effectiveSince is set and sinceParam is empty.
 	var events strings.Builder
-	res := syncResource(context.Background(), api, db, "feed", "", false, 0, false,
+	res := syncResource(context.Background(), api, db, "feed", "", false, 0, false, false,
 		&syncUserParams{}, &events)
 	if res.Err != nil {
 		t.Fatalf("incremental sync: %v", res.Err)

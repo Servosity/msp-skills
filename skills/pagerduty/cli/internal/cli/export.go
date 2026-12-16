@@ -144,6 +144,18 @@ large datasets as it has no memory pressure.`,
 				}
 			}
 
+			config := resourceReadConfigFor(resource)
+			if dryRunOK(flags) {
+				var params map[string]string
+				if !singleItem && config.paginationType != "" {
+					params = resourcePageParams(config, "", 0, limit)
+				}
+				if _, err := c.Get(cmd.Context(), path, params); err != nil {
+					return classifyAPIError(cmd.OutOrStdout(), err, flags)
+				}
+				return writeDryRun(cmd.OutOrStdout(), flags, "export "+resource)
+			}
+
 			// Hand-fix (handfixes.json export-whole-records-per-write): no bufio.
 			// Each Write is one page of whole jsonl records, or the whole json
 			// document (json.Encoder.Encode makes one Write), so each unit the
@@ -178,7 +190,6 @@ large datasets as it has no memory pressure.`,
 				return nil
 			}
 
-			config := resourceReadConfigFor(resource)
 			allItems := []json.RawMessage{}
 			var singlePayload json.RawMessage
 			count, page, cursor := 0, 0, ""

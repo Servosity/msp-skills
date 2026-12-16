@@ -187,6 +187,9 @@ func (c *Client) RequestBaseURL() string {
 
 // APIError carries HTTP status information for structured exit codes.
 type APIError struct {
+	// InterstitialVendor contains only the fixed provider name recognized on an HTML probe.
+	InterstitialVendor string `json:"-"`
+
 	Method     string
 	Path       string
 	StatusCode int
@@ -2376,6 +2379,9 @@ func (c *Client) doInternal(ctx context.Context, method, path string, params map
 			Path:       c.displayURL(path, authHeader),
 			StatusCode: resp.StatusCode,
 			Body:       c.maskCredentialText(bodyText, authHeader),
+		}
+		if htmlResponse && !binaryResponse {
+			apiErr.InterstitialVendor = cliutil.DoctorInterstitialVendor(respBody)
 		}
 
 		// Rate limited: classify before provider decoding. The server-driven

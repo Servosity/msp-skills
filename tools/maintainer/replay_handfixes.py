@@ -3007,6 +3007,12 @@ def r_loose_profile_store(p: Plan, hid: str, entry: dict) -> dict:
         p.hand(site, "cli/go.mod: no module path, so the regression test cannot import cliutil")
         return {}
     want = render("loose_profile_store_test.go.tmpl", MODULE=p.module)
+    # Newer prints resolve the profile path without creating its parent on reads.
+    # The test owns the temporary directory in that case.
+    for start, end in func_spans(s, "profileStorePath"):
+        if "os.MkdirAll(" not in code_only(LPS_REL, s[start:end]):
+            want = want.replace("\tbody :=", "\tif err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {\n"
+                                "\t\tt.Fatal(err)\n\t}\n\tbody :=", 1)
     cur = p.read(LPS_TEST)
     if cur is not None and cur != want:
         p.hand(site, f"{LPS_TEST}: differs from tools/maintainer/handfix_replay/loose_profile_store_test.go.tmpl; "
@@ -3497,9 +3503,14 @@ def r_read_only_learn(p: Plan, hid: str, entry: dict) -> dict:
     if not database:
         p.hand(hid, "cannot identify this print's learning store path")
         return {}
+    # Tenant-scoped resolvers can fail. Keep each resolver call and its error
+    # check before the read-only open, including on a missing database.
+    scoped = '(string, error)' in resolver.split("{", 1)[0]
     for stem in ("teach", "teach_playbook", "learnings_candidates", "learnings_stats", "learnings_stats_test"):
         apply_source_patch(p, hid, prefix + stem + ".go", "read-only-" + stem,
-                           DBNAME=database[1], MODULE=p.module)
+                           DBNAME=database[1], MODULE=p.module, ERROR_RESULT=", nil" if scoped else "",
+                           PREV_LINE="\t\t\t}" if scoped else "", RESOLVED="resolved" if scoped else "learnDBPath(dbPath)",
+                           PATH="path" if scoped else "learnDBPath(dbPath)")
     if p.slug == "superops":
         for package in ("cli", "mcp"):
             apply_source_patch(p, hid, f"cli/internal/{package}/superops_tenant_identity_test.go",
@@ -3671,6 +3682,17 @@ def r_mirror_local_paths(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def r_betterstack_analytics(p: Plan, hid: str, entry: dict) -> dict:
+    main = "cli/internal/cli/analytics.go"
+    if not apply_source_patch(p, hid, main, "5427-betterstack-analytics"):
+        return {}
+    anchor = "s, err := openAnalyticsStore(cmd, dbPath)"
+    for rel in sorted({a["file"] for a in entry["asserts"]} - {main}):
+        marker = "flags := analyticsOutputFlags(cmd, flags)"
+        p.edit(hid, rel, "select analytics output for the MCP child", anchor, marker + "\n\t\t\t" + anchor, marker)
+    return {}
+
+
 def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
     rel = "cli/internal/cli/analytics.go"
     sync = p.read("cli/internal/cli/sync.go") or ""
@@ -3682,7 +3704,15 @@ def r_analytics(p: Plan, hid: str, entry: dict) -> dict:
     if not first or not binary:
         p.hand(hid, f"{rel}: cannot determine a compiled store type and the connector binary")
         return {}
-    if not apply_source_patch(p, hid, rel, "5427-analytics", BIN=binary[1], TYPES=resource_names):
+    hint = re.search(re.escape(binary[1]) + r" sync(?: --resources [a-zA-Z0-9_,.-]+)?(?=['\"])", analytics)
+    if not hint:
+        p.hand(hid, f"{rel}: cannot identify the existing sync instruction")
+        return {}
+    prior_open = "store.OpenWithContext(cmd.Context(), dbPath)"
+    if p.slug == "dnsfilter":
+        prior_open = "store.OpenReadOnlyContext(cmd.Context(), dbPath) // HAND-FIX(read-commands-open-store-read-only)"
+    if not apply_source_patch(p, hid, rel, "5427-analytics", SYNC_COMMAND=hint[0], TYPES=resource_names,
+                              PRIOR_OPEN=prior_open):
         return {}
     text = p.read(rel)
     for lib in ("context", "os", "slices", p.module + "/internal/cliutil"):
@@ -3823,16 +3853,36 @@ def r_live_which(p: Plan, hid: str, entry: dict) -> dict:
     if not example:
         p.hand(hid, f"{rel}: cannot identify the executable in the which example")
         return {}
-    if apply_source_patch(p, hid, rel, "5489-which", BINARY=example[1]):
+    text = p.read(rel)
+    queries = re.search(r'capability query \(for example, ("[^"\n]+" or "[^"\n]+")\)', text)
+    limit = re.search(r'(?m)^  [\w.-]+ which --limit 1 ("[^"\n]+")$', text)
+    if not queries or not limit:
+        p.hand(hid, f"{rel}: cannot identify the command examples")
+        return {}
+    if apply_source_patch(p, hid, rel, "5489-which", BINARY=example[1], QUERIES=queries[1], LIMIT_QUERY=limit[1]):
         name = "which_live_tree_test.go"
         write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "live tree ranking")
     return {}
 
 
 def r_runtime_exit_codes(p: Plan, hid: str, entry: dict) -> dict:
-    if not apply_source_patch(p, hid, "cli/internal/cli/root.go", "5490-root"):
+    root = "cli/internal/cli/root.go"
+    client = "cli/internal/client/client.go"
+    root_context = next((line for line in (p.read(root) or "").splitlines()
+                         if line.startswith("\tbuiltRootCmd = rootCmd")), "")
+    if not apply_source_patch(p, hid, root, "5490-root", ROOT_CONTEXT=root_context):
         return {}
-    if apply_source_patch(p, hid, "cli/internal/client/client.go", "5490-client"):
+    text = p.read(client) or ""
+    # Some OAuth transports initialize their one-refresh budget here. Preserve it.
+    after = re.search(r"(?m)^\tvar lastErr error\n(?:\trateLimitRefills := 0\n)?([^\n]*)", text)
+    if not after:
+        p.hand(hid, f"{client}: cannot locate the request retry state")
+        return {}
+    trace = "phaseTrace.AddRateLimitWait(time.Since(refillWaitStart))"
+    traced = trace in text
+    if apply_source_patch(p, hid, client, "5490-client", AFTER_LAST_ERR=after[1],
+                          TRACE_NEW="+\t\t\t\t\t" + trace + "\n" if traced else "",
+                          TRACE_OLD="-\t\t\t\t" + trace + "\n" if traced else ""):
         name = "positional_validation_class_test.go"
         write_template(p, hid, "cli/internal/cli/" + name, render(name + ".tmpl"), name + ".tmpl", "positional exit code")
     return {}
@@ -3854,6 +3904,384 @@ def r_nested_next_cursor(p: Plan, hid: str, entry: dict) -> dict:
     return {}
 
 
+def replay_support_file(p: Plan, hid: str, directory: str, name: str) -> None:
+    rel = "cli/internal/" + directory + "/" + name + ".go"
+    tmpl = name + ".go.tmpl"
+    if write_template(p, hid, rel, render(tmpl, MODULE=p.module), tmpl, name):
+        p.add_tests_from(rel)
+
+
+def r_doctor_blocked(p: Plan, hid: str, entry: dict) -> dict:
+    doctor = "cli/internal/cli/doctor.go"
+    client = "cli/internal/client/client.go"
+    # Preserve each vendor's ordinary HTML / HTTP verdict and error masking.
+    source = p.read(doctor) or ""
+    branches = re.findall(r'^\s*report\["api"\] = (?:fmt\.Sprintf\("blocked by %s interstitial|doctorBlockedSection\()[^\n]*\n(\s*} else[^\n]*)', source, re.M)
+    body = re.search(r'apiErr := &APIError\{[^}]*?\n\s*Body:\s+([^\n]+),', p.read(client) or "")
+    if len(branches) != 2 or not body:
+        p.hand(hid, "cannot identify both blocked reachability verdicts and the existing API error body")
+        return {}
+    if apply_source_patch(p, hid, client, "5491-client", MASKED_BODY=body[1]) and apply_source_patch(
+            p, hid, doctor, "5491-doctor", SUCCESS_ELSE=branches[0], ERROR_ELSE=branches[1]):
+        replay_support_file(p, hid, "cliutil", "doctor_interstitial")
+        replay_support_file(p, hid, "cli", "doctor_blocked_test")
+    return {}
+
+
+def replay_custom_tail(p: Plan, hid: str, rel: str) -> bool:
+    # Single-poll JSON uses the existing reader so it retains paging, delivery,
+    # redaction and any terminal notice. Streaming keeps the same JSON encoder.
+    text = p.read(rel) or ""
+    call = re.search(r"if err := (fetchAndEmit\(cmd.Context\(\), [^\n]+, )enc\); err != nil", text)
+    if not call:
+        p.hand(hid, f"{rel}: identify the custom poll before wiring its JSON output")
+        return False
+    annotation = '"mcp:hidden": "true"' if p.slug == "watchguard" else '"pp:no-error-path-probe": "true"'
+    p.edit(hid, rel, "mark tail as a live command", annotation, annotation + ', "pp:data-source": "live"',
+           '"pp:data-source": "live"', scope="newTailCmd")
+    client = "c, err := flags.newClient()"
+    preview = 'return writeDryRun(cmd.OutOrStdout(), flags, "tail "+resource)'
+    p.edit(hid, rel, "preview before polling", client, "if dryRunOK(flags) {\n\t\t\t\t" + preview
+           + "\n\t\t\t}\n\t\t\t" + client, preview, scope="newTailCmd")
+    p.edit(hid, rel, "write streamed events through Cobra", "json.NewEncoder(os.Stdout)",
+           "json.NewEncoder(cmd.OutOrStdout())", "json.NewEncoder(cmd.OutOrStdout())", scope="newTailCmd")
+    signal = "sig := make(chan os.Signal, 1)"
+    once = ("if !follow && flags.asJSON {\n\t\t\t\tevents := tailPollEvents{}"
+            "\n\t\t\t\tif err := " + call[1] + "&events); err != nil {"
+            "\n\t\t\t\t\treturn classifyAPIError(cmd.OutOrStdout(), err, flags)"
+            "\n\t\t\t\t}\n\t\t\t\treturn printJSONFiltered(cmd.OutOrStdout(), events, flags)"
+            "\n\t\t\t}\n\n\t\t\t")
+    p.edit(hid, rel, "collect one poll as one JSON array", signal, once + signal, "events := tailPollEvents{}",
+           scope="newTailCmd")
+    notify = "signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)"
+    p.edit(hid, rel, "release the follow signal subscription", notify, notify + "\n\t\t\tdefer signal.Stop(sig)",
+           "defer signal.Stop(sig)", scope="newTailCmd")
+    for target in [rel] + (["cli/internal/cli/ninja_paging.go"] if p.slug == "ninjaone" else []):
+        source = p.read(target) or ""
+        source = re.sub(r'(func (?:fetchAndEmit(?:Page|Rendered)?|emitTailPage)\([^{]*(?:interface \{[^}]+\}[^)]*)?)enc \*json.Encoder', r"\1enc tailEventWriter", source)
+        p.write(target, source, "allow the poll to write either streamed or collected events")
+    replay_support_file(p, hid, "cli", "tail_poll_events")
+    return True
+
+
+def r_learning_output(p: Plan, hid: str, entry: dict) -> dict:
+    folder = "cli/internal/cli/"
+    for filename, patch in (("teach", "5353-teach"), ("teach_playbook", "5353-playbook"), ("tail", "5353-tail")):
+        rel = folder + filename + ".go"
+        if filename == "tail":
+            text = p.read(rel)
+            if text is None:
+                continue
+            # A vendor-specific poll may walk more pages or scrub fields before
+            # emission. Never add a competing single GET around that logic.
+            if any(a.get("contains") == "events := tailPollEvents{}" for a in entry["asserts"]):
+                if not replay_custom_tail(p, hid, rel):
+                    return {}
+                continue
+            if func_text(text, "fetchAndEmit").rstrip() != render("5353-tail-fetch.go.tmpl").rstrip():
+                p.hand(hid, f"{rel}: reconcile the custom tail reader before adding single-value JSON")
+                return {}
+        if not apply_source_patch(p, hid, rel, patch):
+            return {}
+    replay_support_file(p, hid, "cli", "learning_output_test")
+    return {}
+
+
+def r_preview_store(p: Plan, hid: str, entry: dict) -> dict:
+    folder = "cli/internal/cli/"
+    for filename in ("profile", "export", "sync"):
+        rel = folder + filename + ".go"
+        if filename != "profile" and p.read(rel) is None:
+            continue
+        variant = f"5398-{p.slug}-{filename}"
+        if (CANON / (variant + ".patch")).is_file():
+            if not apply_source_patch(p, hid, rel, variant):
+                return {}
+            continue
+        if filename == "export" and "withExportListDefaults(resource, params)" in (p.read(rel) or ""):
+            p.hand(hid, f"{rel}: reconcile the vendor's additional export parameters")
+            return {}
+        stdin = '"stdin": true, ' if '"stdin": true, "description": true' in (p.read(rel) or "") else ""
+        substitutions = {"STDIN": stdin}
+        if filename == "export":
+            source = p.read(rel) or ""
+            live = re.search(r"data, err := (c\.Get|readResourcePage|GetCollection)\(cmd.Context\(\), ([^)]*)\)", source)
+            if not live:
+                p.hand(hid, f"{rel}: cannot identify the live export reader")
+                return {}
+            graph = live[1] == "GetCollection"
+            substitutions.update(
+                FIRST_LIMIT="0" if graph else "limit",
+                DROP_CURSOR="+\t\t\t\t\tdelete(params, config.cursorParam)\n" if graph else "",
+                READ=f"{live[1]}(cmd.Context(), {live[2]})",
+            )
+        if not apply_source_patch(p, hid, rel, "5398-" + filename, **substitutions):
+            return {}
+    if p.slug == "dnsfilter":
+        replay_support_file(p, hid, "store", "sync_preview")
+        replay_support_file(p, hid, "store", "sync_preview_test")
+        replay_support_file(p, hid, "cli", "dnsfilter_sync_preview_test")
+    elif p.slug == "rewst":
+        replay_support_file(p, hid, "rewstblackbox", "rewst_sync_preview_test")
+    search = folder + "search.go"
+    variant = f"5398-{p.slug}-search"
+    if (CANON / (variant + ".patch")).is_file():
+        if not apply_source_patch(p, hid, search, variant):
+            return {}
+    elif p.read(search) is not None:
+        query = "query := args[0]"
+        limit = 'return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))'
+        p.edit(hid, search, "validate the search limit", query,
+               query + "\n\t\t\tif limit < 0 {\n\t\t\t\t" + limit + "\n\t\t\t}", limit, scope="newSearchCmd")
+        preview = 'return writeDryRun(cmd.OutOrStdout(), flags, "search")'
+        local = "// Local FTS search"
+        p.edit(hid, search, "preview before opening the local search index", local,
+               "if dryRunOK(flags) {\n\t\t\t\t" + preview + "\n\t\t\t}\n\n\t\t\t" + local,
+               preview, scope="newSearchCmd")
+    root = folder + "root.go"
+    if "func dryRunActive(" not in (p.read(root) or ""):
+        root_edits = (
+            ("type rootFlags struct {", "type rootFlags struct {\n\tpreviewFlagsParsed bool\n"),
+            ("rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {",
+             "rootCmd.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {\n\t\tflags.previewFlagsParsed = true"),
+            ("if !noLearnActive(flags) && !shouldSkipLearnHook(", "if !noLearnActive(flags) && !dryRunActive(flags, cmd.Root()) && !shouldSkipLearnHook("),
+            ("if noLearnActive(flags) || argsDisableLearn(os.Args[1:]) || isLocalDataInvocation(",
+             "if noLearnActive(flags) || dryRunActive(flags, rootCmd) || argsDisableLearn(os.Args[1:]) || isLocalDataInvocation("),
+            ("if noLearnActive(flags) || argsDisableLearn(os.Args[1:]) || learn.JournalCaptureDisabled()",
+             "if noLearnActive(flags) || dryRunActive(flags, rootCmd) || argsDisableLearn(os.Args[1:]) || learn.JournalCaptureDisabled()"),
+        )
+        for old, new in root_edits:
+            p.edit(hid, root, "suppress preview learning hooks", old, new, new)
+        anchor = "// argsDisableLearn reports"
+        p.edit(hid, root, "recognize previews before flag parsing", anchor, render("5398-preview-args.go.tmpl") + "\n" + anchor,
+               "func argsRequestDryRun(")
+    if any(a["file"].endswith("/preview_process_test.go") for a in entry["asserts"]):
+        replay_support_file(p, hid, "cli", "preview_process_test")
+    replay_support_file(p, hid, "cli", "preview_store_test")
+    return {}
+
+
+def r_live_list_page(p: Plan, hid: str, entry: dict) -> dict:
+    directory = "cli/internal/cli/"
+    if p.slug in ("warranty", "apple-business"):
+        file = directory + "data_source.go"
+        anchor = 'if strategy == "local" {'
+        reader = 'if cursorParam == "cursor" && nextCursorPath == "" {\n\t\tnextCursorPath = "meta.paging.nextCursor"\n\t}\n\t'
+        p.edit(hid, file, "Apple collection cursor path", anchor, reader + anchor, 'nextCursorPath = "meta.paging.nextCursor"',
+               scope="resolvePaginatedReadWithStrategyAndJSONGuard")
+    if p.slug == "zoom-phone":
+        file = directory + "reports_get-psoperation-logs.go"
+        p.edit(hid, file, "Zoom operation log token", '"page_size", 0, "nextPageToken", "", ""',
+               '"page_size", 0, "next_page_token", "", ""', '"page_size", 0, "next_page_token", "", ""')
+    if p.slug == "backup-radar":
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-radar-walk"):
+            return {}
+        p.restore(hid, "cli/internal/radarpage/window.go")
+    if p.slug == "veeam":
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-vspc-walk"):
+            return {}
+        p.restore(hid, "cli/internal/vspcpage/window.go")
+    if p.slug == "td-synnex":
+        for name in ("subscriptions", "carts"):
+            if not apply_source_patch(p, hid, directory + name + "_list.go", "5430-ion-" + name):
+                return {}
+        if not apply_source_patch(p, hid, directory + "helpers.go", "5430-ion-walk"):
+            return {}
+        p.restore(hid, "cli/internal/ionpage/subscriptions.go")
+        p.restore(hid, directory + "ion_subscription_page_test.go")
+    anchor = 'if strategy == "local" {'
+    reader = "reader := &liveListPageReader{Client: c, single: !fetchAll, cursorParam: cursorParam, nextPath: nextCursorPath}"
+    if p.slug == "td-synnex":
+        reader = reader[:-1] + ", collection: responsePath}"
+    p.edit(hid, directory + "data_source.go", "request-scoped continuation reader", anchor,
+           reader + "\n\t" + anchor, reader, scope="resolvePaginatedReadWithStrategyAndJSONGuard")
+    for stem in ("data_source", "helpers"):
+        if not apply_source_patch(p, hid, directory + stem + ".go", "5430-" + stem):
+            return {}
+    if p.slug == "eset-protect":
+        for name in ("scans", "vulnerable-devices", "device-vulnerabilities", "device-os-vulnerabilities"):
+            file = directory + "promoted_" + name + ".go"
+            if not apply_source_patch(p, hid, file, "5430-eset-" + name):
+                return {}
+    wire = {
+        "afi": "page_token", "apple-business": "cursor", "backup-radar": "cursor",
+        "eset-protect": "pageToken", "hook-security": "cursor", "jamf-pro": "page",
+        "td-synnex": "pageToken", "warranty": "cursor", "zoom-phone": "next_page_token",
+    }.get(p.slug)
+    if wire:
+        old = 'if k == cursorParam && paginationType != "offset" && v == "0" {'
+        marker = f'cursorParam != "{wire}" && v == "0"'
+        p.edit(hid, directory + "helpers.go", "preserve the explicit vendor cursor", old,
+               old.replace('v == "0"', marker), marker, scope="paginatedGet")
+    if p.slug == "jamf-pro":
+        anchor = "pageSize := 0"
+        select_size = 'if paginationType == "page" && limitParam == "pagesize" && clean[limitParam] == "" {\n\t\tfor _, alias := range []string{"page-size", "size"} {\n\t\t\tif clean[alias] != "" {\n\t\t\t\tlimitParam = alias\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\t'
+        p.edit(hid, directory + "helpers.go", "keep the requested Jamf size alias", anchor,
+               select_size + anchor, 'limitParam = alias', scope="paginatedGet")
+    tmpl = "live_list_page.go.tmpl"
+    want = render(tmpl, MODULE=p.module)
+    if p.slug == "td-synnex":
+        want = want.replace("nextPath    string", "nextPath    string\n\tcollection  string")
+    write_template(p, hid, directory + "live_list_page.go", want, tmpl, "capture upstream list continuation")
+    tokens = {"afi": ("page_token", "next_page_token", "page-token"),
+              "hook-security": ("cursor", "next_cursor", "cursor"),
+              "eset-protect": ("pageToken", "nextPageToken", "page-token")}
+    tokens["zoom-phone"] = ("next_page_token", "next_page_token", "page-token")
+    if p.slug in tokens:
+        wire, path, flag = tokens[p.slug]
+        tmpl = "live_list_token.go.tmpl"
+        required = 'if raw == nil {\n\t\treturn nil\n\t}\n\t' if p.slug == "hook-security" else ""
+        want = render(tmpl, **{"{{WIRE}}": wire, "{{NEXT}}": path, "{{FLAG}}": flag, "{{REQUIRE_TOKEN}}": required})
+        write_template(p, hid, directory + "live_list_contract.go", want, tmpl, "read declared token")
+    else:
+        p.restore(hid, directory + "live_list_contract.go")
+    if p.slug == "jamf-pro":
+        p.restore(hid, "cli/internal/jamfpage/window.go")
+        p.restore(hid, "cli/internal/jamfblackbox/pagination_alias_test.go")
+    p.restore(hid, directory + "live_list_page_test.go")
+    return {}
+
+
+def r_cursor_sync_count(p: Plan, hid: str, entry: dict) -> dict:
+    if apply_source_patch(p, hid, "cli/internal/cli/sync.go", "5393-" + p.slug):
+        replay_support_file(p, hid, "cli", "sync_page_count")
+        for name in ("sync_count_contract", "sync_page_count_test"):
+            p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_afi_list_items(p: Plan, hid: str, entry: dict) -> dict:
+    for file in ("helpers", "sync"):
+        if not apply_source_patch(p, hid, "cli/internal/cli/" + file + ".go", "5527-afi-" + file):
+            return {}
+    for name in ("afi_list_items", "afi_list_items_test"):
+        p.restore(hid, "cli/internal/cli/" + name + ".go")
+    return {}
+
+
+def r_radar_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/tools.go", "5503-radar-tools"):
+        return {}
+    for file in ("radarpage/window", "mcp/radar_list_window", "mcp/radar_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_ion_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/tools.go", "5503-ion-tools"):
+        return {}
+    for file in ("ionpage/subscriptions", "mcp/ion_list_window", "mcp/ion_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_vspc_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/code_orch.go", "5503-vspc-read"):
+        return {}
+    for file in ("vspcpage/window", "mcp/vspc_list_window", "mcp/vspc_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_jamf_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    if not apply_source_patch(p, hid, "cli/internal/mcp/code_orch.go", "5503-jamf-read"):
+        return {}
+    for file in ("jamfpage/window", "mcp/jamf_list_window", "mcp/jamf_list_window_test"):
+        p.restore(hid, "cli/internal/" + file + ".go")
+    return {}
+
+
+def r_pax8_page_total(p: Plan, hid: str, entry: dict) -> dict:
+    files = (("mcp/bound/bound", "5503-pax8-page"), ("cli/helpers", "5503-pax8-cli-helpers"),
+             ("cli/data_source", "5503-pax8-cli-data-source"),
+             ("cli/usage-summaries_usage-lines_find", "5503-pax8-usage-lines"),
+             ("pax8blackbox/paging_test", "5503-pax8-wire-query"))
+    for rel, patch in files:
+        if not apply_source_patch(p, hid, "cli/internal/" + rel + ".go", patch):
+            return {}
+    replay_support_file(p, hid, "mcp/bound", "pax8_page_total_test")
+    replay_support_file(p, hid, "cli", "pax8_page_output_test")
+    replay_support_file(p, hid, "pax8blackbox", "cli_page_continuation_test")
+    return {}
+
+
+def r_promoted_delete(p: Plan, hid: str, entry: dict) -> dict:
+    for rel in sorted({a["file"] for a in entry["asserts"]}):
+        text = p.read(rel) or ""
+        if '"pp:method": "DELETE"' not in text:
+            p.hand(hid, f"{rel}: cannot verify this is a promoted DELETE")
+            continue
+        p.edit(hid, rel, "retain the DELETE response status", "data, _, err := c.Delete",
+               "data, deleteStatus, err := c.Delete", "data, deleteStatus, err := c.Delete")
+        old = "return classifyAPIError(cmd.OutOrStdout(), err, flags)"
+        new = "if deleteStatus == 404 {\n\t\t\t\t\treturn classifyDeleteError(cmd.OutOrStdout(), err, flags)\n\t\t\t\t}\n\t\t\t\t" + old
+        p.edit(hid, rel, "use the missing-target classifier on HTTP 404", old, new, "if deleteStatus == 404 {")
+    return {}
+
+
+def r_boolean_examples(p: Plan, hid: str, entry: dict) -> dict:
+    for rel in sorted({a["file"] for a in entry["asserts"]}):
+        text = p.read(rel) or ""
+        # Only touch the generated example literal in this command constructor.
+        examples = list(re.finditer(r'(?m)^\s*Example:\s*("(?:[^"\\]|\\.)*"|`[^`]*`),', text))
+        if len(examples) != 1:
+            p.hand(hid, f"{rel}: expected one generated Cobra example")
+            continue
+        match = examples[0]
+        example = match[1]
+        for fl, value in re.findall(r"--([\w-]+) (true|false)\b", example):
+            flag = re.escape(fl)
+            if re.search(r'\.BoolVarP?\(&\w+, "' + flag + '"', text):
+                replacement = "--" + fl if value == "true" else "--" + fl + "=false"
+            else:
+                string_var = re.search(r'\.StringVarP?\(&(\w+), "' + flag + '"', text)
+                if not string_var:
+                    continue
+                replacement = "--" + fl + "=" + value
+            example = re.sub(r"--" + flag + " " + value + r"\b", lambda _: replacement, example)
+        p.write(rel, text[:match.start(1)] + example + text[match.end(1):], "use the registered Boolean flag syntax")
+    return {}
+
+
+def r_path_body_identity(p: Plan, hid: str, entry: dict) -> dict:
+    for assertion in entry["asserts"]:
+        rel = assertion["file"]
+        text = p.read(rel) or ""
+        assignment = assertion["contains"]
+        # Optional nested objects get their default only when another field
+        # already caused the caller to send that object.
+        nested = re.fullmatch(r'(nested\w+)\["([^"]+)"\] = args\[(\d+)\]', assignment)
+        binding = re.fullmatch(r"(body\w+) = args\[(\d+)\]", assignment)
+        if nested:
+            obj, key, index = nested.groups()
+            var = re.search(re.escape(obj + '["' + key + '"] = ') + r'(body\w+)\b', text)
+            if not var:
+                p.hand(hid, f"{rel}: cannot identify the nested body field")
+                continue
+            var, start = var[1], f"if len({obj}) > 0 {{"
+        elif binding:
+            var, index = binding.groups()
+            start = "if !stdinBody {"
+        else:
+            p.hand(hid, f"{rel}: expected the recorded positional body assignment")
+            continue
+        wire = re.search(r'(?:bodyMap|nested\w+)\["([^"]+)"\] = ' + var + r'\b', text)
+        flag = re.search(r'cmd\.Flags\(\)\.StringVar\(&' + var + r', "([^"]+)"', text)
+        positional = re.findall(r'path = replacePathParam\(path, "([^"]+)", args\[' + index + r'\]\)', text)
+        if not wire or not flag or len(positional) != 1 or re.sub(r"[-_]", "", wire[1]).lower() != re.sub(r"[-_]", "", positional[0]).lower():
+            p.hand(hid, f"{rel}: path position, body wire name or string flag changed")
+            continue
+        anchor = re.search(r"^(\t*)" + re.escape(start), text, re.M)
+        if not anchor:
+            p.hand(hid, f"{rel}: cannot locate the selected body block")
+            continue
+        indent = anchor[1] + "\t"
+        guard = f'if len(args) > {index} && args[{index}] != "" && !cmd.Flags().Changed("{flag[1]}") {{'
+        p.edit(hid, rel, "default the selected request body identifier", start,
+               start + "\n" + indent + guard + "\n" + indent + "\t" + assignment + "\n" + indent + "}", assignment)
+    return {}
+
+
 def atomic_replay(recipe):
     """Keep this fix's planned edits together when a connector has diverged."""
     def apply(p: Plan, hid: str, entry: dict) -> dict:
@@ -3869,9 +4297,24 @@ def atomic_replay(recipe):
 
 
 RECIPES = {
+    "radar-page-total": atomic_replay(r_radar_page_total),
+    "vspc-page-total": atomic_replay(r_vspc_page_total),
+    "ion-subscription-total": atomic_replay(r_ion_page_total),
+    "live-list-continuation": atomic_replay(r_live_list_page),
+    "cursor-sync-declared-total": atomic_replay(r_cursor_sync_count),
+    "afi-empty-list-items": atomic_replay(r_afi_list_items),
+    "jamf-page-total-continuation": atomic_replay(r_jamf_page_total),
     "typed-positional-inputs": r_typed_positional_inputs,
     "metadata-page-budget": r_metadata_page,
     "operator-path-env-names": r_operator_path_env,
+    "betterstack-analytics-read-only": atomic_replay(r_betterstack_analytics),
+    "path-body-identity": atomic_replay(r_path_body_identity),
+    "cobra-boolean-examples": atomic_replay(r_boolean_examples),
+    "promoted-delete-ignore-missing": atomic_replay(r_promoted_delete),
+    "pax8-page-total-continuation": atomic_replay(r_pax8_page_total),
+    "doctor-blocked-health": atomic_replay(r_doctor_blocked),
+    "framework-json-output": atomic_replay(r_learning_output),
+    "preview-before-store": atomic_replay(r_preview_store),
     "mcp-listener-origin-token": atomic_replay(r_mcp_http_listener),
     "novel-group-parent": atomic_replay(r_novel_group_parent),
     "root-help-display-name": atomic_replay(r_display_name),

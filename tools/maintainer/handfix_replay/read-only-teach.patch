@@ -1,7 +1,7 @@
 --- a/source
 +++ b/source
 @@ -323,2 +323,84 @@
- 	return defaultDBPath("{{DBNAME}}")
+ 	return defaultDBPath("{{DBNAME}}"){{ERROR_RESULT}}
 +}
 +
 +// openLearnReadOnly opens an existing store for a read-only learn command.
@@ -86,10 +86,10 @@
 +	return strings.Contains(msg, "no such table") || strings.Contains(msg, "no such column")
  }
 @@ -917,4 +999,3 @@
- 
--			dbPath = learnDBPath(dbPath)
+ {{PREV_LINE}}
+-			dbPath = {{RESOLVED}}
 -			s, err := store.OpenWithContext(cmd.Context(), dbPath)
-+			s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))
++			s, ok, err := openLearnReadOnly(cmd.Context(), {{RESOLVED}})
  			if err != nil {
 @@ -922,14 +1003,25 @@
  			}

@@ -2,9 +2,9 @@
 +++ b/source
 @@ -299,4 +299,3 @@
  			}
--			dbPath = learnDBPath(dbPath)
+-			dbPath = {{RESOLVED}}
 -			s, err := store.OpenWithContext(cmd.Context(), dbPath)
-+			s, ok, err := openLearnReadOnly(cmd.Context(), learnDBPath(dbPath))
++			s, ok, err := openLearnReadOnly(cmd.Context(), {{RESOLVED}})
  			if err != nil {
 @@ -304,15 +303,27 @@
  			}

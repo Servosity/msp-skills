@@ -130,6 +130,18 @@ Resource scoping:
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -158,15 +170,6 @@ Resource scoping:
 			// If no specific resources, sync top-level resources
 			if len(resources) == 0 {
 				resources = defaultSyncResources()
-			}
-
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
 			}
 
 			// --full drops the resume cursor for the scope this run will walk.
@@ -620,6 +623,7 @@ func syncResource(ctx context.Context, c interface {
 	reconcileMode := resourceReconcileMode(resource)
 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
 	outcome := partitionOutcome{}
+	countProof := newSyncPageCount(pageSize.nextCursorPath == "meta.paging.nextCursor", existingCursor)
 	var seenIDs []string
 
 	for {
@@ -861,7 +865,10 @@ func syncResource(ctx context.Context, c interface {
 				}
 			}
 		}
-		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) {
+		countReached := countProof.observe(resource, data, items, stored)
+		fullWithoutCursor := resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...)
+		countEnd := fullWithoutCursor && !hasMore && countReached
+		if fullWithoutCursor && !countEnd {
 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, resource, "")
 		}
 
@@ -885,6 +892,11 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		pagesFetched++
+		if countEnd {
+			outcome.complete = true
+			outcome.reason = "end_proven_by_count"
+			break
+		}
 
 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
 		// Suppress the cap-hit warning when --latest-only is the cap source:
@@ -1015,7 +1027,9 @@ func syncResource(ctx context.Context, c interface {
 		outcome.complete = false
 		outcome.reason = "rows_withheld"
 	}
-	if prune && flatReconcilable {
+	if prune && outcome.reason == "end_proven_by_count" {
+		fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","reason":"end_proven_by_count"}`+"\n", resource)
+	} else if prune && flatReconcilable {
 		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
 			if reconcileMode == "flat_global" {
 				fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","scope":"*","reason":%q}`+"\n", resource, reason)
@@ -1228,7 +1242,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1237,7 +1251,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1246,7 +1260,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1255,7 +1269,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1264,7 +1278,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1273,7 +1287,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1282,7 +1296,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1291,7 +1305,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1300,7 +1314,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1309,7 +1323,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}
@@ -1318,7 +1332,7 @@ func determinePaginationDefaults(resource string) paginationDefaults {
 			cursorParam:    "cursor",
 			cursorType:     "cursor",
 			initialCursor:  "",
-			nextCursorPath: "",
+			nextCursorPath: "meta.paging.nextCursor",
 			limitParam:     "limit",
 			limit:          100,
 		}

@@ -25,7 +25,7 @@ func newDestinationListsCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Create a destination list in your organization.",
-		Example:     "  cisco-umbrella-cli destination-lists create --access allow --is-global false --name 'New Destination List'",
+		Example:     "  cisco-umbrella-cli destination-lists create --access allow --is-global=false --name 'New Destination List'",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "destination_lists.create", "pp:method": "POST", "pp:path": "/policies/v2/destinationlists", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

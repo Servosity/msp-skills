@@ -46,6 +46,7 @@ func newSubscriptionsListCmd(flags *rootFlags) *cobra.Command {
 	var flagAccountName string
 	var flagBillingCycle string
 
+	var flagAll bool
 	cmd := &cobra.Command{
 		Use:     "list <accountId>",
 		Short:   "List subscriptions across the account (or one customer with customerId): licence counts, status, term, billing cycle",
@@ -241,7 +242,7 @@ func newSubscriptionsListCmd(flags *rootFlags) *cobra.Command {
 			if cmd.Flags().Changed("billing-cycle") || flagBillingCycle != "" {
 				params["billingCycle"] = formatCLIParamValue(flagBillingCycle)
 			}
-			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "live", "subscriptions", false, path, params, nil, "", cmd.ErrOrStderr())
+			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "live", "subscriptions", path, params, nil, flagAll, "pagination.offset", "offset", "pagination.limit", 100, "", "", "", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
@@ -336,5 +337,6 @@ func newSubscriptionsListCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&flagAccountName, "account-name", "", "Account name.")
 	cmd.Flags().StringVar(&flagBillingCycle, "billing-cycle", "", "Billing cycle, for example monthly.")
 
+	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
 	return cmd
 }

@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"github.com/spf13/cobra"
 	"io"
+	"slices"
 	"regexp"
 	"sort"
 	"strconv"
@@ -134,6 +135,36 @@ Resource scoping:
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+
+			if dryRunOK(flags) {
+				for _, dep := range dependentResourceDefs() {
+					if !slices.Contains(resources, dep.Name) || slices.Contains(resources, dep.ParentTable) {
+						continue
+					}
+					if dbPath == "" {
+						dbPath = defaultDBPath("dnsfilter-cli")
+					}
+					certified, err := store.PreviewSyncComplete(cmd.Context(), dbPath, dep.ParentTable)
+					if err != nil {
+						return err
+					}
+					if !certified {
+						message := fmt.Sprintf("parent collection %s has no complete sync, so %s was not walked", dep.ParentTable, dep.Name)
+						fmt.Fprintln(cmd.ErrOrStderr(), syncWarningJSON(dep.Name, "", 0, "parent_collection_incomplete", message))
+						return errors.New(message)
+					}
+				}
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -167,15 +198,6 @@ Resource scoping:
 				resources = defaultSyncResources()
 			}
 			resources = flatSyncResources(resources)
-
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
-			}
 
 			// --full: clear all sync cursors before starting.
 			// Skip under --dry-run: a preview must not mutate sync-state (issue #2935).

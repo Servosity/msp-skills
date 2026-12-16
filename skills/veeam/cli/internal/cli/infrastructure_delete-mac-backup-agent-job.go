@@ -20,7 +20,7 @@ func newInfrastructureDeleteMacBackupAgentJobCmd(flags *rootFlags) *cobra.Comman
 	cmd := &cobra.Command{
 		Use:     "delete-mac-backup-agent-job <backupAgentUid> <backupAgentJobUid>",
 		Short:   "Deletes a Veeam Agent for Mac job with the specified UID.",
-		Example: "  veeam-cli infrastructure delete-mac-backup-agent-job 3f2504e0-4f89-11d3-9a0c-0305e82c3301 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --remove-restore-points false",
+		Example: "  veeam-cli infrastructure delete-mac-backup-agent-job 3f2504e0-4f89-11d3-9a0c-0305e82c3301 3f2504e0-4f89-11d3-9a0c-0305e82c3301 --remove-restore-points=false",
 		Args: func(cmd *cobra.Command, args []string) error {
 			return endpointPositionalArgs(cmd, flags, args, cobra.MaximumNArgs(2))
 		},

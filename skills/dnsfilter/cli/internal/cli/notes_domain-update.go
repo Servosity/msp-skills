@@ -76,6 +76,9 @@ func newNotesDomainUpdateCmd(flags *rootFlags) *cobra.Command {
 				}
 			}
 			if !stdinBody {
+				if len(args) > 1 && args[1] != "" && !cmd.Flags().Changed("domain-2") {
+					bodyDomain2 = args[1]
+				}
 				if !cmd.Flags().Changed("domain-2") && bodyDomain2 == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "domain-2")
 				}

@@ -1,0 +1,52 @@
+--- a/source
++++ b/source
+@@ -1343,14 +1343,24 @@
+ func paginatedGetWithResponsePath(ctx context.Context, c interface {
+ 	GetWithHeaders(ctx context.Context, path string, params map[string]string, headers map[string]string) (json.RawMessage, error)
+-}, path string, params map[string]string, headers map[string]string, fetchAll bool, cursorParam, paginationType, limitParam string, defaultPageSize int, nextCursorPath, hasMoreField, responsePath string) (json.RawMessage, error) {
++}, path string, params map[string]string, headers map[string]string, fetchAll bool, cursorParam, paginationType, limitParam string, defaultPageSize int, nextCursorPath, hasMoreField, responsePath string) (json.RawMessage, *pax8page.Block, error) {
+ 	if responsePath == "" {
+-		return paginatedGet(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField)
++		data, err := paginatedGet(ctx, c, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField)
++		return data, nil, err
+ 	}
+ 	wrapped := responsePathPaginatedClient{client: c, responsePath: responsePath}
+ 	data, err := paginatedGet(ctx, wrapped, path, params, headers, fetchAll, cursorParam, paginationType, limitParam, defaultPageSize, nextCursorPath, hasMoreField)
+ 	if err != nil || fetchAll {
+-		return data, err
+-	}
+-	return applyResponsePath(data, responsePath), nil
++		return data, nil, err
++	}
++	var page *pax8page.Block
++	if paginationType == "page" && cursorParam == "page" && responsePath == "content" {
++		if block, ok := pax8page.Read(data); ok {
++			if err := block.Answers(params[cursorParam]); err != nil {
++				return nil, nil, err
++			}
++			page = &block
++		}
++	}
++	return applyResponsePath(data, responsePath), page, nil
+ }
+
+@@ -4486,4 +4496,6 @@
+ // DataProvenance describes where data came from and when it was last synced.
+ type DataProvenance struct {
++	page *pax8page.Block
++
+ 	Source       string     `json:"source"`                  // "live" or "local"
+ 	SyncedAt     *time.Time `json:"synced_at,omitempty"`     // when local data was last synced
+@@ -4558,4 +4570,12 @@
+ func wrapWithProvenance(data json.RawMessage, prov DataProvenance) (json.RawMessage, error) {
+ 	meta := map[string]any{"source": prov.Source}
++	if page := prov.page; page != nil {
++		meta["total_pages"] = page.TotalPages
++		meta["total_elements"] = page.TotalElements
++		meta["has_more"] = page.More()
++		if page.More() {
++			meta["next_page"] = page.Number + 1
++		}
++	}
+ 	if prov.SyncedAt != nil {
+ 		meta["synced_at"] = prov.SyncedAt.UTC().Format(time.RFC3339)

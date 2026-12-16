@@ -16,6 +16,8 @@ func newDeviceVulnerabilitiesPromotedCmd(flags *rootFlags) *cobra.Command {
 	var flagDeviceUuid string
 	var flagDeviceGroupUuid string
 	var flagVulnerabilityScope string
+	var flagPageToken string
+	var flagPageSize uint
 	var flagAll bool
 
 	cmd := &cobra.Command{
@@ -46,10 +48,12 @@ func newDeviceVulnerabilitiesPromotedCmd(flags *rootFlags) *cobra.Command {
 
 			path := "https://{region}.vulnerability-management.eset.systems/v1/device-vulnerabilities"
 			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "auto", "device-vulnerabilities", path, retainCLIQueryParams(cmd, map[string]string{
+				"pageSize":           formatCLIParamValue(flagPageSize),
+				"pageToken":          flagPageToken,
 				"deviceUuid":         formatCLIParamValue(flagDeviceUuid),
 				"deviceGroupUuid":    formatCLIParamValue(flagDeviceGroupUuid),
 				"vulnerabilityScope": formatCLIParamValue(flagVulnerabilityScope),
-			}, map[string][]string{"deviceUuid": {"device-uuid"}, "deviceGroupUuid": {"device-group-uuid"}, "vulnerabilityScope": {"vulnerability-scope"}}, "pageToken", "page_token"), nil, flagAll, "pageToken", "page_token", "pageSize", 0, "nextPageToken", "", "vulnerabilities", cmd.ErrOrStderr())
+			}, map[string][]string{"pageSize": {"page-size"}, "pageToken": {"page-token"}, "deviceUuid": {"device-uuid"}, "deviceGroupUuid": {"device-group-uuid"}, "vulnerabilityScope": {"vulnerability-scope"}}, "pageToken", "page_token"), nil, flagAll, "pageToken", "page_token", "pageSize", 0, "nextPageToken", "", "vulnerabilities", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
@@ -116,6 +120,8 @@ func newDeviceVulnerabilitiesPromotedCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&flagDeviceUuid, "device-uuid", "", "Reference to the device whose vulnerabilities should be listed.")
 	cmd.Flags().StringVar(&flagDeviceGroupUuid, "device-group-uuid", "", "Reference to the device group whose devices' vulnerabilities should be listed.")
 	cmd.Flags().StringVar(&flagVulnerabilityScope, "vulnerability-scope", "", "The scope of the vulnerability to include in the response. (one of: VULNERABILITY_SCOPE_UNSPECIFIED, VULNERABILITY_SCOPE_APPLICATION, VULNERABILITY_SCOPE_OPERATING_SYSTEM, VULNERABILITY_SCOPE_PACKAGE) (default: VULNERABILITY_SCOPE_UNSPECIFIE...)")
+	cmd.Flags().StringVar(&flagPageToken, "page-token", "", "Token returned by the preceding page.")
+	cmd.Flags().UintVar(&flagPageSize, "page-size", 0, "Requested page size (server default 50, maximum 1000).")
 	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
 
 	// Wire sibling endpoints and sub-resources as subcommands

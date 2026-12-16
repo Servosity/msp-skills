@@ -1,0 +1,114 @@
+--- a/source
++++ b/source
+@@ -624,4 +624,5 @@
+ 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
+ 	outcome := partitionOutcome{}
++	countProof := newSyncPageCount(pageSize.nextCursorPath == "meta.paging.nextCursor", existingCursor)
+ 	var seenIDs []string
+ 
+@@ -865,5 +866,8 @@
+ 			}
+ 		}
+-		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) {
++		countReached := countProof.observe(resource, data, items, stored)
++		fullWithoutCursor := resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...)
++		countEnd := fullWithoutCursor && !hasMore && countReached
++		if fullWithoutCursor && !countEnd {
+ 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, resource, "")
+ 		}
+@@ -889,4 +893,9 @@
+ 
+ 		pagesFetched++
++		if countEnd {
++			outcome.complete = true
++			outcome.reason = "end_proven_by_count"
++			break
++		}
+ 
+ 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
+@@ -1019,5 +1028,7 @@
+ 		outcome.reason = "rows_withheld"
+ 	}
+-	if prune && flatReconcilable {
++	if prune && outcome.reason == "end_proven_by_count" {
++		fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","reason":"end_proven_by_count"}`+"\n", resource)
++	} else if prune && flatReconcilable {
+ 		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
+ 			if reconcileMode == "flat_global" {
+@@ -1232,5 +1243,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1241,5 +1252,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1250,5 +1261,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1259,5 +1270,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1268,5 +1279,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1277,5 +1288,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1286,5 +1297,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1295,5 +1306,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1304,5 +1315,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1313,5 +1324,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,
+@@ -1322,5 +1333,5 @@
+ 			cursorType:     "cursor",
+ 			initialCursor:  "",
+-			nextCursorPath: "",
++			nextCursorPath: "meta.paging.nextCursor",
+ 			limitParam:     "limit",
+ 			limit:          100,

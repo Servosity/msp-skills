@@ -82,6 +82,9 @@ func newFxsMacAddressUpdateFxsCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <MacAddress>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("mac-address-2") {
+					bodyMacAddress2 = args[0]
+				}
 			}
 			path := "/Fxs({MacAddress})"
 			if len(args) < 1 || args[0] == "" {

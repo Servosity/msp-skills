@@ -59,9 +59,12 @@ func newExecAppApprovalTemplatePromotedCmd(flags *rootFlags) *cobra.Command {
 			if cmd.Flags().Changed("template-name") || bodyTemplateName != "" {
 				bodyMap["TemplateName"] = bodyTemplateName
 			}
-			data, _, err := c.DeleteWithParamsAndBody(cmd.Context(), path, params, body)
+			data, deleteStatus, err := c.DeleteWithParamsAndBody(cmd.Context(), path, params, body)
 
 			if err != nil {
+				if deleteStatus == 404 {
+					return classifyDeleteError(cmd.OutOrStdout(), err, flags)
+				}
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
 			prov := attachFreshness(DataProvenance{Source: "live"}, flags)

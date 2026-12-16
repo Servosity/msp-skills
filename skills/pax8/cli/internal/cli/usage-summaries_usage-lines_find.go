@@ -15,6 +15,7 @@ import (
 func newUsageSummariesUsageLinesFindCmd(flags *rootFlags) *cobra.Command {
 	var flagUsageDate string
 	var flagProductId string
+	var page, size int
 
 	cmd := &cobra.Command{
 		Use:     "find <usageSummaryId>",
@@ -67,6 +68,9 @@ func newUsageSummariesUsageLinesFindCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("usageSummaryId is required\nUsage: %s <%s>", cmd.CommandPath(), "usageSummaryId"))
 			}
 			path = replacePathParam(path, "usageSummaryId", args[0])
+			if page < 0 || size < 1 || size > 200 {
+				return usageErr(fmt.Errorf("--page must be non-negative and --size must be between 1 and 200"))
+			}
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -78,7 +82,13 @@ func newUsageSummariesUsageLinesFindCmd(flags *rootFlags) *cobra.Command {
 			if cmd.Flags().Changed("product-id") || flagProductId != "" {
 				params["productId"] = formatCLIParamValue(flagProductId)
 			}
-			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "live", "usage-lines", false, path, params, nil, "content", cmd.ErrOrStderr())
+			if cmd.Flags().Changed("page") {
+				params["page"] = formatCLIParamValue(page)
+			}
+			if cmd.Flags().Changed("size") {
+				params["size"] = formatCLIParamValue(size)
+			}
+			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "live", "usage-lines", path, params, nil, false, "page", "page", "size", 10, "", "", "content", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
@@ -143,5 +153,7 @@ func newUsageSummariesUsageLinesFindCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&flagUsageDate, "usage-date", "", "The date usage was recorded")
 	cmd.Flags().StringVar(&flagProductId, "product-id", "", "Return only usage summaries with this ```productId``` value")
 
+	cmd.Flags().IntVar(&page, "page", 0, "Zero-based usage-lines page number")
+	cmd.Flags().IntVar(&size, "size", 10, "Number of usage lines per page (1 to 200)")
 	return cmd
 }

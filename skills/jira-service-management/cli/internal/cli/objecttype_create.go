@@ -27,7 +27,7 @@ func newObjecttypeCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Create a new object type",
-		Example:     "  jira-service-management-cli objecttype create --abstract-object-type false --description 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin nec ex.' --display-name Office --icon-id 13 --inherited false --name Office --object-schema-id 6",
+		Example:     "  jira-service-management-cli objecttype create --abstract-object-type=false --description 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Proin nec ex.' --display-name Office --icon-id 13 --inherited=false --name Office --object-schema-id 6",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "objecttype.create", "pp:method": "POST", "pp:path": "https://api.atlassian.com/ex/jira/{cloudId}/jsm/assets/workspace/{workspaceId}/v1/objecttype/create", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

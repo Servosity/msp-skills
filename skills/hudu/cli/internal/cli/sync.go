@@ -141,31 +141,6 @@ Resource scoping:
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
-			c, err := flags.newClient()
-			if err != nil {
-				return err
-			}
-			c.NoCache = true
-
-			if dbPath == "" {
-				dbPath = defaultDBPath("hudu-cli")
-			}
-
-			db, err := store.OpenWithContext(cmd.Context(), dbPath)
-			if err != nil {
-				return fmt.Errorf("opening local database: %w", err)
-			}
-			defer db.Close()
-
-			syncEventWriter := cmd.OutOrStdout()
-			machineFormat := wantsMachineOutput(flags)
-			if machineFormat {
-				syncEventWriter = cmd.ErrOrStderr()
-			}
-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
-			// writes its events here, and only os.Stdout is safe for concurrent writes.
-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
-
 			// If no specific resources, sync top-level resources
 			if len(resources) == 0 {
 				resources = defaultSyncResources()
@@ -195,6 +170,35 @@ Resource scoping:
 					return usageErr(fmt.Errorf("--exclude removed every selected resource; nothing to sync"))
 				}
 			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
+			c, err := flags.newClient()
+			if err != nil {
+				return err
+			}
+			c.NoCache = true
+
+			if dbPath == "" {
+				dbPath = defaultDBPath("hudu-cli")
+			}
+
+			db, err := store.OpenWithContext(cmd.Context(), dbPath)
+			if err != nil {
+				return fmt.Errorf("opening local database: %w", err)
+			}
+			defer db.Close()
+
+			syncEventWriter := cmd.OutOrStdout()
+			machineFormat := wantsMachineOutput(flags)
+			if machineFormat {
+				syncEventWriter = cmd.ErrOrStderr()
+			}
+			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+			// writes its events here, and only os.Stdout is safe for concurrent writes.
+			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
 
 			// --full drops the resume cursor for the scope this run will walk.
 			// A different tenant keeps its checkpoint until that walk starts,

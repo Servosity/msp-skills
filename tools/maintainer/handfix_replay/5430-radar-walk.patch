@@ -1,0 +1,28 @@
+--- a/source
++++ b/source
+@@ -32,4 +32,5 @@
+ 	"backup-radar-pp-cli/internal/credkit"
+ 	"backup-radar-pp-cli/internal/platform"
++	"backup-radar-pp-cli/internal/radarpage"
+ 	"github.com/spf13/cobra"
+ 	"github.com/spf13/pflag"
+@@ -1665,4 +1666,19 @@
+ 					if parsedBool {
+ 						hasExplicitNoMore = true
++					}
++				}
++				if cursorParam == radarpage.Page {
++					if w, valid := radarpage.Requested(clean); valid {
++						if _, more, known := w.Read(data); known {
++							if !more {
++								break
++							}
++							if page >= paginatedGetMaxPages {
++								emitPaginatedGetMaxPagesWarning(ctx)
++								break
++							}
++							clean[cursorParam] = strconv.Itoa(w.Number + 1)
++							continue
++						}
+ 					}
+ 				}

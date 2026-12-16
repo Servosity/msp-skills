@@ -73,6 +73,9 @@ func newDomainsCallqueuesAgentsCreateCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <callqueue>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("callqueue-2") {
+					bodyCallqueue2 = args[0]
+				}
 				if !cmd.Flags().Changed("callqueue-agent-id") && bodyCallqueueAgentId == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "callqueue-agent-id")
 				}

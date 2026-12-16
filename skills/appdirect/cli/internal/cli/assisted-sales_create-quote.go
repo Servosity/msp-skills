@@ -29,7 +29,7 @@ func newAssistedSalesCreateQuoteCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create-quote",
 		Short:       "Creates a quote version from a quote source Required: Accept-Language header with Locale format. For example: en-US",
-		Example:     "  appdirect-cli assisted-sales create-quote --created-by-company-id 1 --created-by-company-is-reseller true --created-by-company-name 'Acme Corp.' --created-by-email john.doe@acme.com --created-by-first-name John --created-by-id d781ac09-b4fe-4d57-8ba2-4640fc5b7c49 --created-by-last-name Doe --source-id 37f56046-2cec-4bf4-a4e2-5a733dc849a9 --source-type OPPORTUNITY",
+		Example:     "  appdirect-cli assisted-sales create-quote --created-by-company-id 1 --created-by-company-is-reseller --created-by-company-name 'Acme Corp.' --created-by-email john.doe@acme.com --created-by-first-name John --created-by-id d781ac09-b4fe-4d57-8ba2-4640fc5b7c49 --created-by-last-name Doe --source-id 37f56046-2cec-4bf4-a4e2-5a733dc849a9 --source-type OPPORTUNITY",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "assisted-sales.create-quote", "pp:method": "POST", "pp:path": "/assistedSales/v1/quotes", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

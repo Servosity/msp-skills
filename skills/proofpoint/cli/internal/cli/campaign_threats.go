@@ -149,7 +149,7 @@ questions never touch the 50-per-day campaign-ids quota.`, "\n"),
 			path := replacePathParam("/campaign/{campaignId}", "campaignId", campaignID)
 			data, err := c.Get(cmd.Context(), path, nil)
 			if err != nil {
-				return classifyAPIError(err, flags)
+				return classifyAPIError(cmd.ErrOrStderr(), err, flags)
 			}
 			var detail campaignDetail
 			if err := json.Unmarshal(data, &detail); err != nil {

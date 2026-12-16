@@ -60,6 +60,9 @@ func newTrunkTemplatesIdUpdateTrunkTemplateCmd(flags *rootFlags) *cobra.Command 
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <Id>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("id-2") {
+					bodyId2 = args[0]
+				}
 			}
 			path := "/TrunkTemplates({Id})"
 			if len(args) < 1 || args[0] == "" {

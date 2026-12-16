@@ -71,6 +71,7 @@ SKILL_ROOT = HERE.parents[1]
 REPO = HERE.parents[4]
 MAINT = REPO / "tools" / "maintainer"
 sys.path.insert(0, str(MAINT))
+from cli_hash import compute_cli_hash  # noqa: E402  (reviewed source identity)
 import registry  # noqa: E402  (repo tool: the connector registry)
 import check_mcp_gate as gate  # noqa: E402  (repo tool: stdio JSON-RPC pieces)
 import class_harness as wiring  # noqa: E402  (repo tool: manifest env wiring)
@@ -744,6 +745,7 @@ class Ctx:
         self.wiring = optional_ids_unset(wiring.classify_env(self.manifest), self.manifest)
         self.notes: list[str] = []
         self.default_tools: list[dict] | None = None
+        self.stdio_only_build: dict | None = None
         self.save_state()
 
     @property
@@ -830,12 +832,13 @@ class Ctx:
 # --------------------------------------------------------------------------- #
 
 class StdioClient:
-    def __init__(self, ctx: Ctx, name: str, d: Path, env: dict):
+    def __init__(self, ctx: Ctx, name: str, d: Path, env: dict, args=()):
         self.ctx = ctx
+        self.redact_transcript = bool(args)
         self.transcript = (d / f"{name}.jsonl").open("w", encoding="utf-8")
         self.stderr_path = d / f"{name}.stderr.txt"
         self._stderr = self.stderr_path.open("wb")
-        self.p = subprocess.Popen(ctx.wrap([ctx.mcp]), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self.p = subprocess.Popen(ctx.wrap([ctx.mcp, *args]), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=self._stderr, env=env, cwd=str(ctx.scratch), start_new_session=True)
         ctx.track(self.p, ctx.mcp)
         self.q: queue.Queue = queue.Queue()
@@ -849,7 +852,8 @@ class StdioClient:
         self.close()
 
     def _log(self, direction: str, msg) -> None:
-        self.transcript.write(json.dumps({"t": stamp(), "dir": direction, "msg": msg}) + "\n")
+        line = json.dumps({"t": stamp(), "dir": direction, "msg": msg})
+        self.transcript.write((self.ctx.redact(line) if self.redact_transcript else line) + "\n")
         self.transcript.flush()
 
     def _reader(self) -> None:
@@ -999,6 +1003,7 @@ def combine(checks: dict[str, tuple[str, str]]) -> dict:
 
 def build(ctx: Ctx) -> None:
     d = ctx.fdir("build")
+    reviewed = reviewed_stdio_source(ctx)
     cli_cmd, mcp_cmd = registry.cmd_dirs(ctx.slug)
     module = registry.module_path(ctx.slug)
     for name, cmd, ldflags in ((ctx.cli_name, cli_cmd, f"-s -w -X {module}/internal/cli.version={ctx.version}"),
@@ -1009,6 +1014,8 @@ def build(ctx: Ctx) -> None:
                                                   "rc": r.returncode, "stdout": r.stdout, "stderr": r.stderr})
         if r.returncode != 0:
             raise HarnessError(f"go build {cmd} failed: {tail(r.stderr)}")
+    if reviewed and reviewed == reviewed_stdio_source(ctx):
+        ctx.stdio_only_build = {**reviewed, "binary_sha256": sha256(ctx.build_dir / ctx.mcp_name)}
 
 
 def place_built(ctx: Ctx) -> None:
@@ -1304,8 +1311,134 @@ def rpc_body(headers, body: str) -> dict | None:
     return parsed if isinstance(parsed, dict) else None
 
 
+# At d7cfa8e2, these entry points call ServeStdio directly. Pin the whole CLI
+# source, including dependencies and other files that can affect startup.
+REVIEWED_STDIO_ONLY = {
+    "levelio": "sha256:16399031d2b88280dc8da4345334c54bc119908b019ffd5ee594a03387e43db2",
+    "n-central": "sha256:ff50a1930e0a9c700ca9622f01ac840ea2dc3978475427d6201987c7d822b480",
+}
+
+
+def reviewed_stdio_source(ctx: Ctx) -> dict | None:
+    expected = REVIEWED_STDIO_ONLY.get(ctx.slug)
+    if not expected:
+        return None
+    cli_dir = ctx.skill / "cli"
+    try:
+        # cli_hash intentionally ignores ignored files. Refuse any extra
+        # file here because it could still be consumed by Go.
+        extra = subprocess.run(["git", "ls-files", "--others", "--", "."],
+                               cwd=cli_dir, check=True, capture_output=True, timeout=10)
+        if extra.stdout or compute_cli_hash(cli_dir) != expected:
+            return None
+        go_env = subprocess.run(["go", "env", "-json", "GOFLAGS", "GOWORK", "GO111MODULE"],
+                                cwd=cli_dir, check=True, capture_output=True, timeout=10)
+        options = json.loads(go_env.stdout)
+        if (options["GOFLAGS"] or options["GOWORK"] not in ("", "off")
+                or options["GO111MODULE"] not in ("", "on", "auto")):
+            return None
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return None
+    return {"source_sha256": expected, "entrypoint": f"cmd/{ctx.slug}-mcp/main.go"}
+
+
+def stdio_socket_snapshot(pid: int) -> dict:
+    """Return positive process/descriptor evidence, or raise on uncertainty."""
+    if sys.platform == "linux":
+        # Reject all socket descriptors, including listeners on unexpected
+        # addresses and Unix sockets. An unreadable fd is incomplete evidence.
+        process = Path(f"/proc/{pid}")
+        descriptors = {p.name: os.readlink(p) for p in (process / "fd").iterdir()}
+        tasks = list((process / "task").iterdir())
+        if not tasks or any((task / "children").read_text().strip() for task in tasks):
+            raise HarnessError("cannot rule out sockets in child processes")
+        if any(target.startswith("socket:") for target in descriptors.values()):
+            raise HarnessError("HTTP-requested process owns a socket")
+        if not all(descriptors.get(fd, "").startswith("pipe:") for fd in ("0", "1")):
+            raise HarnessError("could not inspect the live stdio descriptors")
+        return {"reader": "procfs", "descriptor_count": len(descriptors), "sockets": []}
+
+    result = subprocess.run(["lsof", "-nP", "-a", "-g", str(pid), "-Fpft"],
+                            check=True, capture_output=True, text=True, timeout=5)
+    if result.stderr or [line for line in result.stdout.splitlines() if line.startswith("p")] != [f"p{pid}"]:
+        raise HarnessError("could not inspect the live process group with lsof")
+    descriptors = {}
+    for fd, kind in re.findall(r"^f(\d+)\nt([^\n]+)$", result.stdout, re.M):
+        descriptors[fd] = kind
+    if (not all(descriptors.get(fd) == "PIPE" for fd in ("0", "1"))
+            or len(descriptors) != len(re.findall(r"^f\d+$", result.stdout, re.M))):
+        raise HarnessError("could not inspect the live stdio descriptors")
+    if set(descriptors.values()) - {"PIPE", "REG", "CHR", "DIR", "KQUEUE"}:
+        raise HarnessError("HTTP-requested process owns a socket or an unknown descriptor")
+    return {"reader": "lsof", "descriptor_count": len(descriptors), "sockets": []}
+
+
+def prove_stdio_only(ctx: Ctx, d: Path) -> bool:
+    record: dict = {"build": ctx.stdio_only_build, "launches": []}
+    try:
+        if not ctx.stdio_only_build or sha256(ctx.mcp) != ctx.stdio_only_build["binary_sha256"]:
+            raise HarnessError("no matching binary from the reviewed stdio-only build")
+        token_var = ctx.names["http_token"]
+        token = secrets.token_hex(32)
+        ctx.secrets.append(token)
+        for authenticated in (False, True):
+            name = "stdio-http-request-with-token" if authenticated else "stdio-http-request-no-token"
+            args = ["--transport", "http"]
+            if authenticated:
+                args += ["--addr", f"127.0.0.1:{free_port()}"]
+            env = ctx.env(drop=() if authenticated else (token_var,), PP_MCP_TRANSPORT="http",
+                          **({token_var: token} if authenticated else {}))
+            launch: dict = {"argv": [str(ctx.mcp), *args], "PP_MCP_TRANSPORT": "http",
+                            "token_var": token_var, "token_set": authenticated, "transcript": name + ".jsonl"}
+            record["launches"].append(launch)
+            try:
+                with StdioClient(ctx, name, d, env, args=args) as client:
+                    launch["pid"] = client.p.pid
+                    hello = client.request("initialize", gate.HANDSHAKE[0]["params"], timeout=3)
+                    info = hello.get("result")
+                    if (hello.get("jsonrpc") != "2.0" or "error" in hello or not isinstance(info, dict)
+                            or info.get("protocolVersion") != gate.HANDSHAKE[0]["params"]["protocolVersion"]
+                            or not isinstance(info.get("serverInfo"), dict)
+                            or not info["serverInfo"].get("name")
+                            or not isinstance(info.get("capabilities"), dict)
+                            or not isinstance(info["capabilities"].get("tools"), dict)):
+                        raise HarnessError("HTTP-requested process did not initialize MCP over stdio")
+                    launch["initialized"] = True
+                    client.send(gate.HANDSHAKE[1])
+                    launch["after_initialize"] = stdio_socket_snapshot(client.p.pid)
+                    reply = client.request("tools/list", {}, timeout=3)
+                    result = reply.get("result")
+                    tools = result.get("tools") if isinstance(result, dict) else None
+                    if (reply.get("jsonrpc") != "2.0" or "error" in reply or not isinstance(tools, list)
+                            or not tools or not all(isinstance(tool, dict) and tool.get("name") for tool in tools)):
+                        raise HarnessError("HTTP-requested process did not list MCP tools over stdio")
+                    launch["tool_count"] = len(tools)
+                    launch["after_tools_list"] = stdio_socket_snapshot(client.p.pid)
+                    if client.p.poll() is not None:
+                        raise HarnessError("HTTP-requested process exited during proof")
+                launch["exit_code"] = client.p.returncode
+                if client.p.returncode != 0:
+                    raise HarnessError("HTTP-requested process did not exit cleanly after stdin closed")
+            finally:
+                stderr = d / f"{name}.stderr.txt"
+                if stderr.is_file():
+                    stderr.write_text(ctx.redact(stderr.read_text(errors="replace")), encoding="utf-8")
+    except (HarnessError, ServerGone, OSError, ValueError, AttributeError, KeyError,
+            subprocess.SubprocessError) as e:
+        record["incomplete"] = ctx.redact(str(e))
+    record["proved"] = "incomplete" not in record
+    try:
+        write_json(d / "stdio-only.json", record)
+    except OSError:
+        return False
+    return record["proved"]
+
+
 def f3_mcp_http(ctx: Ctx) -> dict:
     d = ctx.fdir("f3-mcp-http")
+    if ctx.slug in REVIEWED_STDIO_ONLY and prove_stdio_only(ctx, d):
+        return verdict(SKIP, "reviewed stdio-only build initialized and listed tools with HTTP requested, "
+                       "with and without a token; no socket observed", evidence="stdio-only.json")
     checks = {"no-token default launch": http_default_launch(ctx, d), **http_bearer_auth(ctx, d)}
     return combine(checks)
 
@@ -1527,6 +1660,78 @@ class _StubMCPHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def stdio_only_self_test() -> int:
+    """Exercise Feature 3's dispatch with real pipes and socket inspection."""
+    from unittest.mock import patch
+
+    fixture = """\
+import json
+import os
+import socket
+import sys
+
+assert sys.argv[1:3] == ["--transport", "http"]
+assert os.environ["PP_MCP_TRANSPORT"] == "http"
+token_set = "LEVELIO_MCP_HTTP_TOKEN" in os.environ
+assert token_set == ("--addr" in sys.argv)
+if {mode!r} in ("listener", "future-reprint") and token_set:
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+if {mode!r} == "broken" and token_set:
+    sys.exit(1)
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["method"] == "initialize":
+        result = dict(protocolVersion=msg["params"]["protocolVersion"],
+                      serverInfo=dict(name="fixture"), capabilities=dict(tools={{}}))
+    elif msg["method"] == "tools/list":
+        result = dict(tools=[dict(name="fixture")])
+    else:
+        continue
+    print(json.dumps(dict(jsonrpc="2.0", id=msg["id"], result=result)), flush=True)
+"""
+    bad = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        ctx = Ctx("levelio", root / "evidence", root / "scratch")
+        ctx.names["http_token"] = "LEVELIO_MCP_HTTP_TOKEN"
+        for case in ("stdio-only", "ambiguous-binary", "listener", "broken", "missing-evidence", "future-reprint"):
+            ctx.mcp.write_text(f"#!{sys.executable}\n" + fixture.format(mode=case))
+            ctx.mcp.chmod(0o700)
+            source = {"source_sha256": REVIEWED_STDIO_ONLY[ctx.slug]}
+            ctx.stdio_only_build = {**source, "binary_sha256": sha256(ctx.mcp)}
+            if case == "ambiguous-binary":
+                ctx.mcp.write_text(ctx.mcp.read_text() + "\n# different executable\n")
+            if case == "future-reprint":
+                # Even if it still documents stdio or can respond over stdio,
+                # a different source tree cannot produce the build receipt.
+                with patch.object(sys.modules[__name__], "compute_cli_hash", return_value="changed"):
+                    ctx.stdio_only_build = reviewed_stdio_source(ctx)
+            with (patch.object(sys.modules[__name__], "http_default_launch", return_value=(PASS, "")) as default,
+                  patch.object(sys.modules[__name__], "http_bearer_auth",
+                               return_value={"bearer auth": (FAIL, "fixture")}) as bearer):
+                if case == "missing-evidence":
+                    with patch.object(sys.modules[__name__], "stdio_socket_snapshot",
+                                      side_effect=HarnessError("unreadable socket evidence")):
+                        got = f3_mcp_http(ctx)
+                else:
+                    got = f3_mcp_http(ctx)
+            wanted = SKIP if case == "stdio-only" else FAIL
+            record = json.loads((ctx.fdir("f3-mcp-http") / "stdio-only.json").read_text())
+            ok = (got["verdict"] == wanted and default.call_count == bearer.call_count == (wanted != SKIP)
+                  and record["proved"] == (wanted == SKIP))
+            if case == "listener":
+                ok &= "owns a socket" in record.get("incomplete", "")
+            if case == "broken":
+                ok &= any(reason in record.get("incomplete", "") for reason in
+                          ("exited before answering initialize", "closed stdin"))
+            bad += not ok
+            print(f"  [{'PASS' if ok else 'FAIL'}] Feature 3 {case}: {got['verdict']} "
+                  f"({record.get('incomplete', 'both launches proved')})")
+    return bad
+
+
 def self_test() -> int:
     """Drive probe_bearer against stand-in servers, one per behaviour, and
     check each verdict both ways."""
@@ -1559,6 +1764,7 @@ def self_test() -> int:
         bad += not ok
         print(f"  [{'PASS' if ok else 'FAIL'}] {mode} (allowlist expected: {expected}): "
               + "; ".join(f"{k} {v[0]}" for k, v in got.items()) + (" (token leaked into the record)" if leaked else ""))
+    bad += stdio_only_self_test()
     bad += redaction_self_test()
     req = lambda m, p: {"method": m, "path": p, "header_names": [], "body_head": ""}
     for reqs, method, tmpl, want in (
