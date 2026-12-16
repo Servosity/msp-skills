@@ -129,7 +129,7 @@
     "state": "binary-pending",
     "version": "0.1.8",
     "latest_tag": "cisco-duo-v0.1.8",
-    "current_hash": "sha256:830c984cb325e2488ad9a40d1c63f7a49dd3498621432270d8f2ae13652138e6",
+    "current_hash": "sha256:45e4447316e3de3cd5ffddc9f4e303ae54e122a58a2a4f7af685b28dfc960a86",
     "released_hash": "sha256:8b3b488ce6a4d89d29f65b62db450929ec03c292b4d1151e6e17fca057aaced1"
   },
   "cisco-meraki": {
@@ -150,7 +150,7 @@
     "state": "binary-pending",
     "version": "0.2.5",
     "latest_tag": "cloudally-v0.2.5",
-    "current_hash": "sha256:15b98c02abdd74a8ef7a6930373b5a94c05b195d5b55ff2cd1c68f6a3b60f6f8",
+    "current_hash": "sha256:de9f8a312e6c40599ebbe976ea17abb4fb01bd7571cfb133965321bfb2762718",
     "released_hash": "sha256:bf5255095d2f2d26fe3631d2cc5c01194ffa3a48ba71f3c7d273bb8d10b7fb6d"
   },
   "comet-backup": {
@@ -192,7 +192,7 @@
     "state": "binary-pending",
     "version": "0.2.8",
     "latest_tag": "connectwise-manage-v0.2.8",
-    "current_hash": "sha256:4f85e31d41662ccdea3bba920be6a5e3f06aa4aec8a4b8ac945a43cfb0de0482",
+    "current_hash": "sha256:a4cab238da468fa7a227e45ceb503c1c5c86fc8c9ea509ebac7f9b7dd2e55873",
     "released_hash": "sha256:50a96d9ddd4662def6a772fb2f7b888131d1b1d1313098c4b83d2505e2e9001f"
   },
   "connectwise-rmm": {
@@ -227,14 +227,14 @@
     "state": "binary-pending",
     "version": "0.1.9",
     "latest_tag": "datagate-v0.1.9",
-    "current_hash": "sha256:8ca355811b5a750c233ae72f8166b8b2862cba57ec3c1355f6ff6d87d52c1c8b",
+    "current_hash": "sha256:8f10dfc4d5ec7e5043cf413789df830e50a8856b26b305c3cf3391f3fabd875e",
     "released_hash": "sha256:0853df510b4945920283144eb8ac0c027b7116652f0a486c66aa7ad65ceed01e"
   },
   "datto-bcdr": {
     "state": "binary-pending",
     "version": "0.1.14",
     "latest_tag": "datto-bcdr-v0.1.14",
-    "current_hash": "sha256:99e607bf5ba89d556aa117feb6818e3ee42f6f5689f710bb540a0b60c177f114",
+    "current_hash": "sha256:cbc6e2f9edffc41033fbe2bad8bce3fd03b8fc801dc8afada246fa34e4108e60",
     "released_hash": "sha256:689c09cf2aa5591e3d0599dd29432ec20ecfdc39b08b9a8632df79f8e3719e70"
   },
   "datto-rmm": {
@@ -549,14 +549,14 @@
     "state": "binary-pending",
     "version": "0.1.6",
     "latest_tag": "quotewerks-v0.1.6",
-    "current_hash": "sha256:776da7f5af400b03eedae9c2a77c6bfaf5f70e46fa8ec40a4a5db63a205cbb93",
+    "current_hash": "sha256:7e132f8ea713305c1793c9700cee35b619d688d2509d4937132ced0529efd2e9",
     "released_hash": "sha256:486173798b6008b65e8e611854caed187541feb3fa9b2aa44f5cd1c9d6668131"
   },
   "resourceguru": {
     "state": "binary-pending",
     "version": "0.1.11",
     "latest_tag": "resourceguru-v0.1.11",
-    "current_hash": "sha256:dc8d8bf43c7deaf59f98fddbe845353e01aeea8e776c9e6982d3d04e83283443",
+    "current_hash": "sha256:6ebd47caeb29e19039768983dae1999a2417174c4fbe41e904ae53d8115206a4",
     "released_hash": "sha256:73a20ba10b273b45c23225f2c56c80bd0d62fc0ed3032c4af0f9d819b404b836"
   },
   "rewst": {
@@ -598,7 +598,7 @@
     "state": "binary-pending",
     "version": "0.1.7",
     "latest_tag": "saas-alerts-v0.1.7",
-    "current_hash": "sha256:c9a91e4c7cefdaae18e1d154fa9bff0616b5b9a042964dbbe62d86d30eb37d1c",
+    "current_hash": "sha256:bcaafcc741d9fa9e49716c5a4f022dd902b175dd9650d899c7f7b48742557684",
     "released_hash": "sha256:e48c456bd41fd06127f57c09c6c19566f44b5c5d2cb0dd258cb5eefdadcac310"
   },
   "salesbuildr": {
@@ -710,7 +710,7 @@
     "state": "binary-pending",
     "version": "0.1.13",
     "latest_tag": "unifi-network-v0.1.13",
-    "current_hash": "sha256:7637a2bf0c2ecca34941f31b5c82d9ca266869719dde4b9b319d40ce73139f6e",
+    "current_hash": "sha256:7123139ed54a1b382a4ee0c106b35e4cbefd2f320bd36224480356a0229c0a68",
     "released_hash": "sha256:29be85c4a0cf01d4db855062910fab60da0ce4b8a6d9a250a11a92faab9283ab"
   },
   "veeam": {
@@ -752,7 +752,7 @@
     "state": "binary-pending",
     "version": "0.1.13",
     "latest_tag": "wordpress-v0.1.13",
-    "current_hash": "sha256:6e15f01dec7963f3ce2e784b48d41fed1adfa05936827043e119b4c5bc5fe3e4",
+    "current_hash": "sha256:430dd475e23aa263dec7ea26743e6ee69e484ac822ea4d292caa7c3822624d89",
     "released_hash": "sha256:b812536b5eb877d6d8aeb5afb6a7a5d546374cba0d8ce03f9daee36a0e2c49bd"
   },
   "xero": {
