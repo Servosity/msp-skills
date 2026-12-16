@@ -947,8 +947,8 @@
       "has_video": true,
       "cli_hash": "sha256:02ea1a85df686633bf778b7fa455b214709b6f36ae6b2deb9addc21b2b6abe5a",
       "template_version": 3,
-      "version": "0.1.4",
-      "cli_hash_at_release": "sha256:b1f09a8aee5df716b65411214168898d45937520f8ad6e11068be178a699613c",
+      "version": "0.1.5",
+      "cli_hash_at_release": "sha256:94d31864d8b3ed94395496297deeb7f927e7bb6062652474260828b2d913575c",
       "live_verified": {
         "status": "awaiting",
         "date": null,
@@ -1040,8 +1040,8 @@
       "has_video": true,
       "cli_hash": "sha256:53448d87f5ae52473b5cc89b5b6de80805a92fdd3659057ff847f8d824974c30",
       "template_version": 3,
-      "version": "0.1.5",
-      "cli_hash_at_release": "sha256:281137eccf4a9e0fee81a5d8bae9f03428ea038db82d1100526b27aecdff4383",
+      "version": "0.1.6",
+      "cli_hash_at_release": "sha256:74eab800f9c6600bdd417183534ee0d4b1864511ee3c3126c57d210cc9adfcaf",
       "live_verified": {
         "status": "awaiting",
         "date": null,
@@ -1418,8 +1418,8 @@
       "has_video": true,
       "cli_hash": "sha256:08b7346e5e96f5e3acba0c200728562abbb1030980e69b1d62c6d6bf19dd1fbf",
       "template_version": 3,
-      "version": "0.1.7",
-      "cli_hash_at_release": "sha256:38c6643d8f1a9f64c7fd44bb251e916743eda7842a24685689ecaccf0d00cae5",
+      "version": "0.1.8",
+      "cli_hash_at_release": "sha256:760fc3946467f2001fa0815b343512d7e831b980728c35c254302866f2ffd2bd",
       "live_verified": {
         "status": "awaiting",
         "date": null,
@@ -2028,8 +2028,8 @@
       "display_name": "Riverside.fm",
       "cli_hash": "sha256:1fba95931f2cfb1aa26c7d3bca39ed3cb0f7fa3a1f27aafc9093894bcfc44bcf",
       "template_version": 3,
-      "version": "0.1.9",
-      "cli_hash_at_release": "sha256:d652ab6b74a7dc401d9270714204589bfa6838a58eb1c866fe3d1b33d6059b37",
+      "version": "0.1.10",
+      "cli_hash_at_release": "sha256:1a127b74b6d9cfb4e8d086d5e2a3889990252f7ead1373ab01aebdcd5f2522d1",
       "has_video": true,
       "live_verified": {
         "status": "live-verified",

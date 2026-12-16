@@ -822,7 +822,7 @@
       "name": "riverside-fm",
       "source": "./skills/riverside-fm",
       "description": "The first programmatic way to download every transcript, audio track, and video from your own Riverside.com account \u2014 no Business plan or API key required.",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "category": "marketing",
       "tags": [
         "riverside-fm",
@@ -1453,7 +1453,7 @@
       "name": "exchange-online",
       "source": "./skills/exchange-online",
       "description": "Exchange Online admin for MSPs over REST: forwarding audits, EWS posture, offboarding and quarantine across client tenants, no PowerShell session.",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "category": "security",
       "tags": [
         "exchange-online",
@@ -1484,7 +1484,7 @@
       "name": "kaseya-vsa",
       "source": "./skills/kaseya-vsa",
       "description": "Every VSA 10 API endpoint, plus a local fleet database that answers patch, health, and software questions across all your clients offline.",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "category": "rmm",
       "tags": [
         "kaseya-vsa",
@@ -1657,7 +1657,7 @@
       "name": "domain-cert-tracker",
       "source": "./skills/domain-cert-tracker",
       "description": "Every client's domains and certificates in one inventory: what expires, unlocks or changes.",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "category": "monitoring",
       "tags": [
         "domain-cert-tracker",
