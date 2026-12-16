@@ -4,6 +4,17 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.6] - unreleased
+
+### Security
+- Updated the CLI and MCP server to Go 1.26.12, `golang.org/x/net` v0.64.0 and `mcp-go` v1.8.0.
+- New MCP setup examples use `EXCHANGE_ONLINE_MCP_READ_ONLY=1` to expose only read-only tools. To enable writes, set `EXCHANGE_ONLINE_MCP_READ_ONLY=0` and restart the MCP host. Existing configurations that omit the setting keep their current tools.
+- The CLI checks file permissions before loading a saved profile from either the current or legacy location. It refuses profiles that other users can modify.
+
+### Fixed
+- Dry runs now preview exports, searches and syncs without opening output files or local databases.
+- `doctor` reports an HTML challenge from the API as an error.
+
 ## [0.1.5] - 2026-11-14
 
 ### Fixed
