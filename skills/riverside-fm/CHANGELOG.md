@@ -12,7 +12,7 @@ All notable changes to this skill are documented here. Format follows
 - The CLI checks file permissions before loading a saved profile from either the current or legacy location. It refuses profiles that other users can modify.
 
 ### Fixed
-- Dry runs now preview exports, searches and syncs without opening output files or local databases.
+- `search <query> --dry-run` previews a local search without opening the database. `profile save` and `profile delete` now honor `--dry-run` without changing saved profiles.
 - `doctor` reports an HTML challenge from the API as an error.
 
 ## [0.1.9] - 2026-11-11
