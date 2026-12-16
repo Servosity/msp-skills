@@ -100,7 +100,7 @@
       "vendor": "Afi",
       "vendor_trademark_owner": "Afi",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/afi-v0.1.13/skills/afi/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/afi-v0.1.14/skills/afi/install.sh)",
       "install_mcp_doc": "skills/afi/mcp-install.md",
       "description": "The first CLI for Afi SaaS backup \u2014 full public-API coverage plus the fleet-wide coverage, staleness, and offboarding answers the rate-limited API can't serve live.",
       "verification": "awaiting",

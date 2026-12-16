@@ -27,7 +27,7 @@
       "type": "skill-md",
       "description": "The first CLI for Afi SaaS backup - full public-API coverage plus the fleet-wide coverage, staleness, and offboarding answers the rate-limited API can't serve live. Trigger phrases: `check afi backup coverage`, `which mailboxes aren't backed up in afi`, `afi fleet health`, `offboard a user from afi backup`, `afi backup stale check`, `use afi`, `run afi-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/afi/SKILL.md",
-      "digest": "sha256:bb003169297088eb399c5e6d0b32164055442477660272d64432437d0074c617"
+      "digest": "sha256:e5d35618ec93e39a4b2bc26b89078b8cb6278484e13df8c42fb0f1d5d7bc0a93"
     },
     {
       "name": "appdirect",
