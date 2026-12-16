@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/store"
 	"github.com/spf13/cobra"
 )
 

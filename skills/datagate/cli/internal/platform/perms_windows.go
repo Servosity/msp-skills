@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"os"
 
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 )
 
 // verifyPrivatePerms reports an unsafe owner or DACL on stderr and allows the

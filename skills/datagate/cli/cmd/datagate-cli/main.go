@@ -6,7 +6,7 @@ package main
 import (
 	"os"
 
-	"datagate-cli/internal/cli"
+	"datagate-pp-cli/internal/cli"
 )
 
 func main() {

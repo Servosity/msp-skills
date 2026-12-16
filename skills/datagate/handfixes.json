@@ -4,6 +4,249 @@
   "_comment": "Connector-specific edits a cli-printing-press reprint must NOT clobber. check_handfixes.py asserts every marker below is still present and fails CI if a reprint dropped one.",
   "handfixes": [
     {
+      "id": "datagate-fleet-module",
+      "status": "active",
+      "summary": "Use the fleet Go module name for internal imports. Keep the public command datagate-cli.",
+      "why": "The standard Darwin ACL reader needs the same reviewed credkit import as other connectors on adoption. Only the Go module and its internal import paths change.",
+      "spec_encode_followup": "Keep the module path independent of the shipped command name on reprint.",
+      "asserts": [
+        {
+          "file": "cli/go.mod",
+          "contains": "module datagate-pp-cli",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/cmd/datagate-cli/main.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/cmd/datagate-mcp/main.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/agent_context.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/auth.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/channel_workflow.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/data_source.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/deliver.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/doctor.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/export.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/feedback.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/helpers.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/platform_cli_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/platform_client.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/platform_window.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/platform_window_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/profile.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/root.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/root_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/search.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/sync.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/sync_hint.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/sync_hint_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/sync_numeric_id_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/client/client.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/client/client_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/client/client_verify_short_circuit_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/credentials_perms_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/credentials_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/paths_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/config/config.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/config/config_perms_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/mcp/cobratree/shellout.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/mcp/cobratree/shellout_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/mcp/platform_gate.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/mcp/platform_gate_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/mcp/tools.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/mcp/tools_test.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/platform/perms_windows.go",
+          "contains": "\"datagate-pp-cli/internal/",
+          "min_count": 1,
+          "code_only": true
+        }
+      ]
+    },
+    {
       "id": "clientid-header-env-var",
       "summary": "DATAGATE_CLIENT_ID is read into the generic Headers map so every request carries the required ClientId header alongside the Bearer token",
       "why": "DataGate's auth needs a Bearer token AND a separate required ClientId header (a GUID) on every request. The spec format has no first-class slot for a second required secret header, so this rides in on the generic per-request Headers map instead. This is a GENERATOR-class gap (no first-class multi-credential-header auth mode) rather than a DataGate-specific bug; until the press supports it natively, a reprint regenerates config.go without this block and these markers guard the connector. (The header name is the clientIDHeader constant so the containment fix in clientid-secret-containment can reference the same value.)",
@@ -760,6 +1003,118 @@
         {
           "file": "mcp-install.md",
           "contains": "DATAGATE_MCP_READ_ONLY=1 ",
+          "min_count": 1,
+          "code_only": true
+        }
+      ]
+    },
+    {
+      "id": "legacy-loose-profile-store-refused",
+      "status": "active",
+      "class": "local-file-trust",
+      "summary": "Refuse a profile store that fails the same-handle private-file check.",
+      "why": "Legacy profile loaders lack ReadOpenedConfig. The profile overlay takes settings only from a trusted store.",
+      "spec_encode_followup": "A reprint with ReadOpenedConfig migrates to loose-profile-store-refused.",
+      "asserts": [
+        {
+          "file": "cli/internal/cli/profile.go",
+          "contains": "profiletrust.Read(p, legacy)",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_unix.go",
+          "contains": "return cliutil.CheckOpenedProfileACL(f, path)",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store.go",
+          "contains": "return readStore(legacy)",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_unix.go",
+          "contains": "int64(st.Uid) != int64(os.Geteuid())",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_windows.go",
+          "contains": "windows.GetSecurityInfo(windows.Handle(f.Fd())",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/creds_perms_eval.go",
+          "contains": "func evalCredsSecurityResolved(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/windows_account.go",
+          "contains": "func currentUserSID(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_darwin_test.go",
+          "contains": "func TestLegacyProfileDescriptorACL(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/creds_perms_eval_test.go",
+          "contains": "func TestLegacyProfileStoreWindowsSecurity(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_windows_test.go",
+          "contains": "func TestLegacyProfileStoreWindowsDACL(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl.go",
+          "contains": "func evalDarwinFileSec(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl_darwin.go",
+          "contains": "unix.SYS_FGETATTRLIST",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl_test.go",
+          "contains": "func TestDarwinACL(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl_live_test.go",
+          "contains": "func TestDarwinACLLive(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/opened_profile_acl.go",
+          "contains": "return rejectDarwinForeignFile(f, path,",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/opened_profile_acl_darwin_test.go",
+          "contains": "func TestLegacyProfileACLFailure(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/legacy_profile_store_test.go",
+          "contains": "func TestLegacyProfileStoreTrust(",
           "min_count": 1,
           "code_only": true
         }

@@ -1114,6 +1114,118 @@
           "code_only": true
         }
       ]
+    },
+    {
+      "id": "legacy-loose-profile-store-refused",
+      "status": "active",
+      "class": "local-file-trust",
+      "summary": "Refuse a profile store that fails the same-handle private-file check.",
+      "why": "Legacy profile loaders lack ReadOpenedConfig. The profile overlay takes settings only from a trusted store.",
+      "spec_encode_followup": "A reprint with ReadOpenedConfig migrates to loose-profile-store-refused.",
+      "asserts": [
+        {
+          "file": "cli/internal/cli/profile.go",
+          "contains": "profiletrust.Read(p, legacy)",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_unix.go",
+          "contains": "return cliutil.CheckOpenedProfileACL(f, path)",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store.go",
+          "contains": "return readStore(legacy)",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_unix.go",
+          "contains": "int64(st.Uid) != int64(os.Geteuid())",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_windows.go",
+          "contains": "windows.GetSecurityInfo(windows.Handle(f.Fd())",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/creds_perms_eval.go",
+          "contains": "func evalCredsSecurityResolved(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/windows_account.go",
+          "contains": "func currentUserSID(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_darwin_test.go",
+          "contains": "func TestLegacyProfileDescriptorACL(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/creds_perms_eval_test.go",
+          "contains": "func TestLegacyProfileStoreWindowsSecurity(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/profiletrust/store_windows_test.go",
+          "contains": "func TestLegacyProfileStoreWindowsDACL(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl.go",
+          "contains": "func evalDarwinFileSec(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl_darwin.go",
+          "contains": "unix.SYS_FGETATTRLIST",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl_test.go",
+          "contains": "func TestDarwinACL(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/darwin_acl_live_test.go",
+          "contains": "func TestDarwinACLLive(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/opened_profile_acl.go",
+          "contains": "return rejectDarwinForeignFile(f, path,",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cliutil/opened_profile_acl_darwin_test.go",
+          "contains": "func TestLegacyProfileACLFailure(",
+          "min_count": 1,
+          "code_only": true
+        },
+        {
+          "file": "cli/internal/cli/legacy_profile_store_test.go",
+          "contains": "func TestLegacyProfileStoreTrust(",
+          "min_count": 1,
+          "code_only": true
+        }
+      ]
     }
   ]
 }

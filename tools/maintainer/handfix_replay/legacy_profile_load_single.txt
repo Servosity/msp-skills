@@ -1,0 +1,21 @@
+func loadProfileStore() (*profileStore, error) {
+	p, err := profileStorePath()
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(p)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return &profileStore{Profiles: map[string]Profile{}}, nil
+		}
+		return nil, fmt.Errorf("reading profiles: %w", err)
+	}
+	var s profileStore
+	if err := json.Unmarshal(data, &s); err != nil {
+		return nil, fmt.Errorf("parsing profiles: %w", err)
+	}
+	if s.Profiles == nil {
+		s.Profiles = map[string]Profile{}
+	}
+	return &s, nil
+}

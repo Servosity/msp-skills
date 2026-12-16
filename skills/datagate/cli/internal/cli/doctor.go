@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"datagate-cli/internal/client"
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/config"
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/client"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/config"
+	"datagate-pp-cli/internal/store"
 	"github.com/spf13/cobra"
 )
 

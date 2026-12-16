@@ -687,6 +687,20 @@
     "quotewerks": "Its own hand-fix mcp-read-only-drops-endpoint-writes drops the endpoint-mirror tools before the Cobra-tree mirror and keeps the previewing typed writes listed on purpose (the mirror refuses --confirm); a person reconciles it with this id."
    }
   },
+  "datagate-fleet-module": {
+   "verdict": "replay",
+   "recipe": "datagate-module",
+   "reason": "The standard Darwin ACL helper must also support the fleet credkit import on adoption. Use datagate-pp-cli for internal Go imports and preserve the shipped datagate-cli command.",
+   "proof": "The credkit self-test checks the actual routed import. The module builds both original command paths.",
+   "gates": []
+  },
+  "legacy-loose-profile-store-refused": {
+   "verdict": "replay",
+   "recipe": "legacy-profile-store",
+   "reason": "Legacy profile loaders without ReadOpenedConfig need a same-handle private-file check before decoding. Check type, Unix mode and owner, the standard cliutil Darwin ACL reader on the same descriptor, and Windows owner and DACL. Migrate to loose-profile-store-refused when a reprint provides ReadOpenedConfig.",
+   "proof": "TestLegacyProfileStoreTrust, TestLegacyProfileDescriptorACL, TestLegacyProfileACLFailure, TestDarwinACL, TestDarwinACLLive, TestLegacyProfileStoreWindowsSecurity and TestLegacyProfileStoreWindowsDACL cover private and refused stores.",
+   "gates": []
+  },
   "loose-profile-store-refused": {
    "verdict": "replay",
    "recipe": "loose-profile-store",

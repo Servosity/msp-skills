@@ -14,7 +14,7 @@ import (
 
 	"github.com/mark3labs/mcp-go/server"
 
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 )
 
 // Every tool that can write is listed, on the wire, with readOnlyHint false

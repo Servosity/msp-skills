@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"datagate-cli/internal/mcp/bound"
+	"datagate-pp-cli/internal/mcp/bound"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )

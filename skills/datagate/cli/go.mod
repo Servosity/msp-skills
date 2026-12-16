@@ -1,4 +1,4 @@
-module datagate-cli
+module datagate-pp-cli
 
 go 1.26.12
 

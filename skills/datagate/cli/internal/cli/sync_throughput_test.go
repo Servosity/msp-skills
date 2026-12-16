@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/store"
 )
 
 func TestSyncThroughputMeasuresARecentWindow(t *testing.T) {

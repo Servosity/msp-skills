@@ -9,8 +9,8 @@ package cobratree_test
 import (
 	"testing"
 
-	"datagate-cli/internal/cli"
-	"datagate-cli/internal/mcp/cobratree"
+	"datagate-pp-cli/internal/cli"
+	"datagate-pp-cli/internal/mcp/cobratree"
 )
 
 // TestNoShellOutToolCanDirectAFilesystemPath walks the real command tree the

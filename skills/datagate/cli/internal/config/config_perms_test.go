@@ -20,8 +20,8 @@ import (
 	"strings"
 	"testing"
 
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/cliutil/testenv"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil/testenv"
 )
 
 // sampleReadPermsSecret is an exposed on-disk token value. It is written into
