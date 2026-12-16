@@ -58,7 +58,7 @@
       "name": "afi",
       "source": "./skills/afi",
       "description": "The first CLI for Afi SaaS backup \u2014 full public-API coverage plus the fleet-wide coverage, staleness, and offboarding answers the rate-limited API can't serve live.",
-      "version": "0.1.13",
+      "version": "0.1.14",
       "category": "backup-dr",
       "tags": [
         "afi",
@@ -1035,7 +1035,7 @@
       "name": "veeam",
       "source": "./skills/veeam",
       "description": "Every Veeam Service Provider Console endpoint as a typed command, plus a local multi-tenant mirror, cross-company rollups, and drift detection no per-instance Veeam tool offers.",
-      "version": "0.1.13",
+      "version": "0.1.14",
       "category": "backup-dr",
       "tags": [
         "veeam",
@@ -1311,7 +1311,7 @@
       "name": "backup-radar",
       "source": "./skills/backup-radar",
       "description": "Every Backup Radar v3 and v2 endpoint plus a local store that finds the backups nobody is watching.",
-      "version": "0.1.8",
+      "version": "0.1.9",
       "category": "backup-dr",
       "tags": [
         "backup-radar",
@@ -1327,7 +1327,7 @@
       "name": "td-synnex",
       "source": "./skills/td-synnex",
       "description": "The StreamOne ION v3 reseller API (customers, catalog, orders, subscriptions, carts, reports), plus a local licence book for renewals, margin and cross-distributor true-up.",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "category": "billing",
       "tags": [
         "td-synnex",
@@ -1359,7 +1359,7 @@
       "name": "eset-protect",
       "source": "./skills/eset-protect",
       "description": "Every ESET Connect endpoint in one binary, plus per-customer health, exposure and QBR reports built from a local mirror of your MSP tree.",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "category": "security",
       "tags": [
         "eset-protect",
@@ -1421,7 +1421,7 @@
       "name": "apple-business",
       "source": "./skills/apple-business",
       "description": "Every Apple Business API call, plus offline fleet answers: unassigned devices, AppleCare expiry and Activation Lock.",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "category": "mdm",
       "tags": [
         "apple-business",
@@ -1437,7 +1437,7 @@
       "name": "warranty",
       "source": "./skills/warranty",
       "description": "Dell, Lenovo and Apple warranty end dates for every client's devices, in one local mirror.",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "category": "documentation",
       "tags": [
         "warranty",
@@ -1609,7 +1609,7 @@
       "name": "zoom-phone",
       "source": "./skills/zoom-phone",
       "description": "Every Zoom Phone admin operation plus E911, routing and footprint audits, across every client account.",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "category": "telephony",
       "tags": [
         "zoom-phone",
@@ -1625,7 +1625,7 @@
       "name": "jamf-pro",
       "source": "./skills/jamf-pro",
       "description": "Every client's Jamf Pro in one CLI: register each instance once, then find devices, check posture and patch status, and audit policies across all of them.",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "category": "mdm",
       "tags": [
         "jamf-pro",
@@ -1720,7 +1720,7 @@
       "name": "hook-security",
       "source": "./skills/hook-security",
       "description": "Read Hook Security phishing and training data, and answer the cross-client questions an MSP actually asks.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "category": "security",
       "tags": [
         "hook-security",

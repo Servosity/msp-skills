@@ -4,6 +4,15 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.9] - unreleased
+
+### Security
+- Updated the CLI and MCP server to Go 1.26.12 and `mcp-go` v1.8.0.
+- The MCP setup examples use `BACKUP_RADAR_MCP_READ_ONLY=1` for read-only access. To enable writes, set `BACKUP_RADAR_MCP_READ_ONLY=0` and restart your MCP host. Existing configurations that omit this setting keep their current tools.
+
+### Fixed
+- Device and health lists keep the filtered total and recognize the final page whether the next cursor is missing or null. The MCP tools keep records from the current vendor page available across smaller responses.
+
 ## [0.1.8] - 2026-11-11
 
 ### Fixed

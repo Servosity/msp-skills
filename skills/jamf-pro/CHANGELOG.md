@@ -4,6 +4,15 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.6] - unreleased
+
+### Security
+- Updated the CLI and MCP server to Go 1.26.12 and `mcp-go` v1.8.0.
+- The MCP setup examples use `JAMF_PRO_MCP_READ_ONLY=1` for read-only access. To enable writes, set `JAMF_PRO_MCP_READ_ONLY=0` and restart your MCP host. Existing configurations that omit this setting keep their current tools.
+
+### Fixed
+- Computers preview lists retain the requested page size across pages when using `--all`. Building lists now use the reported total to identify the last page.
+
 ## [0.1.5] - 2026-11-14
 
 ### Fixed

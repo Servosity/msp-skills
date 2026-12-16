@@ -4,6 +4,15 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.8] - unreleased
+
+### Security
+- Updated the CLI and MCP server to Go 1.26.12 and `mcp-go` v1.8.0.
+- The MCP setup examples use `TD_SYNNEX_MCP_READ_ONLY=1` for read-only access. To enable writes, set `TD_SYNNEX_MCP_READ_ONLY=0` and restart your MCP host. Existing configurations that omit this setting keep their current tools.
+
+### Fixed
+- Customer lists can resume with a page token of `0`. Subscription lists continue after a full page when ION omits the total, so later subscriptions are still returned.
+
 ## [0.1.7] - 2026-11-12
 
 ### Fixed
