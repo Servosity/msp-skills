@@ -1408,7 +1408,7 @@ Governance: The skill authenticates with a DNSFilter API token you create, and i
 
 Page: [Domain and Certificate Tracker](https://msp-skills.compoundingteams.com/skills/domain-cert-tracker.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.5/skills/domain-cert-tracker/install.sh)
 
 Ask your AI "what expires, lost its lock or changed across my clients' domains this month?" and get one answer per client: registration expiry and transfer lock from RDAP, every unexpired certificate logged in Certificate Transparency, the certificate each host really serves, and DNS drift. It needs no account or credential: every source is public, and the inventory and history stay on your machine.
 

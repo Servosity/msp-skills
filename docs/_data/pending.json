@@ -259,9 +259,9 @@
     "released_hash": "sha256:dcb06de7c9e1ae7db5e4534024a61b357982ebb29f7198879b66f723b871427e"
   },
   "domain-cert-tracker": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.5",
-    "latest_tag": "domain-cert-tracker-v0.1.4",
+    "latest_tag": "domain-cert-tracker-v0.1.5",
     "current_hash": "sha256:94d31864d8b3ed94395496297deeb7f927e7bb6062652474260828b2d913575c",
     "released_hash": "sha256:94d31864d8b3ed94395496297deeb7f927e7bb6062652474260828b2d913575c"
   },

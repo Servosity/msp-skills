@@ -265,7 +265,7 @@
       "type": "skill-md",
       "description": "Every client's domains and certificates in one inventory: what expires, unlocks or changes. Trigger phrases: `which client domains expire this month`, `check the certificate on this host`, `did any client domain lose its registrar lock`, `new certificates for our clients' domains`, `check SPF DMARC and CAA for a domain`, `use domain-cert-tracker`, `run domain-cert-tracker`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domain-cert-tracker/SKILL.md",
-      "digest": "sha256:290e9951d37bba652407d832c2472a0247bbb2028a5f0628a06f7fe9f8e3d51e"
+      "digest": "sha256:94f8e4ea28b9bc0628cfddbf7972158ec34b8dad4a50f58498e0039335968f23"
     },
     {
       "name": "domotz",

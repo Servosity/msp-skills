@@ -790,7 +790,7 @@
       "vendor": "Servosity",
       "vendor_trademark_owner": "Servosity Inc",
       "first_party": true,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.4/skills/domain-cert-tracker/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domain-cert-tracker-v0.1.5/skills/domain-cert-tracker/install.sh)",
       "install_mcp_doc": "skills/domain-cert-tracker/mcp-install.md",
       "description": "Every client's domains and certificates in one inventory: what expires, unlocks or changes.",
       "verification": "awaiting",
