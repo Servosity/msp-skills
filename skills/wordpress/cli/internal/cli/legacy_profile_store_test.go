@@ -43,18 +43,32 @@ func TestLegacyProfileStoreTrust(t *testing.T) {
 	}
 	write(current)
 	check(true, false)
-	if runtime.GOOS == "darwin" {
-		out, err := exec.Command("/bin/chmod", "+a", "everyone allow write", current).CombinedOutput()
-		if err != nil {
-			t.Fatalf("adding write ACL: %v: %s", err, out)
+	checkACL := func(path string) {
+		t.Helper()
+		if runtime.GOOS != "darwin" {
+			return
 		}
+		chmod := func(args ...string) {
+			t.Helper()
+			if out, err := exec.Command("/bin/chmod", append(args, path)...).CombinedOutput(); err != nil {
+				t.Fatalf("chmod %v: %v: %s", args, err, out)
+			}
+		}
+		name, err := exec.Command("/usr/bin/id", "-un").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		chmod("+a", "user:"+strings.TrimSpace(string(name))+" allow read,write")
+		check(true, false)
+		chmod("+a", "everyone allow write")
 		check(false, true)
-		out, err = exec.Command("/bin/chmod", "-N", current).CombinedOutput()
-		if err != nil {
-			t.Fatalf("removing write ACL: %v: %s", err, out)
-		}
+		chmod("-N")
+		chmod("+a", "everyone deny delete")
+		check(true, false)
+		chmod("-N")
 		check(true, false)
 	}
+	checkACL(current)
 	if err := os.Chmod(current, 0o620); err != nil {
 		t.Fatal(err)
 	}
@@ -90,6 +104,7 @@ func TestLegacyProfileStoreTrust(t *testing.T) {
 	}
 	write(legacy)
 	check(true, false)
+	checkACL(legacy)
 	write(current)
 	if err := os.Chmod(current, 0o666); err != nil {
 		t.Fatal(err)

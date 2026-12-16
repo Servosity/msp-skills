@@ -691,7 +691,7 @@
    "verdict": "replay",
    "recipe": "legacy-profile-store",
    "reason": "Legacy profile loaders without ReadOpenedConfig need a same-handle private-file check before decoding. The isolated reader checks file type, Unix mode and owner, Darwin ACLs, and Windows owner and DACL. Migrate to loose-profile-store-refused when a reprint provides ReadOpenedConfig.",
-   "proof": "TestLegacyProfileStoreTrust, TestLegacyProfileStoreWindowsSecurity and TestLegacyProfileStoreWindowsDACL cover private and refused stores.",
+   "proof": "TestLegacyProfileStoreTrust, TestLegacyProfileDescriptorACL, TestLegacyProfileACLFailure and the Windows tests cover private and refused stores, descriptor replacement and failed ACL lookups.",
    "gates": []
   },
   "loose-profile-store-refused": {

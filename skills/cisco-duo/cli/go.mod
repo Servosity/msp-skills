@@ -40,3 +40,5 @@ require (
 // re-marks this // indirect (that GOOS compiles no file that imports it); under
 // GOOS=windows it stays direct. That is tolerated churn, NOT a bug to "fix".
 require golang.org/x/sys v0.48.0
+
+require github.com/ebitengine/purego v0.11.3

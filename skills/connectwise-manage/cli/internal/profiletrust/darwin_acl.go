@@ -1,19 +1,17 @@
 // Copyright 2026 Servosity Inc. and msp-skills contributors. Licensed under Apache-2.0. See LICENSE.
 
 // Darwin extended-ACL judgment for private files. The decoder has no build
-// tag so Linux CI can feed it byte fixtures. The syscall that fills those
+// tag so Linux CI can feed it byte fixtures. The system API that fills those
 // bytes lives in the darwin-tagged file; other platforms leave the reader
 // nil and these checks return without touching the filesystem.
 package profiletrust
 
 import (
 	"encoding/binary"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"runtime"
-	"strings"
 )
 
 const (
@@ -72,55 +70,31 @@ var (
 )
 
 func rejectDarwinForeignFile(f *os.File, path, label string, scope darwinACLScope) error {
-	if activeDarwinACLReader == nil || f == nil {
+	if runtime.GOOS != "darwin" {
 		return nil
 	}
-	err := judgeDarwinACLFile(f, activeDarwinACLReader, path, label, scope)
+	if f == nil || activeDarwinACLReader == nil || activeDarwinOwnerUUID == nil {
+		return errDarwinACLDecode
+	}
+	buf, err := activeDarwinACLReader(f.Fd())
 	runtime.KeepAlive(f)
-	return err
-}
-
-func judgeDarwinACLFile(f *os.File, read func(uintptr) ([]byte, error), path, label string, scope darwinACLScope) error {
-	var ownerOf func() ([16]byte, error)
-	if activeDarwinOwnerUUID != nil {
-		ownerOf = func() ([16]byte, error) { return activeDarwinOwnerUUID(f) }
-	}
-	return rejectDarwinForeignACLFromOwner(read, f.Fd(), ownerOf, path, label, scope)
-}
-
-func rejectDarwinForeignACLFromOwner(read func(uintptr) ([]byte, error), fd uintptr, ownerOf func() ([16]byte, error), path, label string, scope darwinACLScope) error {
-	if read == nil {
-		return nil
-	}
-	buf, err := read(fd)
 	if err != nil {
 		return fmt.Errorf("cannot read ACL of %s: %w", path, err)
 	}
-	return judgeDarwinACLOwner(buf, ownerOf, path, label, scope)
-}
-
-func judgeDarwinACLOwner(buf []byte, ownerOf func() ([16]byte, error), path, label string, scope darwinACLScope) error {
-	filesec, owner, err := parseDarwinAttrList(buf)
+	filesec, _, err := parseDarwinAttrList(buf)
 	if err != nil {
 		return darwinACLRefusal(label, path, false)
 	}
-	if len(filesec) == 0 {
+	// A zero UUID matches nothing. Resolve the owner only for effective
+	// permits, so deny and inherit-only entries need no identity lookup.
+	if err := evalDarwinFileSec(filesec, [16]byte{}, scope); err == nil {
 		return nil
+	} else if !errors.Is(err, errDarwinACLForeign) {
+		return darwinACLRefusal(label, path, false)
 	}
-	if ownerOf != nil {
-		// A zero owner matches nothing, so a nil result means no permit
-		// grants the rights we care about. Deny and inherit-only entries
-		// then stay readable when the membership tool cannot be run.
-		if err := evalDarwinFileSec(filesec, [16]byte{}, scope); err == nil {
-			return nil
-		} else if !errors.Is(err, errDarwinACLForeign) {
-			return darwinACLRefusal(label, path, false)
-		}
-		resolved, err := ownerOf()
-		if err != nil {
-			return fmt.Errorf("cannot identify the owner of %s: %w", path, err)
-		}
-		owner = resolved
+	owner, err := activeDarwinOwnerUUID(f)
+	if err != nil {
+		return fmt.Errorf("cannot identify the owner of %s: %w", path, err)
 	}
 	if err := evalDarwinFileSec(filesec, owner, scope); err != nil {
 		return darwinACLRefusal(label, path, errors.Is(err, errDarwinACLForeign))
@@ -279,16 +253,4 @@ func darwinFileSecUint32(magic []byte) (func([]byte) uint32, bool) {
 func darwinGUIDIsOwner(principal, owner [16]byte) bool {
 	var zero [16]byte
 	return owner != zero && principal == owner
-}
-
-// parseDarwinUUID reads the text form dsmemberutil prints. The bytes match
-// an ACE guid in display order; they are not word-swapped.
-func parseDarwinUUID(s string) ([16]byte, error) {
-	var g [16]byte
-	raw, err := hex.DecodeString(strings.ReplaceAll(strings.TrimSpace(s), "-", ""))
-	if err != nil || len(raw) != 16 {
-		return g, errDarwinACLDecode
-	}
-	copy(g[:], raw)
-	return g, nil
 }
