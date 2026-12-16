@@ -335,7 +335,7 @@
       "type": "skill-md",
       "description": "Read Hook Security phishing and training data, and answer the cross-client questions an MSP actually asks. Trigger phrases: `which clients click phishing emails the most`, `who clicked and has not finished training`, `overdue security training`, `security awareness qbr`, `hook phishing results`, `use hook security`, `run hook security`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hook-security/SKILL.md",
-      "digest": "sha256:161cd66604c9130e49f7ef57e1593733d3675985dfbbc8ea61106602fa96452a"
+      "digest": "sha256:88210c9c0085943bcbd0582ccbe80088c86b78f3be649ceea3c0c3d037009244"
     },
     {
       "name": "hubspot",
@@ -377,7 +377,7 @@
       "type": "skill-md",
       "description": "Every client's Jamf Pro in one CLI: register each instance once, then find devices, check posture and patch status, and audit policies across all of them. Trigger phrases: `which client has this Mac`, `jamf posture across clients`, `macs not checked in`, `patch status in jamf`, `broken jamf policies`, `use jamf-pro`, `run jamf-pro`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/jamf-pro/SKILL.md",
-      "digest": "sha256:28c3efed8bbd10c806319040018f70f31d4ceae121cfa84f54ece73c0705c5c4"
+      "digest": "sha256:8457681318d66a5f915f39ea8a3effd3dc958785c312f7ee59953609acd26915"
     },
     {
       "name": "jira-service-management",

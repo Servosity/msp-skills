@@ -329,9 +329,9 @@
     "released_hash": "sha256:4f07d3946717e7f4b5f6bc6234ec4245953ee5b1c40177b7a0a0d0d18b68ab10"
   },
   "hook-security": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.2",
-    "latest_tag": "hook-security-v0.1.1",
+    "latest_tag": "hook-security-v0.1.2",
     "current_hash": "sha256:fda1be4775e9edde28ffcdda15b4da0b388ce8ff239edbd036bb05d1f8ce8856",
     "released_hash": "sha256:fda1be4775e9edde28ffcdda15b4da0b388ce8ff239edbd036bb05d1f8ce8856"
   },
@@ -371,9 +371,9 @@
     "released_hash": "sha256:c5516b027b1ca8f26f4d3a8280f8b523329ff959dce8fe8881960ee6f5d27d0c"
   },
   "jamf-pro": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "jamf-pro-v0.1.5",
+    "latest_tag": "jamf-pro-v0.1.6",
     "current_hash": "sha256:3e0e3ad6f3acda7f310f7ee31967ef6782c6cbb87bb7d79ac47d62f3fb707cc0",
     "released_hash": "sha256:3e0e3ad6f3acda7f310f7ee31967ef6782c6cbb87bb7d79ac47d62f3fb707cc0"
   },

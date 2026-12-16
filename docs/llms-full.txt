@@ -1752,7 +1752,7 @@ Governance: The skill drives the halopsa-cli and halopsa-mcp binaries, authentic
 
 Page: [Hook Security](https://msp-skills.compoundingteams.com/skills/hook-security.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hook-security-v0.1.1/skills/hook-security/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hook-security-v0.1.2/skills/hook-security/install.sh)
 
 Running Hook Security for a book of clients? Ask your AI "which clients click the most," "who clicked and still has not finished training," or "draft this client's QBR" and get one answer instead of opening each client. An MSP key covers every client, and each answer says when a client could not be counted.
 
@@ -1972,7 +1972,7 @@ Governance: The skill drives the itglue-cli and itglue-mcp binaries, authenticat
 
 Page: [Jamf Pro](https://msp-skills.compoundingteams.com/skills/jamf-pro.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jamf-pro-v0.1.5/skills/jamf-pro/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jamf-pro-v0.1.6/skills/jamf-pro/install.sh)
 
 Ask which client has this Mac, or which clients have FileVault off and patches behind, and get one answer across every client's Jamf Pro. Jamf Pro plus your AI agent reads each client's own server in parallel, with that client's own API client, so a question that means logging in to every console one at a time becomes one reply.
 
