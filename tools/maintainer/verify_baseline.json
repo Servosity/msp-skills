@@ -28,11 +28,6 @@
   "datto-rmm": [
    "mcp-stdio"
   ],
-  "halopsa": [
-   "mcp-http",
-   "write-gating",
-   "local-data"
-  ],
   "levelio": [
    "mcp-http"
   ],

@@ -16,7 +16,7 @@ func TestAttachmentEnvelopeUnwrapsRowsBesideFolders(t *testing.T) {
 		"attachments":[{"id":1727,"filename":"a.txt"},{"id":1577,"filename":"b.png"},{"id":4459,"filename":"c.pdf"}],
 		"folders":[{"id":1,"name":"Inbox"},{"id":2,"name":"Archive"}]}`)
 
-	items, _, _ := extractPageItems("attachment", body, "page_no")
+	items, _, _ := extractPageItems(body, "page_no", responsePathForResource("attachment", "")...)
 	if len(items) != 3 {
 		t.Fatalf("attachments beside a populated folders sidecar: got %d rows, want 3", len(items))
 	}
@@ -27,7 +27,7 @@ func TestAttachmentEnvelopeUnwrapsRowsBesideFolders(t *testing.T) {
 	if first["filename"] != "a.txt" {
 		t.Fatalf("unwrapped the wrong array: first item is %v", first)
 	}
-	if isEmptyPageResponse("attachment", body) {
+	if isEmptyPageResponse(body, responsePathForResource("attachment", "")...) {
 		t.Fatal("a page with three rows must not read as empty")
 	}
 }
@@ -38,10 +38,10 @@ func TestAttachmentEnvelopeUnwrapsRowsBesideFolders(t *testing.T) {
 func TestAttachmentEmptyEnvelopeIsAnEmptyPage(t *testing.T) {
 	body := json.RawMessage(`{"record_count":0,"attachments":[],"folders":[]}`)
 
-	if items, _, _ := extractPageItems("attachment", body, "page_no"); len(items) != 0 {
+	if items, _, _ := extractPageItems(body, "page_no", responsePathForResource("attachment", "")...); len(items) != 0 {
 		t.Fatalf("empty envelope yielded %d rows", len(items))
 	}
-	if !isEmptyPageResponse("attachment", body) {
+	if !isEmptyPageResponse(body, responsePathForResource("attachment", "")...) {
 		t.Fatal("an empty declared items array must read as an empty page, not a single object")
 	}
 }
@@ -63,7 +63,7 @@ func TestDeclaredItemsKeyHoldsForTheSidecarHeavyViews(t *testing.T) {
 		{"users", `{"users":[{"id":3,"name":"Ada"}],"columns":[{"id":1}]}`, 1, "name"},
 	}
 	for _, c := range cases {
-		items, _, _ := extractPageItems(c.resource, json.RawMessage(c.body), "page_no")
+		items, _, _ := extractPageItems(json.RawMessage(c.body), "page_no", responsePathForResource(c.resource, "")...)
 		if len(items) != c.want {
 			t.Errorf("%s: got %d rows, want %d", c.resource, len(items), c.want)
 			continue
@@ -85,10 +85,10 @@ func TestDeclaredItemsKeyHoldsForTheSidecarHeavyViews(t *testing.T) {
 func TestSingleObjectEndpointsAreNotUnwrapped(t *testing.T) {
 	for _, resource := range []string{"clients-me", "users-me"} {
 		body := json.RawMessage(`{"id":42,"name":"Acme","attachments":[{"id":1}],"customfields":[{"id":2}]}`)
-		if items, _, _ := extractPageItems(resource, body, "page_no"); len(items) != 0 {
+		if items, _, _ := extractPageItems(body, "page_no", responsePathForResource(resource, "")...); len(items) != 0 {
 			t.Errorf("%s: unwrapped a single-object response into %d rows", resource, len(items))
 		}
-		if isEmptyPageResponse(resource, body) {
+		if isEmptyPageResponse(body, responsePathForResource(resource, "")...) {
 			t.Errorf("%s: a populated entity must not read as an empty page", resource)
 		}
 	}
