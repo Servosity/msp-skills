@@ -259,11 +259,11 @@
     "released_hash": "sha256:dcb06de7c9e1ae7db5e4534024a61b357982ebb29f7198879b66f723b871427e"
   },
   "domain-cert-tracker": {
-    "state": "binary-pending",
-    "version": "0.1.4",
+    "state": "version-pending",
+    "version": "0.1.5",
     "latest_tag": "domain-cert-tracker-v0.1.4",
     "current_hash": "sha256:94d31864d8b3ed94395496297deeb7f927e7bb6062652474260828b2d913575c",
-    "released_hash": "sha256:b1f09a8aee5df716b65411214168898d45937520f8ad6e11068be178a699613c"
+    "released_hash": "sha256:94d31864d8b3ed94395496297deeb7f927e7bb6062652474260828b2d913575c"
   },
   "domotz": {
     "state": "binary-pending",
@@ -287,11 +287,11 @@
     "released_hash": "sha256:bb8ed67ace861c03ad468bd2ec27437040c258da18f4e7c42e6e951dc1214e70"
   },
   "exchange-online": {
-    "state": "binary-pending",
-    "version": "0.1.5",
+    "state": "version-pending",
+    "version": "0.1.6",
     "latest_tag": "exchange-online-v0.1.5",
     "current_hash": "sha256:74eab800f9c6600bdd417183534ee0d4b1864511ee3c3126c57d210cc9adfcaf",
-    "released_hash": "sha256:281137eccf4a9e0fee81a5d8bae9f03428ea038db82d1100526b27aecdff4383"
+    "released_hash": "sha256:74eab800f9c6600bdd417183534ee0d4b1864511ee3c3126c57d210cc9adfcaf"
   },
   "fortinet": {
     "state": "binary-pending",
@@ -392,11 +392,11 @@
     "released_hash": "sha256:a064f194d748e9d09828682379f6e4fd81ea90394fb52463be6cb5e234d7623b"
   },
   "kaseya-vsa": {
-    "state": "binary-pending",
-    "version": "0.1.7",
+    "state": "version-pending",
+    "version": "0.1.8",
     "latest_tag": "kaseya-vsa-v0.1.7",
     "current_hash": "sha256:760fc3946467f2001fa0815b343512d7e831b980728c35c254302866f2ffd2bd",
-    "released_hash": "sha256:38c6643d8f1a9f64c7fd44bb251e916743eda7842a24685689ecaccf0d00cae5"
+    "released_hash": "sha256:760fc3946467f2001fa0815b343512d7e831b980728c35c254302866f2ffd2bd"
   },
   "keeper": {
     "state": "binary-pending",
@@ -567,11 +567,11 @@
     "released_hash": "sha256:e8d3f954104d773ba53309dd26a47d02acf104bd2a6d07cc85657a3ac1d8375f"
   },
   "riverside-fm": {
-    "state": "binary-pending",
-    "version": "0.1.9",
+    "state": "version-pending",
+    "version": "0.1.10",
     "latest_tag": "riverside-fm-v0.1.9",
     "current_hash": "sha256:1a127b74b6d9cfb4e8d086d5e2a3889990252f7ead1373ab01aebdcd5f2522d1",
-    "released_hash": "sha256:d652ab6b74a7dc401d9270714204589bfa6838a58eb1c866fe3d1b33d6059b37"
+    "released_hash": "sha256:1a127b74b6d9cfb4e8d086d5e2a3889990252f7ead1373ab01aebdcd5f2522d1"
   },
   "rocketcyber": {
     "state": "binary-pending",
