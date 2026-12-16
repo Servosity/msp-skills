@@ -370,7 +370,7 @@
       "type": "skill-md",
       "description": "Every IT Glue resource, plus an offline SQLite mirror, fleet-wide cross-resource search, and documentation-hygiene analytics no other IT Glue tool offers. Trigger phrases: `find this device across all my IT Glue clients`, `which IT Glue organizations are under-documented`, `audit stale passwords in IT Glue`, `sync IT Glue to a local database`, `what changed in IT Glue since last week`, `use itglue`, `run itglue`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/itglue/SKILL.md",
-      "digest": "sha256:1e0faea20e56d51b0fbe6c4d5eb3859baf90ef75fffb27a718ea3adcbdad16ed"
+      "digest": "sha256:2f107ab2db0dd81932dc1799d986decde33b34942c8b135a7faab91ef408d7e1"
     },
     {
       "name": "jamf-pro",

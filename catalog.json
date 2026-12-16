@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-09",
+  "generated_at": "2026-12-16",
   "skills": [
     {
       "name": "msp-skills-concierge",
@@ -1094,13 +1094,13 @@
       "skill_path": "skills/itglue",
       "cli_binary": "itglue-cli",
       "mcp_binary": "itglue-mcp",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "printing_press_version": "4.35.6",
       "license": "Apache-2.0",
       "vendor": "IT Glue",
       "vendor_trademark_owner": "Kaseya US LLC",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/itglue-v0.1.11/skills/itglue/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/itglue-v0.1.12/skills/itglue/install.sh)",
       "install_mcp_doc": "skills/itglue/mcp-install.md",
       "description": "Every IT Glue resource, plus an offline SQLite mirror, fleet-wide cross-resource search, and documentation-hygiene analytics no other IT Glue tool offers.",
       "verification": "awaiting",

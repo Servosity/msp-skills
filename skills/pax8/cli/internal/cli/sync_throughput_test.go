@@ -71,11 +71,14 @@ func (f *syncRateFake) PostQueryWithParams(context.Context, string, map[string]s
 	return f.reply(), 200, nil
 }
 
-func (f *syncRateFake) RateLimit() float64 { return 4.9 }
+// Two fixture rows over even one nanosecond cannot reach this ceiling.
+const syncTestLimiterCeiling = 3e9
+
+func (f *syncRateFake) RateLimit() float64 { return syncTestLimiterCeiling }
 
 // TestSyncProgressReportsMeasuredRowsNotTheLimiter walks real resources and
 // reads the sync_progress event: its rate must be the measured one, with the
-// limiter's 4.9 under its own name.
+// limiter ceiling under its own name.
 func TestSyncProgressReportsMeasuredRowsNotTheLimiter(t *testing.T) {
 	saved := humanFriendly
 	humanFriendly = false
@@ -108,7 +111,7 @@ func TestSyncProgressReportsMeasuredRowsNotTheLimiter(t *testing.T) {
 			if event.Rows == nil || event.Rate == nil || event.Ceiling == nil {
 				t.Fatalf("%s: event lacks rows_per_sec, rate_rps or limiter_ceiling_rps: %s", resource, line)
 			}
-			if *event.Rate != *event.Rows || *event.Rate == 4.9 || *event.Ceiling != 4.9 {
+			if *event.Rate != *event.Rows || *event.Rate == syncTestLimiterCeiling || *event.Ceiling != syncTestLimiterCeiling {
 				t.Fatalf("%s: rate_rps must be the measured rows_per_sec and the ceiling its own field: %s", resource, line)
 			}
 			return

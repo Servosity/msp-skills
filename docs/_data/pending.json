@@ -325,7 +325,7 @@
     "state": "binary-pending",
     "version": "0.2.26",
     "latest_tag": "halopsa-v0.2.26",
-    "current_hash": "sha256:2038ead489b944b4aba2c81f598cf1114e8dac1bdf87273172dec2add31c77a4",
+    "current_hash": "sha256:16ea769639cdb9a61f2a826e0015f63e3eabc26a8c8e359077e65677ab3da839",
     "released_hash": "sha256:4f07d3946717e7f4b5f6bc6234ec4245953ee5b1c40177b7a0a0d0d18b68ab10"
   },
   "hook-security": {
@@ -364,11 +364,11 @@
     "released_hash": "sha256:f504089807a4ea4c322c2f0fa725d987fe7ebb3bd47d2cc444e312feff94d432"
   },
   "itglue": {
-    "state": "binary-pending",
-    "version": "0.1.11",
-    "latest_tag": "itglue-v0.1.11",
+    "state": "up-to-date",
+    "version": "0.1.12",
+    "latest_tag": "itglue-v0.1.12",
     "current_hash": "sha256:c5516b027b1ca8f26f4d3a8280f8b523329ff959dce8fe8881960ee6f5d27d0c",
-    "released_hash": "sha256:4f5c8e581818c10ff255df42f5370d7deac7793557793c4274f20cbd68e6d33b"
+    "released_hash": "sha256:c5516b027b1ca8f26f4d3a8280f8b523329ff959dce8fe8881960ee6f5d27d0c"
   },
   "jamf-pro": {
     "state": "binary-pending",
