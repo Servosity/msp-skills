@@ -364,9 +364,9 @@
     "released_hash": "sha256:f504089807a4ea4c322c2f0fa725d987fe7ebb3bd47d2cc444e312feff94d432"
   },
   "itglue": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "itglue-v0.1.11",
+    "latest_tag": "itglue-v0.1.12",
     "current_hash": "sha256:c5516b027b1ca8f26f4d3a8280f8b523329ff959dce8fe8881960ee6f5d27d0c",
     "released_hash": "sha256:c5516b027b1ca8f26f4d3a8280f8b523329ff959dce8fe8881960ee6f5d27d0c"
   },

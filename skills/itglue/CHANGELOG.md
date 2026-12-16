@@ -4,7 +4,7 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.1.12] - unreleased
+## [0.1.12] - 2026-12-16
 
 ### Changed
 - MCP list tools expose client-compatible filter property names and map them to IT Glue query parameters. Contact and password list help describes the supported filters.
