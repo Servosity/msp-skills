@@ -3154,6 +3154,48 @@ LEGACY_PROFILE_FALLBACK_TEST = """legacy, err := legacyProfileStorePath()
 	check(false, true)"""
 
 
+def r_datagate_module(p: Plan, hid: str, entry: dict) -> dict:
+    """Use the fleet module name for internal imports, including credkit on adoption.
+    The public program, cmd directory, user agents and discovery hints stay datagate-cli.
+    """
+    old, new = "datagate-cli", "datagate-pp-cli"
+    if p.slug != "datagate" or p.module not in (old, new):
+        p.hand(hid, "unexpected DataGate module, reconcile its imports before replay")
+        return {}
+    # Restrict the rewrite to the press's leading import group. Never rename
+    # command strings, including strings that look like internal package paths.
+    changes = {}
+    for path in sorted(p.cli.rglob("*.go")):
+        rel = path.relative_to(p.skill).as_posix()
+        text = p.read(rel)
+        if text is None:
+            return {}
+        if '"datagate-cli/internal/' not in text:
+            continue
+        block = re.search(r"(?ms)^package \w+\n(?:[ \t]*(?://[^\n]*)?\n)*import \(\n(?P<body>.*?)^\)", text)
+        if not block:
+            p.hand(hid, f"{rel}: unexpected import layout")
+            return {}
+        a, b = block.span("body")
+        imports = re.sub(r'(?m)^(\s*(?:\w+ )?")datagate-cli/internal/', r'\1datagate-pp-cli/internal/', text[a:b])
+        if '"datagate-cli/internal/' in imports:
+            p.hand(hid, f"{rel}: unexpected DataGate import")
+            return {}
+        if imports != text[a:b]:
+            changes[rel] = text[:a] + imports + text[b:]
+    if p.module == old:
+        p.write("cli/go.mod", re.sub(r"(?m)^module datagate-cli$", "module " + new, p.read("cli/go.mod") or ""),
+                "use the fleet's internal Go module name")
+        p.module = new
+    p.pin(hid, "cli/go.mod", "module " + new)
+    for rel, text in changes.items():
+        p.write(rel, text, "use the DataGate fleet module for internal imports")
+        # Handwritten test and adapter files are owned by their respective recipes.
+        if GENERATED in text[:600]:
+            p.pin(hid, rel, '"datagate-pp-cli/internal/')
+    return {}
+
+
 def legacy_profile_layout(p: Plan, fallback: bool) -> dict[str, tuple[str, str]]:
     files = {
         f"{LEGACY_PROFILE_DIR}/{name}": (render(f"legacy_profile_{name}.tmpl", MODULE_PATH=p.module), marker)
@@ -4352,6 +4394,7 @@ RECIPES = {
     "derive-lock-canonical": r_derive_lock,
     "skill-md-untrusted-data": r_skill_md_untrusted,
     "loose-profile-store": r_loose_profile_store,
+    "datagate-module": r_datagate_module,
     "legacy-profile-store": r_legacy_profile_store,
     "token-host-compare": r_token_host,
     "auth-dry-run": r_auth_dry_run,
@@ -4376,6 +4419,7 @@ RECIPES = {
 SHAPE_CHECKED = {"sync-event-writer-serialized": r_sync_event_writer,
                  "skill-md-untrusted-data": r_skill_md_untrusted,
                  "sync-forbidden": r_sync_forbidden_dependent,
+                 "datagate-module": r_datagate_module,
                  "legacy-profile-store": r_legacy_profile_store}
 
 # Runs on every apply so a partly reverted guide (one config back to "0", a

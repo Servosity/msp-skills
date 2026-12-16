@@ -529,6 +529,7 @@ def run(m) -> int:  # m: the replay_handfixes module
     skill_md_cases(m, expect)
     sync_writer_cases(m, expect)
     loose_profile_cases(m, expect)
+    datagate_module_cases(m, expect)
     legacy_profile_cases(m, expect)
     read_only_preset_cases(m, expect)
     sync_honesty_cases(m, expect)
@@ -1032,6 +1033,32 @@ LPS_SRC = ("package cli\n\nfunc loadProfileStore() (*profileStore, error) {\n"
            "\tvar s profileStore\n\tif err := json.Unmarshal(data, &s); err != nil {\n\t\treturn nil, err\n\t}\n"
            "\treturn &s, nil\n}\n")
 LPS_CLIUTIL = "package cliutil\n\nfunc ReadOpenedConfig(path string) (OpenedConfig, error) {\n\treturn OpenedConfig{}, nil\n}\n"
+
+
+def datagate_module_cases(m, expect) -> None:
+    hid = "datagate-fleet-module"
+    with tempfile.TemporaryDirectory(prefix="replay-datagate-module-") as td:
+        root = Path(td)
+        skill = root / "skills/datagate"
+        rel = "cli/cmd/datagate-cli/main.go"
+        src = ('// DO NOT EDIT\npackage main\n\n// Generated\nimport (\n'
+               '\ttools "datagate-cli/internal/mcp"\n)\n\nconst ua = "datagate-cli/feedback"\n')
+        w(skill / rel, src)
+        w(skill / "cli/go.mod", "module datagate-cli\n\ngo 1.26.12\n")
+        p = m.Plan(root, "datagate", "HEAD", {})
+        m.r_datagate_module(p, hid, {})
+        expect(not p.needs_hand and p.read(rel) == src.replace("datagate-cli/internal/", "datagate-pp-cli/internal/")
+               and p.module == "datagate-pp-cli" and not m.failing_asserts(p, p.pins[hid]),
+               "DataGate: change only module and internal imports, preserving alias and user agent")
+        for path, source in p.texts.items():
+            w(skill / path, source)
+        again = m.Plan(root, "datagate", "HEAD", {})
+        m.r_datagate_module(again, hid, {})
+        expect(not again.needs_hand and not again.made, "DataGate: module replay is idempotent")
+        w(skill / "cli/go.mod", "module custom-cli\n")
+        unknown = m.Plan(root, "datagate", "HEAD", {})
+        m.r_datagate_module(unknown, hid, {})
+        expect(bool(unknown.needs_hand) and not unknown.made, "DataGate: preserve an unknown module for review")
 
 
 def legacy_profile_cases(m, expect) -> None:

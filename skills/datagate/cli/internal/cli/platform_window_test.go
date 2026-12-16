@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/platform"
+	"datagate-pp-cli/internal/platform"
 	"github.com/spf13/cobra"
 )
 

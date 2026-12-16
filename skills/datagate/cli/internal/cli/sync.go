@@ -6,9 +6,9 @@ package cli
 import (
 	"bytes"
 	"context"
-	"datagate-cli/internal/client"
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/client"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/store"
 	"encoding/json"
 	"errors"
 	"fmt"

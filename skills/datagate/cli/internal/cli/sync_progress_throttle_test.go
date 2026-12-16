@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/store"
 )
 
 func TestSyncProgressDueOncePerInterval(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 	"reflect"
 	"strings"
 
-	"datagate-cli/internal/client"
-	"datagate-cli/internal/platform"
+	"datagate-pp-cli/internal/client"
+	"datagate-pp-cli/internal/platform"
 	"github.com/spf13/cobra"
 )
 

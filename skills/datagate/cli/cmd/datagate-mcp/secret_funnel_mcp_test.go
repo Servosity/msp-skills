@@ -15,7 +15,7 @@ import (
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 )
 
 func TestFunnelToolErrorsWithholdsAnEchoedCredential(t *testing.T) {

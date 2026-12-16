@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"datagate-cli/internal/client"
+	"datagate-pp-cli/internal/client"
 )
 
 // DeliverSink describes where command output should be routed when

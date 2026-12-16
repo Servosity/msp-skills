@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"datagate-cli/internal/client"
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/client"
+	"datagate-pp-cli/internal/store"
 )
 
 const networkFallbackReason = "api_unreachable"

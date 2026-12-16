@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/profiletrust"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/profiletrust"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )

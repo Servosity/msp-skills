@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/cliutil/testenv"
-	"datagate-cli/internal/mcp/bound"
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil/testenv"
+	"datagate-pp-cli/internal/mcp/bound"
+	"datagate-pp-cli/internal/store"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )

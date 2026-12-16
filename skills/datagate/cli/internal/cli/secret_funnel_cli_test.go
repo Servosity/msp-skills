@@ -15,7 +15,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 )
 
 func TestFunnelCommandErrorsWithholdsAnEchoedCredential(t *testing.T) {

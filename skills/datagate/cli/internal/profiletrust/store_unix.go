@@ -9,7 +9,7 @@ import (
 	"os"
 	"syscall"
 
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 )
 
 func openStore(root *os.Root) (*os.File, error) {

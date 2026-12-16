@@ -4,7 +4,7 @@
 package config
 
 import (
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 	"encoding/json"
 	"fmt"
 	"os"
