@@ -26,7 +26,7 @@ func newAccountCreateScanTemplateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create-scan-template",
 		Short:       "Create a new scan template",
-		Example:     "  runzero-cli account create-scan-template --acl '{\"e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8\":\"user\"}' --global false --name 'My Scan Template' --organization-id f6cfb91a-52ea-4a86-bf9a-5a891a26f52b",
+		Example:     "  runzero-cli account create-scan-template --acl '{\"e77602e0-3fb8-4734-aef9-fbc6fdcb0fa8\":\"user\"}' --global=false --name 'My Scan Template' --organization-id f6cfb91a-52ea-4a86-bf9a-5a891a26f52b",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "account.create-scan-template", "pp:method": "POST", "pp:path": "/account/tasks/templates", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

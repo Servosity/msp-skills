@@ -44,6 +44,9 @@ func newIncidentsCommentsIncidentCreateIncidentCmd(flags *rootFlags) *cobra.Comm
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <incidentUuid>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("comment-incident-uuid") {
+					bodyCommentIncidentUuid = args[0]
+				}
 			}
 			path := "https://{region}.incident-management.eset.systems/v2/incidents/{incidentUuid}/comments"
 			if len(args) < 1 || args[0] == "" {

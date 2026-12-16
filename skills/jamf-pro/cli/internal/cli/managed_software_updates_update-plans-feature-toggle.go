@@ -22,7 +22,7 @@ func newManagedSoftwareUpdatesUpdatePlansFeatureToggleCmd(flags *rootFlags) *cob
 		Use:         "update-plans-feature-toggle",
 		Aliases:     []string{"update"},
 		Short:       "Updates the value of the Feature Toggle - This endpoint is asynchronous",
-		Example:     "  jamf-pro-cli managed-software-updates update-plans-feature-toggle --toggle false",
+		Example:     "  jamf-pro-cli managed-software-updates update-plans-feature-toggle --toggle=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "managed_software_updates.update-plans-feature-toggle", "pp:method": "PUT", "pp:path": "/api/v1/managed-software-updates/plans/feature-toggle", "pp:requires-input": "true", "pp:happy-args": "--toggle=false"},
 		RunE: func(cmd *cobra.Command, args []string) error {

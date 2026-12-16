@@ -24,7 +24,7 @@ func newApplicationListsCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Create an application list for the organization.",
-		Example:     "  cisco-umbrella-cli application-lists create --application-category-ids '[]' --application-ids '[40,43]' --application-list-name 'New Application List-5-24-24' --is-default false",
+		Example:     "  cisco-umbrella-cli application-lists create --application-category-ids '[]' --application-ids '[40,43]' --application-list-name 'New Application List-5-24-24' --is-default=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "application_lists.create", "pp:method": "POST", "pp:path": "/policies/v2/applicationLists", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

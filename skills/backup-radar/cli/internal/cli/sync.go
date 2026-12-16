@@ -130,6 +130,31 @@ Resource scoping:
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+
+			// A date param would store a past day as current state (reports read it).
+			// HAND-FIX(sync-clear-never-marks-complete): refused before any sync-state write.
+			for _, p := range append(append(append([]string{}, paramFlags...), resourceParamFlags...), globalParamFlags...) {
+				k, _, _ := strings.Cut(p, "=")
+				if i := strings.LastIndex(k, ":"); i >= 0 {
+					k = k[i+1:]
+				}
+				if strings.EqualFold(strings.TrimSpace(k), "date") {
+					return usageErr(fmt.Errorf("sync stores current state; a date param would store a past day as current. Read a day with 'backups list --date' instead"))
+				}
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -160,15 +185,6 @@ Resource scoping:
 				resources = defaultSyncResources()
 			}
 
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
-			}
-
 			// Split before any sync-state write: --full / --latest-only clears
 			// mark a resource incomplete, so a skipped one must never reach them.
 			if kept, skipped, need := syncSplitByKey(c, resources); len(skipped) > 0 {
@@ -182,18 +198,6 @@ Resource scoping:
 					fmt.Fprintf(syncEventWriter, "%s\n", ev)
 				}
 				resources = kept
-			}
-
-			// A date param would store a past day as current state (reports read it).
-			// HAND-FIX(sync-clear-never-marks-complete): refused before any sync-state write.
-			for _, p := range append(append(append([]string{}, paramFlags...), resourceParamFlags...), globalParamFlags...) {
-				k, _, _ := strings.Cut(p, "=")
-				if i := strings.LastIndex(k, ":"); i >= 0 {
-					k = k[i+1:]
-				}
-				if strings.EqualFold(strings.TrimSpace(k), "date") {
-					return usageErr(fmt.Errorf("sync stores current state; a date param would store a past day as current. Read a day with 'backups list --date' instead"))
-				}
 			}
 
 			// --full drops the resume cursor for the scope this run will walk.

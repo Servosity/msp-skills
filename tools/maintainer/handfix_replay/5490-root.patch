@@ -1,7 +1,7 @@
 --- a/source
 +++ b/source
 @@ -556,3 +556,30 @@
- 
+ {{ROOT_CONTEXT}}
 +	// Cobra's positional validators (ExactArgs, RangeArgs, MinimumNArgs,
 +	// MaximumNArgs, NoArgs, and the rest) return plain errors. Wrapping
 +	// the validator directly makes every current and

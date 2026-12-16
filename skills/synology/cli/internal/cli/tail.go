@@ -30,7 +30,7 @@ func newTailCmd(flags *rootFlags) *cobra.Command {
 		Use:         "tail [resource]",
 		Short:       "Stream live changes by polling the API at regular intervals",
 		Args:        cobra.RangeArgs(0, 1),
-		Annotations: map[string]string{"mcp:read-only": "true", "mcp:hidden": "true", "pp:no-error-path-probe": "true"},
+		Annotations: map[string]string{"mcp:read-only": "true", "mcp:hidden": "true", "pp:no-error-path-probe": "true", "pp:data-source": "live"},
 		Long: `Tail streams live data changes by polling the API at configurable intervals.
 Changes are emitted as NDJSON to stdout for piping to other tools.
 Gracefully shuts down on SIGTERM/SIGINT.
@@ -85,6 +85,9 @@ native streaming instead of polling.`,
 				follow = false
 			}
 
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "tail "+resource)
+			}
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -97,8 +100,17 @@ native streaming instead of polling.`,
 			}
 			readConfig := resourceReadConfigFor(resource)
 
+			if !follow && flags.asJSON {
+				events := tailPollEvents{}
+				if err := fetchAndEmit(cmd.Context(), c, path, readConfig, &events); err != nil {
+					return classifyAPIError(cmd.OutOrStdout(), err, flags)
+				}
+				return printJSONFiltered(cmd.OutOrStdout(), events, flags)
+			}
+
 			sig := make(chan os.Signal, 1)
 			signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
+			defer signal.Stop(sig)
 
 			enc := json.NewEncoder(cmd.OutOrStdout()) // HAND-FIX(export-writes-through-cmd-out): --deliver captures it
 
@@ -157,7 +169,7 @@ func tailKnownResources() []string {
 
 func fetchAndEmit(ctx context.Context, c interface {
 	Get(context.Context, string, map[string]string) (json.RawMessage, error)
-}, path string, config resourceReadConfig, enc *json.Encoder) error {
+}, path string, config resourceReadConfig, enc tailEventWriter) error {
 	data, err := c.Get(ctx, path, nil)
 	if err != nil {
 		return err

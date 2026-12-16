@@ -1097,6 +1097,70 @@
    "reason": "Validate each positional value, preserving JSON argument boundaries and the numeric precision of typed Go callers.",
    "proof": "TestPositionalInputRepresentations traverses wire JSON, typed slices, fixed arrays and invalid shapes.",
    "gates": []
+  },
+  "doctor-blocked-health": {
+   "verdict": "replay",
+   "recipe": "doctor-blocked-health",
+   "reason": "Doctor reports a recognized HTML challenge as an API error in human and JSON output.",
+   "proof": "The transport records only the fixed classifier result before error formatting. All fail-on levels consume the structured status.",
+   "gates": [],
+   "upstream": "cli-printing-press #5491"
+  },
+  "framework-json-output": {
+   "verdict": "replay",
+   "recipe": "framework-json-output",
+   "reason": "One-shot JSON tail and disabled learning commands produce a single JSON value.",
+   "proof": "Follow mode keeps its event stream. Quiet learning output respects explicit flags and all machine output uses the configured writer.",
+   "gates": [],
+   "upstream": "cli-printing-press #5353"
+  },
+  "preview-before-store": {
+   "verdict": "replay",
+   "recipe": "preview-before-store",
+   "reason": "Dry-run previews stop before opening export files, local search or sync databases, and run profile writes.",
+   "proof": "Validated previews avoid local store and output writes. Process tests on the older roots invoke the shipped Execute path and cover learning initialization, the post-run journal and flag correction derivation on success and early failure.",
+   "gates": [],
+   "upstream": "cli-printing-press #5398"
+  },
+  "pax8-page-total-continuation": {
+   "verdict": "replay",
+   "recipe": "pax8-page-total-continuation",
+   "reason": "Pax8 CLI and MCP return usable continuation from a numbered vendor page.",
+   "proof": "The CLI captures the page block before extracting content and preserves total, has_more and next_page in meta. A loopback command test follows the advertised --page with the original filters and size to the terminal page. MCP also accounts for partial local slices.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
+  },
+  "promoted-delete-ignore-missing": {
+   "verdict": "replay",
+   "recipe": "promoted-delete-ignore-missing",
+   "reason": "Promoted DELETE commands honor --ignore-missing for an HTTP 404.",
+   "proof": "The client status routes only a missing target to the existing delete classifier. Other errors retain the normal API error path.",
+   "gates": [],
+   "upstream": "cli-printing-press #5244"
+  },
+  "cobra-boolean-examples": {
+   "verdict": "replay",
+   "recipe": "cobra-boolean-examples",
+   "reason": "Generated command examples use the registered Cobra boolean syntax.",
+   "proof": "The live command tree identifies candidate examples. Native boolean flags and string-backed booleans are distinguished by the actual flag registration, preserving the explicit value on strings.",
+   "gates": [],
+   "upstream": "cli-printing-press #5352"
+  },
+  "path-body-identity": {
+   "verdict": "replay",
+   "recipe": "path-body-identity",
+   "reason": "Use the positional identifier as the default for the matching request body field.",
+   "proof": "Only audited entity identifiers are defaulted. Explicit body flags and stdin retain control. Optional nested objects are populated only if the caller already supplied fields for that object.",
+   "gates": [],
+   "upstream": "cli-printing-press #5295"
+  },
+  "betterstack-analytics-read-only": {
+   "verdict": "replay",
+   "recipe": "betterstack-analytics-read-only",
+   "reason": "Better Stack analytics readers open the mirror read-only and use structured output for an MCP child.",
+   "proof": "All ten custom readers use fixed queries. The explicit output choice wins over the MCP default. Runtime tests exercise the missing store and the populated store through fleet.",
+   "gates": [],
+   "upstream": "cli-printing-press #5427"
   }
  },
  "floors": [

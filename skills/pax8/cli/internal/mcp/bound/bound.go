@@ -49,6 +49,8 @@ const (
 // and ExternalContinuation apply to read-only non-GET lists. GET paging leaves
 // them unset so an existing GET response shape is unchanged.
 type PageOptions struct {
+	hasPageTotal bool
+
 	Cursor               string
 	CursorParam          string
 	NextCursorPath       string
@@ -379,8 +381,11 @@ func boundedSingleArrayPageObject(data json.RawMessage, opts PageOptions) ([]byt
 	// Hand-fix (handfixes.json mcp-list-reaches-every-row): the next API
 	// page comes from the page block, the same reading every other reader uses.
 	if opts.CursorParam == "page" && opts.NextCursorPath == "" {
-		if block, ok := pax8page.Read(data); ok && block.More() {
-			nextUpstream = strconv.Itoa(block.Number + 1)
+		if block, ok := pax8page.Read(data); ok {
+			opts.hasPageTotal = true
+			if block.More() {
+				nextUpstream = strconv.Itoa(block.Number + 1)
+			}
 		}
 	}
 	if nextUpstream != "" {
@@ -452,6 +457,9 @@ func boundedPageListEnvelope(field string, items []json.RawMessage, original jso
 			out["item_preview"] = itemPreview
 		}
 		nextCursor = presentedPageCursor(nextCursor, opts)
+		if opts.hasPageTotal {
+			out["has_more"] = nextCursor != ""
+		}
 		if nextCursor != "" {
 			out["truncated"] = true
 			out["_pp_truncated"] = true

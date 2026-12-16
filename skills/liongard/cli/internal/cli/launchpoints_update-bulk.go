@@ -28,7 +28,7 @@ func newLaunchpointsUpdateBulkCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "update-bulk",
 		Short:       "Update many launchpoints to run on the same schedule.",
-		Example:     "  liongard-cli launchpoints update-bulk --active-end '2021/09/10 19:21:03' --bulk-interval true --bulk-interval-number 5 --bulk-interval-type minutes --freq-interval 1 --freq-type days --next-scheduled-for '2021/09/10 19:21:03'",
+		Example:     "  liongard-cli launchpoints update-bulk --active-end '2021/09/10 19:21:03' --bulk-interval=true --bulk-interval-number 5 --bulk-interval-type minutes --freq-interval 1 --freq-type days --next-scheduled-for '2021/09/10 19:21:03'",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "launchpoints.update-bulk", "pp:method": "PUT", "pp:path": "/launchpoints", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

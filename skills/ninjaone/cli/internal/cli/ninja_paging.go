@@ -120,7 +120,7 @@ func resourceCursorWireValue(cursor string) string {
 // (resourcePageParams, extractResourcePage, resourceNextCursor), instead of page one only.
 func fetchAndEmit(ctx context.Context, c interface {
 	Get(context.Context, string, map[string]string) (json.RawMessage, error)
-}, path string, config resourceReadConfig, enc *json.Encoder) error {
+}, path string, config resourceReadConfig, enc tailEventWriter) error {
 	if config.paginationType == "" {
 		return fetchAndEmitRendered(ctx, c, path, config, enc)
 	}

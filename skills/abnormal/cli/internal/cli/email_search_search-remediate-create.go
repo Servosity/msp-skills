@@ -28,7 +28,7 @@ func newEmailSearchSearchRemediateCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "search-remediate-create",
 		Short:       "Remediate email messages by deleting, moving, or submitting them for review.",
-		Example:     "  abnormal-cli email-search search-remediate-create --action delete --remediate-all true --remediation-reason false_negative --search-filters '{\"end_time\":\"2024-01-31T23:59:59Z\",\"judgement\":\"attack\",\"sender_email\":\"attacker@malicious.com\",\"start_time\":\"2024-01-01T00:00:00Z\"}' --source abnormal --submit-d360-case false --tenant-ids '[123]'",
+		Example:     "  abnormal-cli email-search search-remediate-create --action delete --remediate-all --remediation-reason false_negative --search-filters '{\"end_time\":\"2024-01-31T23:59:59Z\",\"judgement\":\"attack\",\"sender_email\":\"attacker@malicious.com\",\"start_time\":\"2024-01-01T00:00:00Z\"}' --source abnormal --submit-d360-case=false --tenant-ids '[123]'",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "email_search.search-remediate-create", "pp:method": "POST", "pp:path": "/search/remediate", "pp:requires-input": "true", "pp:happy-args": "--action=delete;--remediation-reason=false_negative;--source=abnormal"},
 		RunE: func(cmd *cobra.Command, args []string) error {

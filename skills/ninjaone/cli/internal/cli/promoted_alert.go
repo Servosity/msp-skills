@@ -45,8 +45,11 @@ func newAlertPromotedCmd(flags *rootFlags) *cobra.Command {
 			}
 			path = replacePathParam(path, "uid", args[0])
 			params := map[string]string{}
-			data, _, err := c.DeleteWithParams(cmd.Context(), path, params)
+			data, deleteStatus, err := c.DeleteWithParams(cmd.Context(), path, params)
 			if err != nil {
+				if deleteStatus == 404 {
+					return classifyDeleteError(cmd.OutOrStdout(), err, flags)
+				}
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
 			prov := attachFreshness(DataProvenance{Source: "live"}, flags)

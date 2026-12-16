@@ -109,6 +109,9 @@ In local mode: searches locally synced data only.`,
 				return cmd.Help()
 			}
 			query := args[0]
+			if limit < 0 {
+				return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))
+			}
 			// This API has a search endpoint: POST /crm/v3/lists/search
 			if flags.dataSource != "local" {
 				c, err := flags.newClient()
@@ -137,6 +140,10 @@ In local mode: searches locally synced data only.`,
 				}
 				// auto mode + network error: fall through to local FTS
 				fmt.Fprintf(cmd.ErrOrStderr(), "API unreachable, falling back to local search.\n")
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "search")
 			}
 
 			// Local FTS search
