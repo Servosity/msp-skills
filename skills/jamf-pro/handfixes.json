@@ -2276,6 +2276,100 @@
      "not_contains": "--suppress-updates false"
     }
    ]
+  },
+  {
+   "id": "live-list-continuation",
+   "class": "generated-runtime",
+   "summary": "Report the declared live cursor before projecting the response to rows.",
+   "why": "Backport of cli-printing-press #5430. Cobra fixtures send the returned cursor through the declared flag and preserve the original filters and page size.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "reader.provenance(hintWriter)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "prov.listPage.writeMeta(meta)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page.go",
+     "contains": "r.page = r.readContinuation(data, params)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_contract.go",
+     "contains": "func (r *liveListPageReader) readContinuation",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/live_list_page_test.go",
+     "contains": "func TestLiveListContinuation(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "cursorParam != \"page\" && v == \"0\"",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "limitParam = alias",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/jamfblackbox/pagination_alias_test.go",
+     "contains": "func TestComputersPreviewPageSizeAliases(",
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "jamf-page-total-continuation",
+   "class": "generated-runtime",
+   "summary": "Resume Jamf Pro zero-based results pages from totalCount and the requested page size.",
+   "why": "Backport of cli-printing-press #5503. The MCP read fixture checks a bounded local slice followed by another vendor page, with scope and size preserved.",
+   "status": "upstreamed",
+   "spec_encode_followup": "Reconcile this endpoint contract with the upstream implementation on reprint.",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "jamfListWindow(ep,",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/jamfpage/window.go",
+     "contains": "func (w Window) Read(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/jamf_list_window.go",
+     "contains": "func jamfListWindow(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/jamf_list_window_test.go",
+     "contains": "func TestJamfTotalOnlyRead(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "bound.EndpointPageWithMetadata(method, data, opts, metadata, source)",
+     "code_only": true
+    }
+   ]
   }
  ]
 }

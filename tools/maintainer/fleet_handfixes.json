@@ -1161,6 +1161,62 @@
    "proof": "All ten custom readers use fixed queries. The explicit output choice wins over the MCP default. Runtime tests exercise the missing store and the populated store through fleet.",
    "gates": [],
    "upstream": "cli-printing-press #5427"
+  },
+  "live-list-continuation": {
+   "verdict": "replay",
+   "recipe": "live-list-continuation",
+   "reason": "Report the declared live cursor before projecting the response to rows.",
+   "proof": "Cobra fixtures send the returned cursor through the declared flag and preserve the original filters and page size.",
+   "gates": [],
+   "upstream": "cli-printing-press #5430"
+  },
+  "afi-empty-list-items": {
+   "verdict": "replay",
+   "recipe": "afi-empty-list-items",
+   "reason": "Accept omitted repeated items on documented AFI list envelopes.",
+   "proof": "Normal list and sync fixtures cover token-only intermediate pages, bare terminal pages, and malformed envelopes.",
+   "gates": [],
+   "upstream": "cli-printing-press #5527"
+  },
+  "jamf-page-total-continuation": {
+   "verdict": "replay",
+   "recipe": "jamf-page-total-continuation",
+   "reason": "Resume Jamf Pro zero-based results pages from totalCount and the requested page size.",
+   "proof": "The MCP read fixture checks a bounded local slice followed by another vendor page, with scope and size preserved.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
+  },
+  "cursor-sync-declared-total": {
+   "verdict": "replay",
+   "recipe": "cursor-sync-declared-total",
+   "reason": "Complete a full cursor page when a stable vendor collection total matches distinct stored IDs.",
+   "proof": "Backup Radar v3 and Apple Business fixtures check a full terminal page, live cursor at cap, changing totals, overlap, and retained local rows.",
+   "gates": [],
+   "upstream": "cli-printing-press #5393"
+  },
+  "ion-subscription-total": {
+   "verdict": "replay",
+   "recipe": "ion-subscription-total",
+   "reason": "Continue from the filtered ION subscription total and the number of rows received.",
+   "proof": "Single-page CLI and registered typed MCP fixtures preserve the account, customer filter, dotted limit and offset across bounded local and remote pages.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
+  },
+  "vspc-page-total": {
+   "verdict": "replay",
+   "recipe": "vspc-page-total",
+   "reason": "Resume VSPC from its returned offset and count up to the reported total.",
+   "proof": "Backport of cli-printing-press #5503. Validate meta.pagingInfo against the request and actual data array before returning a continuation across MCP slices.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
+  },
+  "radar-page-total": {
+   "verdict": "replay",
+   "recipe": "radar-page-total",
+   "reason": "Resume v2 backup lists from one-based Page, Size, Total and TotalPages.",
+   "proof": "The CLI and registered MCP handler use a loopback TLS fixture and check tenant scope and local slices.",
+   "gates": [],
+   "upstream": "cli-printing-press #5503"
   }
  },
  "floors": [

@@ -699,6 +699,12 @@ func syncResource(ctx context.Context, c interface {
 
 		// Try to extract items from the response.
 		// Strategy: try array first, then common wrapper keys.
+		if pageSize.cursorType == "page_token" && pageSize.nextCursorPath == "next_page_token" {
+			data, err = afiListItems(data)
+			if err != nil {
+				return syncResult{Resource: resource, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
+			}
+		}
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(resource, path)...)
 		if responseDeclaresFailure(data) {
 			err := fmt.Errorf("%s response declared failure", resource)

@@ -26,6 +26,7 @@ import (
 	"fmt"
 	neturl "net/url"
 	"sort"
+	"strconv"
 	"strings"
 
 	mcplib "github.com/mark3labs/mcp-go/mcp"
@@ -4268,6 +4269,11 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 		}
 	}
 
+	pageWindow, cursorSuffix, err := jamfListWindow(ep, c.RequestBaseURL(), c.Config.StoreScopeCredential(), path, params, hdrs, mcpCursor, requestCursor)
+	if err != nil {
+		return mcplib.NewToolResultError(err.Error()), nil
+	}
+
 	// Route params to their runtime slots. GET/DELETE params are query
 	// strings; write methods split spec-declared query params from the
 	// remaining params used as the request body below.
@@ -4468,6 +4474,23 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 			ReadOnly:             true,
 			ExternalContinuation: ep.Page.ExternalContinuation,
 			RequestCursor:        requestCursor,
+		}
+		if pageWindow != nil {
+			total, more, valid := pageWindow.Read(data)
+			if valid {
+				next := ""
+				if more {
+					next = strconv.Itoa(pageWindow.Number+1) + cursorSuffix
+				}
+				current := strconv.Itoa(pageWindow.Number) + cursorSuffix
+				source := bound.ReadPageSource{
+					CollectionField: "results",
+					Total:           &total,
+					CurrentCursor:   current,
+					NextCursor:      next,
+				}
+				return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata, source)), nil
+			}
 		}
 		return mcplib.NewToolResultText(bound.EndpointPageWithMetadata(method, data, opts, metadata)), nil
 	} else if unpagedRead && !gated {
