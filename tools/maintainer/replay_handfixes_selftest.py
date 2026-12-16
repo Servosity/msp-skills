@@ -1062,26 +1062,6 @@ def legacy_profile_cases(m, expect) -> None:
             again = m.plan_connector(root, "acme", "HEAD", reg)
             expect(not again.needs_hand and not again.made, f"legacy profile: idempotent ({again.made})")
 
-            mod, sums = p.read("cli/go.mod"), p.read("cli/go.sum")
-            expect(m.PROFILE_PIN in mod and all(line in sums for line in m.PROFILE_SUMS),
-                   "legacy profile: pin Darwin API binding and both module checksums")
-            expect(("checkACL(legacy)" in p.read(m.LEGACY_PROFILE_TEST)) == fallback,
-                   "legacy profile: cover the fallback ACL only where it exists")
-            w(skill / "cli/go.mod", mod.replace(m.PROFILE_PIN, m.PROFILE_FFI + " v9.0.0"))
-            conflict = m.plan_connector(root, "acme", "HEAD", reg)
-            expect(bool(conflict.needs_hand) and not conflict.made, "legacy profile: do not downgrade a new binding")
-            w(skill / "cli/go.mod", mod)
-            w(skill / "cli/go.sum", sums.replace("h1:", "h1:unexpected"))
-            conflict = m.plan_connector(root, "acme", "HEAD", reg)
-            expect(bool(conflict.needs_hand) and not conflict.made, "legacy profile: do not replace a conflicting sum")
-            w(skill / "cli/go.mod", mod.split("require " + m.PROFILE_PIN)[0].rstrip() + "\n")
-            (skill / "cli/go.sum").unlink()
-            recovered = m.plan_connector(root, "acme", "HEAD", reg)
-            expect(not recovered.needs_hand and recovered.read("cli/go.mod") == mod
-                   and recovered.read("cli/go.sum") == sums, "legacy profile: restore missing pins offline")
-            w(skill / "cli/go.mod", mod)
-            w(skill / "cli/go.sum", sums)
-
             w(skill / m.LPS_REL, header + baseline.replace("json.Unmarshal", "other.Unmarshal") + "\n")
             unknown = m.plan_connector(root, "acme", "HEAD", reg)
             expect(bool(unknown.needs_hand) and not unknown.made, "legacy profile: reject an unknown loader shape")
@@ -1095,6 +1075,18 @@ def legacy_profile_cases(m, expect) -> None:
             for rel, (source, _) in m.legacy_profile_layout(p, fallback).items():
                 w(skill / rel, source)
 
+        acl = "cli/internal/cliutil/darwin_acl_darwin.go"
+        source = (skill / acl).read_text()
+        w(skill / acl, source + "// local change\n")
+        clash = m.plan_connector(root, "acme", "HEAD", reg)
+        expect(bool(clash.needs_hand) and not clash.made, "legacy profile: preserve a modified ACL reader")
+        w(skill / acl, source)
+        kit = skill / "cli/internal/credkit/exec.go"
+        w(kit, "package credkit\n")
+        routed = m.legacy_profile_layout(p, True)[acl][0]
+        expect("credkit.RunCommand(cmd)" in routed and '"acme-pp-cli/internal/credkit"' in routed,
+               "legacy profile: route the membership lookup through the installed kit")
+        kit.unlink()
         subprocess.run(["git", "init", "-q", str(root)], check=True)
         subprocess.run(["git", "-C", str(root), "add", "."], check=True)
         subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@example.test",
@@ -1106,7 +1098,8 @@ def legacy_profile_cases(m, expect) -> None:
         expect([e["id"] for e in migrated_entries] == [modern_id]
                and not m.failing_asserts(migrated, migrated_entries[0]["asserts"]),
                "legacy profile: replace the ledger entry with modern checks")
-        expect(set(m.legacy_profile_layout(p, True)) == migrated.deleted,
+        canonical = {f"cli/internal/cliutil/{name}" for name in m.PROFILE_ACL_FILES}
+        expect(set(m.legacy_profile_layout(p, True)) - canonical == migrated.deleted,
                "legacy profile: remove only carried backport files")
         w(skill / m.LEGACY_PROFILE_TEST, "// local modification\n")
         clash = m.plan_connector(root, "acme", "HEAD", reg)

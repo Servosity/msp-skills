@@ -3112,11 +3112,22 @@ LEGACY_PROFILE_FILES = {
     "store_windows.go": "windows.GetSecurityInfo(windows.Handle(f.Fd())",
     "creds_perms_eval.go": "func evalCredsSecurityResolved(",
     "windows_account.go": "func currentUserSID(",
-    "darwin_acl.go": "func evalDarwinFileSec(",
-    "darwin_acl_darwin.go": "api.fgetattrlist(int32(fd), &attr, &buf[0]",
-    "darwin_acl_darwin_test.go": "func TestLegacyProfileDescriptorACL(",
+    "store_darwin_test.go": "func TestLegacyProfileDescriptorACL(",
     "creds_perms_eval_test.go": "func TestLegacyProfileStoreWindowsSecurity(",
     "store_windows_test.go": "func TestLegacyProfileStoreWindowsDACL(",
+}
+
+# Backport the complete press ACL reader and its tests. A modern reprint
+# owns these four files, so only the legacy adapter is retired on migration.
+PROFILE_ACL_FILES = {
+    "darwin_acl.go": "func evalDarwinFileSec(",
+    "darwin_acl_darwin.go": "unix.SYS_FGETATTRLIST",
+    "darwin_acl_test.go": "func TestDarwinACL(",
+    "darwin_acl_live_test.go": "func TestDarwinACLLive(",
+}
+LEGACY_ACL_ADAPTER = {
+    "opened_profile_acl.go": "return rejectDarwinForeignFile(f, path,",
+    "opened_profile_acl_darwin_test.go": "func TestLegacyProfileACLFailure(",
 }
 
 LEGACY_PROFILE_FALLBACK_TEST = """legacy, err := legacyProfileStorePath()
@@ -3145,9 +3156,17 @@ LEGACY_PROFILE_FALLBACK_TEST = """legacy, err := legacyProfileStorePath()
 
 def legacy_profile_layout(p: Plan, fallback: bool) -> dict[str, tuple[str, str]]:
     files = {
-        f"{LEGACY_PROFILE_DIR}/{name}": (render(f"legacy_profile_{name}.tmpl"), marker)
+        f"{LEGACY_PROFILE_DIR}/{name}": (render(f"legacy_profile_{name}.tmpl", MODULE_PATH=p.module), marker)
         for name, marker in LEGACY_PROFILE_FILES.items()
     }
+    for name, marker in (PROFILE_ACL_FILES | LEGACY_ACL_ADAPTER).items():
+        source = render(f"legacy_profile_{name}.tmpl")
+        if name == "darwin_acl_darwin.go" and p.exists("cli/internal/credkit/exec.go"):
+            from vendor_credkit import darwin_acl_kit_routed
+            source = darwin_acl_kit_routed(source, p.module)
+            if source is None:
+                return {}
+        files[f"cli/internal/cliutil/{name}"] = source, marker
     env = re.search(r'^const envPrefix = "(\w+)"', p.read("cli/internal/cliutil/paths.go") or "", re.M)
     if fallback and not env:
         return {}
@@ -3170,44 +3189,6 @@ def legacy_profile_shape(fallback: bool) -> tuple[str, str, str]:
                                f"data, err := {marker}")
     patched = patched.replace("os.IsNotExist(err) || sourcePath == legacy", "os.IsNotExist(err)")
     return baseline, patched, marker
-
-
-# These go.sum records come from go mod download, verified by the Go checksum
-# database. Restore just this dependency offline, never an entire old module.
-PROFILE_FFI = "github.com/ebitengine/purego"
-PROFILE_PIN = PROFILE_FFI + " v0.11.3"
-PROFILE_SUMS = (
-    PROFILE_PIN + " h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=",
-    PROFILE_PIN + "/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=",
-)
-
-
-def legacy_profile_module(p: Plan, hid: str) -> bool:
-    """Restore a dropped Darwin binding. Do not replace a new dependency decision."""
-    mod = p.read("cli/go.mod") or ""
-    if not p.safe("cli/go.sum"):
-        return False
-    sums = (p.read("cli/go.sum") or "").splitlines()
-    present = [line.strip() for line in code_only("cli/go.mod", mod).splitlines() if PROFILE_FFI in line]
-    if present and present not in ([PROFILE_PIN], ["require " + PROFILE_PIN]):
-        p.hand(hid, "reconcile the reprinted purego dependency with the reviewed Darwin binding")
-        return False
-    for pin in PROFILE_SUMS:
-        key = pin.split(" h1:")[0] + " "
-        have = [line for line in sums if line.startswith(key)]
-        if have and have != [pin]:
-            p.hand(hid, "unexpected purego checksum in cli/go.sum")
-            return False
-        if not have:
-            pos = next((i for i, line in enumerate(sums) if line > pin), len(sums))
-            sums.insert(pos, pin)
-    if not present:
-        p.write("cli/go.mod", mod.rstrip() + "\n\nrequire " + PROFILE_PIN + "\n", "bind Darwin profile APIs")
-    p.write("cli/go.sum", "\n".join(sums) + "\n", "verify Darwin binding checksums")
-    p.pin(hid, "cli/go.mod", PROFILE_PIN)
-    for pin in PROFILE_SUMS:
-        p.pins[hid].append({"file": "cli/go.sum", "contains": pin, "min_count": 1})
-    return True
 
 
 def r_legacy_profile_store(p: Plan, hid: str, entry: dict) -> dict:
@@ -3236,11 +3217,9 @@ def r_legacy_profile_store(p: Plan, hid: str, entry: dict) -> dict:
         if not p.safe(rel) or p.read(rel) not in (None, want):
             p.hand(site, f"{rel}: differs from the legacy profile reader template")
             return {}
-    if not legacy_profile_module(p, hid):
-        return {}
     p.write(LPS_REL, code, "judge the legacy profile store before reading it")
     p.pin(hid, LPS_REL, marker)
-    p.pin(hid, LEGACY_PROFILE_DIR + "/darwin_acl_darwin.go", "api.uidToUUID(st.Uid, &owner)")
+    p.pin(hid, f"{LEGACY_PROFILE_DIR}/store_unix.go", "return cliutil.CheckOpenedProfileACL(f, path)")
     for rel, (want, pin) in files.items():
         p.write(rel, want, "legacy profile store trust check and proof")
         p.pin(hid, rel, pin)
@@ -3261,7 +3240,8 @@ def migrate_legacy_profile_store(p: Plan, entries: list[dict]) -> list[dict]:
     # Verify carried files before removing them. A reprint may already have
     # dropped them, and may have introduced credkit where it used to be absent.
     stale = []
-    for rel in [*(f"{LEGACY_PROFILE_DIR}/{name}" for name in LEGACY_PROFILE_FILES), LEGACY_PROFILE_TEST]:
+    for rel in [*(f"{LEGACY_PROFILE_DIR}/{name}" for name in LEGACY_PROFILE_FILES),
+                *(f"cli/internal/cliutil/{name}" for name in LEGACY_ACL_ADAPTER), LEGACY_PROFILE_TEST]:
         if not p.safe(rel):
             return entries
         if p.read(rel) is None:

@@ -34,5 +34,3 @@ require (
 // (modernc.org/sqlite, golang.org/x/net, ...), so MVS needs this explicit
 // floor; tidy drops it for CLIs that pull no x/sys at all.
 require golang.org/x/sys v0.47.0 // indirect
-
-require github.com/ebitengine/purego v0.11.3

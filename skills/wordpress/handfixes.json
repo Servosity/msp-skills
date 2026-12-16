@@ -1160,6 +1160,12 @@
      "code_only": true
     },
     {
+     "file": "cli/internal/profiletrust/store_unix.go",
+     "contains": "return cliutil.CheckOpenedProfileACL(f, path)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
      "file": "cli/internal/profiletrust/store.go",
      "contains": "return readStore(legacy)",
      "min_count": 1,
@@ -1190,8 +1196,8 @@
      "code_only": true
     },
     {
-     "file": "cli/internal/profiletrust/darwin_acl.go",
-     "contains": "func evalDarwinFileSec(",
+     "file": "cli/internal/profiletrust/store_darwin_test.go",
+     "contains": "func TestLegacyProfileDescriptorACL(",
      "min_count": 1,
      "code_only": true
     },
@@ -1208,42 +1214,44 @@
      "code_only": true
     },
     {
+     "file": "cli/internal/cliutil/darwin_acl.go",
+     "contains": "func evalDarwinFileSec(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/darwin_acl_darwin.go",
+     "contains": "unix.SYS_FGETATTRLIST",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/darwin_acl_test.go",
+     "contains": "func TestDarwinACL(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/darwin_acl_live_test.go",
+     "contains": "func TestDarwinACLLive(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/opened_profile_acl.go",
+     "contains": "return rejectDarwinForeignFile(f, path,",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cliutil/opened_profile_acl_darwin_test.go",
+     "contains": "func TestLegacyProfileACLFailure(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
      "file": "cli/internal/cli/legacy_profile_store_test.go",
      "contains": "func TestLegacyProfileStoreTrust(",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/go.mod",
-     "contains": "github.com/ebitengine/purego v0.11.3",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/go.sum",
-     "contains": "github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=",
-     "min_count": 1
-    },
-    {
-     "file": "cli/go.sum",
-     "contains": "github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=",
-     "min_count": 1
-    },
-    {
-     "file": "cli/internal/profiletrust/darwin_acl_darwin.go",
-     "contains": "api.uidToUUID(st.Uid, &owner)",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/profiletrust/darwin_acl_darwin.go",
-     "contains": "api.fgetattrlist(int32(fd), &attr, &buf[0]",
-     "min_count": 1,
-     "code_only": true
-    },
-    {
-     "file": "cli/internal/profiletrust/darwin_acl_darwin_test.go",
-     "contains": "func TestLegacyProfileDescriptorACL(",
      "min_count": 1,
      "code_only": true
     }

@@ -39,6 +39,10 @@ func readStore(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer f.Close()
+	return readOpenedStore(f, path)
+}
+
+func readOpenedStore(f *os.File, path string) ([]byte, error) {
 	fi, err := f.Stat()
 	if err != nil {
 		return nil, fmt.Errorf("checking open profile store %s: %v", path, err)
