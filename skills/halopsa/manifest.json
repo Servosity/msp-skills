@@ -25,7 +25,11 @@
         "HALOPSA_TOKEN": "${user_config.halopsa_token}",
         "HALOPSA_TOKEN_URL": "${user_config.halopsa_token_url}",
         "HALOPSA_NO_CONFIG_WRITE": "${user_config.halopsa_no_config_write}",
-        "HALOPSA_MCP_READ_ONLY": "${user_config.halopsa_mcp_read_only}"
+        "HALOPSA_MCP_READ_ONLY": "${user_config.halopsa_mcp_read_only}",
+        "HALOPSA_MCP_HTTP_TOKEN": "${user_config.halopsa_mcp_http_token}",
+        "HALOPSA_MCP_UPLOAD_ROOT": "${user_config.halopsa_mcp_upload_root}",
+        "HALOPSA_NO_LOCAL_DATA": "${user_config.halopsa_no_local_data}",
+        "HALOPSA_USER_AGENT": "${user_config.halopsa_user_agent}"
       }
     }
   },
@@ -97,9 +101,36 @@
     "halopsa_mcp_read_only": {
       "type": "string",
       "title": "Read-only MCP mode",
-      "description": "Optional. Set to exactly 1 to list only read-only tools: halopsa_execute, sync and import are then not listed. Leave blank to keep every tool.",
+      "description": "Leave blank to preserve the existing one-click tool set on upgrades. Set 1 for read-only tools. Manual install examples set 1. Set 0 to enable confirmed writes.",
       "required": false,
       "sensitive": false
+    },
+    "halopsa_mcp_http_token": {
+      "type": "string",
+      "title": "MCP HTTP transport bearer token",
+      "description": "Required only when running the MCP server with --transport http (a remote/hosted deployment). Callers must send a matching Authorization: Bearer header. Not needed for the default local stdio transport that Claude Desktop uses.",
+      "required": false,
+      "sensitive": true
+    },
+    "halopsa_mcp_upload_root": {
+      "type": "string",
+      "title": "MCP upload folder (optional)",
+      "description": "Optional. With this setting blank, a confirmed attachment.create-image upload accepts base64 file content. Set an existing directory to read regular files inside it, including by relative path. Paths and symlinks that escape the directory are refused. The decoded file limit is 100 MiB. The HTTP transport also limits the whole encoded request to 4 MiB.",
+      "required": false,
+      "sensitive": false
+    },
+    "halopsa_no_local_data": {
+      "type": "string",
+      "title": "Run without a local copy",
+      "description": "Optional. Set to 1 to keep no local copy of API responses: reads go to the API instead of the local store. Leave blank to keep the local store.",
+      "required": false,
+      "sensitive": false
+    },
+    "halopsa_user_agent": {
+      "type": "string",
+      "title": "User-Agent header",
+      "description": "Overrides the User-Agent the CLI sends on HaloPSA requests. Leave blank to use the CLI's own built-in User-Agent.",
+      "required": false
     }
   },
   "compatibility": {
@@ -110,11 +141,11 @@
       "win32"
     ]
   },
-  "printing_press_version": "4.24.0",
+  "printing_press_version": "4.35.6",
   "press_provenance": {
-    "printing_press_version": "4.24.0",
-    "generated_at": "2026-06-13T05:49:07.18155Z",
-    "spec_checksum": "sha256:370351194ebedc0319937b2956930c3c3254bc436648b8b6bead4903aa75b7df",
-    "spec_format": "openapi3"
+    "printing_press_version": "4.35.6",
+    "generated_at": "2026-12-09T23:01:11.78314Z",
+    "spec_checksum": "sha256:c27e75ceaa7992325efb17fb8661506f57eb1fd45a3f54a5f9715da22f2b4210",
+    "spec_format": "internal"
   }
 }

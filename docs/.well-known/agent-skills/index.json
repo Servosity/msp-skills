@@ -328,7 +328,7 @@
       "type": "skill-md",
       "description": "Every HaloPSA, HaloITSM and HaloCRM feature, plus a local SQLite store and cross-entity views the API can't return. Trigger phrases: `triage my Halo queue`, `check SLA breaches in HaloPSA`, `who is overloaded in Halo`, `client card for Acme in Halo`, `Halo contract burn-down`, `what changed in Halo since this morning`, `find time gaps in my Halo timesheet`, `use halopsa`, `run halopsa`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/halopsa/SKILL.md",
-      "digest": "sha256:45ac1a7d574a1af47f6a69767a5c6cf4b7b8b7f19c353a194fb5a8ea63722923"
+      "digest": "sha256:2734fd1741cce1b44d345421f64e6cf689d6c236c761970a291af87458c18938"
     },
     {
       "name": "hook-security",
