@@ -776,7 +776,7 @@
       "type": "skill-md",
       "description": "Every Zoom Phone admin operation plus E911, routing and footprint audits, across every client account. Trigger phrases: `audit zoom phone e911`, `what does this zoom phone user have`, `which call queues is this user in`, `where does this zoom phone number ring`, `zoom phone missed calls callback list`, `offboard a zoom phone user`, `zoom phone unassigned numbers`, `offline zoom desk phones`, `broken zoom phone call routing`, `run a zoom phone audit across all client accounts`, `use zoom-phone`, `run zoom-phone`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/SKILL.md",
-      "digest": "sha256:c1b59c9f9b808dc8695d9bf94908c77ad428e6061188b1acd8c9f20056b68718"
+      "digest": "sha256:50826cd578909f32f3f010c1189e19efeb4011b382d815fff2ad7e4663d651f0"
     }
   ]
 }

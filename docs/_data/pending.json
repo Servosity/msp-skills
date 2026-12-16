@@ -770,9 +770,9 @@
     "released_hash": "sha256:bc9df7d512b679a3262ea4e8a66e36d891ac71dff03c7aa77421fc9168198262"
   },
   "zoom-phone": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "zoom-phone-v0.1.6",
+    "latest_tag": "zoom-phone-v0.1.7",
     "current_hash": "sha256:a89cba21ae9ed6e0d4be9da682ef622c6759d4dc402dae8628c08ecb0791a319",
     "released_hash": "sha256:a89cba21ae9ed6e0d4be9da682ef622c6759d4dc402dae8628c08ecb0791a319"
   }

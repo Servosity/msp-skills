@@ -4087,7 +4087,7 @@ Governance: Read commands (agent-load, customer-health, escalate, churn-risk, fe
 
 Page: [Zoom Phone](https://msp-skills.compoundingteams.com/skills/zoom-phone.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.7/skills/zoom-phone/install.sh)
 
 Ask which client users have no verified 911 address, where the main number really rings after hours, or what a departing employee still holds, and get the answer from every client Zoom Phone account at once. The CLI mirrors each account locally for the audits, reads live data for routing and missed calls, and a change made through the MCP server runs only with confirm: true; in the CLI a change is sent at once, and --dry-run is the opt-in preview.
 

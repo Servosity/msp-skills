@@ -2254,7 +2254,7 @@
       "vendor": "Zoom",
       "vendor_trademark_owner": "Zoom Communications, Inc",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.6/skills/zoom-phone/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.7/skills/zoom-phone/install.sh)",
       "install_mcp_doc": "skills/zoom-phone/mcp-install.md",
       "description": "Zoom Phone admin API for MSPs, plus E911, call routing, number and desk-phone audits across every client Zoom account.",
       "verification": "awaiting",
