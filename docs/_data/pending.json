@@ -24,7 +24,7 @@
     "state": "binary-pending",
     "version": "0.1.13",
     "latest_tag": "afi-v0.1.13",
-    "current_hash": "sha256:d7d601189884e691e15ea9a240cfab80ac3c8dce3382149c939de7397ee7aff4",
+    "current_hash": "sha256:f9cb766c3d60b8916cc9b5db80839dc465fd82956793746ea70c320142dd6493",
     "released_hash": "sha256:dd28f36938d5484c2ce927c847b3ae461e035abc27e208073609b9ed72688d1a"
   },
   "appdirect": {
@@ -38,7 +38,7 @@
     "state": "binary-pending",
     "version": "0.1.6",
     "latest_tag": "apple-business-v0.1.6",
-    "current_hash": "sha256:bc058947791d77edc4fe9174fe11e0ca6e5233cd02327ac997c3ddd09973021d",
+    "current_hash": "sha256:6bf1d4fb0eaef87b8e83d758955e2f4a9754c2022bc883f73e862c9cd2c8d1e0",
     "released_hash": "sha256:3ed6282e5ea2d0364fec7ea18762ff4b4995031935a2c95c4fa3b677689d7cbe"
   },
   "atera": {
@@ -87,7 +87,7 @@
     "state": "binary-pending",
     "version": "0.1.8",
     "latest_tag": "backup-radar-v0.1.8",
-    "current_hash": "sha256:20340cbda7de37cc66a1a441922096208c9860df15121af8977e6485aed8d0cc",
+    "current_hash": "sha256:4bc3a28374f86cf2732572511bf1f0ddafdbf0c48c6b74a573e371e3fe31ab7a",
     "released_hash": "sha256:506647e413149743f8e37a4d3b286b8d2c9ffd94138a2a445834b8f584118fa0"
   },
   "betterstack": {
@@ -283,7 +283,7 @@
     "state": "binary-pending",
     "version": "0.1.5",
     "latest_tag": "eset-protect-v0.1.5",
-    "current_hash": "sha256:23caebe615a310a0e093ab6bf12913714d427aebf275aa169ba0f461c8d1e36e",
+    "current_hash": "sha256:0b6ab17b147b4848cf56c384b8f90047f068d6341892b3b4bf4f5f75eec62925",
     "released_hash": "sha256:bb8ed67ace861c03ad468bd2ec27437040c258da18f4e7c42e6e951dc1214e70"
   },
   "exchange-online": {
@@ -332,7 +332,7 @@
     "state": "binary-pending",
     "version": "0.1.1",
     "latest_tag": "hook-security-v0.1.1",
-    "current_hash": "sha256:152ff831fe53d18f13cfc67b56e725830d87888da73a78d47cd295127ed6c289",
+    "current_hash": "sha256:fda1be4775e9edde28ffcdda15b4da0b388ce8ff239edbd036bb05d1f8ce8856",
     "released_hash": "sha256:7634116688cc436d3b4e0444ce84af694e5cc16e8f525629b65d2c8f6a998d41"
   },
   "hubspot": {
@@ -374,7 +374,7 @@
     "state": "binary-pending",
     "version": "0.1.5",
     "latest_tag": "jamf-pro-v0.1.5",
-    "current_hash": "sha256:aec2d91a502c767411d918d52c0d79f1708a5321698a5588dd230a559a79af46",
+    "current_hash": "sha256:3e0e3ad6f3acda7f310f7ee31967ef6782c6cbb87bb7d79ac47d62f3fb707cc0",
     "released_hash": "sha256:5509046f4b8b8b1607d8561e2cedae7ebf8d8061a328eceec57339bfce7256ca"
   },
   "jira-service-management": {
@@ -682,7 +682,7 @@
     "state": "binary-pending",
     "version": "0.1.7",
     "latest_tag": "td-synnex-v0.1.7",
-    "current_hash": "sha256:68c60a55545a5eacf49c109f5dc714d00e99c9442f3f174813fef4143d9e6bbe",
+    "current_hash": "sha256:601105bfea146452310e19490dac660126b4391781ec60a837cf1cef590ce875",
     "released_hash": "sha256:6dd2128a997b0ace62892bcd191950a11b3777bfdf22fc61daacf7d429f09178"
   },
   "threatdown": {
@@ -717,7 +717,7 @@
     "state": "binary-pending",
     "version": "0.1.13",
     "latest_tag": "veeam-v0.1.13",
-    "current_hash": "sha256:78f45e179c303229b21be8db32b256693ce3039fd561cedc27f03ce4ea585f99",
+    "current_hash": "sha256:d413782593a6ab58e5a2b3e8491deff970e278f838901ae57c8eb1eda2c43db8",
     "released_hash": "sha256:a927debcc43dea37c1b8dfe64614414304552eabbcc1fa37beef0b621128b79f"
   },
   "vsphere": {
@@ -731,7 +731,7 @@
     "state": "binary-pending",
     "version": "0.1.5",
     "latest_tag": "warranty-v0.1.5",
-    "current_hash": "sha256:aed688892c02310e3bc55fe0ae5ce092513a2e22631855846763d49e8d3d7006",
+    "current_hash": "sha256:bd75b178f4a2d510f48ff5ee6e48f3a5eef5012f384139c2dba97725bbddffea",
     "released_hash": "sha256:ad687a46d7d6642dc57c3fccf983e4b39e080fd687afe89114ae436a7f50e79e"
   },
   "watchguard": {
@@ -773,7 +773,7 @@
     "state": "binary-pending",
     "version": "0.1.6",
     "latest_tag": "zoom-phone-v0.1.6",
-    "current_hash": "sha256:2110b10c5f37273b46fa9c6df9b97e324d91d18d3bea50d859b31e7cd79c4ac2",
+    "current_hash": "sha256:a89cba21ae9ed6e0d4be9da682ef622c6759d4dc402dae8628c08ecb0791a319",
     "released_hash": "sha256:e8eec88cb36eeac93ed88fd92fdd5a7687a8291f738382ed0a394d85a244c119"
   }
 }
