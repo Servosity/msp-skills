@@ -1,7 +1,7 @@
 {
   "api_name": "itglue",
   "base_url": "https://api.itglue.com",
-  "description": "Focused IT Glue REST API wrapper for MSP automation. The API follows the JSON:API media type and uses an x-api-key header. This spec covers the read surface used by existing read-only integrations plus the non-destructive write endpoints needed for contact sync, password mirroring, configuration creation, and onboarding documentation.",
+  "description": "Every IT Glue resource, plus an offline SQLite mirror, fleet-wide cross-resource search, and documentation-hygiene analytics no other IT Glue tool offers.",
   "mcp_ready": "full",
   "http_transport": "standard",
   "auth": {
@@ -19,8 +19,7 @@
         "sensitive": true,
         "description": "IT Glue API key with permissions for the requested read and write operations."
       }
-    ],
-    "key_url": "https://api.itglue.com/developer/"
+    ]
   },
   "required_headers": [],
   "tools": [
@@ -157,54 +156,62 @@
     },
     {
       "name": "configurations_list",
-      "description": "Use stable fields such as organization id, name, hostname, serial number, or asset tag before creating records. Optional: filter[id], filter[name], filter[organization_id] (plus 6 more). Returns array of JsonApiResourceObject.",
+      "description": "Use stable fields such as organization id, name, hostname, serial number, or asset tag before creating records. Optional: filter_id, filter_name, filter_organization_id (plus 6 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/configurations",
       "params": [
         {
-          "name": "filter[id]",
+          "name": "filter_id",
+          "wire_name": "filter[id]",
           "type": "int",
           "location": "query",
           "description": "Filter id"
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "filter[organization_id]",
+          "name": "filter_organization_id",
+          "wire_name": "filter[organization_id]",
           "type": "int",
           "location": "query",
           "description": "Filter organization id"
         },
         {
-          "name": "filter[serial_number]",
+          "name": "filter_serial_number",
+          "wire_name": "filter[serial_number]",
           "type": "string",
           "location": "query",
           "description": "Filter serial number"
         },
         {
-          "name": "filter[asset_tag]",
+          "name": "filter_asset_tag",
+          "wire_name": "filter[asset_tag]",
           "type": "string",
           "location": "query",
           "description": "Filter asset tag"
         },
         {
-          "name": "filter[hostname]",
+          "name": "filter_hostname",
+          "wire_name": "filter[hostname]",
           "type": "string",
           "location": "query",
           "description": "Filter hostname"
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -458,42 +465,48 @@
     },
     {
       "name": "contacts_list",
-      "description": "Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates. Optional: filter[id], filter[name], filter[organization_id] (plus 4 more). Returns array of JsonApiResourceObject.",
+      "description": "List contacts, optionally filtering by email or organization ID. Optional: filter_id, filter_name, filter_organization_id (plus 4 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/contacts",
       "params": [
         {
-          "name": "filter[id]",
+          "name": "filter_id",
+          "wire_name": "filter[id]",
           "type": "int",
           "location": "query",
           "description": "Filter id"
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "filter[organization_id]",
+          "name": "filter_organization_id",
+          "wire_name": "filter[organization_id]",
           "type": "int",
           "location": "query",
           "description": "Filter organization id"
         },
         {
-          "name": "filter[email]",
+          "name": "filter_email",
+          "wire_name": "filter[email]",
           "type": "string",
           "location": "query",
           "description": "Filter email"
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -712,36 +725,41 @@
     },
     {
       "name": "documents_list",
-      "description": "List documents. Optional: filter[id], filter[name], filter[organization_id] (plus 3 more). Returns array of JsonApiResourceObject.",
+      "description": "List documents. Optional: filter_id, filter_name, filter_organization_id (plus 3 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/documents",
       "params": [
         {
-          "name": "filter[id]",
+          "name": "filter_id",
+          "wire_name": "filter[id]",
           "type": "int",
           "location": "query",
           "description": "Filter id"
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "filter[organization_id]",
+          "name": "filter_organization_id",
+          "wire_name": "filter[organization_id]",
           "type": "int",
           "location": "query",
           "description": "Filter organization id"
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -865,30 +883,34 @@
     },
     {
       "name": "organizations_list",
-      "description": "List organizations. Optional: filter[id], filter[name], page[number] (plus 2 more). Returns array of JsonApiResourceObject.",
+      "description": "List organizations. Optional: filter_id, filter_name, page_number (plus 2 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/organizations",
       "params": [
         {
-          "name": "filter[id]",
+          "name": "filter_id",
+          "wire_name": "filter[id]",
           "type": "int",
           "location": "query",
           "description": "Filter id"
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -1192,7 +1214,7 @@
     },
     {
       "name": "organizations_relationships_list-organization-configurations",
-      "description": "List configurations for an organization. Required: organization_id. Optional: filter[name], page[number], page[size]. Returns array of JsonApiResourceObject.",
+      "description": "List configurations for an organization. Required: organization_id. Optional: filter_name, page_number, page_size. Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/organizations/{organization_id}/relationships/configurations",
       "params": [
@@ -1204,19 +1226,22 @@
           "required": true
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -1225,7 +1250,7 @@
     },
     {
       "name": "organizations_relationships_list-organization-contacts",
-      "description": "List contacts for an organization. Required: organization_id. Optional: filter[email], page[number], page[size]. Returns array of JsonApiResourceObject.",
+      "description": "List contacts for an organization. Required: organization_id. Optional: filter_email, page_number, page_size. Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/organizations/{organization_id}/relationships/contacts",
       "params": [
@@ -1237,19 +1262,22 @@
           "required": true
         },
         {
-          "name": "filter[email]",
+          "name": "filter_email",
+          "wire_name": "filter[email]",
           "type": "string",
           "location": "query",
           "description": "Filter email"
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -1258,7 +1286,7 @@
     },
     {
       "name": "organizations_relationships_list-organization-documents",
-      "description": "List documents for an organization. Required: organization_id. Optional: filter[name], page[number], page[size]. Returns array of JsonApiResourceObject.",
+      "description": "List documents for an organization. Required: organization_id. Optional: filter_name, page_number, page_size. Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/organizations/{organization_id}/relationships/documents",
       "params": [
@@ -1270,19 +1298,22 @@
           "required": true
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -1502,36 +1533,41 @@
     },
     {
       "name": "passwords_list",
-      "description": "Use filter[name] plus filter[organization_id] before creating password mirror records. Optional: filter[id], filter[name], filter[organization_id] (plus 3 more). Returns array of JsonApiResourceObject.",
+      "description": "List passwords, optionally filtering by name or organization ID. Optional: filter_id, filter_name, filter_organization_id (plus 3 more). Returns array of JsonApiResourceObject.",
       "method": "GET",
       "path": "/passwords",
       "params": [
         {
-          "name": "filter[id]",
+          "name": "filter_id",
+          "wire_name": "filter[id]",
           "type": "int",
           "location": "query",
           "description": "Filter id"
         },
         {
-          "name": "filter[name]",
+          "name": "filter_name",
+          "wire_name": "filter[name]",
           "type": "string",
           "location": "query",
           "description": "Exact match where supported by IT Glue."
         },
         {
-          "name": "filter[organization_id]",
+          "name": "filter_organization_id",
+          "wire_name": "filter[organization_id]",
           "type": "int",
           "location": "query",
           "description": "Filter organization id"
         },
         {
-          "name": "page[number]",
+          "name": "page_number",
+          "wire_name": "page[number]",
           "type": "int",
           "location": "query",
           "description": "Page number"
         },
         {
-          "name": "page[size]",
+          "name": "page_size",
+          "wire_name": "page[size]",
           "type": "int",
           "location": "query",
           "description": "Page size"
@@ -1644,6 +1680,43 @@
           "required": true
         }
       ]
+    }
+  ],
+  "novel_features": [
+    {
+      "name": "Fleet-wide cross-resource search",
+      "command": "search",
+      "description": "Search every synced organization, contact, password (metadata), configuration, and document at once, with the owning client shown for each hit."
+    },
+    {
+      "name": "Per-org documentation coverage scorecard",
+      "command": "coverage",
+      "description": "Rank organizations by documentation completeness — counts of configurations, contacts, passwords, and documents per client, thinnest first."
+    },
+    {
+      "name": "Password rotation / staleness audit",
+      "command": "passwords stale",
+      "description": "List credentials whose last update is older than a threshold, grouped by client and sorted oldest-first — metadata only, the secret value is never read."
+    },
+    {
+      "name": "Duplicate-contact detection",
+      "command": "contacts dupes",
+      "description": "Find contacts that share a normalized name or email within (or across) an organization — the duplicates that overlapping PSA syncs leave behind."
+    },
+    {
+      "name": "Org consolidated brief",
+      "command": "org show",
+      "description": "Assemble everything known about one client — contacts, configurations, password metadata, and documents — in a single offline read."
+    },
+    {
+      "name": "Cross-resource change feed",
+      "command": "changes",
+      "description": "Show every record updated since a timestamp across all five resources, newest first, optionally narrowed to one resource type."
+    },
+    {
+      "name": "Orphaned-record detector",
+      "command": "orphans",
+      "description": "Find configurations, contacts, passwords, and documents whose organization-id no longer resolves to a synced organization."
     }
   ]
 }
