@@ -325,7 +325,7 @@
     "state": "binary-pending",
     "version": "0.2.26",
     "latest_tag": "halopsa-v0.2.26",
-    "current_hash": "sha256:2038ead489b944b4aba2c81f598cf1114e8dac1bdf87273172dec2add31c77a4",
+    "current_hash": "sha256:16ea769639cdb9a61f2a826e0015f63e3eabc26a8c8e359077e65677ab3da839",
     "released_hash": "sha256:4f07d3946717e7f4b5f6bc6234ec4245953ee5b1c40177b7a0a0d0d18b68ab10"
   },
   "hook-security": {
