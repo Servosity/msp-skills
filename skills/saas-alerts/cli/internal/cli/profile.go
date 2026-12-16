@@ -12,10 +12,10 @@ import (
 	"sort"
 	"strings"
 
-	"saas-alerts-pp-cli/internal/profiletrust"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"saas-alerts-pp-cli/internal/cliutil"
+	"saas-alerts-pp-cli/internal/profiletrust"
 )
 
 // Profile is a named set of flag values saved for reuse across invocations.
@@ -60,7 +60,7 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-data, err := profiletrust.Read(p, legacy)
+	data, err := profiletrust.Read(p, legacy)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return &profileStore{Profiles: map[string]Profile{}}, nil

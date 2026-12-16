@@ -1086,8 +1086,14 @@ def legacy_profile_cases(m, expect) -> None:
             for rel, source in p.texts.items():
                 if rel != "handfixes.json":
                     w(skill / rel, source)
+            # Apply mode formats the files before the next replay. Keep the
+            # rendered loader body stable even on hosts without gofmt.
+            expect(f"\n\tdata, err := {marker}\n" in p.read(m.LPS_REL),
+                   "legacy profile: retain the indentation of the read")
+            m.gofmt([skill / m.LPS_REL])
             again = m.plan_connector(root, "acme", "HEAD", reg)
-            expect(not again.needs_hand and not again.made, f"legacy profile: idempotent ({again.made})")
+            expect(not again.needs_hand and not again.made,
+                   f"legacy profile: idempotent after gofmt ({again.needs_hand}, {again.made})")
 
             w(skill / m.LPS_REL, header + baseline.replace("json.Unmarshal", "other.Unmarshal") + "\n")
             unknown = m.plan_connector(root, "acme", "HEAD", reg)

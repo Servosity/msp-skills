@@ -61,7 +61,7 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-data, err := profiletrust.Read(p, legacy)
+	data, err := profiletrust.Read(p, legacy)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return &profileStore{Profiles: map[string]Profile{}}, nil

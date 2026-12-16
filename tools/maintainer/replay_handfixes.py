@@ -3227,7 +3227,7 @@ def legacy_profile_shape(fallback: bool) -> tuple[str, str, str]:
     kind = "fallback" if fallback else "single"
     baseline = render(f"legacy_profile_load_{kind}.txt").rstrip()
     marker = 'profiletrust.Read(p, legacy)' if fallback else 'profiletrust.Read(p, "")'
-    patched = baseline.replace(LPS_READ.rstrip() if fallback else "data, err := os.ReadFile(p)",
+    patched = baseline.replace(LPS_READ.strip() if fallback else "data, err := os.ReadFile(p)",
                                f"data, err := {marker}")
     patched = patched.replace("os.IsNotExist(err) || sourcePath == legacy", "os.IsNotExist(err)")
     return baseline, patched, marker
