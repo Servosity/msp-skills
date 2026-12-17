@@ -2813,7 +2813,7 @@ Governance: Every request this skill sends to Proxmox VE or Proxmox Backup Serve
 
 Page: [PRTG Network Monitor](https://msp-skills.compoundingteams.com/skills/prtg.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/prtg-v0.1.6/skills/prtg/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/prtg-v0.1.7/skills/prtg/install.sh)
 
 PRTG plus your AI answers the questions that span every client's PRTG core at once: what is down right now and since when, what changed overnight, what someone paused or acknowledged and forgot, and which cores are behind on version, license or maintenance. Register each core once; every fleet command asks all of them in one run and names a core that fails instead of counting it as healthy.
 
@@ -2849,7 +2849,7 @@ Governance: The connector reads PRTG monitoring data freely, and changes PRTG on
 
 Page: [QuickBooks Online](https://msp-skills.compoundingteams.com/skills/quickbooks.md)
 Verification: Live-verified by a real MSP (2026-06-15)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quickbooks-v0.1.20/skills/quickbooks/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quickbooks-v0.1.21/skills/quickbooks/install.sh)
 
 Ask your books a question and get the answer, not a CSV export. The skill syncs your QuickBooks Online company into a local SQLite mirror, then answers who owes you (ar-aging), what you owe (ap-aging), where the cash is (balances), which invoices to chase first (invoices stale), and whether the books are clean to close (reconcile) - instantly, offline, across the whole book. No portal clicking, no per-question API call.
 

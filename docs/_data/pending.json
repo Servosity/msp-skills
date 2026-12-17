@@ -532,16 +532,16 @@
     "released_hash": "sha256:16cf5b0927466c353f0ebab330c5b57c37a731d48658aaaa7807d9a917a3c7b7"
   },
   "prtg": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "prtg-v0.1.6",
+    "latest_tag": "prtg-v0.1.7",
     "current_hash": "sha256:f081db0d6368e22701264e8126da1679e23b036ab56ef3dff7a8e9595c9bfcc8",
     "released_hash": "sha256:f081db0d6368e22701264e8126da1679e23b036ab56ef3dff7a8e9595c9bfcc8"
   },
   "quickbooks": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.21",
-    "latest_tag": "quickbooks-v0.1.20",
+    "latest_tag": "quickbooks-v0.1.21",
     "current_hash": "sha256:7aacef4151cc95de2219a96d09ce013aaf27e165b2b2a7309d982062b8bd6d29",
     "released_hash": "sha256:7aacef4151cc95de2219a96d09ce013aaf27e165b2b2a7309d982062b8bd6d29"
   },
