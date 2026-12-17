@@ -45,7 +45,8 @@ Preconditions:
 - **Call with confirm.** The same arguments plus `"confirm": true`.
   `call-with-confirm.json` must show the request reaching the fake vendor.
 - **Next candidate.** When the connector refuses the confirmed call itself
-  (`request refused`, nothing reached the vendor, as cisco-umbrella does for
+  (its answer says `request refused`, and neither the preview nor the
+  confirmed call made any vendor request, token mints included, as cisco-umbrella does for
   its one-time-secret POST `/admin/v2/apiKeys`), the harness drives the next
   candidate (`call-without-confirm-2.json`, ...). Every candidate refused is
   FAIL: the confirm path was never exercised.

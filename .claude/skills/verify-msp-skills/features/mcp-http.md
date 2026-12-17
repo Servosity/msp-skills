@@ -20,9 +20,11 @@ stdio-only and has no HTTP surface: levelio and n-central at press 4.35.6.
   older build that answers it, the check is SKIP, never FAIL.
 - `http-stdio-only` is the reviewed stdio-only case: `stdio_only_mcp` in
   `tools/maintainer/verify_maintained.json` (read by verify.py as `REVIEWED_STDIO_ONLY`) pins the
-  `cli/` hash (`cli_hash.py`) of each such connector, and the feature is SKIP only after the binary this run built
-  from that exact source initialized and listed tools over stdio with HTTP requested, with and
-  without a token, and owned no socket. Anything else falls through to the HTTP checks above.
+  `cli/` hash (`cli_hash.py`) of each such connector, and the feature is SKIP only when this run's
+  tree has that hash and the binary built from it initialized and listed tools over stdio with HTTP
+  requested, with and without a token, and owned no socket. Anything else gets the HTTP checks above.
+  The proof itself does not depend on the list (see "Stdio-only build" below), so a new or reprinted
+  stdio-only connector can be proved and then enrolled.
 
 ## How to get to it (user POV)
 
@@ -54,17 +56,26 @@ Preconditions:
   and no `Origin`, then `notifications/initialized` and `tools/list` with the
   `Mcp-Session-Id`. `bearer-auth.json` records each HTTP status, the tool
   count, and why an Origin allowlist was or was not expected.
-- **Stdio-only build.** For a slug in `stdio_only_mcp` whose `cli/` hash
-  still matches, with no untracked file under `cli/`, an empty `GOFLAGS` and
-  `GOWORK` empty or `off`, the harness starts the built `<slug>-mcp --transport
+- **Stdio-only build.** When the tree is bound to its hash (no untracked file
+  under `cli/`, an empty `GOFLAGS`, `GOWORK` empty or `off`, the same hash
+  before and after the build) the harness can prove the build stdio-only. It
+  does so first for any slug in `stdio_only_mcp`, and afterwards, as evidence
+  only, for any connector whose HTTP checks FAIL. It starts the built `<slug>-mcp --transport
   http` with `PP_MCP_TRANSPORT=http`, once without the token and once with it
   and `--addr 127.0.0.1:<free port>`, and over stdio sends `initialize` and
   `tools/list`, reading the process's descriptors (`lsof -g`, or `/proc` on
   Linux) after each. `f3-mcp-http/stdio-only.json` records both launches
-  (`initialized`, `tool_count`, empty `sockets`, exit code) and `proved`;
+  (`initialized`, `tool_count`, empty `sockets`, exit code), `proved`,
+  `source_sha256` (the hash of the tree it built) and `listed_sha256`;
   `stdio-http-request-{no-token,with-token}.jsonl` are the transcripts.
-  SKIP reads `reviewed stdio-only build initialized and listed tools with HTTP
-  requested, with and without a token; no socket observed`.
+  SKIP, only when listed at `source_sha256`, reads `reviewed stdio-only build
+  initialized and listed tools with HTTP requested, with and without a token;
+  no socket observed`. Otherwise the HTTP verdict stands and its reason ends
+  `stdio-only proof: proved|not proved for sha256:...`.
+- **Enroll or renew.** After reviewing the connector's source, run
+  `verify.py run --slug <slug> --features 3`; if `stdio-only.json` says
+  `"proved": true`, copy its `source_sha256` into `stdio_only_mcp`. Never
+  write a hash computed by hand; the next run then SKIPs.
 - **Proof.** `bearer auth` PASS reads `no token: HTTP 401; wrong token: HTTP 401;
   Bearer $<PREFIX>_MCP_HTTP_TOKEN: HTTP 200 and <N> tools`. `origin allowlist`
   PASS reads `foreign Origin with the token: HTTP 403; no Origin with the
@@ -75,7 +86,10 @@ Preconditions:
   request with no `Origin`, one with no auth) and checks every verdict. It
   also drives the stdio-only proof against a stdio-only stand-in, an
   ambiguous binary, a listener, a broken transport, missing evidence and a
-  changed source: only the first is SKIP.
+  changed source: only the first is SKIP. Enrollment cases: an unlisted and a
+  hash-changed stdio-only stand-in each record `proved: true` with the
+  current hash (verdict still FAIL); an unlisted listener records
+  `proved: false`.
 
 ## Gotchas
 
@@ -89,13 +103,11 @@ Preconditions:
   HTTP 200: that is the recorded FAIL.
 - The static rule `mcp-http-no-bearer-auth` in `check_security_gate.py` reads
   the source; this feature observes the running server.
-- A stdio-only build whose proof cannot be made (a reprint changed `cli/`, an
-  untracked file, `GOFLAGS` or a `GOWORK` set) falls through to the HTTP
-  checks: `--transport http` is ignored, the server serves stdio and exits 0
-  without naming the token, and the feature is FAIL, never SKIP. After a
-  reprint that keeps a connector stdio-only, review its source again, then
-  record the `source_sha256` from a run whose `stdio-only.json` says
-  `"proved": true` in `stdio_only_mcp`; never a hash computed by hand.
+- A stdio-only build that is not listed at its current hash (new, or a
+  reprint changed `cli/`), or whose tree cannot be bound (an untracked file,
+  `GOFLAGS` or a `GOWORK` set), gets the HTTP checks: `--transport http` is
+  ignored, the server serves stdio and exits 0 without naming the token, and
+  the feature is FAIL, never SKIP, until it is enrolled as above.
 - `tools/maintainer/verify_watch.py` accepts an mcp-http SKIP at press 4.34
   or later only for a connector listed in `stdio_only_mcp` whose current
   `cli/` hash still equals the recorded one. The list is closed: nothing is

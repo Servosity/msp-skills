@@ -317,8 +317,10 @@ def map_reasons(fleet: dict, stamp_press, stamp_date, results: dict[str, dict] |
                     continue  # proven stdio-only, and the code has not changed since
                 elif f == "mcp-http" and slug in stdio_only:
                     reasons.append(f"(c) {slug} SKIPs mcp-http, but its cli/ is no longer the code proven "
-                                   f"stdio-only (stdio_only_mcp in verify_maintained.json): re-prove it "
-                                   f"with verify.py and record the new hash, or fix the HTTP transport")
+                                   f"stdio-only (stdio_only_mcp in verify_maintained.json): run verify.py run "
+                                   f"--slug {slug} --features 3; if f3-mcp-http/stdio-only.json says proved: true, "
+                                   f"copy its source_sha256 into stdio_only_mcp, otherwise the HTTP transport needs "
+                                   f"fixing")
                 elif press is not None and press >= parse_version(ALL_FEATURES_SINCE):
                     reasons.append(f"(c) {slug} SKIPs {f} at press {vstr(press)}, which has it "
                                    f"(every feature exists from {ALL_FEATURES_SINCE})")
