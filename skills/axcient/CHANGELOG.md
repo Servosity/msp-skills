@@ -4,17 +4,18 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.2.24] - unreleased
+## [0.2.23] - 2026-12-17
 
 ### Changed
 - Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
-
-## [0.2.23] - unreleased
 
 ### Fixed
 - **axcient builds again.** The HTTP client came from `github.com/enetx/surf`, whose GitHub organization was deleted; its modules no longer download, so every clean build failed. The client now uses Go's standard `net/http` transport, which is what the connector's spec asked for. It still honours `--timeout` for the wait on response headers and keeps session cookies. Requests now carry Go's default User-Agent instead of a Chrome one.
 
 ### Security
+- **Built with Go 1.26.12**, which fixes the standard-library advisories [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049), [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052).
+- Updated the MCP library `mcp-go` to v1.8.0, with its `golang.org/x` dependencies.
+- **Every MCP tool that can change vendor data is marked destructive.** An MCP client that honours the `destructiveHint` annotation asks before it runs one.
 - **A redirect from https to http no longer carries the API key.** The client re-sent `X-Api-Key` on any redirect to the same host, so a redirect to the plain-http address of that host would have sent the key unencrypted. The key now follows a redirect only when both the scheme and the host stay the same.
 
 ## [0.2.22] - 2026-11-14
