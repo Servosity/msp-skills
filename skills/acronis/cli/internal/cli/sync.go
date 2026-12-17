@@ -3039,7 +3039,9 @@ func syncOneParent(
 		}
 		pagesFetched++
 
-		if maxPages > 0 && pagesFetched >= maxPages {
+		// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): one response is
+		// the whole list for an unpaginated dependent, so the cap cannot truncate it.
+		if maxPages > 0 && pagesFetched >= maxPages && resourceSupportsPagination(dep.Name) {
 			outcome.reason = "max_pages_cap"
 			if !latestOnly {
 				if humanFriendly {

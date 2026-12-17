@@ -269,10 +269,20 @@ and each tenant's users, usages, and offering items across all editions.
 
 Any failed, denied, malformed, or truncated resource makes sync exit non-zero.
 The sync still records which resources finished cleanly, and each local rollup
-checks only the resources it reads, plus tenants and agents: `health`,
-`failures` and `freshness` need tasks; `coverage` also needs offering items;
-`tree`, `customer` and `tenants audit` need users; `reconcile usages` and
-`usages snapshot` need usages, while `usages drift` reads stored snapshots.
+checks only the resources it reads, plus tenants and agents:
+
+| Rollup | Also needs |
+|---|---|
+| `health`, `failures`, `freshness`, `alerts repeat` | tasks |
+| `coverage` | tasks, offering items |
+| `tree` | users |
+| `tenants audit` | users, clients, offering items |
+| `customer` | tasks, users, clients, usages, offering items |
+| `reconcile usages` | usages, offering items |
+| `tenants offering-items inventory` | offering items |
+| `usages snapshot` | usages |
+| `agents stale`, `agents compliance`, `usages drift` | nothing more (`usages drift` reads stored snapshots) |
+
 So an activities timeout no longer blocks `health`, while `tree` refuses until
 users sync cleanly, and the refusal names the missing resources. Old databases
 require a full sync with this version.

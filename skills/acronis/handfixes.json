@@ -2183,6 +2183,12 @@
      "contains": "if items, err = acronisDependentPage(dep.Name, data, items, nextCursor, hasMore); err != nil {",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if maxPages > 0 && pagesFetched >= maxPages && resourceSupportsPagination(dep.Name) {",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

@@ -323,3 +323,17 @@ func TestIssue783DriftReadsSnapshotsNotCurrentUsages(t *testing.T) {
 		t.Fatalf("snapshot must refuse an unclean usages sync, got %v", err)
 	}
 }
+
+// One response is the whole list for an unpaginated dependent, so a page cap
+// never makes it incomplete.
+func TestIssue783UnpagedListIsCompleteUnderPageCap(t *testing.T) {
+	db := open783(t)
+	f := &fake783{get: func(string, map[string]string) (json.RawMessage, error) {
+		return json.RawMessage(`{"items":["00000001-8950-4804-8827-c6d78388e5b6"]}`), nil
+	}}
+	var ev bytes.Buffer
+	res := syncDependentResource(context.Background(), f, db, dep783(t, "users"), "", true, 1, false, true, nil, &ev, 1)
+	if res.Err != nil || res.Warn != nil || strings.Contains(ev.String(), "max_pages_cap") {
+		t.Fatalf("--max-pages 1 marked a whole unpaginated list incomplete: err=%v warn=%v events=%s", res.Err, res.Warn, ev.String())
+	}
+}
