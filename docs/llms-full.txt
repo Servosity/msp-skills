@@ -457,7 +457,7 @@ Governance: Every command is read-only against the AWS billing & Cost Explorer A
 
 Page: [Axcient x360Recover](https://msp-skills.compoundingteams.com/skills/axcient.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-06-25)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/axcient-v0.2.22/skills/axcient/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/axcient-v0.2.23/skills/axcient/install.sh)
 
 MSPs run Axcient x360Recover across dozens of clients, but the portal answers one entity at a time and the public API famously won't tell you which client a device belongs to. Ask your AI "whose backups failed last night," "who's breaching RPO," or "what do I bill each client this month," and get the fleet-wide answer in one table - computed offline from a local mirror that joins the device, job, restore-point, and client data the raw API leaves unconnected.
 
@@ -1139,7 +1139,7 @@ Governance: The skill is read-first: fleet roll-ups, patch posture, user lookup,
 
 Page: [Cork](https://msp-skills.compoundingteams.com/skills/cork.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cork-v0.1.13/skills/cork/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cork-v0.1.14/skills/cork/install.sh)
 
 Ask your AI why a client's Cork risk score moved and get the component that actually drove it, not just the number. It reads your whole book of business at once: which clients slipped this week, what to patch first by what is genuinely being exploited, which compliance events have blown their remediation window, and which connector is reporting healthy while its data quietly went stale.
 

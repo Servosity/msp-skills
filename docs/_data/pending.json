@@ -77,9 +77,9 @@
     "released_hash": "sha256:eeecb4f5075f9fdc47ae7ad4a3b31d47e7d31c94e354e8abb49d0d315315fc56"
   },
   "axcient": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.2.23",
-    "latest_tag": "axcient-v0.2.22",
+    "latest_tag": "axcient-v0.2.23",
     "current_hash": "sha256:17440ad87ce577e693d7c93e78681b019b8d7ecbac6b6fd0fa1bc886d18f350b",
     "released_hash": "sha256:17440ad87ce577e693d7c93e78681b019b8d7ecbac6b6fd0fa1bc886d18f350b"
   },
@@ -203,9 +203,9 @@
     "released_hash": "sha256:0294e6607a8e4a772daf572a264e65bb249bc94c55e77425db9549cc6c3ca1a5"
   },
   "cork": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "cork-v0.1.13",
+    "latest_tag": "cork-v0.1.14",
     "current_hash": "sha256:f98add70f2b5964c61859463314aba72f09502649b9c4b817b0626e750a9f09d",
     "released_hash": "sha256:f98add70f2b5964c61859463314aba72f09502649b9c4b817b0626e750a9f09d"
   },

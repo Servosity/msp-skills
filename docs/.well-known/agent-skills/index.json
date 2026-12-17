@@ -83,7 +83,7 @@
       "type": "skill-md",
       "description": "Every x360Recover endpoint, plus the fleet-wide backup-health answers the API alone can't give - offline, joined, and agent-ready. Trigger phrases: `check axcient backups`, `which backups failed last night`, `x360recover fleet health`, `backup compliance report for client`, `axcient usage reconciliation`, `use axcient`, `run axcient-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/axcient/SKILL.md",
-      "digest": "sha256:9e02ba4929d9efd7da755b1a357ee3b9f416c16ddce40be1f67d4a6b470b1101"
+      "digest": "sha256:3cbaa812a67c10fa28b60c07c9e2a0f0003149fbb4d253de90f8fb3254f262c2"
     },
     {
       "name": "backup-radar",
@@ -209,7 +209,7 @@
       "type": "skill-md",
       "description": "Every Cork API operation as one CLI and MCP server, plus cross-client risk attribution, exploitability-first vulnerability triage, overdue-compliance detection, overdue exclusion reviews, and stale-connector health checks that a stateless API mirror cannot answer in a single call. Trigger phrases: `which Cork clients got worse this week`, `why did this client's Cork score drop`, `what should we patch first in Cork`, `are we exposed to this CVE`, `which Cork integrations are stale`, `which clients have no cyber warranty`, `use cork`, `run cork`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cork/SKILL.md",
-      "digest": "sha256:9c595e5457f8343a08a00561432af8cd54d4d070b1a74845c54098472a910d99"
+      "digest": "sha256:f4fcb8e167dbf3baeb47d99e6be3fcf1a62e613d3e318414a3e0f9734b5955da"
     },
     {
       "name": "cove",
