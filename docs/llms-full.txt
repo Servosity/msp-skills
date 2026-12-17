@@ -3256,7 +3256,7 @@ Governance: The skill drives the sentinelone-cli and sentinelone-mcp binaries, a
 
 Page: [Servosity](https://msp-skills.compoundingteams.com/skills/servosity.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.sh)
 
 MSPs run Servosity as the backup and DR platform - M365, DR Server, and DR Desktop protection across a whole book of clients. Ask your AI "where is my attention needed today", "which backups went stale this week", or "build Acme's QBR backup section" and get fleet-wide answers the per-client dashboard can't compose: ranked attention sweeps, day-over-day drift, ready-to-send stale-backup follow-ups, and the whole book's QBR reports in one pass.
 
@@ -3336,7 +3336,7 @@ Governance: The skill drives the sherweb-cli and sherweb-mcp binaries, authentic
 
 Page: [SkyKick](https://msp-skills.compoundingteams.com/skills/skykick.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/skykick-v0.1.12/skills/skykick/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/skykick-v0.1.13/skills/skykick/install.sh)
 
 Run one fleet-sync, then ask your AI which SkyKick customers have a backup gap right now. It reads every subscription's Exchange/SharePoint posture, snapshot recency, coverage, and retention from a local copy and answers across all your tenants at once - the cross-customer view the per-tenant SkyKick portal never rolls up.
 
@@ -3368,7 +3368,7 @@ Governance: The skill is read-first: every posture, staleness, coverage, retenti
 
 Page: [SonicWall](https://msp-skills.compoundingteams.com/skills/sonicwall.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sonicwall-v0.1.9/skills/sonicwall/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sonicwall-v0.1.10/skills/sonicwall/install.sh)
 
 Ask your AI which client SonicWall firewalls are behind on firmware, hit by an advisory with SSL-VPN on WAN, or have SSL-VPN users without one-time passwords, and get one pass, warn, fail or unknown row per firewall. It reads every firewall in your NSM tenant plus your MySonicWall registrations, read-only, and keeps a local history so you can see what got worse since last week.
 

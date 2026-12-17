@@ -629,7 +629,7 @@
       "type": "skill-md",
       "description": "Use when the user asks where their attention is needed across Servosity clients, which backups went stale, what changed since yesterday, to build QBR backup reports, draft stale-backup follow-up emails, watch restore queues during a DR event, reconcile the Servosity bill against client invoicing, find unprovisioned agents, audit retention tiers against a required minimum, or group this month's backup failures by root cause. Wraps the Servosity partner API plus a local fleet mirror with snapshot history. Trigger phrases: `what needs my attention on servosity`, `fleet stale backups`, `show me the QBR backup report for`, `triage servosity issues`, `drift since yesterday on servosity`, `watch restore queue`, `reconcile servosity bill`, `servosity retention audit`, `cluster servosity backup failures`, `Servosity + ChatGPT`, `Servosity + Claude`, `use servosity`, `run servosity-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/servosity/SKILL.md",
-      "digest": "sha256:b9d9d1f3f00516f87752a2ce9403b06a6e836ecdeeab78cc312e6e2f91330224"
+      "digest": "sha256:6802ff7e07e4c53e1c5ff22d73c443ab3a9069bba066da99170b379a90ea16de"
     },
     {
       "name": "sherweb",
@@ -643,14 +643,14 @@
       "type": "skill-md",
       "description": "Fleet-wide M365 backup assurance for SkyKick Cloud Backup - posture, stale snapshots, and coverage gaps no portal or wrapper can show. Trigger phrases: `check skykick backups`, `which customers aren't backed up`, `stale skykick snapshots`, `skykick fleet health`, `skykick backup alerts`, `audit m365 backup retention`, `use skykick`, `run skykick-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/skykick/SKILL.md",
-      "digest": "sha256:b0c0079539308fbd899bc618d1fcede8fd552481ad182f2b3a45d6e1ae89848a"
+      "digest": "sha256:172d1df252f009f17ea932e0c4bddc0da52d364df5fca4d829287104d5480003"
     },
     {
       "name": "sonicwall",
       "type": "skill-md",
       "description": "Use when the user asks about client SonicWall firewalls through NSM SaaS or MySonicWall: grades every firewall for firmware, end of support, PSIRT advisories, licence expiry, admin TOTP and SSL-VPN exposure in one read-only pass, triages one advisory or CVE across the fleet, lists SSL-VPN users without MFA, builds the licence renewal list and finds MySonicWall firewalls NSM cannot see. Trigger phrases: `sonicwall posture report`, `which sonicwall firewalls are vulnerable`, `which clients are hit by CVE-2024-40766`, `sonicwall mfa audit`, `sonicwall licences expiring`, `sonicwall firmware behind`, `firewalls missing from NSM`, `use sonicwall`, `run sonicwall-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sonicwall/SKILL.md",
-      "digest": "sha256:cc6400c2bb5b6d6bbdeaac84e24ec626f0d3c61466f7b57013b6e2a11487d224"
+      "digest": "sha256:62fe69631bb341c3377d5c1d64518b65fe41cede11362dca46d8a78614538e94"
     },
     {
       "name": "sophos-central",

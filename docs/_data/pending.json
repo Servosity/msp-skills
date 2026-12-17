@@ -489,6 +489,13 @@
     "current_hash": "sha256:76d807f48bdb412e1d4dd94db13d291c6c8404ce3092ebc83516ba3d0e561b68",
     "released_hash": "sha256:76d807f48bdb412e1d4dd94db13d291c6c8404ce3092ebc83516ba3d0e561b68"
   },
+  "nizlo": {
+    "state": "markdown-only",
+    "version": "0.1.0",
+    "latest_tag": null,
+    "current_hash": null,
+    "released_hash": null
+  },
   "pagerduty": {
     "state": "up-to-date",
     "version": "0.1.14",
@@ -616,9 +623,9 @@
     "released_hash": "sha256:25a6465f619a5836c79ed54637b5d192f195bb319caeda6ef30d26b9e4a18c4c"
   },
   "servosity": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.6.19",
-    "latest_tag": "servosity-v0.6.18",
+    "latest_tag": "servosity-v0.6.19",
     "current_hash": "sha256:4b5be0ae72845114e1872e89f76c3b1a06dd5174e28dcba339a0d54aec05d531",
     "released_hash": "sha256:4b5be0ae72845114e1872e89f76c3b1a06dd5174e28dcba339a0d54aec05d531"
   },
@@ -630,16 +637,16 @@
     "released_hash": "sha256:6b21b15b7197e0811e4bd99ba9b86488d4f0f992c95e4e976b38f588fde2b29f"
   },
   "skykick": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "skykick-v0.1.12",
+    "latest_tag": "skykick-v0.1.13",
     "current_hash": "sha256:3acf2d26568ec762218fea0b9619d70f707b74fc143ed78ffae029882a9bc656",
     "released_hash": "sha256:3acf2d26568ec762218fea0b9619d70f707b74fc143ed78ffae029882a9bc656"
   },
   "sonicwall": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "sonicwall-v0.1.9",
+    "latest_tag": "sonicwall-v0.1.10",
     "current_hash": "sha256:306752e87434e91ad86ce11f068202f9b417c6126fd6d581624665e2d9a8f729",
     "released_hash": "sha256:306752e87434e91ad86ce11f068202f9b417c6126fd6d581624665e2d9a8f729"
   },

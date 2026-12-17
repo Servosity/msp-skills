@@ -16,14 +16,14 @@
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.sh)
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
 iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.ps1 | iex
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.ps1 | iex
 ```
 
 ## Path A - install as a Skill (uses the cli-printing-press template)

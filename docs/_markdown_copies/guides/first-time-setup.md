@@ -63,13 +63,13 @@ iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27
 **Mac:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.sh)
 ```
 
 **Windows:**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.ps1 | iex
 ```
 
 ### If you have both - run both commands, one at a time.

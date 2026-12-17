@@ -32,14 +32,14 @@ GitHub Copilot runs MCP servers in **Agent mode**, generally available since VS 
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.sh)
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
 iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.ps1 | iex
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.ps1 | iex
 ```
 
 Install only the ones you'll use. Each installer drops the CLI and the MCP server on your PATH.

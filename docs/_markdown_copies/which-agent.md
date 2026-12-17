@@ -419,11 +419,11 @@ This symlinks (or copies, if you prefer) `skills/halopsa/SKILL.md` and `skills/s
 ```bash
 # macOS / Linux / WSL
 bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.sh)
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.sh)
 
 # Windows PowerShell
 iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.ps1 | iex
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.19/skills/servosity/install.ps1 | iex
 ```
 
 **Why this path is secondary.** Most MSP business owners don't run multiple AI agents and don't have Node.js installed by default. The paste-prompt path at the top of each per-skill README is the simpler primary recommendation. The `npx skills` path shines when:
