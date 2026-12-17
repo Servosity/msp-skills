@@ -133,9 +133,9 @@
     "released_hash": "sha256:45e4447316e3de3cd5ffddc9f4e303ae54e122a58a2a4f7af685b28dfc960a86"
   },
   "cisco-meraki": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "cisco-meraki-v0.1.9",
+    "latest_tag": "cisco-meraki-v0.1.10",
     "current_hash": "sha256:a687c5df67817f7473d75328b9298ed5abbcd20b82b3782b32092ca8b8956c55",
     "released_hash": "sha256:a687c5df67817f7473d75328b9298ed5abbcd20b82b3782b32092ca8b8956c55"
   },
@@ -154,9 +154,9 @@
     "released_hash": "sha256:de9f8a312e6c40599ebbe976ea17abb4fb01bd7571cfb133965321bfb2762718"
   },
   "comet-backup": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.5",
-    "latest_tag": "comet-backup-v0.1.4",
+    "latest_tag": "comet-backup-v0.1.5",
     "current_hash": "sha256:689690d2afef9acdafc607bae3d920c780d3004e044b5fe758434ddef1b12e41",
     "released_hash": "sha256:689690d2afef9acdafc607bae3d920c780d3004e044b5fe758434ddef1b12e41"
   },

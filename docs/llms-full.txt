@@ -779,7 +779,7 @@ Governance: The skill reads Duo users, phones, groups, bypass codes, hardware to
 
 Page: [Cisco Meraki](https://msp-skills.compoundingteams.com/skills/cisco-meraki.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-meraki-v0.1.9/skills/cisco-meraki/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-meraki-v0.1.10/skills/cisco-meraki/install.sh)
 
 Cisco Meraki plus your AI answers the questions that span every client org at once: what is down right now and since when, which licenses and hardware hit their end date this quarter, who changed what across all orgs this week, and which change landed just before a site dropped. One API key, every org it can reach, every page of every org read by the fleet views, and an org that fails to answer is named instead of silently counted as zero.
 
@@ -898,7 +898,7 @@ Governance: This connector can restore into live customer mailboxes, create down
 
 Page: [Comet Backup](https://msp-skills.compoundingteams.com/skills/comet-backup.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/comet-backup-v0.1.4/skills/comet-backup/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/comet-backup-v0.1.5/skills/comet-backup/install.sh)
 
 Ask which Comet backups failed or went quiet last night and get every protected item across every tenant on your Comet Server in one list, with the error lines that explain each failure. Comet's console and emailed reports answer one customer at a time; this skill reads the whole server, reports per-tenant storage against quota, and keeps a local snapshot history so you can see what changed since yesterday.
 
