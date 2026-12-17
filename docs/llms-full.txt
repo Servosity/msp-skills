@@ -692,7 +692,7 @@ Governance: The skill reads findings, detections, agents, and evidence through y
 
 Page: [CIPP + Microsoft 365](https://msp-skills.compoundingteams.com/skills/cipp.md)
 Verification: Live-verified by Abhi Saini, Bearium Networks (MSP) (2026-08-13)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cipp-v0.1.15/skills/cipp/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cipp-v0.1.16/skills/cipp/install.sh)
 
 This is the MCP server for CIPP, and through CIPP for the Microsoft 365 it manages: Entra ID, Intune, Exchange Online, Defender and GDAP, across every client tenant. It is local-first: one fan-out saves what CIPP returns for each tenant into a SQLite store on your machine, so your AI can search, join and compare that copy offline - per-tenant MFA and Conditional Access tables, the policy one tenant lacks, what changed since your last snapshot - and, from cipp 0.1.13, drive CIPP's writes behind a preview it must confirm.
 
@@ -819,7 +819,7 @@ Governance: Reads - the fleet views, every GET, sync and search - change nothing
 
 Page: [Cisco Umbrella](https://msp-skills.compoundingteams.com/skills/cisco-umbrella.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-umbrella-v0.1.6/skills/cisco-umbrella/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-umbrella-v0.1.7/skills/cisco-umbrella/install.sh)
 
 Ask which customers have roaming computers off, uninstalled or not checking in, and get one row per customer. Cisco Umbrella plus your AI agent mints a token for each child org in your MSP console and rolls up deployment health, instead of switching into one customer at a time. It also gives one verdict for a suspicious domain and reconciles a block list against your own file.
 

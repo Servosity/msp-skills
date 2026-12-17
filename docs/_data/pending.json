@@ -119,9 +119,9 @@
     "released_hash": "sha256:1a8dd86f1afbed2d2f8da331987f8cd72fa909e52e1416fb600ac7fd15709c1b"
   },
   "cipp": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.16",
-    "latest_tag": "cipp-v0.1.15",
+    "latest_tag": "cipp-v0.1.16",
     "current_hash": "sha256:505b539769eb92e04fc00d3110681a41a00e4760cc5e63437ce38d33ef7bd5f1",
     "released_hash": "sha256:505b539769eb92e04fc00d3110681a41a00e4760cc5e63437ce38d33ef7bd5f1"
   },
@@ -140,9 +140,9 @@
     "released_hash": "sha256:a687c5df67817f7473d75328b9298ed5abbcd20b82b3782b32092ca8b8956c55"
   },
   "cisco-umbrella": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "cisco-umbrella-v0.1.6",
+    "latest_tag": "cisco-umbrella-v0.1.7",
     "current_hash": "sha256:4f7ce9d3d725fc4731bf66ece9a8f9714596e765cc459ccc4b0eacb6674866f9",
     "released_hash": "sha256:4f7ce9d3d725fc4731bf66ece9a8f9714596e765cc459ccc4b0eacb6674866f9"
   },

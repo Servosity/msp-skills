@@ -125,7 +125,7 @@
       "type": "skill-md",
       "description": "MCP server and CLI for CIPP - Microsoft 365, Entra ID, Intune, Exchange Online, Defender and GDAP across every client tenant, with a local store, offline joins across endpoints, and history over time. Trigger phrases: `check MFA across all my tenants`, `which tenants are missing a conditional access policy`, `what standards regressed this week`, `find unused Microsoft 365 licenses`, `which GDAP relationships expire soon`, `offboard these users across tenants`, `what changed in admin roles since last week`, `which disabled users still have mail forwarding`, `stale accounts across my tenants`, `scorecard for one client tenant`, `use cipp`, `run cipp-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cipp/SKILL.md",
-      "digest": "sha256:3b928a4e10841e7ca3a472e6f01b24a2ef15a127ef10e644e4db16a2e23160f6"
+      "digest": "sha256:48e76c9fee0f7fe43a36d9f57177fc3bc17631ace79f74891b17d935f7770ff3"
     },
     {
       "name": "cisco-duo",
@@ -146,7 +146,7 @@
       "type": "skill-md",
       "description": "Every Cisco Umbrella v2 API call, plus MSP child-org switching, domain verdicts, list diffs, and fleet health. Trigger phrases: `is this domain blocked in umbrella`, `umbrella fleet health across customers`, `add a domain to the umbrella blocklist`, `umbrella roaming computers offline`, `use cisco umbrella`, `run cisco-umbrella-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-umbrella/SKILL.md",
-      "digest": "sha256:5e80bda8a70fb524fbb617ac503df04e6fd67c75dd493df52e1d5c4002f2a73f"
+      "digest": "sha256:c2834079e13b2f7bfa45ff48b5a4b90ec17f1b00947fee18d77c6e000997a7dd"
     },
     {
       "name": "cloudally",
