@@ -2887,7 +2887,7 @@ Governance: The skill reads everything - aging, balances, DSO, cash forecast, re
 
 Page: [QuoteWerks](https://msp-skills.compoundingteams.com/skills/quotewerks.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quotewerks-v0.1.6/skills/quotewerks/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/quotewerks-v0.1.7/skills/quotewerks/install.sh)
 
 Ask your AI where a quote stands, what is on it, and whether any line sells below cost, then have it build or reprice the quote for you to review before anything is written. quotewerks-cli works against QuoteWerks Web using the real column names, previews every typed write, and keeps a local copy of your documents so margin, win-rate, pipeline and cost-drift questions are one command each.
 

@@ -552,7 +552,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to find, read, build, audit or reprice QuoteWerks Web quotes, orders or invoices, add a product to a quote by part number, re-quote an earlier order with current prices, or answer margin, win-rate, open-pipeline and distributor cost-drift questions across QuoteWerks documents. Typed writes preview first and need --confirm. Trigger phrases: `find the Acme quote in QuoteWerks`, `reprice the quote lines`, `which QuoteWerks quotes are stale`, `quotewerks margin by rep`, `re-quote an earlier order`, `use quotewerks`, `run quotewerks`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/quotewerks/SKILL.md",
-      "digest": "sha256:807f2a6e084a00366d1e00b4dbcdf1c55e378b62bee8e5ae8356f6fc55135f3e"
+      "digest": "sha256:66af287eb63db782df607220b5b0c5efa76572f36b8592ee3a863a1df5572c3a"
     },
     {
       "name": "resourceguru",

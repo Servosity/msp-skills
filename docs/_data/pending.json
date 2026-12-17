@@ -546,9 +546,9 @@
     "released_hash": "sha256:7aacef4151cc95de2219a96d09ce013aaf27e165b2b2a7309d982062b8bd6d29"
   },
   "quotewerks": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "quotewerks-v0.1.6",
+    "latest_tag": "quotewerks-v0.1.7",
     "current_hash": "sha256:7e132f8ea713305c1793c9700cee35b619d688d2509d4937132ced0529efd2e9",
     "released_hash": "sha256:7e132f8ea713305c1793c9700cee35b619d688d2509d4937132ced0529efd2e9"
   },
