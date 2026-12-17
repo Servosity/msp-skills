@@ -629,7 +629,7 @@
       "type": "skill-md",
       "description": "Every Sherweb Partner API capability, plus a local SQLite store, offline analytics, and margin/drift/orphan joins no other Sherweb tool has. Trigger phrases: `reconcile sherweb billing`, `what's my margin per customer in sherweb`, `find orphaned sherweb subscriptions`, `list sherweb customers`, `preview a sherweb seat change`, `use sherweb`, `run sherweb-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sherweb/SKILL.md",
-      "digest": "sha256:7aa280f7dbd7cc40d17256388f2a38e98831b2b347ee3626cc43e1d90745b914"
+      "digest": "sha256:2abaa329ace623ef5d7a1cca2dfe23ac6576cb4a03a830a6387f77692f1369d2"
     },
     {
       "name": "skykick",

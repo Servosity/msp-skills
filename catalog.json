@@ -1828,7 +1828,7 @@
       "vendor": "Sherweb",
       "vendor_trademark_owner": "Sherweb Inc.",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sherweb-v0.1.12/skills/sherweb/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sherweb-v0.1.13/skills/sherweb/install.sh)",
       "install_mcp_doc": "skills/sherweb/mcp-install.md",
       "description": "Every Sherweb Partner API capability, plus a local SQLite store, offline analytics, and margin/drift/orphan joins no other Sherweb tool has.",
       "verification": "awaiting",

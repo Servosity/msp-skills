@@ -623,9 +623,9 @@
     "released_hash": "sha256:4b5be0ae72845114e1872e89f76c3b1a06dd5174e28dcba339a0d54aec05d531"
   },
   "sherweb": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "sherweb-v0.1.12",
+    "latest_tag": "sherweb-v0.1.13",
     "current_hash": "sha256:6b21b15b7197e0811e4bd99ba9b86488d4f0f992c95e4e976b38f588fde2b29f",
     "released_hash": "sha256:6b21b15b7197e0811e4bd99ba9b86488d4f0f992c95e4e976b38f588fde2b29f"
   },

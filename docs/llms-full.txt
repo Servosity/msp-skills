@@ -3294,7 +3294,7 @@ Governance: First-party: published by Servosity for MSP partners. The skill driv
 
 Page: [Sherweb](https://msp-skills.compoundingteams.com/skills/sherweb.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sherweb-v0.1.12/skills/sherweb/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sherweb-v0.1.13/skills/sherweb/install.sh)
 
 MSPs resell Microsoft 365, Azure, and security through Sherweb, then spend the monthly close reconciling what they owe Sherweb against what they bill customers. Ask your AI "what's my net margin per customer," "which subscriptions am I paying for but not billing," or "what will this seat change cost," and get answers the Sherweb portal cannot compose: payable charges joined to receivable charges and subscriptions, computed offline from a local mirror in one query instead of a CSV export and a spreadsheet.
 
