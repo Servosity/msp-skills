@@ -679,9 +679,9 @@
     "released_hash": "sha256:ac7f12e369fa8e3b2e37c488ba3f7829e6456cc78b64b92cfd96f62a6d1a3e82"
   },
   "tactical-rmm": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "tactical-rmm-v0.1.13",
+    "latest_tag": "tactical-rmm-v0.1.14",
     "current_hash": "sha256:9d34189fb4ae0a914382fc985d2636264692d522b80a19d270f2a8fa4830f25b",
     "released_hash": "sha256:9d34189fb4ae0a914382fc985d2636264692d522b80a19d270f2a8fa4830f25b"
   },

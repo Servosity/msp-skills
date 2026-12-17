@@ -3564,7 +3564,7 @@ Governance: Almost everything here reads: Active Backup for Business tasks, resu
 
 Page: [Tactical RMM](https://msp-skills.compoundingteams.com/skills/tactical-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.14/skills/tactical-rmm/install.sh)
 
 Ask plain-English questions about your whole self-hosted Tactical RMM fleet and get answers the web UI can't assemble in one view: which agents went dark, where patches and reboots are pending across every client, what changed overnight, and which endpoints are unmonitored. `tactical-rmm-cli` mirrors your fleet into local SQLite, then answers cross-client rollups instantly and offline - and can fan a command across a filtered cohort, preview-first.
 

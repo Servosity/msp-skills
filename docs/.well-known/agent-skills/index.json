@@ -685,7 +685,7 @@
       "type": "skill-md",
       "description": "Every Tactical RMM endpoint as a typed command, plus an offline SQLite mirror and cross-entity fleet queries the web UI can't express. Trigger phrases: `tactical rmm fleet health`, `which agents are offline`, `triage my rmm fleet`, `patch posture by client`, `run a script on all windows agents`, `use tactical-rmm`, `run tactical-rmm`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/tactical-rmm/SKILL.md",
-      "digest": "sha256:9f31b10672a615cef4ff8030ec5f099f49b2cc3a1c54d7438aca4d2b71df7ca2"
+      "digest": "sha256:57d661685c01fcaa7c8a5c90916bad3439a9e778fc579e352da934c72a3b799a"
     },
     {
       "name": "td-synnex",

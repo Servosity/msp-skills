@@ -1991,7 +1991,7 @@
       "vendor": "Tactical RMM",
       "vendor_trademark_owner": "AmidaWare LLC",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.14/skills/tactical-rmm/install.sh)",
       "install_mcp_doc": "skills/tactical-rmm/mcp-install.md",
       "description": "Every Tactical RMM endpoint as a typed command, plus an offline SQLite mirror and cross-entity fleet queries the web UI can't express.",
       "verification": "awaiting",
