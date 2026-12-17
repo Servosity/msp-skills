@@ -469,9 +469,9 @@
     "released_hash": "sha256:ff50a1930e0a9c700ca9622f01ac840ea2dc3978475427d6201987c7d822b480"
   },
   "nerdio": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.17",
-    "latest_tag": "nerdio-v0.1.16",
+    "latest_tag": "nerdio-v0.1.17",
     "current_hash": "sha256:3d4c8ae91d42a7d49ada9a0d86d901fbd843a83010554806e5e76a3ebb35054b",
     "released_hash": "sha256:3d4c8ae91d42a7d49ada9a0d86d901fbd843a83010554806e5e76a3ebb35054b"
   },

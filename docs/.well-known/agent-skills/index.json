@@ -475,7 +475,7 @@
       "type": "skill-md",
       "description": "The first non-PowerShell client for the Nerdio Manager for MSP API - cross-account AVD fleet audits, async-job plumbing, and offline search no other Nerdio tool has. Trigger phrases: `list nerdio accounts`, `audit autoscale across customers`, `which AVD hosts are running`, `nerdio billing rollup`, `wait for nerdio job`, `use nerdio`, `run nerdio-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nerdio/SKILL.md",
-      "digest": "sha256:309dcc9034efa899e64519483a5df4e73c262a249e94b2094d9b886363864d44"
+      "digest": "sha256:edab650946556d8724a2a0e4e4eb968e5fe2f18a8e46bbdf2821272089529de7"
     },
     {
       "name": "netsapiens",
