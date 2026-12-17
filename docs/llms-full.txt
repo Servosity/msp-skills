@@ -535,7 +535,7 @@ Governance: The skill reads client health, devices and backup lists with whichev
 
 Page: [Better Stack](https://msp-skills.compoundingteams.com/skills/betterstack.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/betterstack-v0.1.12/skills/betterstack/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/betterstack-v0.1.13/skills/betterstack/install.sh)
 
 Ask your AI "what's down and is anyone actually paged?" and get a straight answer across your whole Better Stack account: every client's monitors, heartbeats, open incidents, and on-call rotation in one view. It surfaces the silent monitors that page nobody, the noisy ones waking techs at 3am, your real MTTA/MTTR, and status pages showing green while a monitor is down.
 
@@ -573,7 +573,7 @@ Governance: The skill reads your Better Stack monitors, heartbeats, incidents, o
 
 Page: [Bitdefender GravityZone](https://msp-skills.compoundingteams.com/skills/bitdefender.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/bitdefender-v0.1.10/skills/bitdefender/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/bitdefender-v0.1.11/skills/bitdefender/install.sh)
 
 Running Bitdefender GravityZone for a book of customers? Ask your AI "which customers have unmanaged or outdated machines," "what open incidents are high or critical across every client," or "which company is LAPTOP-7 in" and get one answer instead of opening each company in Control Center. The fleet commands walk your whole partner tree, so health ranking, incident triage, threat spread and monthly seat usage cover every child company.
 
@@ -619,7 +619,7 @@ Governance: The skill authenticates with a GravityZone Control Center API key yo
 
 Page: [Blackpoint Cyber](https://msp-skills.compoundingteams.com/skills/blackpoint.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blackpoint-v0.1.6/skills/blackpoint/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blackpoint-v0.1.7/skills/blackpoint/install.sh)
 
 Ask "which open Blackpoint detections are oldest across all my clients?" and get one queue spanning every CompassOne tenant. fleet-sync pulls each tenant's detections, devices, vulnerabilities, scans, posture and Cloud Response settings into a local mirror, so your AI can rank stale agents, coverage gaps, CVE spread and posture across the whole book of customers in plain English.
 
@@ -655,7 +655,7 @@ Governance: The connector authenticates with your CompassOne API token and is re
 
 Page: [Blumira](https://msp-skills.compoundingteams.com/skills/blumira.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blumira-v0.1.11/skills/blumira/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/blumira-v0.1.12/skills/blumira/install.sh)
 
 Running Blumira across a book of client accounts? Ask your AI "what are the worst open findings everywhere," "which detections fell out of coverage this week," or "which domain controllers went dark," and get one cross-account answer the Blumira portal can't compose. Every sub-account is mirrored into a local store, so one ranked triage queue, one MTTR rollup, and one coverage-drift report replace dozens of one-account-at-a-time portal logins.
 

@@ -97,28 +97,28 @@
       "type": "skill-md",
       "description": "Every Better Stack Uptime feature, plus an offline SQLite mirror and cross-resource fleet analytics - what's down and who's paged, coverage gaps, MTTA/MTTR, flapping, on-call gaps, and status-page drift - that the API alone can't answer. Trigger phrases: `which monitors are down`, `find unprotected monitors`, `incident MTTR report`, `who is on call`, `noisy monitors`, `use betterstack`, `run betterstack-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/betterstack/SKILL.md",
-      "digest": "sha256:a01e757ff974f328b22c9b531666212514a00e34293698a0d92bdb50a2e615e3"
+      "digest": "sha256:3353ea4482b87120d3e5e264096d2f6f4a469056c0df3539a0578b7aaa7736be"
     },
     {
       "name": "bitdefender",
       "type": "skill-md",
       "description": "Use when the user asks about Bitdefender GravityZone across every customer: which child companies have unmanaged, outdated or unscanned endpoints, what changed since the last check, the open EDR/XDR incident queue, malware quarantined at several clients, which company a machine is in, RMM devices with no agent, or monthly seat usage for billing. Covers 140 GravityZone Public API methods as commands. Trigger phrases: `which customers have unprotected endpoints`, `gravityzone monthly usage for billing`, `open bitdefender incidents across all clients`, `find a machine across all gravityzone customers`, `same malware quarantined at several clients`, `use bitdefender gravityzone`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/bitdefender/SKILL.md",
-      "digest": "sha256:8120e4363c221457856f6f0562d7444290cbe4ae281104481fc5a0a134985566"
+      "digest": "sha256:21f5ee58ed201045638225012833c586eafebaa4da7b7ad77e00d06a92f396a9"
     },
     {
       "name": "blackpoint",
       "type": "skill-md",
       "description": "CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin, plus a cross-tenant fleet view of open detections, stale agents and coverage gaps. Trigger phrases: `open blackpoint detections`, `compassone stale agents`, `which customers have open detections`, `blackpoint posture score`, `use blackpoint`, `run blackpoint-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blackpoint/SKILL.md",
-      "digest": "sha256:d01976ae341afb939aa348635d6d017d72faff61643df38df5ed1d54b82637ca"
+      "digest": "sha256:6758f51ddadff25665f3bb681ce9cb88aa424a1778ef73885018304752bdfc52"
     },
     {
       "name": "blumira",
       "type": "skill-md",
       "description": "Every Blumira finding, detection, and agent across your direct org and every MSP sub-account - in one offline-searchable store with cross-account triage and over-time trends no single API call can answer. Trigger phrases: `blumira findings`, `triage blumira across accounts`, `what changed in blumira since yesterday`, `blumira detection coverage`, `blumira domain controller exposure`, `blumira MTTR report`, `use blumira`, `run blumira`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blumira/SKILL.md",
-      "digest": "sha256:1debfb8882ef4f1793761c402ec3d8e5b59c287d805a57da3080bcff704f1321"
+      "digest": "sha256:f8c056ea27b581d5317a88e95249c7d63aef85dd6345bfab7dd2fbc8622df2fa"
     },
     {
       "name": "cipp",

@@ -91,30 +91,30 @@
     "released_hash": "sha256:4bc3a28374f86cf2732572511bf1f0ddafdbf0c48c6b74a573e371e3fe31ab7a"
   },
   "betterstack": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "betterstack-v0.1.12",
+    "latest_tag": "betterstack-v0.1.13",
     "current_hash": "sha256:8dcb5a9767d68e8e10810ab2c8869c1d40f7229b4516ff64d85fb0183b370e28",
     "released_hash": "sha256:8dcb5a9767d68e8e10810ab2c8869c1d40f7229b4516ff64d85fb0183b370e28"
   },
   "bitdefender": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.11",
-    "latest_tag": "bitdefender-v0.1.10",
+    "latest_tag": "bitdefender-v0.1.11",
     "current_hash": "sha256:2c6104608cf14e06b4f97ff03bab0448b87db34d0f1fadeadeaf817e75a9963d",
     "released_hash": "sha256:2c6104608cf14e06b4f97ff03bab0448b87db34d0f1fadeadeaf817e75a9963d"
   },
   "blackpoint": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "blackpoint-v0.1.6",
+    "latest_tag": "blackpoint-v0.1.7",
     "current_hash": "sha256:81e11fad44c8eedbfba8a5277ea5b8016534eb62c9dc68bee4b270b12370e766",
     "released_hash": "sha256:81e11fad44c8eedbfba8a5277ea5b8016534eb62c9dc68bee4b270b12370e766"
   },
   "blumira": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "blumira-v0.1.11",
+    "latest_tag": "blumira-v0.1.12",
     "current_hash": "sha256:1a8dd86f1afbed2d2f8da331987f8cd72fa909e52e1416fb600ac7fd15709c1b",
     "released_hash": "sha256:1a8dd86f1afbed2d2f8da331987f8cd72fa909e52e1416fb600ac7fd15709c1b"
   },
