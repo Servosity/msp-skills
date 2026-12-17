@@ -566,7 +566,7 @@
       "type": "skill-md",
       "description": "Every Rewst entity as a typed command, plus fleet health, ROI, drift and coverage rollups. Trigger phrases: `check rewst automation health`, `rewst failed workflows`, `how much time did rewst save`, `rewst config drift between orgs`, `which rewst orgs are missing a pack`, `use rewst`, `run rewst`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rewst/SKILL.md",
-      "digest": "sha256:d5876d126c305901382445987196ad07a00bfd6dd60771a2a7fe23b6c27ea9ec"
+      "digest": "sha256:7b8d11174504fa6e686d8138b3a40f029ba11ca641855c33e4151a9d6c34f220"
     },
     {
       "name": "riverside-fm",
@@ -580,7 +580,7 @@
       "type": "skill-md",
       "description": "The first CLI and MCP server for RocketCyber Managed SOC, with triage and posture analytics no console page or API call computes. Trigger phrases: `check rocketcyber incidents`, `soc triage board`, `which rocketcyber agents are offline`, `rocketcyber secure score trend`, `audit rocketcyber suppression rules`, `use rocketcyber`, `run rocketcyber-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/rocketcyber/SKILL.md",
-      "digest": "sha256:39deada6fd02cb0f01b617c64cf5981af5807d6f0460a9b88da3a1a09903ef61"
+      "digest": "sha256:a1a4ddde017d1c6589de940117b96525ffec2ef1b0130d1b5148130e9ba4f290"
     },
     {
       "name": "rootly",

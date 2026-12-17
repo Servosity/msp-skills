@@ -2958,7 +2958,7 @@ Governance: The skill reads your schedule and computes analytics locally, and it
 
 Page: [Rewst](https://msp-skills.compoundingteams.com/skills/rewst.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.13/skills/rewst/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rewst-v0.1.14/skills/rewst/install.sh)
 
 Ask your AI "is automation healthy for this client?" or "which workflows failed overnight?" and get an answer across every tenant. Rewst's only surface is a GraphQL gateway with no first-party CLI. This skill adds cross-org rollups - execution health, failure triage, ROI, dormant workflows, config drift, and pack coverage - the web app makes you assemble one client at a time.
 
@@ -3028,7 +3028,7 @@ Governance: The Riverside data commands in this skill read: they download, searc
 
 Page: [RocketCyber](https://msp-skills.compoundingteams.com/skills/rocketcyber.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rocketcyber-v0.1.13/skills/rocketcyber/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rocketcyber-v0.1.14/skills/rocketcyber/install.sh)
 
 Ask your AI "what broke across all my RocketCyber clients overnight?" and get one ranked board - open incidents, malicious event counts, and offline agents - instead of clicking through a per-client console. The same skill ranks devices at risk, computes incident MTTR for QBRs, trends Microsoft 365 secure scores, and flags stale suppression rules that quietly hide real detections. All from the terminal.
 
