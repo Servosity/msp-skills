@@ -889,7 +889,7 @@
       "vendor": "Fortinet",
       "vendor_trademark_owner": "Fortinet, Inc",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.11/skills/fortinet/install.sh)",
       "install_mcp_doc": "skills/fortinet/mcp-install.md",
       "description": "Read every FortiGate's configuration and live state, then audit the whole client fleet for firmware, SSL-VPN exposure, admin accounts and license expiry in one command.",
       "verification": "awaiting",

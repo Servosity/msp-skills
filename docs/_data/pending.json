@@ -294,9 +294,9 @@
     "released_hash": "sha256:74eab800f9c6600bdd417183534ee0d4b1864511ee3c3126c57d210cc9adfcaf"
   },
   "fortinet": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.11",
-    "latest_tag": "fortinet-v0.1.10",
+    "latest_tag": "fortinet-v0.1.11",
     "current_hash": "sha256:e95023dd82748254a6c78dd750e96a138bc3a04d1d17321adf56826642430bdb",
     "released_hash": "sha256:e95023dd82748254a6c78dd750e96a138bc3a04d1d17321adf56826642430bdb"
   },

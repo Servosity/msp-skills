@@ -1588,7 +1588,7 @@ Governance: It reads mailboxes, permissions, inbox rules, mail flow, policies, m
 
 Page: [Fortinet](https://msp-skills.compoundingteams.com/skills/fortinet.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.10/skills/fortinet/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/fortinet-v0.1.11/skills/fortinet/install.sh)
 
 Ask your AI which client FortiGates are below the fixed firmware, which have SSL-VPN open to the internet, and which licenses lapse this quarter, and get one graded row per firewall. FortiOS answers one box at a time through its GUI or REST API. This reads every FortiGate in a devices file in one pass, read-only, and adds FortiManager and FortiGate Cloud inventory alongside.
 

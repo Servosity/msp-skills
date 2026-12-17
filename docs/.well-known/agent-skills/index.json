@@ -300,7 +300,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to audit, inventory or back up client FortiGate firewalls, or read FortiManager or FortiGate Cloud: grades every FortiGate in a devices file for firmware, SSL-VPN exposure, admin accounts and license expiry in one read-only pass, plus HA, tunnel and certificate health, policy hygiene and config changes. Trigger phrases: `audit our fortigates`, `which client firewalls are exposing ssl-vpn`, `which fortigates need a firmware update`, `fortiguard license expiry across clients`, `back up every fortigate config`, `what changed on the firewall`, `list fortimanager managed devices`, `use fortinet`, `run fortinet-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/fortinet/SKILL.md",
-      "digest": "sha256:78c7395fd1581fd3b2eeb2e429cf1beae8249f86c9bc5edfd1c630ba1cc93a3a"
+      "digest": "sha256:faf136c04b950e299f946077ec5aeeeea94f0ebd16e1b3eefa3abb6065e45369"
     },
     {
       "name": "google-workspace",
