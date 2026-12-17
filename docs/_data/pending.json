@@ -301,9 +301,9 @@
     "released_hash": "sha256:e95023dd82748254a6c78dd750e96a138bc3a04d1d17321adf56826642430bdb"
   },
   "google-workspace": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.11",
-    "latest_tag": "google-workspace-v0.1.10",
+    "latest_tag": "google-workspace-v0.1.11",
     "current_hash": "sha256:e51e346d451c4afa4cd59be10d5c47f3020f0189f83eaa6c306a868b18073bc5",
     "released_hash": "sha256:e51e346d451c4afa4cd59be10d5c47f3020f0189f83eaa6c306a868b18073bc5"
   },
@@ -315,9 +315,9 @@
     "released_hash": null
   },
   "gradient": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "gradient-v0.1.13",
+    "latest_tag": "gradient-v0.1.14",
     "current_hash": "sha256:137b214cbf57b55b06ceace085f5987bb21b9d43b232d2f0a9c64265c3ae4a0d",
     "released_hash": "sha256:137b214cbf57b55b06ceace085f5987bb21b9d43b232d2f0a9c64265c3ae4a0d"
   },
@@ -336,9 +336,9 @@
     "released_hash": "sha256:fda1be4775e9edde28ffcdda15b4da0b388ce8ff239edbd036bb05d1f8ce8856"
   },
   "hubspot": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.3.2",
-    "latest_tag": "hubspot-v0.3.1",
+    "latest_tag": "hubspot-v0.3.2",
     "current_hash": "sha256:9c0000d41bfd4a9cdc08e6798f6249c1d80d3284fc206faad409c434a2a3781e",
     "released_hash": "sha256:9c0000d41bfd4a9cdc08e6798f6249c1d80d3284fc206faad409c434a2a3781e"
   },

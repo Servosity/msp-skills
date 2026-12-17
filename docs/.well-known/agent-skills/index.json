@@ -307,7 +307,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to audit or administer Google Workspace across several client domains: find accounts without 2-Step Verification, reclaim paid licenses on suspended or idle accounts, check that leavers were fully offboarded, offboard a leaver with suspension last, review Drive, Calendar and app-sharing setting changes and new external shares, inventory risky third-party OAuth apps, or pull a one-row-per-client posture summary for a QBR. Drives the Google Workspace Admin SDK (Directory, Reports, Enterprise License Manager, Data Transfer, Reseller) per client tenant via service accounts with domain-wide delegation. Trigger phrases: `who doesn't have 2SV across my clients`, `google workspace license waste`, `google workspace licence waste`, `offboard a google workspace user`, `did our google workspace leavers get cleaned up`, `external sharing changes in google workspace`, `risky oauth apps in google workspace`, `google workspace posture for every client`, `use google-workspace`, `run...",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/google-workspace/SKILL.md",
-      "digest": "sha256:9f0e74a095bf0655623029d90015eaf23f94cfbe340026ec461f7269e966a049"
+      "digest": "sha256:5913a9e42938d13c96cfadb01a0af3792bd30890cbf48cf303868bba16a73d79"
     },
     {
       "name": "grab-cookie",
@@ -321,7 +321,7 @@
       "type": "skill-md",
       "description": "The Synthesize partner API from the terminal - every endpoint, plus a usage-push ledger, billing drift detection, and alert-to-ticket tracing no other Gradient tool has. Trigger phrases: `push usage counts to gradient`, `sync usage to synthesize`, `check my synthesize integration status`, `find unmapped gradient accounts`, `did my gradient alert create a ticket`, `use gradient`, `run gradient-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/gradient/SKILL.md",
-      "digest": "sha256:add06cc99cec658e63e048f145bb40bee5ea32f3e1129f6cc8e2f343274a8398"
+      "digest": "sha256:3c60ef5f1c7f89916c31f58c2212647544c9eebdb907ef3850adbfecd3b7cf6f"
     },
     {
       "name": "halopsa",
@@ -342,7 +342,7 @@
       "type": "skill-md",
       "description": "Every Sales Hub feature, plus offline cross-object queries and retained property-change history. Trigger phrases: `find meetings ever scheduled`, `monthly meeting outcome report`, `hubspot stale leads`, `who do I call today hubspot`, `engagements timeline for this contact`, `use hubspot-cli`, `run hubspot`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hubspot/SKILL.md",
-      "digest": "sha256:b12282c5e3a92f663522f740bd985c25ccc598d530cb5bd5f2869437703a2c0f"
+      "digest": "sha256:ca9a950148af94ca280a3e6f1a7ee94667255acda59157a0e74042707d7ac49b"
     },
     {
       "name": "hudu",

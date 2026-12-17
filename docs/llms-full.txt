@@ -1626,7 +1626,7 @@ Governance: This connector is read-only against FortiOS, FortiManager and FortiG
 
 Page: [Google Workspace](https://msp-skills.compoundingteams.com/skills/google-workspace.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/google-workspace-v0.1.10/skills/google-workspace/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/google-workspace-v0.1.11/skills/google-workspace/install.sh)
 
 Google gives MSPs no cross-client admin console: every client is its own Admin console login. Register each client once (a service account with domain-wide delegation), then ask your AI "who still has no 2-Step Verification across all my clients," "which paid licenses can I reclaim," or "were our suspended leavers fully offboarded," and get one ranked answer across every tenant, read live and in parallel.
 
@@ -1682,7 +1682,7 @@ A: Partly, and the part that is proven is the storage layer. The skill is verifi
 
 Page: [Gradient MSP](https://msp-skills.compoundingteams.com/skills/gradient.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/gradient-v0.1.13/skills/gradient/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/gradient-v0.1.14/skills/gradient/install.sh)
 
 Ask your AI to push tonight's usage counts, tell you which accounts' billing changed since the last push, and confirm an alert actually became a PSA ticket - and it runs the real Gradient MSP Synthesize commands and shows you the receipts. The full vendor API from your terminal, plus a local push ledger and offline mirror that Gradient's PowerShell SDK cannot give you.
 
@@ -1790,7 +1790,7 @@ Governance: Every Hook command only reads, because Hook's API is read-only, so a
 
 Page: [HubSpot](https://msp-skills.compoundingteams.com/skills/hubspot.md)
 Verification: Live-verified by Servosity (maintainer) (2026-06-05)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hubspot-v0.3.1/skills/hubspot/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hubspot-v0.3.2/skills/hubspot/install.sh)
 
 MSPs run HubSpot as the sales CRM - pipeline, deals, quote-chasing. Ask your AI "which deals went cold," "what's my pipeline health," or "who do I call today," and get an answer the portal can't compose: cross-object rollups across deals, contacts, owners, and engagements, computed offline in one query instead of a dozen exports and saved views.
 
