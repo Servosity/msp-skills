@@ -360,6 +360,7 @@ Resource scoping:
 			var criticalErrCount int
 			var warnCount int
 			var successCount int
+			var cleanResources []string // Hand-fix (handfixes.json rollup-completeness-per-resource)
 			var failedResources []string
 			var criticalFailedResources []string
 			var firstErr error
@@ -395,6 +396,7 @@ Resource scoping:
 					}
 					totalSynced += res.Count
 					successCount++
+					cleanResources = append(cleanResources, res.Resource)
 				}
 			}
 			// Sync dependent (parent-child) resources sequentially after flat resources.
@@ -429,6 +431,7 @@ Resource scoping:
 					}
 					totalSynced += res.Count
 					successCount++
+					cleanResources = append(cleanResources, res.Resource)
 				}
 			}
 
@@ -473,13 +476,16 @@ Resource scoping:
 			if firstPlaceholderErr != nil {
 				return classifyAPIError(cmd.OutOrStdout(), firstPlaceholderErr, flags)
 			}
-			if errCount > 0 || warnCount > 0 {
-				return fmt.Errorf("sync incomplete: %d resource(s) failed and %d warned", errCount, warnCount)
-			}
-			if !c.DryRun {
-				if err := acronisSetMirrorState(db, completeScope); err != nil {
+			// Hand-fix (handfixes.json rollup-completeness-per-resource): record the
+			// resources this unfiltered full sync finished cleanly BEFORE reporting
+			// the failures, so a rollup that reads only those can run (issue #783).
+			if completeScope && !c.DryRun {
+				if err := acronisSetMirrorState(db, errCount == 0 && warnCount == 0, cleanResources...); err != nil {
 					return err
 				}
+			}
+			if errCount > 0 || warnCount > 0 {
+				return fmt.Errorf("sync incomplete: %d resource(s) failed and %d warned", errCount, warnCount)
 			}
 			if strict && errCount > 0 {
 				return errors.New(describeFailedResources(errCount, failedResources))
@@ -746,6 +752,7 @@ func syncResource(ctx context.Context, c interface {
 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
 	outcome := partitionOutcome{}
 	var seenIDs []string
+	pageLimitCap := 0 // Hand-fix (handfixes.json activities-timeout-shrink)
 
 	for {
 		params := map[string]string{}
@@ -771,6 +778,10 @@ func syncResource(ctx context.Context, c interface {
 		if n, err := strconv.Atoi(params["limit"]); err == nil && n > 0 {
 			pageSize.limit = n
 		}
+		if pageLimitCap > 0 && pageSize.limit > pageLimitCap {
+			pageSize.limit = pageLimitCap
+			params["limit"] = strconv.Itoa(pageLimitCap)
+		}
 		if cursor != "" && (resource == "tenants" || resource == "task-manager" || resource == "task-manager-v2-activities") {
 			params = map[string]string{"limit": strconv.Itoa(pageSize.limit), "after": cursor}
 		}
@@ -783,6 +794,17 @@ func syncResource(ctx context.Context, c interface {
 					fmt.Fprintln(syncEvents, syncWarningJSON(resource, "", w.Status, w.Reason, w.Message))
 				}
 				return syncResult{Resource: resource, Count: totalCount, Warn: fmt.Errorf("skipped due to insufficient access: %s (%s)", resource, w.Reason), ForbiddenKey: syncForbiddenKey(w, pagesFetched, resource), Duration: time.Since(started)}
+			}
+			// Hand-fix (handfixes.json activities-timeout-shrink): retry a timed-out
+			// activities page at the same cursor with half the page size (issue #783).
+			if smaller, ok := acronisActivitiesShrink(ctx, resource, err, pageSize.limit); ok {
+				pageLimitCap = smaller
+				if !humanFriendly {
+					fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"page_timeout_retry","limit":%d}`+"\n", resource, smaller)
+				} else {
+					fmt.Fprintf(os.Stderr, "  %s: page timed out; retrying with %d per page\n", resource, smaller)
+				}
+				continue
 			}
 			if !humanFriendly {
 				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
@@ -1403,13 +1425,13 @@ func nextSyncPageNumber(cursor string) string {
 
 func resourceSupportsPagination(resource string) bool {
 	switch resource {
-	case "tenants", "agent-manager", "offering_items":
+	// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): users and
+	// offering_items per tenant are single unpaginated responses (issue #783).
+	case "tenants", "agent-manager":
 		return true
 	case "task-manager":
 		return true
 	case "task-manager-v2-activities":
-		return true
-	case "users":
 		return true
 	}
 	return false
@@ -2842,6 +2864,17 @@ func syncOneParent(
 		}
 
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(dep.Name, path)...)
+		// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): the tenant users
+		// list is bare UUIDs; an unpaginated list naming a next cursor is refused.
+		if items, err = acronisDependentPage(dep.Name, data, items); err != nil {
+			outcome.reason = "malformed_page"
+			rep.integrityFailure = true
+			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, err)
+			if !humanFriendly {
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
+			break
+		}
 		if responseDeclaresFailure(data) {
 			outcome.reason = "response_declared_failure"
 			rep.integrityFailure = true
@@ -2944,6 +2977,11 @@ func syncOneParent(
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("incomplete %s: some records could not be stored for parent %s", dep.Name, parentID)
 			rep.stored += stored
+			// Hand-fix (handfixes.json dependent-failure-sync-error): every failed
+			// parent names its reason in a sync_error event (issue #783).
+			if !humanFriendly {
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
 			break
 		}
 		// Generic rows commit before typed projection failures are reported, so
@@ -3509,10 +3547,14 @@ func syncDependentResource(ctx context.Context, c interface {
 			}
 			return syncResult{Resource: dep.Name, Count: 0, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
+		err := fmt.Errorf("%s consumed %d items but stored 0 because no item had an extractable primary key", dep.Name, depConsumedTotal)
+		if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+			fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, "", err))
+		}
 		return syncResult{
 			Resource:         dep.Name,
 			Count:            0,
-			Err:              fmt.Errorf("%s consumed %d items but stored 0 because no item had an extractable primary key", dep.Name, depConsumedTotal),
+			Err:              err,
 			IntegrityFailure: true,
 			Duration:         time.Since(started),
 		}

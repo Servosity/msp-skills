@@ -89,8 +89,10 @@ func parseTime(s string) (time.Time, bool) {
 
 // openNovelDB opens the local store for a novel read command, resolving the
 // default DB path when dbPath is empty (the pm_load.go pattern). The caller is
-// responsible for `defer db.Close()`.
-func openNovelDB(cmd *cobra.Command, dbPath string) (*store.Store, error) {
+// responsible for `defer db.Close()`. needs names the synced resources the
+// command reads beyond tenants and agents; each must have finished cleanly in
+// the last full sync (issue #783).
+func openNovelDB(cmd *cobra.Command, dbPath string, needs ...string) (*store.Store, error) {
 	if dbPath == "" {
 		dbPath = defaultDBPath("acronis-cli")
 	}
@@ -104,7 +106,7 @@ func openNovelDB(cmd *cobra.Command, dbPath string) (*store.Store, error) {
 		return nil, err
 	}
 	db.ReleaseOnClose(unlock)
-	if err := acronisRequireCompleteMirror(db); err != nil {
+	if err := acronisRequireCompleteMirror(db, needs...); err != nil {
 		_ = db.Close()
 		return nil, err
 	}

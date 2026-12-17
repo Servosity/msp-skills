@@ -5,8 +5,10 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -39,6 +41,62 @@ func acronisRootTenant(ctx context.Context, c *client.Client) (string, error) {
 		return "", fmt.Errorf("root tenant missing from authenticated identity; supply an explicit tenant scope")
 	}
 	return obj.TenantID, nil
+}
+
+// acronisUnpagedDependent reports whether a per-tenant list is a single,
+// unpaginated response. Acronis documents no limit or after on
+// /tenants/{id}/users and /tenants/{id}/offering_items (issue #783).
+func acronisUnpagedDependent(resource string) bool {
+	return resource == "users" || resource == "offering_items"
+}
+
+// acronisDependentPage adapts one per-tenant page to the store. The tenant
+// users list is bare user UUIDs, so each becomes {"id": uuid}. An unpaginated
+// list that still names a next cursor is refused, never stored as complete.
+func acronisDependentPage(resource string, data json.RawMessage, items []json.RawMessage) ([]json.RawMessage, error) {
+	if !acronisUnpagedDependent(resource) {
+		return items, nil
+	}
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal(data, &envelope) == nil {
+		if next, _ := acronisPageCursor(envelope); next != "" {
+			return nil, fmt.Errorf("%s returned a next-page cursor on an endpoint documented as unpaginated; refusing a partial list", resource)
+		}
+	}
+	if resource != "users" {
+		return items, nil
+	}
+	out := make([]json.RawMessage, 0, len(items))
+	for _, item := range items {
+		var id string
+		if json.Unmarshal(item, &id) != nil {
+			out = append(out, item)
+			continue
+		}
+		if strings.TrimSpace(id) == "" {
+			return nil, fmt.Errorf("users returned an empty user id")
+		}
+		obj, err := json.Marshal(map[string]string{"id": id})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, obj)
+	}
+	return out, nil
+}
+
+// acronisActivitiesShrink returns a smaller page size to retry an activities
+// page that timed out. The ca01 endpoint can take longer than --timeout to
+// answer a full page of a large history (issue #783). Halves down to 10.
+func acronisActivitiesShrink(ctx context.Context, resource string, err error, limit int) (int, bool) {
+	if resource != "task-manager-v2-activities" || ctx.Err() != nil || limit/2 < 10 {
+		return 0, false
+	}
+	var netErr net.Error
+	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) || strings.Contains(err.Error(), "Client.Timeout exceeded") {
+		return limit / 2, true
+	}
+	return 0, false
 }
 
 // Acronis documents paging.cursors in its guide and cursors in its OpenAPI.
@@ -247,18 +305,55 @@ func acronisTaskPages(ctx context.Context, c acronisGetter, path string, params 
 	return nil, fmt.Errorf("task results incomplete: pagination page limit reached")
 }
 
-func acronisSetMirrorState(db *store.Store, complete bool) error {
+// acronisMirrorBase is what every rollup reads: tenant names and the
+// agent-to-tenant join the gate checks below.
+var acronisMirrorBase = []string{"tenants", "agent-manager"}
+
+// acronisSetMirrorState records which resources the last unfiltered full sync
+// enumerated cleanly (issue #783). complete=false clears every record; it runs
+// before any sync writes. clean lists the resources that finished with no
+// error and no warning; complete=true marks the whole snapshot clean.
+func acronisSetMirrorState(db *store.Store, complete bool, clean ...string) error {
 	if _, err := db.DB().Exec(`CREATE TABLE IF NOT EXISTS acronis_mirror_state (id INTEGER PRIMARY KEY CHECK(id=1), complete INTEGER NOT NULL)`); err != nil {
 		return err
+	}
+	if _, err := db.DB().Exec(`CREATE TABLE IF NOT EXISTS acronis_mirror_resources (resource TEXT PRIMARY KEY)`); err != nil {
+		return err
+	}
+	if len(clean) == 0 {
+		if _, err := db.DB().Exec(`DELETE FROM acronis_mirror_resources`); err != nil {
+			return err
+		}
+	}
+	for _, resource := range clean {
+		if _, err := db.DB().Exec(`INSERT OR IGNORE INTO acronis_mirror_resources(resource) VALUES(?)`, resource); err != nil {
+			return err
+		}
 	}
 	_, err := db.DB().Exec(`INSERT INTO acronis_mirror_state(id,complete) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET complete=excluded.complete`, complete)
 	return err
 }
 
-func acronisRequireCompleteMirror(db *store.Store) error {
+// acronisRequireCompleteMirror refuses a rollup unless the last unfiltered
+// full sync finished cleanly on every resource the rollup reads (needs, plus
+// acronisMirrorBase). A resource no rollup reads, such as activities, cannot
+// block one (issue #783).
+func acronisRequireCompleteMirror(db *store.Store, needs ...string) error {
 	var complete int
-	if err := db.DB().QueryRow(`SELECT complete FROM acronis_mirror_state WHERE id=1`).Scan(&complete); err != nil || complete != 1 {
+	if err := db.DB().QueryRow(`SELECT complete FROM acronis_mirror_state WHERE id=1`).Scan(&complete); err != nil {
 		return fmt.Errorf("local mirror is incomplete or predates completeness tracking; run 'acronis-cli sync --full' successfully before using rollups")
+	}
+	if complete != 1 {
+		var missing []string
+		for _, resource := range append(append([]string(nil), acronisMirrorBase...), needs...) {
+			var n int
+			if err := db.DB().QueryRow(`SELECT COUNT(*) FROM acronis_mirror_resources WHERE resource=?`, resource).Scan(&n); err != nil || n == 0 {
+				missing = append(missing, resource)
+			}
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("local mirror is missing complete %s data: the last 'acronis-cli sync --full' did not finish that resource cleanly (or no full sync has run); fix what its sync_error or sync_warning names and run 'acronis-cli sync --full' again", strings.Join(missing, ", "))
+		}
 	}
 	// Agent API versions can return legacy numeric tenant IDs. Refuse a misleading
 	// zero-agent rollup until those identities can be mapped to account UUIDs.
