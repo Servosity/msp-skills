@@ -38,7 +38,7 @@ The vision is simple: one install pattern, every MSP tool. HaloPSA and Servosity
 
 Page: [Abnormal Security](https://msp-skills.compoundingteams.com/skills/abnormal.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/abnormal-v0.1.13/skills/abnormal/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/abnormal-v0.1.14/skills/abnormal/install.sh)
 
 Abnormal Security plus your AI answers the SOC questions the portal makes you click for: what new email threats are still unremediated right now, what numbers go in this quarter's client security report, and an employee's full account-takeover risk picture - each in one command. It syncs your tenant to a local store, ranks the threat queue, and confirms remediations actually completed.
 
@@ -118,7 +118,7 @@ Governance: The skill drives the acronis-cli and acronis-mcp binaries, authentic
 
 Page: [Action1](https://msp-skills.compoundingteams.com/skills/action1.md)
 Verification: Live-verified by @jomplox (MSP) (2026-11-14)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.17/skills/action1/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/action1-v0.1.18/skills/action1/install.sh)
 
 Ask "which endpoints across all my clients are missing the most patches?" and get one ranked list - no clicking org by org. Action1's API and console are siloed per client organization; this skill syncs every org into a local mirror so patch posture, CVE blast-radius, stale agents, and a per-client scorecard become single fleet-wide commands your AI agent runs from the terminal.
 
@@ -189,7 +189,7 @@ Governance: The skill reads your Afi fleet (installations, orgs, tenants, resour
 
 Page: [AppDirect](https://msp-skills.compoundingteams.com/skills/appdirect.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/appdirect-v0.1.15/skills/appdirect/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/appdirect-v0.1.16/skills/appdirect/install.sh)
 
 Ask 'which AppDirect payments failed this week?' or 'reconcile billing before month-close' and get an answer across every reseller company in one call. The skill syncs your whole AppDirect marketplace - subscriptions, invoices, payments, companies, pipeline - into a local mirror, so cross-company billing questions that take hundreds of console clicks return instantly, offline, from your terminal or your AI agent.
 
@@ -265,7 +265,7 @@ Governance: It reads your Apple Business inventory, MDM servers, AppleCare cover
 
 Page: [Atera](https://msp-skills.compoundingteams.com/skills/atera.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/atera-v0.1.12/skills/atera/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/atera-v0.1.13/skills/atera/install.sh)
 
 Ask plain-English questions about your whole Atera estate and get answers the portal can't assemble in one view: which agents went dark, which tickets are about to breach SLA, which customers are under-contracted, and what contracts expire next quarter. `atera-cli` syncs Atera into a local SQLite mirror, then answers cross-client rollups instantly and offline - from the terminal or any AI agent.
 
@@ -303,7 +303,7 @@ Governance: The skill reads everything - agents, tickets, customers, contracts, 
 
 Page: [Autotask PSA](https://msp-skills.compoundingteams.com/skills/autotask.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/autotask-v0.1.17/skills/autotask/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/autotask-v0.1.18/skills/autotask/install.sh)
 
 MSPs run Autotask PSA as the system of record - tickets, time, contracts, billing. Ask your AI "what's gone stale on the service desk," "which approved time hasn't been invoiced," or "how burned is that block-hours contract," and get answers the portal can't compose: cross-entity rollups across tickets, time, contracts, and resources, computed offline from a local mirror in one query instead of a LiveReport and an Excel export.
 
@@ -344,7 +344,7 @@ Governance: The skill drives the autotask-cli and autotask-mcp binaries, authent
 
 Page: [Auvik](https://msp-skills.compoundingteams.com/skills/auvik.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/auvik-v0.2.14/skills/auvik/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/auvik-v0.2.15/skills/auvik/install.sh)
 
 Ask your AI what is going end-of-life, what is unbacked-up, or why a client's billable device count moved, and get the device rows behind the answer across every client at once. Auvik holds the richest network truth an MSP has, but its API answers one client, right now, and reports no deletions at all. This mirrors Auvik into local SQLite so the cross-client and change-over-time questions become one query.
 
@@ -1262,7 +1262,7 @@ Outcomes (question -> command your AI agent runs):
 
 Page: [Datto BCDR](https://msp-skills.compoundingteams.com/skills/datto-bcdr.md)
 Verification: Live-verified by Abhi Saini, Bearium Networks (MSP) (2026-08-13)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-bcdr-v0.1.14/skills/datto-bcdr/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-bcdr-v0.1.15/skills/datto-bcdr/install.sh)
 
 Ask in plain English which Datto backups failed their last screenshot verification, which clients are most at risk, and which appliance fills up first - and get the answer across your whole fleet in seconds. The Datto BCDR API answers one appliance at a time; this skill mirrors every device, agent, and alert locally, so the fleet-wide question the Partner Portal can't answer becomes one instant command.
 
@@ -2923,7 +2923,7 @@ Governance: The skill reads your QuoteWerks Web quotes, orders, invoices, line i
 
 Page: [Resource Guru](https://msp-skills.compoundingteams.com/skills/resourceguru.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/resourceguru-v0.1.11/skills/resourceguru/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/resourceguru-v0.1.12/skills/resourceguru/install.sh)
 
 Ask your AI 'who is overbooked next week?' or 'who has capacity for this project?' and get an answer Resource Guru's reports never show: booked-vs-available utilization for every resource on every day. The skill syncs your whole schedule into a local mirror, then computes per-day utilization, fleet-wide overbooking, who is on the bench, and remaining capacity offline - no report export, no pivot table.
 
@@ -3131,7 +3131,7 @@ Governance: The skill reads your runZero attack surface - assets, services, soft
 
 Page: [SaaS Alerts](https://msp-skills.compoundingteams.com/skills/saas-alerts.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/saas-alerts-v0.1.7/skills/saas-alerts/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/saas-alerts-v0.1.8/skills/saas-alerts/install.sh)
 
 Running SaaS Alerts across a book of customers? Ask your AI "what fired overnight, critical first," "which Respond triggers expire next," or "is one IP hitting several clients" and get one answer instead of paging customer by customer. One partner key reaches all four SaaS Alerts APIs, including Respond, and contain and rule-triggers decide preview every change until you confirm it.
 
@@ -3756,7 +3756,7 @@ Governance: The fleet commands and every GET command only read. Writes (setting 
 
 Page: [UniFi Network](https://msp-skills.compoundingteams.com/skills/unifi-network.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/unifi-network-v0.1.13/skills/unifi-network/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/unifi-network-v0.1.14/skills/unifi-network/install.sh)
 
 UniFi Network plus your AI answers the gateway questions the console makes you reconstruct by hand: what actually changed in this site's config since you last looked, what hardware joined the network this week, and whether there is PoE and port headroom before you hang another AP. It syncs the gateway to a local SQLite mirror, so change-over-time questions the integration API cannot answer become one offline command.
 
@@ -3973,7 +3973,7 @@ Governance: It reads server state over WinRM with fixed scripts and writes nothi
 
 Page: [WordPress](https://msp-skills.compoundingteams.com/skills/wordpress.md)
 Verification: Live-verified by Servosity (maintainer) (2026-08-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.13/skills/wordpress/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/wordpress-v0.1.14/skills/wordpress/install.sh)
 
 Ask your AI to "publish this landing page as a draft" or "find every page still mentioning the old pricing" and it happens from the terminal - no wp-admin clicking, no SSH for WP-CLI. This skill drives the WordPress REST API to create, update, search, and delete pages, posts, and media, and syncs the whole site into a local mirror so cross-content questions become one instant offline query.
 

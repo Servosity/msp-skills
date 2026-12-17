@@ -1,22 +1,22 @@
 {
   "abnormal": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "abnormal-v0.1.13",
+    "latest_tag": "abnormal-v0.1.14",
     "current_hash": "sha256:809adc0c220a246dbb76e4a87b35f087249d19bdbec7ae3f186ecc619bc2acdf",
     "released_hash": "sha256:809adc0c220a246dbb76e4a87b35f087249d19bdbec7ae3f186ecc619bc2acdf"
   },
   "acronis": {
-    "state": "binary-pending",
-    "version": "0.1.13",
+    "state": "version-pending",
+    "version": "0.1.14",
     "latest_tag": "acronis-v0.1.13",
-    "current_hash": "sha256:b5c1a8f5a9f23da6ac6faf31e61583e98dd8212dd38b88e97668f2791337398e",
-    "released_hash": "sha256:2c2765a08a3711109aee9be272d2c6767c5a8f574c95bcc0fc232c3c39151f10"
+    "current_hash": "sha256:99b813e6cb2babaae40f7001ac8dedafd17f1fcbc2a28268530e36654182725f",
+    "released_hash": "sha256:99b813e6cb2babaae40f7001ac8dedafd17f1fcbc2a28268530e36654182725f"
   },
   "action1": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.18",
-    "latest_tag": "action1-v0.1.17",
+    "latest_tag": "action1-v0.1.18",
     "current_hash": "sha256:43944d8671def10ff7b5472547ed04e5dff438db96639e67c7447840fe101715",
     "released_hash": "sha256:43944d8671def10ff7b5472547ed04e5dff438db96639e67c7447840fe101715"
   },
@@ -28,9 +28,9 @@
     "released_hash": "sha256:f9cb766c3d60b8916cc9b5db80839dc465fd82956793746ea70c320142dd6493"
   },
   "appdirect": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.16",
-    "latest_tag": "appdirect-v0.1.15",
+    "latest_tag": "appdirect-v0.1.16",
     "current_hash": "sha256:b41267995b03804efc13f04c27c76f034d2225766954c8e02e8d682812ae76e2",
     "released_hash": "sha256:b41267995b03804efc13f04c27c76f034d2225766954c8e02e8d682812ae76e2"
   },
@@ -42,23 +42,23 @@
     "released_hash": "sha256:6bf1d4fb0eaef87b8e83d758955e2f4a9754c2022bc883f73e862c9cd2c8d1e0"
   },
   "atera": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "atera-v0.1.12",
+    "latest_tag": "atera-v0.1.13",
     "current_hash": "sha256:8d6358f9f72f2c5eaaa8650748b299404794f4cc60fab05eaa75cd6ea757c7e1",
     "released_hash": "sha256:8d6358f9f72f2c5eaaa8650748b299404794f4cc60fab05eaa75cd6ea757c7e1"
   },
   "autotask": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.18",
-    "latest_tag": "autotask-v0.1.17",
+    "latest_tag": "autotask-v0.1.18",
     "current_hash": "sha256:6cfc70b210c68ef647ff4f4348ac38be0f317271ba49f92ce683f45fc70af329",
     "released_hash": "sha256:6cfc70b210c68ef647ff4f4348ac38be0f317271ba49f92ce683f45fc70af329"
   },
   "auvik": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.2.15",
-    "latest_tag": "auvik-v0.2.14",
+    "latest_tag": "auvik-v0.2.15",
     "current_hash": "sha256:90654492b9dbeb23d8c552de2c8a4984f1b34748c77b43a06c4a66bc9e393e15",
     "released_hash": "sha256:90654492b9dbeb23d8c552de2c8a4984f1b34748c77b43a06c4a66bc9e393e15"
   },
@@ -231,9 +231,9 @@
     "released_hash": "sha256:8f10dfc4d5ec7e5043cf413789df830e50a8856b26b305c3cf3391f3fabd875e"
   },
   "datto-bcdr": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.15",
-    "latest_tag": "datto-bcdr-v0.1.14",
+    "latest_tag": "datto-bcdr-v0.1.15",
     "current_hash": "sha256:cbc6e2f9edffc41033fbe2bad8bce3fd03b8fc801dc8afada246fa34e4108e60",
     "released_hash": "sha256:cbc6e2f9edffc41033fbe2bad8bce3fd03b8fc801dc8afada246fa34e4108e60"
   },
@@ -553,9 +553,9 @@
     "released_hash": "sha256:7e132f8ea713305c1793c9700cee35b619d688d2509d4937132ced0529efd2e9"
   },
   "resourceguru": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "resourceguru-v0.1.11",
+    "latest_tag": "resourceguru-v0.1.12",
     "current_hash": "sha256:6ebd47caeb29e19039768983dae1999a2417174c4fbe41e904ae53d8115206a4",
     "released_hash": "sha256:6ebd47caeb29e19039768983dae1999a2417174c4fbe41e904ae53d8115206a4"
   },
@@ -595,9 +595,9 @@
     "released_hash": "sha256:a16589eeb05dba424c57966519563ae0b6c6086cef5601207c9c8fea7f092649"
   },
   "saas-alerts": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.8",
-    "latest_tag": "saas-alerts-v0.1.7",
+    "latest_tag": "saas-alerts-v0.1.8",
     "current_hash": "sha256:bcaafcc741d9fa9e49716c5a4f022dd902b175dd9650d899c7f7b48742557684",
     "released_hash": "sha256:bcaafcc741d9fa9e49716c5a4f022dd902b175dd9650d899c7f7b48742557684"
   },
@@ -707,9 +707,9 @@
     "released_hash": "sha256:443fe7afbeb1a57bdc341f20a1229a8cd557dfc5995217d9e77c5cc0c041991c"
   },
   "unifi-network": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "unifi-network-v0.1.13",
+    "latest_tag": "unifi-network-v0.1.14",
     "current_hash": "sha256:7123139ed54a1b382a4ee0c106b35e4cbefd2f320bd36224480356a0229c0a68",
     "released_hash": "sha256:7123139ed54a1b382a4ee0c106b35e4cbefd2f320bd36224480356a0229c0a68"
   },
@@ -749,9 +749,9 @@
     "released_hash": "sha256:07b97b79ff419e66a6a4f1c7883a40de9200a88480620a802f53588151353159"
   },
   "wordpress": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "wordpress-v0.1.13",
+    "latest_tag": "wordpress-v0.1.14",
     "current_hash": "sha256:430dd475e23aa263dec7ea26743e6ee69e484ac822ea4d292caa7c3822624d89",
     "released_hash": "sha256:430dd475e23aa263dec7ea26743e6ee69e484ac822ea4d292caa7c3822624d89"
   },

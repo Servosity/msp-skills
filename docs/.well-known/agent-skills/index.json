@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "The full Abnormal Security REST API as an agent-ready CLI - with a local threat store, ranked SOC triage, and one-shot reporting no SOAR pack offers. Trigger phrases: `triage abnormal threats`, `remediate a phishing campaign in abnormal`, `abnormal email threat report`, `check account takeover risk for an employee`, `vendor email compromise check`, `use abnormal security`, `run abnormal-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/abnormal/SKILL.md",
-      "digest": "sha256:84e095d9e6a238706f34f273754e972899d46e7688d64f535893cd20780c55b5"
+      "digest": "sha256:0d890b78aa8c3f86fd485a5397e99216a9234d60d188e9800659bec8dd818fc9"
     },
     {
       "name": "acronis",
@@ -20,7 +20,7 @@
       "type": "skill-md",
       "description": "Every Action1 endpoint, plus the fleet-wide patch and vulnerability views the org-siloed API cannot give you. Trigger phrases: `action1 patch posture`, `which endpoints are missing patches`, `triage action1 vulnerabilities`, `find stale action1 agents`, `action1 fleet view across organizations`, `use action1`, `run action1-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/SKILL.md",
-      "digest": "sha256:a0298553a2f8698653bd3b5ba02beb19397b78df9bb7a0291b712bd24d8ecc3c"
+      "digest": "sha256:d739e0516c25afa45e33690b56104eecfff0d0cc133cb49e929fc372c148a4f4"
     },
     {
       "name": "afi",
@@ -34,7 +34,7 @@
       "type": "skill-md",
       "description": "Every documented AppDirect marketplace operation in one binary, plus offline sync and billing-reconciliation joins. Trigger phrases: `reconcile appdirect billing`, `which appdirect payments failed this week`, `what changed in appdirect subscriptions`, `show my appdirect pipeline`, `appdirect company 360`, `use appdirect`, `run appdirect-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/appdirect/SKILL.md",
-      "digest": "sha256:77282a485727b335315ec1e64d357955de70c7eff88f0d410a9b1dcf9f52a2cc"
+      "digest": "sha256:66005c3adcee9491519d0267249378561fc112415ce8b566798f26c1e5af5f1b"
     },
     {
       "name": "apple-business",
@@ -48,21 +48,21 @@
       "type": "skill-md",
       "description": "Every Atera RMM + PSA endpoint, plus a local SQLite mirror that answers fleet-health, SLA, and book-of-business questions no single API call can. Trigger phrases: `which atera agents are offline`, `atera tickets about to breach sla`, `atera book of business`, `what changed in atera since yesterday`, `sync atera to my machine`, `use atera`, `run atera-cli`, `which customers are under-contracted`, `patch compliance across the fleet`, `what contracts are expiring`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/atera/SKILL.md",
-      "digest": "sha256:6071911185657b07d2897cce3663a12b67de7e26a17d07ffab9636d2d52a8428"
+      "digest": "sha256:c0365e0228a2c57f80e05cab1cec489fba27822892decf94a9ce80b40c49041d"
     },
     {
       "name": "autotask",
       "type": "skill-md",
       "description": "Every Autotask entity at the command line, plus a local SQLite mirror that answers ticket-aging, workload, unbilled-time, and account-360 questions no other Autotask tool can. Trigger phrases: `list autotask tickets`, `autotask company 360`, `who is overloaded in autotask`, `unbilled time in autotask`, `autotask ticket aging`, `use autotask`, `run autotask-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/autotask/SKILL.md",
-      "digest": "sha256:dd62684202043e8f70a845c0d4dc4d9d029641980842268f6c120370a3b4a4f6"
+      "digest": "sha256:8aee844785ef28a89d46d502102efe081006f40623f5b848c04ffccaa1a8f3ba"
     },
     {
       "name": "auvik",
       "type": "skill-md",
       "description": "Every Auvik endpoint as a command, plus the cross-client answers the Auvik UI and API cannot give you. Trigger phrases: `what is end of life across my clients`, `which devices have no config backup`, `what devices disappeared from auvik`, `reconcile auvik billable device counts`, `why can't auvik see this device`, `which client is generating the most alerts`, `use auvik`, `run auvik`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/auvik/SKILL.md",
-      "digest": "sha256:79fe39140b6ef7d3487aef1534b34272a04887da0375dc02449d3d6e274e16fe"
+      "digest": "sha256:eedfb293bffd62faf855bbabe931acd6459383ce91dc612cf32007bd0df1ebca"
     },
     {
       "name": "avanan",
@@ -237,7 +237,7 @@
       "type": "skill-md",
       "description": "Sync your whole Datto BCDR fleet into local SQLite and answer the questions the per-appliance Partner Portal can't: which backups failed screenshot verification, which are stale, and which clients are at risk. Trigger phrases: `which datto backups failed screenshot verification`, `datto bcdr fleet health`, `which clients are at risk in datto`, `find stale datto backups`, `datto storage runway`, `use datto-bcdr`, `run datto-bcdr-cli`, `datto recoverability score`, `client backup report for qbr`, `triage datto alerts fleet-wide`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-bcdr/SKILL.md",
-      "digest": "sha256:ecd339bec78df1901bd5da87b61a9003bffa60e3795d3c0f9446267efddbcaa5"
+      "digest": "sha256:8462311bbc7ffefd64a3598bbf0df09024370f379f1de4fbb8400fbec8a8569e"
     },
     {
       "name": "datto-rmm",
@@ -559,7 +559,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to see who is overbooked in Resource Guru, find who is on the bench, check a resource's day-by-day utilization, work out remaining capacity before booking a project, or report what changed on the schedule. Syncs your whole Resource Guru schedule into a local SQLite mirror so it computes the per-day, fleet-wide utilization the reports never expose. Trigger phrases: `resource utilization by day`, `who is overbooked in resource guru`, `who is on the bench`, `remaining capacity in resource guru`, `use resource guru`, `run resourceguru-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/resourceguru/SKILL.md",
-      "digest": "sha256:980917a78ea73224e29ee6e8345453a947e4b95a559cb71e8fd4349823f1c8d4"
+      "digest": "sha256:dc34f353fb073f13033c499e20833fb665321911a09296f2abd204eb23507490"
     },
     {
       "name": "rewst",
@@ -601,7 +601,7 @@
       "type": "skill-md",
       "description": "Use when the user asks about SaaS Alerts across their customers: what fired overnight, critical first; which Respond triggers expire or auto-ignore soonest and what approving them would do; approving, rejecting or ignoring Respond triggers in bulk; whether one IP, ASN or country is hitting several customers; everything about one suspicious account; which customers went silent or lost Respond; webhook (PSA ticket) feed health; or containing a compromised Microsoft 365 account. Covers the Reports, Manage, Respond and Webhooks APIs with one partner key and mints the Respond access token itself. Trigger phrases: `what fired overnight in SaaS Alerts`, `triage SaaS Alerts critical alerts`, `approve pending Respond triggers`, `investigate this user in SaaS Alerts`, `re-enable SaaS Alerts webhooks`, `use saas-alerts`, `run saas-alerts`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/saas-alerts/SKILL.md",
-      "digest": "sha256:88ed3844a7fcb460b29fea9c56585496c4db076ef1cecbbe95306d1c680174f8"
+      "digest": "sha256:6abc11f8d496398de6406a9b44697b7a588fc38e131bd059d9d3c227eb1cd787"
     },
     {
       "name": "salesbuildr",
@@ -713,7 +713,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to audit a UniFi Network gateway: list adopted devices and connected clients, review firewall policies, ACL rules, VLANs and WiFi broadcasts, see what changed in site config since the last check, spot hardware that just joined the network, or check switch port and PoE headroom. Wraps the local UniFi Network integration API on a self-hosted UniFi OS gateway - not the Site Manager cloud API, UniFi Protect, or UniFi Access - plus a local SQLite mirror that answers change-over-time questions the live API cannot. Trigger phrases: `audit my unifi network`, `what changed on my unifi site`, `list unifi devices`, `which clients are on my unifi network`, `check unifi firewall rules`, `unifi port audit`, `who just joined the network`, `use unifi-network-cli`, `run unifi-network-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/unifi-network/SKILL.md",
-      "digest": "sha256:afc1dfe83ac4c4b77462f23b13e5d8188f2cbb5a8d6ca0667184a424a3ba9c7b"
+      "digest": "sha256:c70577226b864de26fe3f1c8d2255c63a2859fcd42bc25d89052b6229e78bc1a"
     },
     {
       "name": "veeam",
@@ -755,7 +755,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to publish, update, search, or clean up WordPress pages, posts, or media from the terminal or an AI agent - drives the WordPress REST API and keeps a local SQLite mirror for offline full-text search. Trigger phrases: `publish a wordpress page`, `create a wordpress post`, `list draft pages`, `upload media to wordpress`, `search my wordpress site`, `use wordpress`, `run wordpress`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/wordpress/SKILL.md",
-      "digest": "sha256:ece715c42ac278e094730a15aed545c97b78ad6a78f8b9e22b2edf1968836e95"
+      "digest": "sha256:b21dc0b0900e26b6f27b5909c8e75e9a824559a8376eebd00d083d3256938888"
     },
     {
       "name": "xero",
