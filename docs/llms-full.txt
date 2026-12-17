@@ -2590,6 +2590,11 @@ A: Free. Apache-2.0 licensed. You pay only for whichever AI agent you already us
 
 Governance: The skill drives the ninjaone-cli and ninjaone-mcp binaries, authenticating with NINJAONE_CLIENT_ID and NINJAONE_CLIENT_SECRET (NINJAONE_OAUTH_SCOPE optionally narrows the token) read from the environment - never logged, never sent anywhere except the NinjaOne API. Every fleet view, report, and search is read-only. The CLI also exposes routine write commands and a smaller destructive tier; the recommended policy is to preview a write with --dry-run, show the request, get approval, then run. The strongest control is the scope of the API app you mint.
 
+### Nizlo (RMM)
+
+Page: [Nizlo](https://github.com/servosity/msp-skills/tree/main/skills/nizlo)
+Verification: Awaiting live verification
+
 ### PagerDuty (Incident Response)
 
 Page: [PagerDuty](https://msp-skills.compoundingteams.com/skills/pagerduty.md)

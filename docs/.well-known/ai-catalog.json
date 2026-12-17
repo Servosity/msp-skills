@@ -1384,6 +1384,19 @@
       }
     },
     {
+      "identifier": "urn:air:msp-skills.compoundingteams.com:skills:nizlo",
+      "displayName": "Nizlo",
+      "type": "text/markdown; profile=\"urn:air:agent-skills\"",
+      "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nizlo/SKILL.md",
+      "description": "Inspect Nizlo fleet health, endpoint inventory, customers, sites, and active alerts through a deliberately read-only helper.",
+      "tags": [
+        "RMM"
+      ],
+      "metadata": {
+        "page": "https://github.com/servosity/msp-skills/tree/main/skills/nizlo"
+      }
+    },
+    {
       "identifier": "urn:air:msp-skills.compoundingteams.com:skills:pagerduty",
       "displayName": "PagerDuty",
       "type": "text/markdown; profile=\"urn:air:agent-skills\"",
