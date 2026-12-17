@@ -76,7 +76,7 @@
       "type": "skill-md",
       "description": "Get a non-expert from zero to a Slack-delivered, plain-English, waste-flagged AWS bill breakdown, and cache it so you don't pay per Cost Explorer call. Trigger phrases: `what's my aws bill`, `break down my aws costs`, `why did my aws bill go up`, `find aws waste`, `which account is driving my aws spend`, `post my aws bill to slack`, `set up aws billing access`, `use aws-billing`, `run aws-billing-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/SKILL.md",
-      "digest": "sha256:7264be528e58b49b1a5236b3b2187649a375b3598319973ff718b374b05c170c"
+      "digest": "sha256:94530bafb8b0839293fc33bc8090453a358e2caa7355e370bc6e629958b933fd"
     },
     {
       "name": "axcient",
@@ -216,14 +216,14 @@
       "type": "skill-md",
       "description": "Fleet-wide Cove backup health, billing usage and storage trends, with local history. Trigger phrases: `which backups failed last night`, `check cove backup status`, `stale cove devices`, `cove storage growth`, `cove billing usage report`, `use cove`, `run cove-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cove/SKILL.md",
-      "digest": "sha256:6ae7c185600f7b74b6be3244a389d5a7007ac33f85fa10f9c2e0a9ba76dc6628"
+      "digest": "sha256:8a8f21e1a112d570af715d7ff480e02c09ec2d1b7ce95144d2a675c8308e1651"
     },
     {
       "name": "crowdstrike",
       "type": "skill-md",
       "description": "Every CrowdStrike Falcon MSP operation, plus a Flight-Control-aware local store that answers fleet-wide questions across all your tenants at once - something no other Falcon tool (including the official MCP server) does. Trigger phrases: `check crowdstrike alerts across all tenants`, `show stale falcon sensors`, `critical vulnerabilities across my crowdstrike fleet`, `crowdstrike tenant scorecard`, `list falcon child CIDs`, `use crowdstrike-cli`, `run crowdstrike-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/crowdstrike/SKILL.md",
-      "digest": "sha256:6b2684dfe571f270de1ede4592b1de6c0dd80a7b1ecdca393cb1a83a015fedd5"
+      "digest": "sha256:f93de74515edfc7703250e92439b168fa549e01573fe64dfa3ea882db43e61ec"
     },
     {
       "name": "datagate",

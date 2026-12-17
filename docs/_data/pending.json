@@ -70,9 +70,9 @@
     "released_hash": "sha256:2300b7bfa57a49d49d6695b3726ad483d8aeba6ee5355a08903438492a3ba9ae"
   },
   "aws-billing": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "aws-billing-v0.1.12",
+    "latest_tag": "aws-billing-v0.1.13",
     "current_hash": "sha256:eeecb4f5075f9fdc47ae7ad4a3b31d47e7d31c94e354e8abb49d0d315315fc56",
     "released_hash": "sha256:eeecb4f5075f9fdc47ae7ad4a3b31d47e7d31c94e354e8abb49d0d315315fc56"
   },
@@ -210,16 +210,16 @@
     "released_hash": "sha256:f98add70f2b5964c61859463314aba72f09502649b9c4b817b0626e750a9f09d"
   },
   "cove": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.15",
-    "latest_tag": "cove-v0.1.14",
+    "latest_tag": "cove-v0.1.15",
     "current_hash": "sha256:9c1d48216752c59cf24a1d7e4baed8c75806c5cbc0c8d57c335c315c383bc3f2",
     "released_hash": "sha256:9c1d48216752c59cf24a1d7e4baed8c75806c5cbc0c8d57c335c315c383bc3f2"
   },
   "crowdstrike": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.17",
-    "latest_tag": "crowdstrike-v0.1.16",
+    "latest_tag": "crowdstrike-v0.1.17",
     "current_hash": "sha256:4b35d8a5b7059511fc841d22cd94811cbfb973acdf8f8e13f668971da5d5041b",
     "released_hash": "sha256:4b35d8a5b7059511fc841d22cd94811cbfb973acdf8f8e13f668971da5d5041b"
   },

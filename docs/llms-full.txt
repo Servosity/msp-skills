@@ -419,7 +419,7 @@ Governance: The skill reads your Avanan detections, scanned messages and files, 
 
 Page: [AWS](https://msp-skills.compoundingteams.com/skills/aws-billing.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.12/skills/aws-billing/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/aws-billing-v0.1.13/skills/aws-billing/install.sh)
 
 Ask "why did my AWS bill go up?" and get a plain-English answer: the service that moved, the linked account driving it, and the idle instances and orphaned volumes bleeding dollars - without learning Cost Explorer's dimension grammar. It syncs your bill into a local cache once, so every follow-up question is instant and free instead of $0.01 per Cost Explorer call.
 
@@ -1175,7 +1175,7 @@ Governance: The skill reads your Cork clients, devices, risk scores, compliance 
 
 Page: [Cove Data Protection](https://msp-skills.compoundingteams.com/skills/cove.md)
 Verification: Live-verified by @AvlCompCo (MSP) (2026-06-18)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.14/skills/cove/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cove-v0.1.15/skills/cove/install.sh)
 
 Ask which Cove backups failed last night and get every failed, aborted, or never-started device across all your customers in one sweep, the status codes decoded to plain names. Cove's console scopes to one partner at a time and forgets yesterday; this skill speaks the whole JSON-RPC API and keeps a local snapshot history, so storage-growth and what-changed-since-Friday trends exist at all.
 
@@ -1208,7 +1208,7 @@ Governance: The skill is read-first: every command that touches Cove reads (fail
 
 Page: [CrowdStrike Falcon](https://msp-skills.compoundingteams.com/skills/crowdstrike.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/crowdstrike-v0.1.16/skills/crowdstrike/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/crowdstrike-v0.1.17/skills/crowdstrike/install.sh)
 
 Running CrowdStrike Falcon across a book of client tenants? Ask your AI "what should I triage first across every CID," "which sensors went silent," or "where are the critical vulnerabilities," and get one cross-tenant answer the Falcon console can't compose. Every child CID is mirrored into one local store keyed by CID, so a single scorecard, vuln ranking, and stale-sensor sweep replace flipping Flight Control tenant by tenant.
 
