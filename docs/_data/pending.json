@@ -497,30 +497,30 @@
     "released_hash": "sha256:e9409a24c733193bca33cf43ec999ebc534c6190042c317e35293ddc3428e1fb"
   },
   "pandadoc": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "pandadoc-v0.1.11",
+    "latest_tag": "pandadoc-v0.1.12",
     "current_hash": "sha256:e23872c3fac3328788dc6d68993c155130f9f9e6dd08fd127613d280c64c5bcc",
     "released_hash": "sha256:e23872c3fac3328788dc6d68993c155130f9f9e6dd08fd127613d280c64c5bcc"
   },
   "pax8": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "pax8-v0.1.13",
+    "latest_tag": "pax8-v0.1.14",
     "current_hash": "sha256:07b7a809d6485b8b0813aa18b9bdd6a85b585370cf4184de87b70b94dc5803c0",
     "released_hash": "sha256:07b7a809d6485b8b0813aa18b9bdd6a85b585370cf4184de87b70b94dc5803c0"
   },
   "pipedrive": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "pipedrive-v0.1.11",
+    "latest_tag": "pipedrive-v0.1.12",
     "current_hash": "sha256:3fa75976b79a08ff450c1552a5c4d3bdd1ca2035fb348672c2f5646499f40e69",
     "released_hash": "sha256:3fa75976b79a08ff450c1552a5c4d3bdd1ca2035fb348672c2f5646499f40e69"
   },
   "proofpoint": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "proofpoint-v0.1.11",
+    "latest_tag": "proofpoint-v0.1.12",
     "current_hash": "sha256:7c50823284045bf0f02a15123c0b9d6a8f2b73813a84cf9d03f577a4ff3af30a",
     "released_hash": "sha256:7c50823284045bf0f02a15123c0b9d6a8f2b73813a84cf9d03f577a4ff3af30a"
   },

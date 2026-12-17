@@ -503,28 +503,28 @@
       "type": "skill-md",
       "description": "Every PandaDoc endpoint, plus an offline document pipeline no other PandaDoc tool has - stalled deals, aging, recipient engagement, and open quote value from a local store. Trigger phrases: `check my pandadoc pipeline`, `which proposals are stalled`, `list pandadoc documents`, `create a document from a template`, `how much quote value is open`, `use pandadoc`, `run pandadoc`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pandadoc/SKILL.md",
-      "digest": "sha256:6aa9903b11a1b07d34d2cbb6bf87b26dc18270b8e9418da5b8243255c7eaaf22"
+      "digest": "sha256:6ab0a5080c9768a7a3fd7056746fed5632c1d9207f70ac73a139b9924244a30a"
     },
     {
       "name": "pax8",
       "type": "skill-md",
       "description": "Every Pax8 Partner API endpoint, plus an offline store that reconciles billing, tracks MRR, and catches usage overages no Pax8 tool surfaces. Trigger phrases: `reconcile pax8 billing`, `what is my pax8 mrr`, `list pax8 companies`, `check pax8 usage overages`, `pax8 customer 360`, `use pax8`, `run pax8-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pax8/SKILL.md",
-      "digest": "sha256:a66908203fcbd0daca118d678b6ed62b206710084a7b5e90d13d01beba19d47f"
+      "digest": "sha256:218cc5032cb669c3b0f7eac178f19e16bedc5dc20d252b161ad7e6053996ac79"
     },
     {
       "name": "pipedrive",
       "type": "skill-md",
       "description": "Full Pipedrive CRUD plus a local SQLite pipeline copy: stale deals, forecasts, aging, dupes, rep leaderboards. Trigger phrases: `which deals are going stale in pipedrive`, `what's my weighted pipeline forecast`, `who do I need to follow up with today`, `find duplicate contacts in pipedrive`, `show the sales rep leaderboard`, `use pipedrive`, `run pipedrive`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/pipedrive/SKILL.md",
-      "digest": "sha256:58cf07f09d3e06ad8048dbd98620c438620f89c4eff2c0763030a3ea50794dd6"
+      "digest": "sha256:66e433c851473a7b03122c52b2de261e67eef2ac51dca54d59efb436339edd23"
     },
     {
       "name": "proofpoint",
       "type": "skill-md",
       "description": "Every TAP Threat Insight endpoint, plus a local threat store that answers the cross-endpoint questions - who is both attacked and clicking, what touched this user - inside Proofpoint's punishing daily quotas. Trigger phrases: `pull proofpoint siem events`, `who are my VAPs`, `decode this urldefense link`, `proofpoint incident brief`, `top clickers this month`, `use proofpoint`, `run proofpoint-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/proofpoint/SKILL.md",
-      "digest": "sha256:1db7d3a0fc670a85ded0a83f6aa0c7c255ac1189052cacb628890a451c198342"
+      "digest": "sha256:6e61851ed3aefb32931ea74ee582266e77a58a90d5af58b994d28b3f07f10257"
     },
     {
       "name": "proxmox",

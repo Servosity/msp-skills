@@ -2630,7 +2630,7 @@ Governance: The skill reads everything through your PagerDuty REST API key and w
 
 Page: [PandaDoc](https://msp-skills.compoundingteams.com/skills/pandadoc.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pandadoc-v0.1.11/skills/pandadoc/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pandadoc-v0.1.12/skills/pandadoc/install.sh)
 
 Ask your AI "which proposals are stalled?" or "what's our open quote value?" and get the answer in seconds. PandaDoc's portal shows one document at a time and has no rollup for these. This skill syncs your documents, templates, and contacts into a local mirror, so cross-document questions - stalled deals, aging quotes, recipient engagement, dollars in-flight - become one instant query instead of a manual export-and-pivot.
 
@@ -2668,7 +2668,7 @@ Governance: Reads (pipeline, stalled, aging, value, search, list commands) are a
 
 Page: [Pax8](https://msp-skills.compoundingteams.com/skills/pax8.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pax8-v0.1.13/skills/pax8/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.sh)
 
 MSPs resell Microsoft, security, and backup through Pax8, then lose days each month reconciling its invoices against subscriptions and their PSA. Ask your AI "where is billing leaking this month," "what's my MRR and margin," or "which usage is about to overage," and get answers the Pax8 portal can't compose: invoices joined to subscriptions joined to usage, computed offline from a local mirror in one query instead of a CSV export and a spreadsheet.
 
@@ -2704,7 +2704,7 @@ Governance: The skill drives the pax8-cli and pax8-mcp binaries, authenticating 
 
 Page: [Pipedrive](https://msp-skills.compoundingteams.com/skills/pipedrive.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pipedrive-v0.1.11/skills/pipedrive/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pipedrive-v0.1.12/skills/pipedrive/install.sh)
 
 Ask your AI "which deals are dying and who do I call today," and get a ranked answer in seconds. The Pipedrive skill keeps a local copy of your pipeline so it can join deals, people, activities, and notes the portal shows on separate screens - surfacing stale deals by dollar at risk, a weighted forecast, stage bottlenecks, and rep leaderboards without exporting a single CSV.
 
@@ -2740,7 +2740,7 @@ Governance: The skill can read your whole pipeline and can create, update, and d
 
 Page: [Proofpoint TAP](https://msp-skills.compoundingteams.com/skills/proofpoint.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proofpoint-v0.1.11/skills/proofpoint/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proofpoint-v0.1.12/skills/proofpoint/install.sh)
 
 Proofpoint TAP's dashboard answers one threat, one clicker, one campaign at a time, and every SIEM pull spends against a hard daily quota. This skill backfills clicks, messages, campaigns, Very Attacked People, and clickers into a local SQLite store, then answers the questions the console can't: who is both heavily attacked and clicking, every event that touched one user, and a full incident brief from a single threatId - offline, in seconds.
 
