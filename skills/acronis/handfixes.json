@@ -2136,8 +2136,9 @@
    "asserts": [
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "var cleanResources []string // Hand-fix (handfixes.json rollup-completeness-per-resource)",
-     "min_count": 1
+     "contains": "var cleanResources []string",
+     "min_count": 1,
+     "code_only": true
     },
     {
      "file": "cli/internal/cli/sync.go",
@@ -2195,13 +2196,9 @@
    "asserts": [
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "// Hand-fix (handfixes.json dependent-failure-sync-error): every failed",
-     "min_count": 1
-    },
-    {
-     "file": "cli/internal/cli/sync.go",
-     "contains": "if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)",
-     "min_count": 3
+     "contains": "fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))",
+     "min_count": 10,
+     "code_only": true
     }
    ]
   },
@@ -2215,8 +2212,9 @@
    "asserts": [
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "pageLimitCap := 0 // Hand-fix (handfixes.json activities-timeout-shrink)",
-     "min_count": 1
+     "contains": "pageLimitCap := 0",
+     "min_count": 1,
+     "code_only": true
     },
     {
      "file": "cli/internal/cli/sync.go",
