@@ -3404,7 +3404,7 @@ Governance: This connector is read-only against SonicWall: no command changes a 
 
 Page: [Sophos Central](https://msp-skills.compoundingteams.com/skills/sophos-central.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sophos-central-v0.1.9/skills/sophos-central/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sophos-central-v0.1.10/skills/sophos-central/install.sh)
 
 Running Sophos Central for a book of customers? Ask your AI "what needs attention across every customer today," "which machines have tamper protection off," or "isolate WS-FIN-07" and get one answer instead of opening each tenant from the Partner Dashboard. One command refreshes every customer tenant into a local store, so triage, health ranking, gap checks and billing reconciliation run across the whole book at once.
 
@@ -3449,7 +3449,7 @@ Governance: The skill authenticates with a Sophos Central API credential you cre
 
 Page: [SuperOps](https://msp-skills.compoundingteams.com/skills/superops.md)
 Verification: Live-verified by @AvlCompCo (MSP) (2026-06-18)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/superops-v0.1.19/skills/superops/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/superops-v0.1.20/skills/superops/install.sh)
 
 SuperOps unifies PSA and RMM on one database, but the console still answers one entity at a time. Ask your AI "who's about to breach SLA, and on whose queue," "what's the full picture on Acme before the QBR," or "which endpoints are unpatched and actively alerting," and get cross-entity answers computed offline from a local SQLite mirror of your tenant - one query instead of five console screens or a scheduled report.
 
@@ -3485,7 +3485,7 @@ Governance: The skill drives the superops-cli and superops-mcp binaries, authent
 
 Page: [Syncro](https://msp-skills.compoundingteams.com/skills/syncro.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/syncro-v0.1.11/skills/syncro/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/syncro-v0.1.12/skills/syncro/install.sh)
 
 Ask your AI "which customers have logged time we never invoiced?" and get the unbilled hours ranked by customer in seconds - no report exports, no portal clicking. Syncro plus your agent answers billing-leakage, AR-aging, SLA-breach, and patch-gap questions across every customer at once, from one local mirror of your Syncro PSA and RMM data. Free, open source, runs on your laptop.
 
@@ -3522,7 +3522,7 @@ Governance: The skill is read-first: reporting, rollups, and cross-entity views 
 
 Page: [Synology](https://msp-skills.compoundingteams.com/skills/synology.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/synology-v0.1.5/skills/synology/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/synology-v0.1.6/skills/synology/install.sh)
 
 Ask your AI which client PCs and servers missed last night's Active Backup, which have not had a good backup in three days, and which NAS volumes are degraded or nearly full, and get one answer across every client NAS. DSM answers one NAS at a time in its own web UI. This logs in to each NAS you register, mirrors its Active Backup jobs and storage health into one local database, and answers from there.
 

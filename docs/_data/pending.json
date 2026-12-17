@@ -651,30 +651,30 @@
     "released_hash": "sha256:306752e87434e91ad86ce11f068202f9b417c6126fd6d581624665e2d9a8f729"
   },
   "sophos-central": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "sophos-central-v0.1.9",
+    "latest_tag": "sophos-central-v0.1.10",
     "current_hash": "sha256:824b4d7286e3c204e2984e78cb4310ca10a33586d8f5c40b9aa74c99144e3a30",
     "released_hash": "sha256:824b4d7286e3c204e2984e78cb4310ca10a33586d8f5c40b9aa74c99144e3a30"
   },
   "superops": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.20",
-    "latest_tag": "superops-v0.1.19",
+    "latest_tag": "superops-v0.1.20",
     "current_hash": "sha256:575e9e854ab44bf8e0282461b5a184ce3c0834d260dbde9b45220e027dcbd830",
     "released_hash": "sha256:575e9e854ab44bf8e0282461b5a184ce3c0834d260dbde9b45220e027dcbd830"
   },
   "syncro": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "syncro-v0.1.11",
+    "latest_tag": "syncro-v0.1.12",
     "current_hash": "sha256:5bf00ff271e2a0829bcd025ff9983bbb2ba0eb0bdc46d44e2d78c387a64aca96",
     "released_hash": "sha256:5bf00ff271e2a0829bcd025ff9983bbb2ba0eb0bdc46d44e2d78c387a64aca96"
   },
   "synology": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "synology-v0.1.5",
+    "latest_tag": "synology-v0.1.6",
     "current_hash": "sha256:ac7f12e369fa8e3b2e37c488ba3f7829e6456cc78b64b92cfd96f62a6d1a3e82",
     "released_hash": "sha256:ac7f12e369fa8e3b2e37c488ba3f7829e6456cc78b64b92cfd96f62a6d1a3e82"
   },
