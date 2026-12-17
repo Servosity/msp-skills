@@ -3648,7 +3648,7 @@ Governance: The skill drives td-synnex-cli and td-synnex-mcp with an ION access 
 
 Page: [ThreatDown](https://msp-skills.compoundingteams.com/skills/threatdown.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threatdown-v0.1.9/skills/threatdown/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threatdown-v0.1.10/skills/threatdown/install.sh)
 
 Ask your AI "which machines went dark this week?" or "which customer needs attention first?" and get one answer across every ThreatDown OneView site. OneView answers one site at a time, and its endpoint searches only take explicit account IDs. This skill resolves every site for you, ranks site health, reconciles seats, and its respond commands preview isolations, scans and reboots before any job is sent.
 
@@ -3688,7 +3688,7 @@ Governance: The skill is read-first: the fleet reports, seat reconciliation, thr
 
 Page: [ThreatLocker](https://msp-skills.compoundingteams.com/skills/threatlocker.md)
 Verification: Live-verified by @geekbrownbear (MSP) (2026-08-14)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threatlocker-v0.3.17/skills/threatlocker/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threatlocker-v0.3.18/skills/threatlocker/install.sh)
 
 Running ThreatLocker across a whole book of customer tenants? Ask your AI "what approvals are pending everywhere," "which agents went dark this week," or "which clients are about to lose audit evidence," and get one cross-tenant answer the Portal can't compose. Every tenant is mirrored into a local store, so one approval queue, one audit archive, and one health rollup replace dozens of one-tenant-at-a-time Portal logins.
 
@@ -3729,7 +3729,7 @@ Governance: The skill drives the threatlocker-cli and threatlocker-mcp binaries,
 
 Page: [3CX](https://msp-skills.compoundingteams.com/skills/threecx.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.6/skills/threecx/install.sh)
 
 Ask which client's 3CX phone system needs you today and get one ranked answer across every PBX you manage: trunks down, builds behind, licences and maintenance running out, backups gone stale. Each PBX keeps its own API credential, nothing is cached between runs, and the full 3CX Configuration API stays one command away on any single system.
 

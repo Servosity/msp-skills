@@ -699,21 +699,21 @@
       "type": "skill-md",
       "description": "Use when the user asks to find ThreatDown (Malwarebytes) OneView endpoints that stopped checking in across customer sites, rank sites by what needs attention, reconcile seats before billing, triage detections and threats spreading across customers, profile one customer site, isolate, scan, reboot, update or release endpoints with a preview first, or find response jobs that never ran. Trigger phrases: `which endpoints haven't checked in`, `isolate this machine in threatdown`, `threatdown fleet health`, `malwarebytes oneview detections`, `use threatdown`, `run threatdown`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threatdown/SKILL.md",
-      "digest": "sha256:e325f51aeee79a1bb83a28c6b56e9620ac11e4eec7a7d2a9119f3269572cc122"
+      "digest": "sha256:26117158673a0f97a94898e75edd9c45af888b4fed9199efd3ef7972a62221f1"
     },
     {
       "name": "threatlocker",
       "type": "skill-md",
       "description": "Every ThreatLocker Portal API feature, plus the write operations the read-only tools lack and a cross-tenant offline store no other ThreatLocker tool has. Trigger phrases: `triage threatlocker approvals`, `approve this hash across all tenants`, `export the threatlocker audit log`, `which threatlocker agents are offline`, `why is threatlocker returning 401`, `use threatlocker`, `run threatlocker`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threatlocker/SKILL.md",
-      "digest": "sha256:e715ff1cdfd08eabe93f2c0109a39ec8eb6a597bcf3408e83c2526680950acf7"
+      "digest": "sha256:6622e7b2fb87796417534fe454e27344ecbb2056be0fabeff29d77f3a9a1092e"
     },
     {
       "name": "threecx",
       "type": "skill-md",
       "description": "Run every client's 3CX phone system from one CLI: trunk, version, licence and backup health across the whole fleet, plus the full Configuration API on any single PBX. Trigger phrases: `check all our 3CX phone systems`, `which client has a 3CX trunk down`, `3CX licence renewals this quarter`, `which PBXes are behind on 3CX updates`, `are 3CX backups running for every client`, `find broken 3CX call routing`, `what changed on our phone systems overnight`, `use threecx`, `run threecx`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threecx/SKILL.md",
-      "digest": "sha256:6c13ef7b390a2a75c81fba43bdc6d98d24871f00ef5b09a47743f20a656ca46c"
+      "digest": "sha256:d3c2a2ee77895cce6d7a6bbc9e946245b27245a4ffe5303309768f3f02cb3382"
     },
     {
       "name": "unifi-network",

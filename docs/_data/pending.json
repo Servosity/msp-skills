@@ -693,23 +693,23 @@
     "released_hash": "sha256:601105bfea146452310e19490dac660126b4391781ec60a837cf1cef590ce875"
   },
   "threatdown": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "threatdown-v0.1.9",
+    "latest_tag": "threatdown-v0.1.10",
     "current_hash": "sha256:c6a2210ad0bed0cdb248bb1597ba7803e9eb822af8d6496c8931ce712e65b992",
     "released_hash": "sha256:c6a2210ad0bed0cdb248bb1597ba7803e9eb822af8d6496c8931ce712e65b992"
   },
   "threatlocker": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.3.18",
-    "latest_tag": "threatlocker-v0.3.17",
+    "latest_tag": "threatlocker-v0.3.18",
     "current_hash": "sha256:84d93a82b7f18e6a72f04751dd67adea8416bbe578173626fff57bf2a06a8c93",
     "released_hash": "sha256:84d93a82b7f18e6a72f04751dd67adea8416bbe578173626fff57bf2a06a8c93"
   },
   "threecx": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "threecx-v0.1.5",
+    "latest_tag": "threecx-v0.1.6",
     "current_hash": "sha256:443fe7afbeb1a57bdc341f20a1229a8cd557dfc5995217d9e77c5cc0c041991c",
     "released_hash": "sha256:443fe7afbeb1a57bdc341f20a1229a8cd557dfc5995217d9e77c5cc0c041991c"
   },
