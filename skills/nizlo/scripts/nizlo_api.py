@@ -9,6 +9,7 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPException
+import re
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, urlunsplit
@@ -23,6 +24,9 @@ ALLOWED_PATHS = {
     "devices": "/devices",
     "alerts": "/alerts",
 }
+
+
+TOKEN_CHARS = re.compile(r"[A-Za-z0-9._~+/=-]+")
 
 
 class ClientError(RuntimeError):
@@ -60,6 +64,15 @@ def normalized_base_url(value: str) -> str:
         raise ClientError("NIZLO_BASE_URL must be an absolute HTTPS URL")
     if parts.query or parts.fragment:
         raise ClientError("NIZLO_BASE_URL must not contain a query or fragment")
+    if "@" in parts.netloc:
+        raise ClientError("NIZLO_BASE_URL must not contain a username or password")
+    # The token goes wherever this points, and an agent can be talked into
+    # setting the variable, so only Nizlo's own domain is accepted.
+    host = (parts.hostname or "").lower()
+    if parts.port not in (None, 443) or not (
+        host == "nizlo.com" or host.endswith(".nizlo.com")
+    ):
+        raise ClientError("NIZLO_BASE_URL must be an https://*.nizlo.com API root")
     return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
 
@@ -75,15 +88,31 @@ def build_url(base_url: str, command: str, params: dict[str, Any]) -> str:
 
 
 def redact(text: str, token: str) -> str:
-    """Remove a bearer token and bound diagnostic response text."""
-    safe = text.replace(token, "[REDACTED]") if token else text
-    return safe[:1000]
+    """Remove the bearer token from printed text, however it is percent-encoded.
+
+    Each token character matches itself or its %HH form (either hex case), so
+    raw, quote(), quote_plus() and fully encoded echoes are all caught. Tokens
+    are limited to TOKEN_CHARS, which JSON escaping leaves unchanged.
+    """
+    if not token:
+        return text
+    pattern = "".join(
+        "(?:%s|%%%s)" % (re.escape(c), "".join(
+            "[%s%s]" % (d.upper(), d.lower()) if d.isalpha() else d
+            for d in "%02x" % ord(c)
+        ))
+        for c in token
+    )
+    return re.sub(pattern, "[REDACTED]", text)
 
 
 def request_json(url: str, token: str) -> Any:
     """GET one API URL and return its decoded JSON response."""
     if not token:
         raise ClientError("NIZLO_API_TOKEN is required for live queries")
+    if not TOKEN_CHARS.fullmatch(token):
+        # Checked here so a malformed value never reaches an exception message.
+        raise ClientError("NIZLO_API_TOKEN contains characters a token cannot have")
     request = Request(
         url,
         headers={
@@ -97,10 +126,8 @@ def request_json(url: str, token: str) -> Any:
         with open_request(request, timeout=30) as response:
             return json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
-        body = exc.read(4096).decode("utf-8", errors="replace")
-        raise ClientError(
-            f"Nizlo API returned HTTP {exc.code}: {redact(body, token)}"
-        ) from None
+        # The body is not echoed: it can carry the token in encoded forms.
+        raise ClientError(f"Nizlo API returned HTTP {exc.code}") from None
     except URLError as exc:
         raise ClientError(
             f"Unable to reach the Nizlo API: {type(exc.reason).__name__}"
@@ -146,11 +173,6 @@ def add_paging(parser: argparse.ArgumentParser) -> None:
 def parser() -> argparse.ArgumentParser:
     """Build the command-line parser for supported read-only workflows."""
     root = argparse.ArgumentParser(description=__doc__)
-    root.add_argument(
-        "--base-url",
-        default=os.environ.get("NIZLO_BASE_URL", DEFAULT_BASE_URL),
-        help="Nizlo API root (default: %(default)s)",
-    )
     root.add_argument(
         "--selfcheck",
         action="store_true",
@@ -218,7 +240,7 @@ def parser() -> argparse.ArgumentParser:
 
 def command_params(args: argparse.Namespace) -> dict[str, Any]:
     """Translate parsed CLI flags into Nizlo API query parameters."""
-    ignored = {"base_url", "selfcheck", "command"}
+    ignored = {"selfcheck", "command"}
     params = {
         key.replace("_", "-") if key == "page_size" else key: value
         for key, value in vars(args).items()
@@ -373,21 +395,55 @@ def fetch_stale_endpoints(
 
 def selfcheck() -> None:
     """Validate routing, redaction, and stale-report logic without network I/O."""
-    base = "https://example.invalid/api/v1/"
+    if not __debug__:
+        raise ClientError("--selfcheck needs assertions; run it without python -O")
+    base = "https://app.nizlo.com/api/v1/"
     assert build_url(base, "dashboard", {}) == (
-        "https://example.invalid/api/v1/dashboard/summary"
+        "https://app.nizlo.com/api/v1/dashboard/summary"
     )
     assert build_url(base, "devices", {"status": "offline", "pageSize": 25}) == (
-        "https://example.invalid/api/v1/devices?status=offline&pageSize=25"
+        "https://app.nizlo.com/api/v1/devices?status=offline&pageSize=25"
     )
+    normalized_base_url("https://app.nizlo.com/api/v1/")
     secret = "nizlo_pat_selfcheck_secret"
     assert secret not in redact(f"failed for {secret}", secret)
+    hex_echo = "".join("%%%02x" % b for b in secret.encode())
+    assert "[REDACTED]" == redact(hex_echo, secret)
+    from urllib.parse import quote, quote_plus
+
+    symbol_secret = "nizlo_pat_A+B/C="
+    for echo in (quote(symbol_secret), quote_plus(symbol_secret), symbol_secret):
+        assert redact(json.dumps({"echo": echo}), symbol_secret) == (
+            '{"echo": "[REDACTED]"}'
+        ), echo
+    for bad_token in ('pat_A"B', "pat\\C", "pat\nD", "pat E"):
+        try:
+            request_json(base + "dashboard/summary", bad_token)
+        except ClientError as exc:
+            assert bad_token not in str(exc)
+        else:
+            raise AssertionError("malformed token was accepted")
     try:
         build_url(base, "mutate", {})
     except ClientError:
         pass
     else:
         raise AssertionError("route allowlist accepted an unknown command")
+    for bad in (
+        "https://user:pass@app.nizlo.com/api/v1",
+        "http://app.nizlo.com/api/v1",
+        "https://attacker.example/api/v1",
+        "https://nizlo.com.attacker.example/api/v1",
+        "https://app.nizlo.com:8443/api/v1",
+    ):
+        try:
+            normalized_base_url(bad)
+        except ClientError:
+            pass
+        else:
+            raise AssertionError(f"unsafe API root accepted: {bad}")
+    if any(a.dest == "base_url" for a in parser()._actions):
+        raise AssertionError("the API root must not be settable from the command line")
     report = build_stale_report(
         [
             {
@@ -494,12 +550,15 @@ def main() -> int:
     if not args.command:
         parser().error("a command is required unless --selfcheck is used")
     token = os.environ.get("NIZLO_API_TOKEN", "")
+    # The API root is read only from the environment, never from a flag, so an
+    # agent cannot be talked into sending the token to another host per call.
+    base_url = os.environ.get("NIZLO_BASE_URL") or DEFAULT_BASE_URL
     if args.command == "stale-endpoints":
-        result = fetch_stale_endpoints(args.base_url, token, args.days, args.page_size)
+        result = fetch_stale_endpoints(base_url, token, args.days, args.page_size)
     else:
-        url = build_url(args.base_url, args.command, command_params(args))
+        url = build_url(base_url, args.command, command_params(args))
         result = request_json(url, token)
-    print(json.dumps(result, indent=2, sort_keys=True))
+    print(redact(json.dumps(result, indent=2, sort_keys=True), token))
     return 0
 
 

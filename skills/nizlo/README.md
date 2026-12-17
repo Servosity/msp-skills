@@ -39,16 +39,19 @@ that route, use the endpoint and alert lists for fleet triage.
 
 1. In Nizlo, open **Admin > API access** and create a short-lived personal token
    with the minimum permissions required.
-2. Put the one-time value in `NIZLO_API_TOKEN` locally. Never paste it into chat
-   or commit it.
-3. Run the offline check, then a read-only query:
+2. Put the one-time value in `NIZLO_API_TOKEN` locally, read at a hidden
+   prompt (`read -rs NIZLO_API_TOKEN && export NIZLO_API_TOKEN` on macOS or
+   Linux; `$env:NIZLO_API_TOKEN = Read-Host -MaskInput 'Nizlo token'` in
+   PowerShell 7.1+). Never paste it into chat or commit it.
+3. Run the offline check, then a read-only query (use `python` instead of
+   `python3` on Windows):
 
 ```bash
-python skills/nizlo/scripts/nizlo_api.py --selfcheck
-python skills/nizlo/scripts/nizlo_api.py dashboard
-python skills/nizlo/scripts/nizlo_api.py devices --status offline --page-size 100
-python skills/nizlo/scripts/nizlo_api.py stale-endpoints --days 7
-python skills/nizlo/scripts/nizlo_api.py alerts --status active --severity critical
+python3 skills/nizlo/scripts/nizlo_api.py --selfcheck
+python3 skills/nizlo/scripts/nizlo_api.py dashboard
+python3 skills/nizlo/scripts/nizlo_api.py devices --status offline --page-size 100
+python3 skills/nizlo/scripts/nizlo_api.py stale-endpoints --days 7
+python3 skills/nizlo/scripts/nizlo_api.py alerts --status active --severity critical
 ```
 
 The `stale-endpoints` workflow retrieves all active endpoint pages, applies the
@@ -57,9 +60,10 @@ name so same-named customers remain separate. Its JSON includes each endpoint's
 ID, display name or hostname, OS, and exact `lastSeenAt` value; endpoints never
 seen are included with a null timestamp.
 
-Nizlo Cloud uses `https://app.nizlo.com/api/v1` by default. An authorized
-self-hosted or alternate deployment can set `NIZLO_BASE_URL` to its HTTPS API
-root.
+Nizlo Cloud uses `https://app.nizlo.com/api/v1` by default. If Nizlo gives you
+a different API root, set `NIZLO_BASE_URL` to it yourself. The helper accepts
+only `https://` hosts on `nizlo.com` or its subdomains, because the token is
+sent to that origin; there is deliberately no command-line flag for it.
 
 ## Authentication model
 
