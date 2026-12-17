@@ -1351,6 +1351,22 @@ def _reviewed_stdio_only() -> dict[str, str]:
 REVIEWED_STDIO_ONLY = _reviewed_stdio_only()
 
 
+def build_env_bindable(cli_dir: Path) -> bool:
+    """Whether a build in cli_dir compiles exactly the git-tracked tree that
+    cli_hash.py hashes: no untracked file under cli/ (cli_hash ignores it, Go
+    may not), no GOFLAGS, no GOWORK, a module-mode GO111MODULE. Raises on a
+    git or go failure; built_source treats that as unbound."""
+    extra = subprocess.run(["git", "ls-files", "--others", "--", "."],
+                           cwd=cli_dir, check=True, capture_output=True, timeout=10)
+    if extra.stdout:
+        return False
+    go_env = subprocess.run(["go", "env", "-json", "GOFLAGS", "GOWORK", "GO111MODULE"],
+                            cwd=cli_dir, check=True, capture_output=True, timeout=10)
+    options = json.loads(go_env.stdout)
+    return not (options["GOFLAGS"] or options["GOWORK"] not in ("", "off")
+                or options["GO111MODULE"] not in ("", "on", "auto"))
+
+
 def built_source(ctx: Ctx) -> dict | None:
     """The identity of the cli/ tree this run builds: its cli_hash.py hash
     (the cli_hash_at_release hash), whatever it is, and whether
@@ -1362,17 +1378,9 @@ def built_source(ctx: Ctx) -> dict | None:
     only a listed, matching hash turns that proof into a SKIP."""
     cli_dir = ctx.skill / "cli"
     try:
-        extra = subprocess.run(["git", "ls-files", "--others", "--", "."],
-                               cwd=cli_dir, check=True, capture_output=True, timeout=10)
-        if extra.stdout:
+        if not build_env_bindable(cli_dir):
             return None
         current = compute_cli_hash(cli_dir)
-        go_env = subprocess.run(["go", "env", "-json", "GOFLAGS", "GOWORK", "GO111MODULE"],
-                                cwd=cli_dir, check=True, capture_output=True, timeout=10)
-        options = json.loads(go_env.stdout)
-        if (options["GOFLAGS"] or options["GOWORK"] not in ("", "off")
-                or options["GO111MODULE"] not in ("", "on", "auto")):
-            return None
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return None
     if not isinstance(current, str) or not current.startswith("sha256:"):
@@ -1753,7 +1761,15 @@ for line in sys.stdin:
     print(json.dumps(dict(jsonrpc="2.0", id=msg["id"], result=result)), flush=True)
 """
     bad = 0
-    with tempfile.TemporaryDirectory() as tmp:
+    # Controlled fixtures, independent of the host: a clean Go environment, a
+    # fixed source hash and this test's own stdio_only_mcp list. The
+    # production guards in build_env_bindable are exercised separately below.
+    current = "sha256:" + "f1" * 32
+    me = sys.modules[__name__]
+    with (tempfile.TemporaryDirectory() as tmp,
+          patch.object(me, "build_env_bindable", return_value=True),
+          patch.object(me, "compute_cli_hash", return_value=current),
+          patch.dict(REVIEWED_STDIO_ONLY, {"levelio": current}, clear=True)):
         root = Path(tmp)
         ctx = Ctx("levelio", root / "evidence", root / "scratch")
         ctx.names["http_token"] = "LEVELIO_MCP_HTTP_TOKEN"
@@ -1793,7 +1809,6 @@ for line in sys.stdin:
         # Enrollment: the proof does not depend on the list. An unlisted or
         # hash-changed stdio-only build is proved with its current hash (the
         # verdict still comes from the HTTP checks); an HTTP-serving one is not.
-        current = compute_cli_hash(ctx.skill / "cli")
         for case, listed, mode, want_proved in (
                 ("unlisted stdio-only", {}, "stdio-only", True),
                 ("listed at an older hash, stdio-only", {ctx.slug: "sha256:" + "0" * 64}, "stdio-only", True),
@@ -1815,6 +1830,35 @@ for line in sys.stdin:
             bad += not ok
             print(f"  [{'PASS' if ok else 'FAIL'}] Feature 3 enrollment, {case}: {got['verdict']}, "
                   f"proved={record['proved']}, source_sha256={'current' if record['source_sha256'] == current else record['source_sha256']}")
+    # The production binding guards, against a throwaway git tree with the Go
+    # environment set explicitly (GOENV=off so no host go.env leaks in).
+    if not (shutil.which("git") and shutil.which("go")):
+        print("  [SKIP] Feature 3 binding guards: git or go not on PATH")
+        return bad
+    with tempfile.TemporaryDirectory() as tmp:
+        cli_dir = Path(tmp)
+        subprocess.run(["git", "init", "-q"], cwd=cli_dir, check=True, timeout=10)
+        (cli_dir / "go.mod").write_text("module fixture\n")
+        subprocess.run(["git", "add", "go.mod"], cwd=cli_dir, check=True, timeout=10)
+        clean = {"GOENV": "off", "GOFLAGS": "", "GOWORK": "off", "GO111MODULE": ""}
+        for label, env, untracked, want in (
+                ("clean environment", clean, False, True),
+                ("GOFLAGS=-mod=readonly", {**clean, "GOFLAGS": "-mod=readonly"}, False, False),
+                ("a GOWORK file", {**clean, "GOWORK": str(cli_dir / "go.work")}, False, False),
+                ("GO111MODULE=off", {**clean, "GO111MODULE": "off"}, False, False),
+                ("an untracked file", clean, True, False)):
+            extra = cli_dir / "extra.go"
+            extra.unlink(missing_ok=True)
+            if untracked:
+                extra.write_text("package fixture\n")
+            with patch.dict(os.environ, env):
+                try:
+                    got = build_env_bindable(cli_dir)
+                except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+                    got = f"raised {type(exc).__name__}"
+            ok = got is want
+            bad += not ok
+            print(f"  [{'PASS' if ok else 'FAIL'}] Feature 3 binding guard, {label}: bindable={got} (want {want})")
     return bad
 
 
