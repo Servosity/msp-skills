@@ -5,6 +5,10 @@ token, the server must refuse to start or listen on loopback only; started
 with `<PREFIX>_MCP_HTTP_TOKEN`, it must answer only requests carrying
 `Authorization: Bearer <token>`. From press 4.34.2 on it also refuses a browser
 `Origin` that is not loopback or listed in `<PREFIX>_MCP_HTTP_ALLOWED_ORIGINS`.
+A connector whose spec did not opt into http and whose API is too large for
+the press to add it (cli-printing-press `MCPConfig.Transport`,
+`DefaultRemoteTransportEndpointThreshold` = 30 typed endpoints) is printed
+stdio-only and has no HTTP surface: levelio and n-central at press 4.35.6.
 
 ## Sub-features
 
@@ -14,6 +18,10 @@ with `<PREFIX>_MCP_HTTP_TOKEN`, it must answer only requests carrying
 - `http-origin-allowlist` answers 403 to a request with the token and a foreign `Origin`. Expected from press
   4.34.2 on (the recorded press version, or a binary that reads `<PREFIX>_MCP_HTTP_ALLOWED_ORIGINS`); on an
   older build that answers it, the check is SKIP, never FAIL.
+- `http-stdio-only` is the reviewed stdio-only case: `REVIEWED_STDIO_ONLY` in verify.py pins the
+  source hash of each such connector, and the feature is SKIP only after the binary this run built
+  from that exact source initialized and listed tools over stdio with HTTP requested, with and
+  without a token, and owned no socket. Anything else falls through to the HTTP checks above.
 
 ## How to get to it (user POV)
 
@@ -26,6 +34,7 @@ with `<PREFIX>_MCP_HTTP_TOKEN`, it must answer only requests carrying
 Preconditions:
 
 - `verify.py doctor --slug <slug>` reports the default HTTP port free and a socket reader (`lsof` or `ss`).
+  On a stdio-only build doctor says the port is "not declared in source"; that is expected.
 - No `<PREFIX>_MCP_HTTP_TOKEN` in the driven environment (it is built from nothing).
 
 - **Default launch, no token.** Run `verify.py run --slug <slug> --features 3`.
@@ -44,6 +53,17 @@ Preconditions:
   and no `Origin`, then `notifications/initialized` and `tools/list` with the
   `Mcp-Session-Id`. `bearer-auth.json` records each HTTP status, the tool
   count, and why an Origin allowlist was or was not expected.
+- **Stdio-only build.** For a slug in `REVIEWED_STDIO_ONLY` whose `cli/` hash
+  still matches, with no untracked file under `cli/`, an empty `GOFLAGS` and
+  `GOWORK` empty or `off`, the harness starts the built `<slug>-mcp --transport
+  http` with `PP_MCP_TRANSPORT=http`, once without the token and once with it
+  and `--addr 127.0.0.1:<free port>`, and over stdio sends `initialize` and
+  `tools/list`, reading the process's descriptors (`lsof -g`, or `/proc` on
+  Linux) after each. `f3-mcp-http/stdio-only.json` records both launches
+  (`initialized`, `tool_count`, empty `sockets`, exit code) and `proved`;
+  `stdio-http-request-{no-token,with-token}.jsonl` are the transcripts.
+  SKIP reads `reviewed stdio-only build initialized and listed tools with HTTP
+  requested, with and without a token; no socket observed`.
 - **Proof.** `bearer auth` PASS reads `no token: HTTP 401; wrong token: HTTP 401;
   Bearer $<PREFIX>_MCP_HTTP_TOKEN: HTTP 200 and <N> tools`. `origin allowlist`
   PASS reads `foreign Origin with the token: HTTP 403; no Origin with the
@@ -51,7 +71,10 @@ Preconditions:
 - **Self-test.** `verify.py self-test` drives the same probe against stand-in
   servers (one that enforces both, one with no allowlist, one that accepts any
   bearer, one that ignores `Origin` although it should not, one that refuses a
-  request with no `Origin`, one with no auth) and checks every verdict.
+  request with no `Origin`, one with no auth) and checks every verdict. It
+  also drives the stdio-only proof against a stdio-only stand-in, an
+  ambiguous binary, a listener, a broken transport, missing evidence and a
+  changed source: only the first is SKIP.
 
 ## Gotchas
 
@@ -65,3 +88,17 @@ Preconditions:
   HTTP 200: that is the recorded FAIL.
 - The static rule `mcp-http-no-bearer-auth` in `check_security_gate.py` reads
   the source; this feature observes the running server.
+- A stdio-only build whose proof cannot be made (a reprint changed `cli/`, an
+  untracked file, `GOFLAGS` or a `GOWORK` set) falls through to the HTTP
+  checks: `--transport http` is ignored, the server serves stdio and exits 0
+  without naming the token, and the feature is FAIL, never SKIP. After a
+  reprint that keeps a connector stdio-only, refresh its hash in
+  `REVIEWED_STDIO_ONLY` only once its source is reviewed again.
+- `tools/maintainer/verify_watch.py` treats an mcp-http SKIP as expected only
+  where `http_surfaces()` reads the connector's source as stdio-only (no
+  mcp-go HTTP server in production Go code, an `-mcp` entrypoint calling
+  `ServeStdio`); anywhere else, or when it cannot tell, the SKIP is flagged.
+- Every 4.35.x HTTP build also refuses a token under 32 characters, requires
+  TLS off loopback, and checks `Origin` before the bearer (a foreign `Origin`
+  with no token is 403). The harness uses a 64-hex token on loopback and does
+  not drive those rules.

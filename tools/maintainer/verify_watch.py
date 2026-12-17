@@ -14,7 +14,9 @@ each ONE GitHub issue that is opened, updated in place, or closed:
                         at all in the window, so (b) and (c) cannot be checked;
                     (c) a feature SKIPs on a connector whose press version should
                         have it (install and mcp-stdio always; every feature from
-                        press 4.34.0 on);
+                        press 4.34.0 on, except write-gating where the connector
+                        has no <slug>_execute and mcp-http where its MCP source
+                        is stdio-only);
                     (d) maintained_at is 30 or more days old.
   press-watch       mvanhorn/cli-printing-press has a release newer than the
                     fleet's newest printing_press_version. Input for the reprint
@@ -153,6 +155,38 @@ def write_surfaces(root: Path) -> dict[str, bool]:
     return out
 
 
+# mcp-go's network servers. Any of them anywhere in a connector's production Go
+# source means it can serve MCP over HTTP.
+_HTTP_SERVER = re.compile(r"\b(?:NewStreamableHTTPServer|NewSSEServer)\b")
+_SERVE_STDIO = re.compile(r"\bServeStdio\(")
+
+
+def http_surfaces(root: Path) -> dict[str, bool]:
+    """{slug: its MCP server can serve HTTP} for every connector whose answer is
+    readable from source. The press compiles the http transport in only when the
+    spec opts in or resolves it (cli-printing-press MCPConfig.Transport,
+    DefaultRemoteTransportEndpointThreshold), so a press version alone does not
+    promise feature 3: levelio and n-central at 4.35.6 are stdio-only.
+
+    True: some production .go file (never a _test.go) under cli/ starts an
+    mcp-go HTTP server. False: none does, and a cli/cmd/*-mcp entrypoint calls
+    ServeStdio. Anything else (no entrypoint, unreadable source) is left out as
+    unknown, so an mcp-http SKIP on it is flagged."""
+    out: dict[str, bool] = {}
+    for cli in sorted((root / "skills").glob("*/cli")):
+        try:
+            prod = [f for f in sorted(cli.rglob("*.go")) if not f.name.endswith("_test.go")]
+            if any(_HTTP_SERVER.search(f.read_text(encoding="utf-8", errors="replace")) for f in prod):
+                out[cli.parent.name] = True
+                continue
+            entry = [f for f in prod if f.parent.parent == cli / "cmd" and f.parent.name.endswith("-mcp")]
+            if any(_SERVE_STDIO.search(f.read_text(encoding="utf-8", errors="replace")) for f in entry):
+                out[cli.parent.name] = False
+        except OSError:
+            continue
+    return out
+
+
 def load_stamp(path: Path) -> tuple[tuple[int, int, int], dt.date]:
     d = json.loads(path.read_text(encoding="utf-8"))
     return parse_version(d["maintained_at_press"]), dt.date.fromisoformat(d["maintained_at"])
@@ -234,11 +268,16 @@ def load_results(results: Path) -> dict[str, dict]:
 
 def map_reasons(fleet: dict, stamp_press, stamp_date, results: dict[str, dict] | None,
                 today: dt.date, window_days: int = WINDOW_DAYS,
-                write_surface: dict[str, bool] | None = None) -> list[str]:
+                write_surface: dict[str, bool] | None = None,
+                http_surface: dict[str, bool] | None = None) -> list[str]:
     """write_surface is write_surfaces(): {slug: has <slug>_execute}. The
     write-gating feature exists only where the press generated that tool, so a
-    write-gating SKIP is stale only when it is there or the answer is unknown."""
+    write-gating SKIP is stale only when it is there or the answer is unknown.
+    http_surface is http_surfaces(): {slug: its MCP server can serve HTTP}, and
+    mcp-http follows the same rule: a SKIP is stale unless the source is
+    stdio-only."""
     write_surface = write_surface or {}
+    http_surface = http_surface or {}
     reasons = []
     if fleet:
         newest = max(fleet.values())
@@ -271,6 +310,8 @@ def map_reasons(fleet: dict, stamp_press, stamp_date, results: dict[str, dict] |
                     reasons.append(f"(c) {slug} SKIPs {f}, which every press version has")
                 elif f == "write-gating" and write_surface.get(slug) is False:
                     continue  # no <slug>_execute: not code orchestration, or no write endpoint
+                elif f == "mcp-http" and http_surface.get(slug) is False:
+                    continue  # stdio-only MCP server: the spec did not opt into http
                 elif press is not None and press >= parse_version(ALL_FEATURES_SINCE):
                     reasons.append(f"(c) {slug} SKIPs {f} at press {vstr(press)}, which has it "
                                    f"(every feature exists from {ALL_FEATURES_SINCE})")
@@ -1070,7 +1111,8 @@ def run(args) -> int:
     print(f"fleet: {len(fleet)} connectors with a press version; newest "
           f"{vstr(max(fleet.values())) if fleet else 'none'}")
     if stamp_ok:
-        reasons = map_reasons(fleet, stamp_press, stamp_date, results, today, write_surface=write_surfaces(root))
+        reasons = map_reasons(fleet, stamp_press, stamp_date, results, today, write_surface=write_surfaces(root),
+                              http_surface=http_surfaces(root))
     else:
         reasons = [f"(d) {args.stamp} is unreadable, so when the map was maintained is unknown"]
     want = map_issue(reasons)
@@ -1180,6 +1222,21 @@ def self_test() -> int:
     old_w = {"cipp": {**healthy["cipp"], "features": {**healthy["cipp"]["features"], "write-gating": "SKIP"}}}
     expect(reasons(results=old_w, write_surface={"cipp": True}) == [],
            "(c) write-gating SKIP below press 4.34.0 -> silent even when _execute exists")
+    print("(c) mcp-http is expected only where the connector's MCP source can serve HTTP:")
+    hskip = {"x": {"slug": "x", "press_version": "4.35.6", "gate_exit": 0, "errors": [],
+                   "features": {f: "PASS" for f in FEATURE_IDS} | {"mcp-http": "SKIP"}}}
+    expect(reasons(results=hskip, http_surface={"x": False}) == [],
+           "(c) mcp-http SKIP at press 4.35.6, stdio-only MCP source -> silent")
+    r = reasons(results=hskip, http_surface={"x": True})
+    expect(len(r) == 1 and r[0].startswith("(c)") and "mcp-http" in r[0],
+           "(c) mcp-http SKIP at press 4.35.6 where the source serves HTTP -> stale")
+    r = reasons(results=hskip, http_surface={})
+    expect(len(r) == 1 and r[0].startswith("(c)") and "mcp-http" in r[0],
+           "(c) mcp-http SKIP where the HTTP surface is unknown -> stale (fails closed)")
+    r = reasons(results={"x": {**hskip["x"], "features": {**hskip["x"]["features"], "read-only": "SKIP"}}},
+                http_surface={"x": False})
+    expect(len(r) == 1 and "read-only" in r[0],
+           "(c) a stdio-only source excuses only mcp-http, never another feature's SKIP")
     code_w = {"mcp": {"orchestration": "code"}, "tools": [{"name": "a", "method": "GET"},
                                                           {"name": "b", "method": "post"}]}
     expect(expects_execute(code_w) is True, "tools manifest: code orchestration + a POST tool -> _execute")
@@ -1224,6 +1281,29 @@ def self_test() -> int:
         expect("s-test-only" not in ws and "no-mcp-dir" not in ws and "s-no-tools" not in ws,
                "no production MCP source registering a tool (only a _test.go, no directory, no NewTool) -> unknown")
         expect("bad" not in ws, "an unreadable tools manifest -> unknown (left out, so a SKIP fails closed)")
+    with tempfile.TemporaryDirectory(prefix="verify-watch-hs-") as td:
+        sk = Path(td) / "skills"
+        stdio_main = "package main\nfunc main() { server.ServeStdio(s) }\n"
+        http_main = stdio_main + "func h() { server.NewStreamableHTTPServer(s) }\n"
+        for slug, files in (("h-main", {"cmd/h-main-mcp/main.go": http_main}),
+                            ("h-elsewhere", {"cmd/h-elsewhere-mcp/main.go": stdio_main,
+                                             "internal/mcp/serve.go": "x := server.NewSSEServer(s)"}),
+                            ("stdio", {"cmd/stdio-mcp/main.go": stdio_main}),
+                            ("stdio-test-http", {"cmd/stdio-test-http-mcp/main.go": stdio_main,
+                                                 "cmd/stdio-test-http-mcp/main_test.go": http_main}),
+                            ("stdio-in-cli-cmd", {"cmd/stdio-in-cli-cmd-cli/main.go": stdio_main}),
+                            ("no-entry", {"internal/mcp/tools.go": "package mcp\n"})):
+            for rel, text in files.items():
+                f = sk / slug / "cli" / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(text, encoding="utf-8")
+        hs = http_surfaces(Path(td))
+        expect(hs.get("h-main") is True and hs.get("h-elsewhere") is True,
+               "http_surfaces: an mcp-go HTTP server in the entrypoint or anywhere in production source -> HTTP")
+        expect(hs.get("stdio") is False and hs.get("stdio-test-http") is False,
+               "http_surfaces: an -mcp entrypoint serving stdio, no HTTP server outside _test.go -> stdio-only")
+        expect("stdio-in-cli-cmd" not in hs and "no-entry" not in hs,
+               "http_surfaces: no -mcp entrypoint calling ServeStdio -> unknown (left out, so a SKIP fails closed)")
     r = reasons(stamp_date=today - dt.timedelta(days=30))
     expect(len(r) == 1 and r[0].startswith("(d)"), "(d) stamp 30 days old -> stale")
     expect(reasons(stamp_date=today - dt.timedelta(days=29)) == [], "(d) stamp 29 days old -> silent")

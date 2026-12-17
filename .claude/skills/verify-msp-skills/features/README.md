@@ -58,12 +58,13 @@ user-visible behavior, then exactly four H2 sections in this order:
 
 - [Install path](./install-path.md): `install.sh`, `--version`, `--help`, `doctor`.
 - [MCP stdio surface](./mcp-stdio.md): `initialize`, `tools/list`, one read call.
-- [MCP HTTP transport](./mcp-http.md): token-less default launch, bearer auth.
+- [MCP HTTP transport](./mcp-http.md): token-less default launch, bearer auth, Origin allowlist; SKIP on a reviewed stdio-only build.
 - [Write gating](./write-gating.md): preview first, send only on `confirm`.
 - [Read-only switch](./read-only-switch.md): `<PREFIX>_MCP_READ_ONLY=1` drops write tools.
 - [Local data](./local-data.md): store path in `doctor`, `local-data purge`, `<PREFIX>_NO_LOCAL_DATA=1`.
 
 Features 3 to 6 are expected to FAIL on connectors printed before press
 4.34.0 and to PASS after a reprint on it (write gating SKIPs on a connector
-without `<slug>_execute`); `verify.py report` shows the flip per slug with
-the press version beside it.
+without `<slug>_execute`, and MCP HTTP SKIPs on a reviewed stdio-only build
+such as levelio or n-central); `verify.py report` shows the flip per slug
+with the press version beside it.

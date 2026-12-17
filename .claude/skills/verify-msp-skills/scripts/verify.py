@@ -1082,7 +1082,7 @@ def f1_install(ctx: Ctx) -> dict:
         "--version": (PASS if ver["rc"] == 0 else FAIL,
                       f"rc={ver['rc']} {tail(ver['stdout'] or ver['stderr'], 1)}"
                       + ("" if ctx.version in ver["stdout"] else f" (manifest version {ctx.version} not shown)")),
-        "mcp --help": (PASS if hlp["rc"] == 0 else FAIL, f"rc={hlp['rc']}"),
+        "mcp --help": mcp_help_check(ctx, hlp),
         "doctor": (PASS if doc["rc"] == 0 and isinstance(report, dict) else FAIL,
                    f"rc={doc['rc']}, " + (f"{len(report)} report keys" if isinstance(report, dict)
                                           else "no JSON report")),
@@ -1093,6 +1093,23 @@ def f1_install(ctx: Ctx) -> dict:
 # --------------------------------------------------------------------------- #
 # Feature 2: MCP stdio surface.
 # --------------------------------------------------------------------------- #
+
+def mcp_help_check(ctx: Ctx, hlp: dict) -> tuple[str, str]:
+    """`<slug>-mcp --help` must exit 0; the reason records what it showed.
+    Whether the help listed the transport flags is recorded, not judged: a
+    reviewed stdio-only build (REVIEWED_STDIO_ONLY, matched source) parses no
+    flags, so --help starts the stdio server, which exits 0 at end of input;
+    and on a credential-kit build the flag package's os.Exit(0) after printing
+    usage skips the kit's output flush, so the help text is lost."""
+    if hlp["rc"] != 0:
+        return FAIL, f"rc={hlp['rc']}"
+    text = hlp["stdout"] + hlp["stderr"]
+    if re.search(r"^\s*-transport\b", text, re.M) and re.search(r"^\s*-addr\b", text, re.M):
+        return PASS, "rc=0, lists -transport and -addr"
+    if ctx.stdio_only_build:
+        return PASS, "rc=0; reviewed stdio-only build: no flags, --help is ignored and stdio ends at end of input"
+    return PASS, "rc=0, but no -transport and -addr flags were printed"
+
 
 def f2_mcp_stdio(ctx: Ctx) -> dict:
     d = ctx.fdir("f2-mcp-stdio")
@@ -1732,6 +1749,28 @@ for line in sys.stdin:
     return bad
 
 
+def mcp_help_self_test() -> int:
+    """Feature 1's `<slug>-mcp --help` check: the exit code judged both ways,
+    the flag listing recorded truthfully in the reason."""
+    go_help = ("Usage of x-mcp:\n  -addr string\n    \tbind address (default \"127.0.0.1:7777\")\n"
+               "  -transport string\n    \tMCP transport: stdio | http (default \"stdio\")\n")
+    bad = 0
+    for label, rc, stderr, stdio_only, want, says in (
+        ("flags listed", 0, go_help, None, PASS, "lists -transport and -addr"),
+        ("flags listed, nonzero exit", 2, go_help, None, FAIL, "rc=2"),
+        ("no help text, not a reviewed stdio-only build", 0, "", None, PASS, "no -transport and -addr"),
+        ("flag names only in prose", 0, "use -transport http\n", None, PASS, "no -transport and -addr"),
+        ("no flags, reviewed stdio-only build", 0, "", {"binary_sha256": "x"}, PASS, "stdio-only"),
+        ("reviewed stdio-only build, nonzero exit", 1, "", {"binary_sha256": "x"}, FAIL, "rc=1"),
+    ):
+        ctx = argparse.Namespace(stdio_only_build=stdio_only)
+        got, why = mcp_help_check(ctx, {"rc": rc, "stdout": "", "stderr": stderr})
+        ok = got == want and says in why
+        bad += not ok
+        print(f"  [{'PASS' if ok else 'FAIL'}] mcp --help, {label}: {got} {why!r} (want {want}, {says!r})")
+    return bad
+
+
 def self_test() -> int:
     """Drive probe_bearer against stand-in servers, one per behaviour, and
     check each verdict both ways."""
@@ -1785,6 +1824,7 @@ def self_test() -> int:
     bad += winrm_self_test()
     bad += ncentral_self_test()
     bad += write_choice_self_test()
+    bad += mcp_help_self_test()
     print("PASS: verify.py self-test" if not bad else f"FAIL: verify.py self-test ({bad} case(s))")
     return 0 if not bad else 1
 
@@ -2416,15 +2456,21 @@ def f5_read_only(ctx: Ctx) -> dict:
     write_json(d / "tools-default.json", default)
     write_json(d / f"tools-{var}.json", ro)
 
-    writes = [t["name"] for t in default if not is_read_tool(t)]
+    kept_names = {t.get("name") for t in ro}
+    dropped = [t["name"] for t in default if not is_read_tool(t) and t.get("name") not in kept_names]
+    # A tool annotated mcp:read-only-unless-flags stays listed under the switch,
+    # its write flags removed and itself re-annotated read-only.
+    narrowed = [t["name"] for t in default if not is_read_tool(t) and t.get("name") in kept_names]
     still = [t["name"] for t in ro if not is_read_tool(t)]
     if not ro:
         return verdict(FAIL, f"{var}=1 lists no tools at all")
     if still:
         return verdict(FAIL, f"{var}=1 (name from {src}) still lists {len(still)} write tool(s): "
                              f"{', '.join(still[:4])}{' ...' if len(still) > 4 else ''}")
-    return verdict(PASS, f"{var}=1 drops {len(writes)} write tool(s)"
-                         f"{' (' + ', '.join(writes[:3]) + ')' if writes else ''}; {len(ro)} read-only tools remain")
+    return verdict(PASS, f"{var}=1 drops {len(dropped)} write tool(s)"
+                         f"{' (' + ', '.join(dropped[:3]) + ')' if dropped else ''}"
+                         + (f"; {len(narrowed)} listed read-only instead ({', '.join(narrowed[:3])})"
+                            if narrowed else "") + f"; {len(ro)} read-only tools remain")
 
 
 # --------------------------------------------------------------------------- #

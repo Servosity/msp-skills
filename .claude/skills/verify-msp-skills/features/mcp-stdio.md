@@ -16,7 +16,7 @@ configured base URL with the configured credential and come back as an answer.
 - Configure the host with `"command": "<slug>-mcp"` and the env block from
   `skills/<slug>/mcp-install.md`, then ask the agent something that needs the API.
 - Endpoint connectors: the agent calls `<slug>_search`, then `<slug>_read`
-  (press 4.34) or `<slug>_execute` (older builds) with an `endpoint_id`.
+  (press 4.34 and later) or `<slug>_execute` (older builds) with an `endpoint_id`.
 - Typed connectors: the agent calls a typed tool annotated `readOnlyHint: true`.
 
 ## Driving it with verify.py
@@ -35,7 +35,9 @@ Preconditions:
 - **List tools.** `tools/list` (following `nextCursor`). `tools.json` holds
   every tool with its annotations; the count is in the verdict.
 - **Read call.** With `<slug>_search` present the harness searches `list`,
-  then calls `<slug>_read` with the first endpoint (GET first); without
+  then calls `<slug>_read` with up to five endpoints in turn (GET first, then
+  paths without placeholders), stopping at the first that reaches the vendor
+  (4.35 `_read` refuses a mutating GET, so the next one is tried); without
   `_read` it calls `<slug>_execute` with a read endpoint only (a GET, or an id
   ending `.list` or `.get`, which covers JSON-RPC APIs that read with POST).
   Otherwise it calls typed read-only tools, up to ten, until one reaches the
@@ -61,8 +63,11 @@ Preconditions:
   envelope. A client that rejects that generic reply after the request left
   correctly is ERROR (the harness cannot judge the answer), not FAIL.
 - `<slug>_get` describes an endpoint and calls nothing; it is never the read call.
-- Local-store tools (`sql`, `context`, learnings, recall) answer without the
-  vendor and do not count.
+  Whenever any `*_search` tool is listed, every `*_get` tool is skipped, on
+  typed connectors too (blumira's `msp_get`); other read tools remain.
+- Local-store tools (`sql`, `context`, learnings, recall, and the bare
+  `search` full-text tool of typed connectors such as levelio) answer without
+  the vendor and do not count, though an attempt on one counts toward the ten.
 - A server that exits before answering is FAIL with its stderr; a server that
   hangs past 60 seconds is ERROR.
 - CI's `check_mcp_gate.py` already proves in-process tools are not

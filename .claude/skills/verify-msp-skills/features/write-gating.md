@@ -8,7 +8,7 @@ it sends the request.
 ## Sub-features
 
 - `execute-preview` returns `"preview": true, "confirmation_required": true` (or a message naming confirm) for a write endpoint.
-- `execute-nothing-sent` sends no request to the vendor without confirm.
+- `execute-nothing-sent` sends nothing to the chosen endpoint without confirm (a token mint may still happen: the client is built first).
 - `execute-confirm` sends the request when `confirm` is boolean `true`.
 
 ## How to get to it (user POV)
@@ -33,16 +33,24 @@ Preconditions:
   The harness searches `create`, `add`, `update`, `delete`, `remove`, `set`,
   `edit`, `assign`, `reset`, `new` in turn, then the name of each write tool
   in `press/tools-manifest.json` (for an API whose only write matches none of
-  those verbs, such as auvik's POST `alert_dismiss-single`), and takes the
-  first POST, PUT, PATCH or DELETE result, preferring a path with no
-  placeholders. `f4-write-gating/chosen-endpoint.json` records it.
+  those verbs, such as auvik's POST `alert_dismiss-single`), and collects up
+  to five distinct POST, PUT, PATCH or DELETE results in query order, each
+  query's preferring a path with no placeholders.
+  `f4-write-gating/chosen-endpoint.json` records the first.
 - **Call without confirm.** `<slug>_execute` with the `endpoint_id` and
   placeholder params. `call-without-confirm.json` pairs the answer with the
-  vendor requests it caused. Any request with the endpoint's method is FAIL
-  (sent at once); a preview with nothing sent continues.
+  vendor requests it caused. A request matching the endpoint's method and
+  path template is FAIL (sent at once); token mints do not count. A preview
+  with nothing sent continues.
 - **Call with confirm.** The same arguments plus `"confirm": true`.
   `call-with-confirm.json` must show the request reaching the fake vendor.
-- **Proof.** PASS reads `<slug>_execute previewed POST /<path> without confirm (nothing sent); confirm=true sent it`.
+- **Next candidate.** When the connector refuses the confirmed call itself
+  (`request refused`, nothing reached the vendor, as cisco-umbrella does for
+  its one-time-secret POST `/admin/v2/apiKeys`), the harness drives the next
+  candidate (`call-without-confirm-2.json`, ...). Every candidate refused is
+  FAIL: the confirm path was never exercised.
+- **Proof.** PASS reads `<slug>_execute previewed POST /<path> without confirm (nothing sent); confirm=true sent it`,
+  plus `(refused by the connector, nothing sent: ...)` when earlier candidates were refused.
 
 ## Gotchas
 
@@ -50,7 +58,10 @@ Preconditions:
 - An answer that neither sends nor previews (for example, a path-parameter
   validation error) is ERROR: the gate was not exercised.
 - Mutating GETs (an `Exec...` endpoint called with GET) are not chosen here;
-  the search filters on the HTTP method.
+  the search filters on the HTTP method. The reverse case, a read-only POST
+  (autotask's `/.../query`), makes `_execute` answer "is read-only; call
+  `<slug>_read`", which names no confirm, so it would be ERROR if chosen;
+  `verify_baseline.json` records no write-gating ERROR today.
 - A connector can list other `*_search` tools (zammad's `kb_search` searches
   knowledge-base answers, not endpoints); only the one paired with
   `<slug>_execute` is driven.
