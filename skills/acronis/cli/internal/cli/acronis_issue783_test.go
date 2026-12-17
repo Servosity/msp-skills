@@ -116,6 +116,68 @@ func TestIssue783UnpagedListNamingACursorIsRefused(t *testing.T) {
 	}
 }
 
+func TestIssue783UnpagedListAnyContinuationIsRefused(t *testing.T) {
+	for _, body := range []string{
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"next_cursor":"page2"}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"has_more":true,"next":"page2"}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{"after":"page2"}}}`,
+		// An empty cursor in one place never cancels a continuation in another.
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"cursors":{"after":"page2"}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"next_cursor":"page2"}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{},"hasMore":true}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"links":{"next":"https://x/next"}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"next_url":"/api/2/tenants/t1/users?after=page2"}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"end_cursor":"page2"}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"_links":{"next":{"href":"/page2"}}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"pageInfo":{"hasNextPage":true,"endCursor":"c2"}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"meta":{"page":{"nextPageToken":"t2"}}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{},"links":[{"next_cursor":"page2"}]}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"a":{"b":{"c":{"d":{"e":{"f":{"g":{"after":"deep"}}}}}}}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"next_cursor":"page2","meta":{"n":1e400}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}},"next_cursor":1e-400}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"cursor":-0.0001}`,
+	} {
+		db := open783(t)
+		f := &fake783{get: func(string, map[string]string) (json.RawMessage, error) { return json.RawMessage(body), nil }}
+		var ev bytes.Buffer
+		res := syncDependentResource(context.Background(), f, db, dep783(t, "users"), "", true, 0, false, true, nil, &ev, 1)
+		if res.Err == nil {
+			t.Fatalf("%s: a continuation on an unpaginated list was certified; warn=%v events=%s", body, res.Warn, ev.String())
+		}
+	}
+	// A terminal page stays complete: no paging, or an empty cursors object.
+	for _, body := range []string{
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"]}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{}}}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{"before":"p0"}},"has_more":false}`,
+		`{"items":[{"name":"next","after":"x"}],"timestamp":"2026-01-01"}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"_links":{"self":{"href":"/users"},"prev":{"href":"/p0"}},"next":null,"has_more":false}`,
+		`{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"has_more":0,"next_cursor":""}`,
+	} {
+		db := open783(t)
+		f := &fake783{get: func(string, map[string]string) (json.RawMessage, error) { return json.RawMessage(body), nil }}
+		res := syncDependentResource(context.Background(), f, db, dep783(t, "users"), "", true, 0, false, true, nil, &bytes.Buffer{}, 1)
+		if res.Err != nil || res.Warn != nil {
+			t.Fatalf("%s: terminal page refused: err=%v warn=%v", body, res.Err, res.Warn)
+		}
+	}
+}
+
+func TestIssue783EveryFailedParentEmitsSyncError(t *testing.T) {
+	for name, c := range map[string]struct{ dep, body string }{
+		"malformed page":          {"users", `{"items":["00000001-8950-4804-8827-c6d78388e5b6"],"paging":{"cursors":{"after":null}}}`},
+		"has_more without cursor": {"usages", `{"items":[{"application_id":"a","name":"n","edition":"e","value":1}],"has_more":true}`},
+	} {
+		db := open783(t)
+		f := &fake783{get: func(string, map[string]string) (json.RawMessage, error) { return json.RawMessage(c.body), nil }}
+		var ev bytes.Buffer
+		res := syncDependentResource(context.Background(), f, db, dep783(t, c.dep), "", true, 0, false, true, nil, &ev, 1)
+		if res.Err == nil || !strings.Contains(ev.String(), `"event":"sync_error"`) {
+			t.Fatalf("%s: want a failure with sync_error; err=%v warn=%v events=%s", name, res.Err, res.Warn, ev.String())
+		}
+	}
+}
+
 func TestIssue783FailedDependentNamesItsReason(t *testing.T) {
 	db := open783(t)
 	// Items the store cannot key: the resource fails, and says why.
@@ -154,8 +216,25 @@ func TestIssue783ActivitiesTimeoutRetriesWithSmallerPage(t *testing.T) {
 		return nil, fmt.Errorf("GET: %w", context.DeadlineExceeded)
 	}}
 	res = syncResource(context.Background(), f2, db, "task-manager-v2-activities", "", true, 0, false, false, nil, &bytes.Buffer{})
-	if res.Err == nil || len(f2.calls) != 4 { // 100, 50, 25, 12
-		t.Fatalf("want failure after 4 attempts; err=%v calls=%d", res.Err, len(f2.calls))
+	if res.Err == nil || len(f2.calls) != 5 { // 100, 50, 25, 12, 10
+		t.Fatalf("want failure after 5 attempts; err=%v calls=%d", res.Err, len(f2.calls))
+	}
+
+	// A page that answers only at the floor of 10 completes.
+	f3 := &fake783{get: func(_ string, params map[string]string) (json.RawMessage, error) {
+		if params["limit"] != "10" {
+			return nil, fmt.Errorf("GET: %w", context.DeadlineExceeded)
+		}
+		return json.RawMessage(`{"items":[{"id":"a1","tenant_id":"t1"}],"cursors":{}}`), nil
+	}}
+	if res = syncResource(context.Background(), f3, db, "task-manager-v2-activities", "", true, 0, false, false, nil, &bytes.Buffer{}); res.Err != nil {
+		t.Fatalf("floor of 10 never tried: %v", res.Err)
+	}
+	// A cancelled context never retries.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, ok := acronisActivitiesShrink(ctx, "task-manager-v2-activities", context.DeadlineExceeded, 100); ok {
+		t.Fatal("cancelled context must not retry")
 	}
 
 	// Other resources never retry on a timeout here.
@@ -185,6 +264,18 @@ func TestIssue783RollupGateReadsOnlyWhatItNeeds(t *testing.T) {
 	err := acronisRequireCompleteMirror(db, "task-manager", "users", "offering_items")
 	if err == nil || !strings.Contains(err.Error(), "users, offering_items") {
 		t.Fatalf("want refusal naming users, offering_items; got %v", err)
+	}
+	// A binary that predates the per-resource record resets only the state row
+	// (UPDATE complete=0) when its sync starts, then rewrites the tables. The
+	// record left behind must not vouch for them.
+	if _, err := db.DB().Exec(`INSERT INTO acronis_mirror_state(id,complete) VALUES(1,0) ON CONFLICT(id) DO UPDATE SET complete=excluded.complete`); err != nil {
+		t.Fatal(err)
+	}
+	if err := acronisRequireCompleteMirror(db, "task-manager"); err == nil {
+		t.Fatal("a stale per-resource record outlived an older binary's sync")
+	}
+	if err := acronisSetMirrorState(db, false, "tenants", "agent-manager", "task-manager"); err != nil {
+		t.Fatal(err)
 	}
 	// The next sync clears the record before it writes anything.
 	if err := acronisSetMirrorState(db, false); err != nil {

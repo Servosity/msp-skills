@@ -2860,13 +2860,16 @@ func syncOneParent(
 			outcome.reason = "malformed_page"
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, err)
+			if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
 			break
 		}
 
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(dep.Name, path)...)
 		// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): the tenant users
 		// list is bare UUIDs; an unpaginated list naming a next cursor is refused.
-		if items, err = acronisDependentPage(dep.Name, data, items); err != nil {
+		if items, err = acronisDependentPage(dep.Name, data, items, nextCursor, hasMore); err != nil {
 			outcome.reason = "malformed_page"
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, err)
@@ -2902,6 +2905,9 @@ func syncOneParent(
 			outcome.reason = "cursor_unavailable"
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("%s parent %s: incomplete pagination", dep.Name, parentID)
+			if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
 			break
 		}
 		if hasMore && previousPageItemsSet && syncPageItemsEqual(previousPageItems, items) && syncPaginationPageIsStuck(pageSize.cursorType, cursor, nextCursor) {
@@ -3098,6 +3104,9 @@ func syncOneParent(
 				outcome.complete = false
 				outcome.reason = "reconcile_error"
 				rep.failure = fmt.Errorf("reconciling %s parent %s: %w", dep.Name, parentID, rerr)
+				if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+					fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+				}
 			} else {
 				// Always emit on a proven-complete sweep, even when deleted==0, so a
 				// clean run is observable (distinguishable from "reconcile never ran").

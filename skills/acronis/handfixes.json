@@ -2179,7 +2179,7 @@
     },
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "if items, err = acronisDependentPage(dep.Name, data, items); err != nil {",
+     "contains": "if items, err = acronisDependentPage(dep.Name, data, items, nextCursor, hasMore); err != nil {",
      "min_count": 1,
      "code_only": true
     }
@@ -2188,7 +2188,7 @@
   {
    "id": "dependent-failure-sync-error",
    "class": "generated-runtime",
-   "summary": "A dependent resource that fails because records could not be stored, or because no item had a primary key, emits a sync_error event naming the reason.",
+   "summary": "Every per-tenant failure in syncOneParent (malformed page, incomplete pagination, records not stored, and the existing sites) and the no-primary-key aggregate emit a sync_error event naming the reason.",
    "why": "Issue #783: users failed on every run with no sync_error, so the operator saw only 'failed'. Both paths are in generated sync.go.",
    "status": "active",
    "spec_encode_followup": "Press-side: every syncResult.Err path should emit sync_error in machine mode.",
@@ -2201,7 +2201,7 @@
     {
      "file": "cli/internal/cli/sync.go",
      "contains": "if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)",
-     "min_count": 1
+     "min_count": 3
     }
    ]
   },
