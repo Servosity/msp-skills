@@ -7,6 +7,7 @@ All notable changes to this skill are documented here. Format follows
 ## [0.1.20] - 2026-12-17
 
 ### Security
+- **The MCP server's HTTP transport is stricter.** A browser request from an Origin other than loopback gets 403 unless that origin is listed in `SUPEROPS_MCP_HTTP_ALLOWED_ORIGINS`.
 - **Built with Go 1.26.12**, which fixes the standard-library advisories [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049), [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052).
 - Updated the MCP library `mcp-go` to v1.8.0, with its `golang.org/x` dependencies.
 - **Every MCP tool that can change vendor data is marked destructive.** An MCP client that honours the `destructiveHint` annotation asks before it runs one.
