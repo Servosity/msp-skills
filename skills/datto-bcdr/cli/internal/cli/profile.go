@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"datto-bcdr-pp-cli/internal/cliutil"
+	"datto-bcdr-pp-cli/internal/profiletrust"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -58,9 +59,9 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-	data, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)
+	data, err := profiletrust.Read(p, legacy)
 	if err != nil {
-		if os.IsNotExist(err) || sourcePath == legacy {
+		if os.IsNotExist(err) {
 			return &profileStore{Profiles: map[string]Profile{}}, nil
 		}
 		return nil, fmt.Errorf("reading profiles: %w", err)

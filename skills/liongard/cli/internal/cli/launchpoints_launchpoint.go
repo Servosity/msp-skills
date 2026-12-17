@@ -35,7 +35,7 @@ func newLaunchpointsLaunchpointCmd(flags *rootFlags) *cobra.Command {
 		Use:         "launchpoint",
 		Aliases:     []string{"create"},
 		Short:       "Create a launchpoint.",
-		Example:     "  liongard-cli launchpoints launchpoint --active-end '2021/09/10 19:21:03' --active-start '2021/09/10 19:21:03' --alias 'Active Directory - Contoso Nation' --enabled true --freq-interval 1 --freq-type day --visible true",
+		Example:     "  liongard-cli launchpoints launchpoint --active-end '2021/09/10 19:21:03' --active-start '2021/09/10 19:21:03' --alias 'Active Directory - Contoso Nation' --enabled=true --freq-interval 1 --freq-type day --visible=true",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "launchpoints.launchpoint", "pp:method": "POST", "pp:path": "/launchpoints", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

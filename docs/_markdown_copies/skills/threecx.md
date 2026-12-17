@@ -77,13 +77,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threecx/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/threecx/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/threecx-v0.1.5/skills/threecx/install.ps1 | iex
 ```
 
 After install, authenticate once with your 3CX credentials, then verify with `threecx-cli --version`.

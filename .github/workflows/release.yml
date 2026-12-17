@@ -56,7 +56,7 @@ jobs:
       mcpb_asset: ${{ steps.gen.outputs.mcpb_asset }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Reads the repo to compute a matrix; never pushes. No git-usable
           # credential is left in .git/config for anything this job runs.
@@ -85,14 +85,14 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # This job downloads and executes third-party scanners. It never
           # pushes, so it must not leave a git-usable repository credential in
           # .git/config where a compromised scanner could read it.
           persist-credentials: false
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26"
           # Cold on purpose: this job executes third-party scanners, so it never
@@ -172,6 +172,25 @@ jobs:
             echo "::error::a required scanner did not install after 3 attempts (fail-closed)"
           fi
           exit "$rc"
+      # The cold scanner build above pins its own compiler. Select the same
+      # module as the release build before loading any connector packages.
+      - name: Locate the tagged connector module
+        id: connector
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          slug="${TAG%-v*}"
+          [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || exit 1
+          if [ -f "skills/$slug/cli/go.mod" ]; then
+            echo "module=skills/$slug/cli/go.mod" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up connector Go
+        if: steps.connector.outputs.module != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ steps.connector.outputs.module }}
+          cache: false
       - name: Pre-warm scanner caches for the tagged connector
         env:
           TAG: ${{ github.ref_name }}
@@ -195,7 +214,13 @@ jobs:
           slug="${TAG%-v*}"
           if [ -f "skills/$slug/cli/go.mod" ]; then
             echo "::group::pre-warm $slug"
-            (cd "skills/$slug/cli" && go vet ./...) >/dev/null 2>&1 || echo "pre-warm vet for $slug reported issues (non-fatal)"
+            (cd "skills/$slug/cli" && go version) || exit 1
+            # A cold HaloPSA vet can compile several large variants of internal/cli
+            # concurrently. Limit package builds only during cache preparation.
+            set --
+            if [ "$slug" = halopsa ]; then set -- -p=1; fi
+            echo "Pre-warming native Go packages at ${SECONDS}s"
+            (cd "skills/$slug/cli" && go vet "$@" ./...) >/dev/null 2>&1 || echo "pre-warm vet for $slug reported issues (non-fatal)"
             # GOSEC_TARGETS is read as DATA (ast.literal_eval of the assignment), never
             # imported: the checkout is PR-controlled, and putting it on sys.path would let a
             # PR-added module shadow the standard library. -I keeps the working directory off
@@ -207,7 +232,8 @@ jobs:
             targets="$(python3 -I -c 'import ast, re; m = ast.parse(open("tools/maintainer/check_security_gate.py", encoding="utf-8").read()); v = [n.value for n in m.body if isinstance(n, (ast.Assign, ast.AnnAssign)) and "GOSEC_TARGETS" in [t.id for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)]]; out = [f"{t[0]}/{t[1]}" for t in ast.literal_eval(v[-1]) if t]; assert out and all(re.fullmatch(r"[a-z0-9]+/[a-z0-9]+", x) for x in out); print(" ".join(out))')" \
               || { targets="windows/amd64 darwin/arm64"; echo "pre-warm could not read GOSEC_TARGETS; using the fixed list (non-fatal)"; }
             for tgt in $targets; do
-              (cd "skills/$slug/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list -pgo=off -export -deps ./...) >/dev/null 2>&1 \
+              echo "Pre-warming $tgt Go packages at ${SECONDS}s"
+              (cd "skills/$slug/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list "$@" -pgo=off -export -deps ./...) >/dev/null 2>&1 \
                 || echo "pre-warm $tgt for $slug reported issues (non-fatal)"
             done
             echo "::endgroup::"
@@ -245,7 +271,7 @@ jobs:
       sealed: ${{ steps.ensure.outputs.sealed }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # The release is created through `gh` with GH_TOKEN; git itself is
@@ -340,16 +366,19 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Assets are uploaded through `gh` with GH_TOKEN; this job never
           # pushes with git.
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ matrix.skill.dir }}/go.mod
+          # A sealed artifact must never be built from a restored cache (setup-go
+          # caches by default).
+          cache: false
 
       - name: Build and upload
         env:
@@ -369,9 +398,15 @@ jobs:
           # something else entirely).
           CLI_ASSET: ${{ matrix.skill.assets[format('{0}-{1}', matrix.target.goos, matrix.target.goarch)].cli }}
           MCP_ASSET: ${{ matrix.skill.assets[format('{0}-{1}', matrix.target.goos, matrix.target.goarch)].mcp }}
+          # Matrix values reach the script as data, never as spliced script text.
+          SKILL_NAME: ${{ matrix.skill.name }}
+          SKILL_DIR: ${{ matrix.skill.dir }}
+          SKILL_MODULE: ${{ matrix.skill.module }}
+          SKILL_CLI_CMD: ${{ matrix.skill.cli_cmd }}
+          SKILL_MCP_CMD: ${{ matrix.skill.mcp_cmd }}
         run: |
           set -euo pipefail
-          skill="${{ matrix.skill.name }}"
+          skill="$SKILL_NAME"
           # Each skill is tagged and released independently
           # (<slug>-v<semver>); a tag builds only its matching skill. The slug
           # is derived generically from the tag, so a new skill needs no edit
@@ -411,9 +446,9 @@ jobs:
           # 0.0.0-dev on every release (#322).
           mkdir -p "$GITHUB_WORKSPACE/dist"
           (
-            cd "${{ matrix.skill.dir }}"
-            go build -trimpath -ldflags "-s -w -X ${{ matrix.skill.module }}/internal/cli.version=${version}" -o "$GITHUB_WORKSPACE/dist/${cli}" "${{ matrix.skill.cli_cmd }}"
-            go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "$GITHUB_WORKSPACE/dist/${mcp}" "${{ matrix.skill.mcp_cmd }}"
+            cd "$SKILL_DIR"
+            go build -trimpath -ldflags "-s -w -X ${SKILL_MODULE}/internal/cli.version=${version}" -o "$GITHUB_WORKSPACE/dist/${cli}" "$SKILL_CLI_CMD"
+            go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "$GITHUB_WORKSPACE/dist/${mcp}" "$SKILL_MCP_CMD"
           )
 
           # Run-the-binary receipt (#322). A green `go build` proves nothing
@@ -517,7 +552,7 @@ jobs:
       CLI_BIN: ${{ fromJSON(needs.prepare.outputs.matrix).skill[0].cli_bin }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The bundle is attached through `gh` with GH_TOKEN; git never pushes.
           persist-credentials: false
@@ -640,6 +675,64 @@ jobs:
           # partially-failed release idempotent.
           gh release upload "$TAG" "mcpb-build/${MCPB_ASSET}" --clobber
 
+  # Build provenance for every asset the release ships, created while the
+  # release is still a DRAFT. A user verifies a download with
+  #   gh attestation verify <file> --repo Servosity/msp-skills
+  # which proves the file was built by this workflow, from this repository, at
+  # the tagged commit.
+  #
+  # It attests the bytes IN THE DRAFT, after every uploader has finished (its
+  # `needs:` carries build and mcpb), so the attested digests are exactly what
+  # an installer downloads, re-runs and --clobber included. It runs no connector
+  # code: it downloads, checks, and hands the files to the attest action.
+  #
+  # Inside the seal's `needs:` closure on purpose: if attestation fails, the
+  # release stays a DRAFT and the workflow is re-run, so no release is ever
+  # sealed without provenance. check_release_pipeline.py requires it
+  # (ATTEST-BEFORE-SEAL).
+  attest:
+    needs: [prepare, create-release, build, mcpb]
+    if: needs.prepare.outputs.any == 'true' && needs.create-release.outputs.sealed == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      # Drafts are readable only with push access, so reading the assets back
+      # needs write, the same as the mcpb job. Nothing here uploads.
+      contents: write
+      # The attest action signs with a short-lived Sigstore certificate bound to
+      # this workflow's OIDC identity, and stores the result in the repository's
+      # attestations API.
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the complete draft asset set
+        run: |
+          set -euo pipefail
+          # The same completeness gate the seal runs: attest only a full set, so
+          # no shipped file can lack provenance.
+          gh release view "$TAG" --json assets \
+            | python3 tools/maintainer/check_release_assets.py --tag "$TAG" --with-mcpb
+          mkdir -p attest-subjects
+          gh release download "$TAG" --dir attest-subjects
+          cd attest-subjects
+          # Every binary matches the digest its build job recorded, so the
+          # attestation binds the bytes that were built, not a corrupted copy.
+          shasum -a 256 -c -- *.sha256
+          rm -f -- *.sha256
+          ls -la
+
+      - name: Attest build provenance (every CLI, MCP server and the .mcpb)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: attest-subjects/*
+
   # Run the Windows binaries on a real Windows machine BEFORE the seal. Most
   # MSPs run these connectors on Windows, and until this job nothing ever
   # executed a Windows binary: the build job cross-compiles windows/amd64 on
@@ -676,13 +769,13 @@ jobs:
   # complete against the shared source of truth.
   #
   # `needs` is the safety property: if ANY of the six build targets failed, or
-  # the bundle failed to build or validate, or the Windows binaries failed to
-  # run, this job never runs and the release stays a DRAFT - invisible to
+  # the bundle failed to build or validate, or attestation failed, or the
+  # Windows binaries failed to run, this job never runs and the release stays a DRAFT - invisible to
   # installers, invisible to the install one-liners, and still fixable by
   # re-running the workflow. The failure mode this replaces was a published,
   # permanently empty release.
   publish:
-    needs: [prepare, create-release, build, mcpb, windows_smoke]
+    needs: [prepare, create-release, build, mcpb, attest, windows_smoke]
     if: needs.prepare.outputs.any == 'true' && needs.create-release.outputs.sealed == 'false'
     runs-on: ubuntu-latest
     permissions:
@@ -692,7 +785,7 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 

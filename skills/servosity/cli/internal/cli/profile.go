@@ -31,6 +31,14 @@ type profileStore struct {
 	Profiles map[string]Profile `json:"profiles"`
 }
 
+func profileReadPath() (string, error) {
+	dir, err := cliutil.ConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "profiles.json"), nil
+}
+
 func profileStorePath() (string, error) {
 	dir, err := cliutil.ConfigDir()
 	if err != nil {
@@ -52,7 +60,7 @@ func legacyProfileStorePath() (string, error) {
 }
 
 func loadProfileStore() (*profileStore, error) {
-	p, err := profileStorePath()
+	p, err := profileReadPath()
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +68,15 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-	data, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)
+	// Hand-fix (handfixes.json loose-profile-store-refused): the permission
+	// verdict and the bytes come from one open file.
+	opened, err := cliutil.ReadOpenedConfig(p)
+	sourcePath := p
+	if os.IsNotExist(err) && legacy != "" {
+		opened, err = cliutil.ReadOpenedConfig(legacy)
+		sourcePath = legacy
+	}
+	data := opened.Data
 	if err != nil {
 		if os.IsNotExist(err) || sourcePath == legacy {
 			return &profileStore{Profiles: map[string]Profile{}}, nil
@@ -70,6 +86,12 @@ func loadProfileStore() (*profileStore, error) {
 	// Hand-fix (handfixes.json credkit-wiring): every value under a credential
 	// flag's name is held before the store is parsed or any of it printed.
 	cliutil.HoldProfileStore(data)
+	// Hand-fix (handfixes.json loose-profile-store-refused): a run profile sets root
+	// flags such as --ca-cert, --tls-server-name and --deliver, so a store other
+	// users can change is not applied.
+	if opened.PermErr != nil {
+		return nil, fmt.Errorf("refusing profiles, other users can change them: %w", opened.PermErr)
+	}
 	var s profileStore
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, fmt.Errorf("parsing profiles: %w", err)
@@ -273,7 +295,7 @@ captured: they control profile/config resolution and would never apply).`,
 			// Must stay a superset of ApplyProfileToFlags' reserved map for
 			// root flags: capturing a flag that apply refuses to overlay
 			// would store values that never take effect.
-			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true}
+			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "dry-run": true}
 			credentialFlags := []string{}
 			visit := func(fl *pflag.Flag) {
 				if fl.Changed && credentialLikeRunProfileFlag(fl.Name) {
@@ -295,6 +317,9 @@ captured: they control profile/config resolution and would never apply).`,
 			}
 			if len(values) == 0 {
 				return fmt.Errorf("no non-default flags set - pass at least one flag to save into %q", name)
+			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "save profile "+name)
 			}
 			s, err := loadProfileStore()
 			if err != nil {
@@ -427,6 +452,9 @@ func newProfileDeleteCmd(flags *rootFlags) *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "delete profile "+name+" (existence not checked)")
+			}
 			s, err := loadProfileStore()
 			if err != nil {
 				return err

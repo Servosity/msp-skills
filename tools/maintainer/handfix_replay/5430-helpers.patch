@@ -1,0 +1,14 @@
+--- a/source
++++ b/source
+@@ -4460,4 +4460,5 @@
+ // DataProvenance describes where data came from and when it was last synced.
+ type DataProvenance struct {
++	listPage     *liveListPage
+ 	Source       string     `json:"source"`                  // "live" or "local"
+ 	SyncedAt     *time.Time `json:"synced_at,omitempty"`     // when local data was last synced
+@@ -4532,4 +4533,5 @@
+ func wrapWithProvenance(data json.RawMessage, prov DataProvenance) (json.RawMessage, error) {
+ 	meta := map[string]any{"source": prov.Source}
++	prov.listPage.writeMeta(meta)
+ 	if prov.SyncedAt != nil {
+ 		meta["synced_at"] = prov.SyncedAt.UTC().Format(time.RFC3339)

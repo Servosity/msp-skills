@@ -110,8 +110,15 @@ func TestAllowDryRunBeatsConfirm(t *testing.T) {
 	if out, errOut, err := run("allow", "example.com", "--org", "1", "--note", "TKT-9", "--confirm", "--dry-run", "--json"); err != nil {
 		t.Fatalf("typed --dry-run --confirm: %v\n%s%s", err, out, errOut)
 	}
-	if out, errOut, err := run("profile", "save", "preview", "--dry-run"); err != nil {
-		t.Fatalf("profile save: %v\n%s%s", err, out, errOut)
+	// An existing preview profile still suppresses writes. Previewing a
+	// profile save itself must leave the profile store unchanged.
+	profiles, loadErr := loadProfileStore()
+	if loadErr != nil {
+		t.Fatal(loadErr)
+	}
+	profiles.Profiles["preview"] = Profile{Name: "preview", Values: map[string]string{"dry-run": "true"}}
+	if err := saveProfileStore(profiles); err != nil {
+		t.Fatal(err)
 	}
 	if out, errOut, err := run("allow", "example.com", "--org", "1", "--note", "TKT-9", "--confirm", "--profile", "preview", "--json"); err != nil {
 		t.Fatalf("profile --dry-run with typed --confirm: %v\n%s%s", err, out, errOut)
@@ -167,8 +174,11 @@ func TestProfileSaveRefusesWriteAuthorization(t *testing.T) {
 		t.Fatalf("err = %v, want a refusal naming the write-outcome flags", err)
 	}
 	// Output and transport flags still save.
-	if _, _, err := run("profile", "save", "report", "--json", "--timeout", "30s", "--dry-run"); err != nil {
+	if _, _, err := run("profile", "save", "report", "--json", "--timeout", "30s"); err != nil {
 		t.Fatalf("an output/transport profile was refused: %v", err)
+	}
+	if report, err := GetProfile("report"); err != nil || report == nil || report.Values["timeout"] != "30s" {
+		t.Fatalf("saved output/transport profile: %+v, %v", report, err)
 	}
 }
 

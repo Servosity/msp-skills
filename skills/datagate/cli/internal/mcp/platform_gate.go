@@ -6,8 +6,8 @@ package mcp
 import (
 	"context"
 
-	"datagate-cli/internal/cli"
-	"datagate-cli/internal/platform"
+	"datagate-pp-cli/internal/cli"
+	"datagate-pp-cli/internal/platform"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )

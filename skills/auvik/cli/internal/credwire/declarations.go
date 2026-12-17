@@ -66,6 +66,7 @@ var Declarations = credkit.Declarations{
 		{Source: "minted:spacefast-page-key", Allowed: []string{"https://api.spacefast.com"}},
 	},
 	Identifiers: []credkit.Identifier{
+		{Source: "env:AUVIK_MCP_SERVER_CWD", Reason: "server working directory used to resolve operator-supplied paths in the mirror child"},
 		{Source: "env:AUVIK_USERNAME", Reason: "the Auvik user's name, an email address; Auvik answers repeat user emails, and it authenticates nothing without the API key"},
 		{Source: "config:username", Reason: "the Auvik user's name, an email address; Auvik answers repeat user emails, and it authenticates nothing without the API key"},
 		{Source: "basic-user", Reason: "the user of the Basic credential is the Auvik user's name (see config:username)"},

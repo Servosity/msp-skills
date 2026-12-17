@@ -68,10 +68,6 @@ a complete one.`, "\n"),
 				_ = cmd.Usage()
 				return usageErr(fmt.Errorf("export needs <alias-or-resourceId>"))
 			}
-			if dryRunOK(flags) {
-				fmt.Fprintf(cmd.OutOrStdout(), "would export %q as %s (up to %d pages of %d rows)\n", args[0], flagFormat, maxPages, pageSize)
-				return nil
-			}
 			if err := validateDataSourceStrategy(flags, "live"); err != nil {
 				return usageErr(err)
 			}
@@ -87,6 +83,13 @@ a complete one.`, "\n"),
 			}
 			if cliutil.IsDogfoodEnv() && maxPages > 1 {
 				maxPages = 1
+			}
+			if dryRunOK(flags) {
+				if flags.asJSON {
+					return writeDryRun(cmd.OutOrStdout(), flags, "export "+args[0])
+				}
+				fmt.Fprintf(cmd.OutOrStdout(), "would export %q as %s (up to %d pages of %d rows)\n", args[0], flagFormat, maxPages, pageSize)
+				return nil
 			}
 			db, err := openMspbotsStore(cmd.Context(), dbPath)
 			if err != nil {

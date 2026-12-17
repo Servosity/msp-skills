@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "EXCHANGE_ONLINE_TOKEN": "<your-exchange_online_token>",
         "EXCHANGE_ONLINE_BASE_URL": "",
         "EXCHANGE_ONLINE_ANCHOR_MAILBOX": "",
-        "EXCHANGE_ONLINE_MCP_READ_ONLY": "",
+        "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
         "EXCHANGE_ONLINE_NO_LOCAL_DATA": "",
         "EXCHANGE_ONLINE_MCP_HTTP_TOKEN": "",
         "EXCHANGE_ONLINE_USER_AGENT": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`EXCHANGE_ONLINE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Microsoft Exchange Online, set `EXCHANGE_ONLINE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -72,7 +74,7 @@ Configuration**) and add:
         "EXCHANGE_ONLINE_TOKEN": "<your-exchange_online_token>",
         "EXCHANGE_ONLINE_BASE_URL": "",
         "EXCHANGE_ONLINE_ANCHOR_MAILBOX": "",
-        "EXCHANGE_ONLINE_MCP_READ_ONLY": "",
+        "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
         "EXCHANGE_ONLINE_NO_LOCAL_DATA": "",
         "EXCHANGE_ONLINE_MCP_HTTP_TOKEN": "",
         "EXCHANGE_ONLINE_USER_AGENT": "",
@@ -100,7 +102,7 @@ Claude Desktop:
         "EXCHANGE_ONLINE_TOKEN": "<your-exchange_online_token>",
         "EXCHANGE_ONLINE_BASE_URL": "",
         "EXCHANGE_ONLINE_ANCHOR_MAILBOX": "",
-        "EXCHANGE_ONLINE_MCP_READ_ONLY": "",
+        "EXCHANGE_ONLINE_MCP_READ_ONLY": "1",
         "EXCHANGE_ONLINE_NO_LOCAL_DATA": "",
         "EXCHANGE_ONLINE_MCP_HTTP_TOKEN": "",
         "EXCHANGE_ONLINE_USER_AGENT": "",
@@ -126,7 +128,7 @@ than loopback also needs TLS:
 
 ```bash
 export EXCHANGE_ONLINE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-EXCHANGE_ONLINE_TOKEN=<value> exchange-online-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+EXCHANGE_ONLINE_MCP_READ_ONLY=1 EXCHANGE_ONLINE_TOKEN=<value> exchange-online-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -183,10 +185,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add exchange-online -- exchange-online-mcp
+hermes mcp add exchange-online --env EXCHANGE_ONLINE_MCP_READ_ONLY=1 -- exchange-online-mcp
 
 # OpenClaw
-openclaw mcp set exchange-online '{"command":"exchange-online-mcp"}'
+openclaw mcp set exchange-online '{"command":"exchange-online-mcp","env":{"EXCHANGE_ONLINE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

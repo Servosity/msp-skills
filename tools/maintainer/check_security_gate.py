@@ -95,6 +95,8 @@ Folded in when installed (CI installs them): gosec, govulncheck, osv-scanner, se
     only GATES (P1) when the PR introduced/bumped that module@version, the module is a
     direct first-party import (import-graph, not the `// indirect` comment), or - at
     release only - a GHSA-only high/critical advisory govulncheck's DB cannot reason about.
+    Go stdlib is a toolchain component. An OSV stdlib match stays P1 unless the graph
+    for that exact toolchain excludes all applicable affected packages on every target.
     The first two do not gate an advisory that names its vulnerable packages when the
     build (`go list -deps`, every release GOOS) links none of them.
   * --require-scanners (CI/release): a missing/erroring required scanner is a P1, never a
@@ -861,6 +863,68 @@ def osv_unlinked(vuln: dict, pname: str, linked: set[str] | None) -> str | None:
     return sorted(aff)[0]
 
 
+def _starts_in_later_go_release(entry: dict, version: tuple[int, ...]) -> bool:
+    """Proof for the simple SEMVER interval used by Go's per-package advisories.
+    Leave complex ranges applicable. OSV already matched the package version;
+    this only separates a second, future package entry in the same advisory."""
+    if entry.get("versions"):
+        return False
+    ranges = entry.get("ranges")
+    if not isinstance(ranges, list) or len(ranges) != 1 or not isinstance(ranges[0], dict):
+        return False
+    interval = ranges[0]
+    events = interval.get("events")
+    if interval.get("type") != "SEMVER" or not isinstance(events, list) or len(events) != 2:
+        return False
+    first, last = events
+    if not isinstance(first, dict) or set(first) != {"introduced"}:
+        return False
+    if not isinstance(last, dict) or set(last) != {"fixed"}:
+        return False
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-0)?", str(first["introduced"]))
+    fixed = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", str(last["fixed"]))
+    if not match or not fixed:
+        return False
+    return version < tuple(map(int, match.groups())) <= tuple(map(int, fixed.groups()))
+
+
+def stdlib_osv_finding(vuln: dict, version: str, graph_go: str, linked: set[str] | None) -> tuple[str, str]:
+    """OSV inventories stdlib from go.mod's go directive, outside require entries.
+    Keep a named P1 unless the matching toolchain's six-target graph positively
+    excludes every affected package applicable to this release."""
+    reason = "standard library advisory; package exclusion not established"
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        return "P1", reason
+    if graph_go != "go" + version or not linked:
+        return "P1", reason
+    current = tuple(map(int, version.split(".")))
+    packages = set()
+    affected = vuln.get("affected")
+    if not isinstance(affected, list):
+        return "P1", reason
+    for entry in affected:
+        if not isinstance(entry, dict) or not isinstance(entry.get("package"), dict):
+            return "P1", reason
+        package = entry.get("package", {})
+        if package.get("name") != "stdlib":
+            continue
+        if package.get("ecosystem") != "Go":
+            return "P1", reason
+        if _starts_in_later_go_release(entry, current):
+            continue
+        metadata = entry.get("ecosystem_specific")
+        imports = metadata.get("imports") if isinstance(metadata, dict) else None
+        if not isinstance(imports, list) or not imports:
+            return "P1", reason
+        for item in imports:
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"]:
+                return "P1", reason
+            packages.add(item["path"])
+    if packages and packages.isdisjoint(linked):
+        return "P2", "affected stdlib packages absent from all release target graphs: " + ", ".join(sorted(packages))
+    return "P1", reason
+
+
 def _longest_module_prefix(name: str, mods: set[str]) -> str | None:
     """Map an osv package path to the owning go.mod module (longest-prefix, path-aware).
     For Go + `--lockfile go.mod`, osv's package.name is already the module path; this is
@@ -1378,6 +1442,7 @@ def scan_external(slug: str, suppress: set[tuple[str, str]],
             add("osv-scanner", "scanner-error", "P1", f"skills/{slug}/cli/go.mod", 0,
                 f"osv-scanner did not complete cleanly (exit {code_o}, "
                 f"{'unparseable output' if not parsed_ok else (err_o or '').strip()[:60]}) (fail-closed).")
+        graph_go = None
         for res in results:
             for pkg in res.get("packages", []):
                 pinfo = pkg.get("package", {})
@@ -1386,6 +1451,14 @@ def scan_external(slug: str, suppress: set[tuple[str, str]],
                           for g in pkg.get("groups", []) for vid in g.get("ids", [])}
                 for v in pkg.get("vulnerabilities", []):
                     vid = v.get("id", "OSV")
+                    if pname == "stdlib" and pinfo.get("ecosystem") == "Go":
+                        if graph_go is None:
+                            rc, version, _ = run(["go", "env", "GOVERSION"], cwd=str(mod))
+                            graph_go = version.strip() if rc == 0 else ""
+                        sev, why = stdlib_osv_finding(v, pver, graph_go, linked)
+                        add("osv-scanner", vid, sev, f"skills/{slug}/cli/go.mod", 0,
+                            f"stdlib@{pver} - {why}")
+                        continue
                     module = pname if pname in osv_mods else _longest_module_prefix(pname, osv_mods)
                     if not module:
                         add("osv-scanner", "osv-mapping-error", "P1", f"skills/{slug}/cli/go.mod", 0,
@@ -2167,12 +2240,18 @@ def mcp_report(results: list[dict], baseline: dict[str, set[str]]) -> None:
 
 # --- the security-gate workflow's summary job, and the gate's self-test ------------
 
+# Jobs of security-gate.yml that run on every PR and must each succeed: skipped,
+# cancelled, failed or missing from `needs` all fail the summary.
+ALWAYS_JOBS = (("zizmor", "workflow audit (zizmor)"), ("gitleaks", "secret scan (gitleaks)"))
+
+
 def summarize_gate(needs: dict, verdict_dir: Path, sha: str, run_id: str) -> list[str]:
     """The fail-closed verdict of the security-gate workflow's summary job.
 
     `needs` is the workflow's toJSON(needs). Returns the list of problems; the
     summary passes only when it is empty. A connector row that was skipped,
-    cancelled, timed out, failed, or never reported counts as a failure."""
+    cancelled, timed out, failed, or never reported counts as a failure, and so
+    does any result but success from a job in ALWAYS_JOBS (they run on every PR)."""
     problems: list[str] = []
 
     def result(job: str) -> str:
@@ -2185,6 +2264,9 @@ def summarize_gate(needs: dict, verdict_dir: Path, sha: str, run_id: str) -> lis
         return [f"scope job did not succeed ({result('scope')})"]
     if result("guard") != "success":
         problems.append(f"gate-logic guard did not pass ({result('guard')})")
+    for job, what in ALWAYS_JOBS:
+        if result(job) != "success":
+            problems.append(f"{what} did not pass ({result(job)})")
     gate_logic = outputs.get("gate_logic") == "true"
     st = result("selftest")
     if gate_logic and st != "success":
@@ -2255,7 +2337,8 @@ def _self_test_summary() -> int:
                         "relevant": "true", "gate_logic": "false",
                         "slugs_json": json.dumps(["alpha", "beta"])}},
                     "guard": {"result": "success"}, "selftest": {"result": "skipped"},
-                    "scanners": {"result": "success"}, "gate": {"result": "success"}}
+                    "scanners": {"result": "success"}, "gate": {"result": "success"},
+                    "zizmor": {"result": "success"}, "gitleaks": {"result": "success"}}
             for k, v in over.items():
                 if k == "outputs":
                     base["scope"]["outputs"].update(v)
@@ -2301,6 +2384,15 @@ def _self_test_summary() -> int:
             ("connectors changed but slug list empty", needs(outputs={"slugs_json": "[]"}), {}, False),
             ("hostile slug list", needs(outputs={"slugs_json": json.dumps(["a;rm -rf /"])}), {}, False),
         ]
+        no_conn = dict(outputs={"relevant": "false", "slugs_json": "[]"},
+                       scanners={"result": "skipped"}, gate={"result": "skipped"})
+        for job, _ in ALWAYS_JOBS:
+            for res in ("failure", "skipped", "cancelled"):
+                cases.append((f"{job} {res}", needs(**{job: {"result": res}}), both, False))
+                cases.append((f"{job} {res}, no connector changed", needs(**no_conn, **{job: {"result": res}}),
+                              {}, False))
+            cases.append((f"{job} missing from needs",
+                          {k: v for k, v in needs().items() if k != job}, both, False))
         for i, (name, n, rows, want) in enumerate(cases):
             probs = summarize_gate(n, verdicts(f"c{i}", rows), sha, run_id)
             got = not probs
@@ -2373,6 +2465,20 @@ def workflow_problems(gate_yml: str, release_yml: str) -> list[str]:
         problems.append("release.yml's security_gate job must keep setup-go caching off and restore no cache")
     if 'export GOTOOLCHAIN="go$SCANNER_GO" CGO_ENABLED=0 GOFLAGS=-trimpath' not in rel_gate:
         problems.append("release.yml must build the scanners with the reproducible contract")
+    # setup-go exports GOTOOLCHAIN=local. The scanner compiler can be older
+    # than the module, so check the last setup before connector analysis.
+    pr_gate = code_text.partition("\n  gate:\n")[2]
+    pr_gate = re.split(r"\n  [A-Za-z0-9_-]+:\n", pr_gate, maxsplit=1)[0]
+    for label, job, module in (
+        ("security-gate.yml", pr_gate, "skills/${{ matrix.slug }}/cli/go.mod"),
+        ("release.yml", rel_gate, "${{ steps.connector.outputs.module }}"),
+    ):
+        lines = [ln for ln in job.splitlines() if not ln.lstrip().startswith("#")]
+        before, warm, after = "\n".join(lines).partition("go vet ")
+        setup_steps = [s for s in before.split("\n      - ") if "uses: actions/setup-go@" in s]
+        if (not warm or not setup_steps or f"go-version-file: {module}" not in setup_steps[-1]
+                or "uses: actions/setup-go@" in after or "--require-scanners" not in after):
+            problems.append(f"{label}: select the connector go.mod for warm-up and scanning")
     # -I: a PR can add tools/maintainer/json.py (or ./re.py, ./pip/) and Python would
     # import it ahead of the standard library from the script's or current directory.
     for ln in gate_code:
@@ -2383,13 +2489,35 @@ def workflow_problems(gate_yml: str, release_yml: str) -> list[str]:
         problems.append("the scope diff must list both ends of a rename (-z --no-renames)")
     if not re.search(r"python3 -I tools/maintainer/check_security_gate\.py", release_yml):
         problems.append("release.yml runs the gate without python3 -I")
-    upload = re.search(r"uses: actions/upload-artifact@\S+\n\s+with:\n\s+name: scanners\n\s+path: ([^\n]+)", gate_yml)
+    # The ref may carry a trailing "# vX.Y.Z" comment (SHA-pinned actions, Dependabot-kept).
+    upload = re.search(r"uses: actions/upload-artifact@\S+(?:[ \t]+#[^\n]*)?\n\s+with:\n\s+name: scanners\n\s+path: ([^\n]+)", gate_yml)
     if not upload or upload.group(1).strip() != "${{ runner.temp }}/handoff":
         problems.append("the scanner artifact must be built from a fresh handoff directory of verified "
                         "binaries only, never the restored cache directory")
     for k in ("GOSEC_SHA256", "GOVULNCHECK_SHA256", "OSV_SCANNER_SHA256"):
         if not re.search(rf'(?m)^\s*{k}:\s*"[0-9a-f]{{64}}"\s*$', gate_yml):
             problems.append(f"security-gate.yml does not pin {k}")
+    for tool, k in (("zizmor", "ZIZMOR_SHA256"), ("gitleaks", "GITLEAKS_SHA256")):
+        if not re.search(rf'(?m)^\s*{k}:\s*"[0-9a-f]{{64}}"\s*$', gate_yml):
+            problems.append(f"security-gate.yml does not pin {k}")
+        if not re.search(rf'echo "\${k}  \$d/{tool}\.tar\.gz" \| sha256sum -c - \\\n\s*\|\| {{[^}}\n]*exit 1; }}', gate_yml):
+            problems.append(f"security-gate.yml must fail closed when {tool}'s tarball does not match {k}")
+    # A PR-controlled ignore file or comment must not silence either scanner.
+    if not re.search(r"(?m)^\s+if git grep -nE 'zizmor:\[\[:space:\]\]\*ignore' -- '\*\.yml' '\*\.yaml'; then\n"
+                     r"[^\n]*::error::[^\n]*\n\s+exit 1\n", gate_yml):
+        problems.append("the zizmor job must refuse an inline zizmor ignore comment")
+    if not re.search(r'(?m)^\s+"\$d/zizmor" --no-progress --config \.github/zizmor\.yml --collect=all ', gate_yml):
+        problems.append("zizmor must run with the gate's config and --collect=all (.gitignore must not hide a workflow)")
+    if not re.search(r"(?m)^\s+if git ls-files -z \| tr '\\0' '\\n' \| grep -E '\(\^\|/\)\\\.gitleaksignore\$'; then\n"
+                     r"[^\n]*::error::[^\n]*\n\s+exit 1\n", gate_yml):
+        problems.append("the gitleaks job must refuse a tracked .gitleaksignore (gitleaks reads one from the scanned root)")
+    if not re.search(r'(?m)^\s+"\$d/gitleaks" detect --no-git --source \. --config \.gitleaks\.toml \\\n'
+                     r'\s+--gitleaks-ignore-path "\$d/no-ignore-file" --ignore-gitleaks-allow ', gate_yml):
+        problems.append("gitleaks must run with the gate's config, no ignore file and --ignore-gitleaks-allow "
+                        "(an inline gitleaks:allow comment must suppress nothing)")
+    m = re.search(r"(?m)^    needs: \[([^\]]*)\]\n    if: always\(\)", summary)
+    if not m or {j for j, _ in ALWAYS_JOBS} - {x.strip() for x in m.group(1).split(",")}:
+        problems.append("the summary must need every always-run job: " + ", ".join(j for j, _ in ALWAYS_JOBS))
     if re.search(r"(?m)^\s+name:\s*['\"]?security-gate['\"]?\s*$", gate_yml):
         problems.append("a job other than the summary is named security-gate")
     return problems
@@ -2432,6 +2560,9 @@ def _self_test_workflows() -> int:
         ("scanner artifact uploads the restored cache directory", gate_yml.replace(
             "name: scanners\n          path: ${{ runner.temp }}/handoff", "name: scanners\n          path: ${{ runner.temp }}/scanner-cache"),
          rel_yml, False),
+        ("the scanner upload is pinned by tag, not SHA (still parsed)", re.sub(
+            r"(uses: actions/upload-artifact@)\S+[^\n]*(\n\s+with:\n\s+name: scanners)", r"\1v4\2", gate_yml),
+         rel_yml, True),
         ("scope diff follows renames", gate_yml.replace('"-z", "--no-renames", "--name-only"', '"-z", "--name-only"'),
          rel_yml, False),
         ("release pins a different scanner digest", gate_yml, re.sub(
@@ -2444,6 +2575,36 @@ def _self_test_workflows() -> int:
          False),
         ("release builds scanners without the reproducible contract", gate_yml, rel_yml.replace(
             'export GOTOOLCHAIN="go$SCANNER_GO" CGO_ENABLED=0 GOFLAGS=-trimpath', "true"), False),
+        ("PR scans with the scanner compiler", gate_yml.replace(
+            "go-version-file: skills/${{ matrix.slug }}/cli/go.mod", "go-version: ${{ env.SCANNER_GO }}"),
+         rel_yml, False),
+        ("release scans with a floating Go version", gate_yml, rel_yml.replace(
+            "go-version-file: ${{ steps.connector.outputs.module }}", 'go-version: "1.26"'), False),
+        ("the inline zizmor-ignore refusal searches nothing", gate_yml.replace(
+            "if git grep -nE 'zizmor:", "if printf x | grep -nE 'zizmor:"), rel_yml, False),
+        ("the inline zizmor-ignore refusal does not fail", gate_yml.replace(
+            "accept a finding in .github/zizmor.yml instead\"\n            exit 1\n",
+            "accept a finding in .github/zizmor.yml instead\"\n            true\n"), rel_yml, False),
+        ("zizmor honors .gitignore", gate_yml.replace(" --collect=all ", " "), rel_yml, False),
+        ("gitleaks honors a .gitleaksignore", gate_yml.replace(
+            "grep -E '(^|/)\\.gitleaksignore$'; then", "grep -E '^never$'; then"), rel_yml, False),
+        ("the .gitleaksignore refusal lists nothing", gate_yml.replace(
+            "if git ls-files -z | tr '\\0' '\\n' | grep", "if printf x | grep"), rel_yml, False),
+        ("the .gitleaksignore refusal does not fail", gate_yml.replace(
+            "(gate logic) instead\"\n            exit 1\n", "(gate logic) instead\"\n            true\n"), rel_yml, False),
+        ("gitleaks honors inline gitleaks:allow", gate_yml.replace(" --ignore-gitleaks-allow ", " "), rel_yml, False),
+        ("zizmor tarball hash pin removed", re.sub(r'(?m)^\s*ZIZMOR_SHA256:.*\n', "", gate_yml), rel_yml, False),
+        ("gitleaks tarball hash pin is not a sha256", re.sub(r'GITLEAKS_SHA256: "[0-9a-f]+"',
+                                                             'GITLEAKS_SHA256: "latest"', gate_yml), rel_yml, False),
+        ("a gitleaks hash mismatch is tolerated", gate_yml.replace(
+            'echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - \\',
+            'echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - || true \\'), rel_yml, False),
+        ("the summary stops needing zizmor", gate_yml.replace(
+            "needs: [scope, guard, selftest, scanners, gate, zizmor, gitleaks]",
+            "needs: [scope, guard, selftest, scanners, gate, gitleaks]"), rel_yml, False),
+        ("the summary stops needing gitleaks", gate_yml.replace(
+            "needs: [scope, guard, selftest, scanners, gate, zizmor, gitleaks]",
+            "needs: [scope, guard, selftest, scanners, gate, zizmor]"), rel_yml, False),
         ("release runs the gate without -I", gate_yml, rel_yml.replace(
             "python3 -I tools/maintainer/check_security_gate.py", "python3 tools/maintainer/check_security_gate.py"), False),
     ]
@@ -3110,6 +3271,34 @@ def _self_test_osv_packages() -> int:
          osv_unlinked({"affected": [{"package": {"name": mod}}]}, mod, server_only) is None),
         ("a record with no affected list gates as before", osv_unlinked({}, mod, server_only) is None),
     ]
+    # Different Go release lines can expose different packages in one OSV record.
+    def std_entry(path, start):
+        return {"package": {"name": "stdlib", "ecosystem": "Go"},
+                "ranges": [{"type": "SEMVER", "events": [{"introduced": start}, {"fixed": "1.27.5"}]}],
+                "ecosystem_specific": {"imports": [{"path": path}]}}
+
+    future = std_entry("encoding/json", "1.27.0-0")
+    experimental = std_entry("encoding/json/v2", "1.25.0-0")
+    def severity(entries, graph, version="1.26.12", actual="go1.26.12"):
+        return stdlib_osv_finding({"affected": entries}, version, actual, graph)[0]
+
+    stable = {"encoding/json"}
+    both = [future, experimental]
+    cases.extend([
+        ("stdlib future-only package on stable build", severity(both, stable) == "P2"),
+        ("stdlib experimental package in build", severity(both, stable | {"encoding/json/v2"}) == "P1"),
+        ("stdlib newer release links affected ordinary package",
+         severity(both, stable, "1.27.4", "go1.27.4") == "P1"),
+        ("stdlib unknown graph blocks", severity(both, None) == "P1"),
+        ("stdlib mismatched graph version blocks", severity(both, stable, actual="go1.26.13") == "P1"),
+        ("stdlib missing import metadata blocks",
+         severity([experimental, {**experimental, "ecosystem_specific": {}}], stable) == "P1"),
+        ("stdlib unknown range cannot exclude linked package",
+         severity([{**future, "ranges": []}, experimental], stable) == "P1"),
+        ("stdlib explicit version list cannot exclude linked package",
+         severity([{**future, "versions": ["1.26.12"]}, experimental], stable) == "P1"),
+        ("stdlib unmatched record blocks", severity([future], stable) == "P1"),
+    ])
     # The graph sees release entry points `./...` skips: cmd/_acme-cli and the symlink
     # cmd/aaa-mcp -> ../_entry each link a package cmd/acme-cli does not (real go list,
     # stdlib only, no network).

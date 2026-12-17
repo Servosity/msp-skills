@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/store"
 )
 
 func TestSyncSingleObject_PreservesLargeIntegerResourceIDs(t *testing.T) {

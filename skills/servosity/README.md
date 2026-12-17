@@ -50,7 +50,7 @@ Prefer the Claude Code plugin? Add the marketplace once, then install - works im
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the Servosity Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.ps1 | iex`. Then authenticate with `SERVOSITY_MSP_TOKEN=<your-partner-token> servosity-cli doctor` and run `servosity-cli --help` to explore.
+> Install the Servosity Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex`. Then authenticate with `SERVOSITY_MSP_TOKEN=<your-partner-token> servosity-cli doctor` and run `servosity-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -59,13 +59,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
 ```
 
 The installer drops both `servosity-cli` and `servosity-mcp` into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.
@@ -83,13 +83,13 @@ The installer always fetches the current release - re-run it to upgrade:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/servosity/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.ps1 | iex
 ```
 
 Claude Desktop `.mcpb` users: download the latest `.mcpb` (top of this section) and re-select it in **Settings > Extensions**. Claude Code plugin users: `/plugin update servosity@msp-skills`.

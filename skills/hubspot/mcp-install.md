@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
 `HUBSPOT_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to run the tools this switch hides.
 
+To let the agent change things in HubSpot, set `HUBSPOT_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -172,10 +174,10 @@ HubSpot credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add hubspot -- hubspot-mcp
+hermes mcp add hubspot --env HUBSPOT_MCP_READ_ONLY=1 -- hubspot-mcp
 
 # OpenClaw
-openclaw mcp set hubspot '{"command":"hubspot-mcp"}'
+openclaw mcp set hubspot '{"command":"hubspot-mcp","env":{"HUBSPOT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"HUNTRESS_API_KEY",
+	"HUNTRESS_API_SECRET",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

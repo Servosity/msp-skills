@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -525,9 +526,15 @@ def run(m) -> int:  # m: the replay_handfixes module
         finally:
             m.resolved_version, m.raise_floor = real
 
+    skill_md_cases(m, expect)
     sync_writer_cases(m, expect)
+    loose_profile_cases(m, expect)
+    datagate_module_cases(m, expect)
+    legacy_profile_cases(m, expect)
+    read_only_preset_cases(m, expect)
     sync_honesty_cases(m, expect)
     search_desc_cases(m, expect)
+    write_tools_destructive_cases(m, expect)
     read_only_switch_cases(m, expect)
 
     print("PASS: replay_handfixes self-test" if ok else "FAIL: replay_handfixes self-test")
@@ -895,6 +902,100 @@ def search_desc_cases(m, expect) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# mcp-write-tools-destructive: adoption, both RegisterTools shapes,
+# idempotence, a reprint, fail-closed.
+# --------------------------------------------------------------------------- #
+
+WTD_REGISTER = ("package mcp\n\nfunc RegisterTools(s *server.MCPServer) {\n\ts.AddTool(tool, handler)\n"
+                "\t// The read-only switch covers every tool, so this runs after all\n\t// registrations.\n"
+                "\tif cliutil.IsMCPReadOnlyEnv() {\n\t\tdropNonReadOnlyTools(s)\n\t}\n}\n")
+WTD_REGISTER_OTHER = ("package mcp\n\nfunc RegisterTools(s *server.MCPServer) {\n\tif cliutil.IsMCPReadOnlyEnv() {\n"
+                      "\t\tdropNonReadOnlyTools(s)\n\t}\n\tcobratree.RegisterAll(s)\n}\n")
+
+
+def write_tools_destructive_cases(m, expect) -> None:
+    hid = "mcp-write-tools-destructive"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    call = "\tmarkWriteToolsDestructive(s)\n"
+    with tempfile.TemporaryDirectory(prefix="replay-write-tools-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+
+        def prove(r, slug, full, p, pkgs):
+            return m.run_proofs(r, slug, False, p, pkgs)  # the REAL ledger check
+
+        def connector(register: str | None) -> Path:
+            skill = root / "skills" / "acme"
+            if skill.exists():
+                shutil.rmtree(skill)
+            if register is not None:
+                w(skill / m.WTD_REL, GEN + register)
+            w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.24\n")
+            return skill
+
+        def apply(check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, "acme", check=check, out=sink.append, prove=prove, registry=reg)
+
+        def snap(skill: Path) -> dict:
+            return {q: q.read_bytes() for q in skill.rglob("*") if q.is_file()}
+
+        skill = connector(WTD_REGISTER)
+        expect(apply(check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and "markWriteToolsDestructive" not in (skill / m.WTD_REL).read_text(),
+               "write tools: --check names the adoption and writes nothing")
+        rc = apply()
+        text = (skill / m.WTD_REL).read_text()
+        expect(rc == 0 and text.count("markWriteToolsDestructive(s)") == 1
+               and (call + "\t// The read-only switch covers every tool") in text
+               and text.endswith("\t\tdropNonReadOnlyTools(s)\n\t}\n}\n")
+               and (skill / m.WTD_HELPER).read_text() == m.render("write_tools_destructive.go.tmpl")
+               and (skill / m.WTD_TEST).read_text() == m.render("write_tools_destructive_test.go.tmpl",
+                                                                 MODULE="acme-pp-cli"),
+               "write tools: the call sits above the read-only drop and its comment, the drop stays last, and "
+               "both templates are written: " + " | ".join(x for x in sink if "NEEDS" in x or "FAIL" in x)[:400])
+        led = json.loads((skill / "handfixes.json").read_text())
+        entry = next((e for e in led["handfixes"] if e["id"] == hid), None)
+        expect(entry is not None and entry["asserts"] == real["adopt"]["entry"]["asserts"],
+               "write tools: the ledger gains the registry's entry")
+        before = snap(skill)
+        expect(apply() == 0 and snap(skill) == before, "write tools: a second run changes nothing")
+
+        # A reprint regenerates tools.go and drops the helper: the recorded entry re-wires both.
+        w(skill / m.WTD_REL, GEN + WTD_REGISTER)
+        (skill / m.WTD_HELPER).unlink()
+        expect(apply() == 0 and call in (skill / m.WTD_REL).read_text() and (skill / m.WTD_HELPER).is_file(),
+               "write tools: after a reprint the recorded entry re-wires the call and rewrites the helper")
+
+        # A RegisterTools that does not end with the drop gets the call as its last statement.
+        skill = connector(WTD_REGISTER_OTHER)
+        text = (skill / m.WTD_REL).read_text() if apply() == 0 else ""
+        expect(text.endswith("\tcobratree.RegisterAll(s)\n\t// Hand-fix (handfixes.json " + hid + ").\n" + call + "}\n"),
+               "write tools: the call ends a RegisterTools whose last statement is not the drop")
+
+        # Not adopted: no tools.go.
+        skill = connector(None)
+        before = snap(skill)
+        expect(apply() == 0 and snap(skill) == before, "write tools: a connector without MCP tools is not touched")
+
+        # Fail closed: two RegisterTools, or a helper that drifted from its template.
+        skill = connector(WTD_REGISTER + WTD_REGISTER[len("package mcp\n\n"):])
+        expect(apply() == 1 and any("NEEDS HAND WIRING [mcp-write-tools-destructive]" in x for x in sink)
+               and "markWriteToolsDestructive" not in (skill / m.WTD_REL).read_text(),
+               "write tools: an ambiguous RegisterTools is named, not edited")
+        skill = connector(WTD_REGISTER)
+        w(skill / m.WTD_HELPER, m.render("write_tools_destructive.go.tmpl").replace("ToBoolPtr(true)", "ToBoolPtr(false)"))
+        expect(apply() == 1 and any("differs from tools/maintainer/handfix_replay" in x for x in sink)
+               and "markWriteToolsDestructive(s)" not in (skill / m.WTD_REL).read_text(),
+               "write tools: a helper that drifted from its template is named, and tools.go is left as it was")
+
+
+# --------------------------------------------------------------------------- #
 # sync-event-writer-serialized: adoption, both generated shapes, fail-closed.
 # --------------------------------------------------------------------------- #
 
@@ -916,6 +1017,268 @@ def sync_source(shape: str) -> str:
         "twice": SYNC_DECL + SYNC_DECL.replace(":=", "="),
         "other-machine": SYNC_DECL + "\t\t\tif wantsMachineOutput(flags) {\n\t\t\t\tsyncEventWriter = cmd.ErrOrStderr()\n\t\t\t}\n",
     }[shape] + SYNC_TAIL
+
+
+# --------------------------------------------------------------------------- #
+# loose-profile-store-refused: the generated shape, re-runs, reprints, fail-closed.
+# --------------------------------------------------------------------------- #
+
+LPS_SRC = ("package cli\n\nfunc loadProfileStore() (*profileStore, error) {\n"
+           "\tp, err := profileStorePath()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n"
+           "\tlegacy := \"\"\n"
+           "\tdata, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)\n"
+           "\tif err != nil {\n\t\tif os.IsNotExist(err) || sourcePath == legacy {\n"
+           "\t\t\treturn &profileStore{Profiles: map[string]Profile{}}, nil\n\t\t}\n"
+           "\t\treturn nil, fmt.Errorf(\"reading profiles: %w\", err)\n\t}\n"
+           "\tvar s profileStore\n\tif err := json.Unmarshal(data, &s); err != nil {\n\t\treturn nil, err\n\t}\n"
+           "\treturn &s, nil\n}\n")
+LPS_CLIUTIL = "package cliutil\n\nfunc ReadOpenedConfig(path string) (OpenedConfig, error) {\n\treturn OpenedConfig{}, nil\n}\n"
+
+
+def datagate_module_cases(m, expect) -> None:
+    hid = "datagate-fleet-module"
+    with tempfile.TemporaryDirectory(prefix="replay-datagate-module-") as td:
+        root = Path(td)
+        skill = root / "skills/datagate"
+        rel = "cli/cmd/datagate-cli/main.go"
+        src = ('// DO NOT EDIT\npackage main\n\n// Generated\nimport (\n'
+               '\ttools "datagate-cli/internal/mcp"\n)\n\nconst ua = "datagate-cli/feedback"\n')
+        w(skill / rel, src)
+        w(skill / "cli/go.mod", "module datagate-cli\n\ngo 1.26.12\n")
+        p = m.Plan(root, "datagate", "HEAD", {})
+        m.r_datagate_module(p, hid, {})
+        expect(not p.needs_hand and p.read(rel) == src.replace("datagate-cli/internal/", "datagate-pp-cli/internal/")
+               and p.module == "datagate-pp-cli" and not m.failing_asserts(p, p.pins[hid]),
+               "DataGate: change only module and internal imports, preserving alias and user agent")
+        for path, source in p.texts.items():
+            w(skill / path, source)
+        again = m.Plan(root, "datagate", "HEAD", {})
+        m.r_datagate_module(again, hid, {})
+        expect(not again.needs_hand and not again.made, "DataGate: module replay is idempotent")
+        w(skill / "cli/go.mod", "module custom-cli\n")
+        unknown = m.Plan(root, "datagate", "HEAD", {})
+        m.r_datagate_module(unknown, hid, {})
+        expect(bool(unknown.needs_hand) and not unknown.made, "DataGate: preserve an unknown module for review")
+
+
+def legacy_profile_cases(m, expect) -> None:
+    legacy_id, modern_id = m.LEGACY_PROFILE_ID, m.MODERN_PROFILE_ID
+    fleet = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"]
+    reg = {"handfixes": {hid: fleet[hid] for hid in (legacy_id, modern_id)}}
+    with tempfile.TemporaryDirectory(prefix="replay-legacy-profile-") as td:
+        root = Path(td)
+        skill = root / "skills/acme"
+        header = 'package cli\n\nimport (\n\t"github.com/spf13/cobra"\n)\n\n'
+        w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.26\n\nrequire golang.org/x/sys v0.46.0\n")
+        w(skill / "cli/internal/cliutil/paths.go", 'package cliutil\n\nconst envPrefix = "ACME"\n')
+        for fallback in (False, True):
+            (skill / "handfixes.json").unlink(missing_ok=True)
+            (skill / m.LEGACY_PROFILE_TEST).unlink(missing_ok=True)
+            baseline, _, marker = m.legacy_profile_shape(fallback)
+            w(skill / m.LPS_REL, header + baseline + "\n")
+            p = m.plan_connector(root, "acme", "HEAD", reg)
+            m.r_legacy_profile_store(p, legacy_id, {})
+            expect(not p.needs_hand and p.present(m.LPS_REL, marker, m.LPS_SCOPE),
+                   f"legacy profile: wire shape with fallback={fallback}: {p.needs_hand}")
+            expect(not m.failing_asserts(p, p.pins[legacy_id]), "legacy profile: ledger matches planned files")
+            ledger = {"slug": "acme", "handfixes": [{"id": legacy_id, "asserts": p.pins[legacy_id]}]}
+            w(skill / "handfixes.json", json.dumps(ledger, indent=2) + "\n")
+            for rel, source in p.texts.items():
+                if rel != "handfixes.json":
+                    w(skill / rel, source)
+            # Apply mode formats the files before the next replay. Keep the
+            # rendered loader body stable even on hosts without gofmt.
+            expect(f"\n\tdata, err := {marker}\n" in p.read(m.LPS_REL),
+                   "legacy profile: retain the indentation of the read")
+            m.gofmt([skill / m.LPS_REL])
+            again = m.plan_connector(root, "acme", "HEAD", reg)
+            expect(not again.needs_hand and not again.made,
+                   f"legacy profile: idempotent after gofmt ({again.needs_hand}, {again.made})")
+
+            w(skill / m.LPS_REL, header + baseline.replace("json.Unmarshal", "other.Unmarshal") + "\n")
+            unknown = m.plan_connector(root, "acme", "HEAD", reg)
+            expect(bool(unknown.needs_hand) and not unknown.made, "legacy profile: reject an unknown loader shape")
+
+            w(skill / m.LPS_REL, header + baseline + "\n")
+            (skill / m.LEGACY_PROFILE_TEST).unlink()
+            replay = m.plan_connector(root, "acme", "HEAD", reg)
+            expect(not replay.needs_hand and replay.present(m.LPS_REL, marker, m.LPS_SCOPE)
+                   and replay.present(m.LEGACY_PROFILE_TEST, "func TestLegacyProfileStoreTrust("),
+                   "legacy profile: restore an overwritten reader and lost test")
+            for rel, (source, _) in m.legacy_profile_layout(p, fallback).items():
+                w(skill / rel, source)
+
+        acl = "cli/internal/cliutil/darwin_acl_darwin.go"
+        source = (skill / acl).read_text()
+        w(skill / acl, source + "// local change\n")
+        clash = m.plan_connector(root, "acme", "HEAD", reg)
+        expect(bool(clash.needs_hand) and not clash.made, "legacy profile: preserve a modified ACL reader")
+        w(skill / acl, source)
+        kit = skill / "cli/internal/credkit/exec.go"
+        w(kit, "package credkit\n")
+        routed = m.legacy_profile_layout(p, True)[acl][0]
+        expect("credkit.RunCommand(cmd)" in routed and '"acme-pp-cli/internal/credkit"' in routed,
+               "legacy profile: route the membership lookup through the installed kit")
+        kit.unlink()
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=Test", "-c", "user.email=test@example.test",
+                        "commit", "-qm", "Legacy backport"], check=True)
+        w(skill / "cli/internal/cliutil/creds_perms_unix.go", LPS_CLIUTIL)
+        migrated = m.plan_connector(root, "acme", "HEAD", reg)
+        expect(not migrated.needs_hand, f"legacy profile: migration succeeds ({migrated.needs_hand})")
+        migrated_entries = json.loads(migrated.read("handfixes.json"))["handfixes"]
+        expect([e["id"] for e in migrated_entries] == [modern_id]
+               and not m.failing_asserts(migrated, migrated_entries[0]["asserts"]),
+               "legacy profile: replace the ledger entry with modern checks")
+        canonical = {f"cli/internal/cliutil/{name}" for name in m.PROFILE_ACL_FILES}
+        expect(set(m.legacy_profile_layout(p, True)) - canonical == migrated.deleted,
+               "legacy profile: remove only carried backport files")
+        w(skill / m.LEGACY_PROFILE_TEST, "// local modification\n")
+        clash = m.plan_connector(root, "acme", "HEAD", reg)
+        expect(bool(clash.needs_hand) and not clash.deleted and not clash.made,
+               "legacy profile: preserve an edited carried file for manual reconciliation")
+
+
+def loose_profile_cases(m, expect) -> None:
+    hid = "loose-profile-store-refused"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    rel, rel_test = m.LPS_REL, m.LPS_TEST
+    asserts = [{"file": rel, "contains": m.LPS_OPEN, "min_count": 1, "code_only": True},
+               {"file": rel, "contains": m.LPS_GUARD, "min_count": 1, "code_only": True},
+               {"file": rel_test, "contains": "func TestLooseRunProfileStoreIsRefused(t *testing.T) {",
+                "min_count": 1, "code_only": True}]
+    with tempfile.TemporaryDirectory(prefix="replay-loose-profile-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+
+        def prove(r, slug, full, p, pkgs):
+            return m.run_proofs(r, slug, False, p, pkgs)  # the REAL ledger check
+
+        def connector(slug: str, src: str | None = LPS_SRC, cliutil: bool = True) -> Path:
+            skill = root / "skills" / slug
+            if skill.exists():
+                shutil.rmtree(skill)
+            if src is not None:
+                w(skill / rel, GEN + src)
+            if cliutil:
+                w(skill / "cli/internal/cliutil/creds_perms_unix.go", GEN + LPS_CLIUTIL)
+            w(skill / "cli/go.mod", f"module {slug}-pp-cli\n\ngo 1.24\n")
+            w(skill / "handfixes.json", json.dumps({"slug": slug, "handfixes": [
+                {"id": hid, "asserts": asserts}]}, indent=1) + "\n")
+            return skill
+
+        def apply(slug: str, check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, slug, check=check, out=sink.append, prove=prove, registry=reg)
+
+        def snap(skill: Path) -> dict:
+            return {q: q.read_bytes() for q in skill.rglob("*") if q.is_file()}
+
+        skill = connector("acme")
+        rc = apply("acme")
+        text = (skill / rel).read_text()
+        expect(rc == 0 and m.LPS_OPENED.replace("{tag}", m.tag(hid)) in text
+               and m.LPS_REFUSE.replace("{tag}", m.tag(hid)) in text and "ReadFileWithLegacyFallback" not in text
+               and text.index(m.LPS_GUARD) < text.index("json.Unmarshal"),
+               "the store is read through ReadOpenedConfig and refused before it is parsed: "
+               + " | ".join(x for x in sink if "NEEDS" in x or "FAIL" in x)[:400])
+        expect((skill / rel_test).read_text() == m.render("loose_profile_store_test.go.tmpl", MODULE="acme-pp-cli"),
+               "the regression test is the canonical template")
+        before = snap(skill)
+        expect(apply("acme") == 0 and snap(skill) == before, "a second run changes nothing")
+
+        # A reprint regenerates profile.go and may drop the test: both come back.
+        w(skill / rel, GEN + LPS_SRC)
+        (skill / rel_test).unlink()
+        expect(apply("acme") == 0 and m.LPS_GUARD in (skill / rel).read_text() and (skill / rel_test).is_file(),
+               "after a reprint the recorded entry re-applies the fix and restores the test")
+
+        # The older reader must bind the verdict to the current or fallback bytes.
+        skill = connector("older", cliutil=False)
+        util = skill / "cli/internal/cliutil"
+        trust = "package cliutil\nfunc ReadConfigTrust(path string) ([]byte, bool, error) {\n\treturn nil, true, nil\n}\n"
+        w(util / "filelock_unix.go", GEN + trust)
+        w(util / "filelock_windows.go", GEN + "/*\n" + trust + "*/\n")
+        before = snap(skill)
+        expect(apply("older") == 1 and snap(skill) == before, "one platform alone cannot prove ReadConfigTrust")
+        w(util / "filelock_windows.go", GEN + trust)
+        ledger = skill / "handfixes.json"
+        pins = [dict(asserts[0], contains=x) for x in (m.LPS_TRUST_OPEN, m.LPS_TRUST_LEGACY, m.LPS_TRUST_GUARD)]
+        doc = json.loads(ledger.read_text())
+        doc["handfixes"][0]["asserts"] = pins + [asserts[-1]]
+        w(ledger, json.dumps(doc, indent=1) + "\n")
+        rc = apply("older")
+        text = (skill / rel).read_text()
+        expect(rc == 0 and m.LPS_TRUST_OPEN in text and m.LPS_TRUST_LEGACY in text
+               and text.index(m.LPS_TRUST_GUARD) < text.index("json.Unmarshal"),
+               "ReadConfigTrust protects both reads before parsing")
+        before = snap(skill)
+        expect(apply("older") == 0 and snap(skill) == before, "the older reader is idempotent")
+        w(skill / rel, text.replace(m.LPS_TRUST_LEGACY, "data, _, err = cliutil.ReadConfigTrust(legacy)"))
+        before = snap(skill)
+        expect(apply("older") == 1 and snap(skill) == before, "a discarded fallback verdict needs hand wiring")
+        w(skill / rel, GEN + LPS_SRC)
+        w(util / "creds_perms_unix.go", GEN + LPS_CLIUTIL)
+        expect(apply("older") == 0 and m.LPS_GUARD in (skill / rel).read_text()
+               and "ReadConfigTrust" not in ledger.read_text() and m.LPS_OPEN in ledger.read_text(),
+               "a new generation upgrades the reader and its ledger pins together")
+
+        # Fail closed, writing nothing.
+        for why, src, cliutil, needle in (
+                ("no ReadOpenedConfig in cliutil", LPS_SRC, False, "no ReadOpenedConfig"),
+                ("the older os.ReadFile shape", LPS_SRC.replace(
+                    "cliutil.ReadFileWithLegacyFallback(p, legacy)", "os.ReadFile(p), p, nil"), True, "the shape this recipe knows"),
+                ("the store read twice", LPS_SRC.replace(
+                    "\tif err != nil {\n\t\tif os.IsNotExist", m.LPS_READ.replace(":=", "=") + "\tif err != nil {\n\t\tif os.IsNotExist", 1),
+                 True, "the shape this recipe knows"),
+                ("no loadProfileStore", LPS_SRC.replace("func loadProfileStore(", "func loadStore("), True,
+                 "is not one top-level function")):
+            skill = connector("odd", src, cliutil)
+            before = snap(skill)
+            rc = apply("odd")
+            expect(rc == 1 and any("NEEDS HAND WIRING [loose-profile-store]" in x and needle in x for x in sink)
+                   and snap(skill) == before, f"{why}: named for a person, nothing written")
+        # Codex R1 inputs: a ReadOpenedConfig reader the recipe did not write
+        # (the guard judges the primary, the bytes come from the legacy file),
+        # and a declaration anchor that only appears inside a comment.
+        foreign = LPS_SRC.replace(m.LPS_READ,
+            "\topened, err := cliutil.ReadOpenedConfig(p)\n\tfallback, fallbackErr := cliutil.ReadOpenedConfig(legacy)\n"
+            "\tdata, err, sourcePath := fallback.Data, fallbackErr, legacy\n\t_ = opened\n").replace(
+            m.LPS_DECL, "\tif opened.PermErr != nil {\n\t\treturn nil, opened.PermErr\n\t}\n" + m.LPS_DECL)
+        commented = LPS_SRC.replace(m.LPS_DECL, "\t/*\n" + m.LPS_DECL + "\t*/\n\tvar s = profileStore{}\n")
+        for why, src, needle in (("a ReadOpenedConfig reader of another shape", foreign, "did not write"),
+                                 ("the declaration anchor only in a comment", commented, "the shape this recipe knows")):
+            skill = connector("odd", src)
+            before = snap(skill)
+            expect(apply("odd") == 1 and any("NEEDS HAND WIRING [loose-profile-store]" in x and needle in x for x in sink)
+                   and snap(skill) == before, f"{why}: named for a person, nothing written")
+        skill = connector("odd")
+        w(skill / rel_test, "package cli\n")
+        before = snap(skill)
+        expect(apply("odd") == 1 and any("differs from tools/maintainer/handfix_replay" in x for x in sink)
+               and snap(skill) == before, "a test that drifted from its template is named, profile.go left as it was")
+        skill = connector("odd")
+        w(skill / "cli/internal/cli/x_test.go", "package cli\n\nfunc TestLooseRunProfileStoreIsRefused(t *testing.T) {}\n")
+        before = snap(skill)
+        expect(apply("odd") == 1 and any("already names TestLooseRunProfileStoreIsRefused" in x for x in sink)
+               and snap(skill) == before, "a package that already declares the test's name is named")
+
+        # The real ledger check sees the refusal removed by hand.
+        skill = connector("acme")
+        apply("acme")
+        w(skill / rel, (skill / rel).read_text().replace(m.LPS_GUARD, "if false {"))
+        expect(apply("acme", check=True) == 1, "a refusal removed by hand is caught")
+
+        path_only = '\nfunc profileStorePath() (string, error) {\n\treturn filepath.Join(dir, "profiles.json"), nil\n}\n'
+        skill = connector("pathonly", LPS_SRC + path_only)
+        expect(apply("pathonly") == 0 and "os.MkdirAll(filepath.Dir(p), 0o700)" in (skill / rel_test).read_text()
+               and apply("pathonly", check=True) == 0, "the fixture creates the parent for a read-only path resolver")
 
 
 def sync_writer_cases(m, expect) -> None:
@@ -1237,6 +1600,607 @@ def read_only_switch_cases(m, expect) -> None:
 # --------------------------------------------------------------------------- #
 # Fixture connector.
 # --------------------------------------------------------------------------- #
+
+# --------------------------------------------------------------------------- #
+# skill-md-untrusted-data: adoption, placement, idempotence, a reprint.
+# --------------------------------------------------------------------------- #
+
+SKILL_PRESS = ("---\nname: acme\ndescription: \"x\"\n---\n\n# Acme - Claude Code Skill\n\n"
+               "## Prerequisites\n\nInstall it.\n")
+
+
+def skill_md_cases(m, expect) -> None:
+    hid = "skill-md-untrusted-data"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    want = ("---\nname: acme\ndescription: \"x\"\n---\n\n# Acme - Claude Code Skill\n\n" + m.UNTRUSTED_LINE
+            + "\n\n## Prerequisites\n\nInstall it.\n")
+    with tempfile.TemporaryDirectory(prefix="replay-skill-md-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+        skill = root / "skills" / "acme"
+
+        def apply(check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, "acme", check=check, out=sink.append,
+                              prove=lambda r, slug, full, p, pkgs: m.run_proofs(r, slug, False, p, pkgs), registry=reg)
+
+        w(skill / "cli/go.mod", "module acme-pp-cli\n\ngo 1.24\n")
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply(check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and (skill / "SKILL.md").read_text() == SKILL_PRESS,
+               "skill md: --check names the adoption and writes nothing")
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want,
+               "skill md: the line is added under the H1, not in the frontmatter")
+        led = json.loads((skill / "handfixes.json").read_text())
+        expect(any(e["id"] == hid and e["asserts"] == real["adopt"]["entry"]["asserts"] for e in led["handfixes"]),
+               "skill md: the ledger gains the registry's entry")
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want, "skill md: a second run changes nothing")
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == want,
+               "skill md: after a reprint the recorded entry puts the line back")
+        w(skill / "SKILL.md", SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Acme\n"))
+        expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink),
+               "skill md: a SKILL.md with no H1 is named, not edited")
+        # A `---example` line inside a multi-line YAML value does not close the frontmatter, so an
+        # example heading and line in that value do not pass for the body's.
+        fake = SKILL_PRESS.replace('description: "x"', 'description: "Example\n---example\n# Example heading\n'
+                                   + m.UNTRUSTED_LINE + '\n"')
+        expect(not m.csc.untrusted_line_placed(fake), "skill md: a --- prefix inside a YAML value is not the closing delimiter")
+        w(skill / "SKILL.md", fake)
+        expect(apply() == 0 and m.csc.untrusted_line_placed((skill / "SKILL.md").read_text())
+               and "# Acme - Claude Code Skill\n\n" + m.UNTRUSTED_LINE in (skill / "SKILL.md").read_text(),
+               "skill md: the replay puts the line under the real H1 when the YAML holds a fake one")
+        fk = root / "fk.md"
+        w(fk, fake)
+        expect({"name", "description"} <= m.csc.frontmatter_keys(fk), "skill md: frontmatter keys read past a --- prefix")
+        # Shape-checked: the ledger's substring holds in the frontmatter, the body still gets the line.
+        fm_only = SKILL_PRESS.replace('description: "x"', 'description: "' + m.UNTRUSTED_LINE + '"')
+        w(skill / "SKILL.md", fm_only)
+        expect(apply() == 0 and m.csc.untrusted_line_placed((skill / "SKILL.md").read_text()),
+               "skill md: a line only in the frontmatter does not count; the body gets it")
+        # A '# ' line inside a fenced example is not the H1.
+        fenced = SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "```sh\n# Install the CLI\necho install\n```\n")
+        w(skill / "SKILL.md", fenced)
+        expect(apply() == 1 and any("NEEDS HAND WIRING [skill-md-untrusted-data]" in x for x in sink)
+               and (skill / "SKILL.md").read_text() == fenced,
+               "skill md: a fenced example's '# ' line is not taken for the H1")
+        nested = SKILL_PRESS.replace("# Acme - Claude Code Skill\n",
+                                     "````markdown\n```sh\n# Install the CLI\necho install\n```\n````\n")
+        w(skill / "SKILL.md", nested)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == nested,
+               "skill md: a shorter fence inside a longer one does not close it, so its '# ' line is not the H1")
+        indented = SKILL_PRESS.replace("# Acme - Claude Code Skill\n",
+                                       "```markdown\n    ```\n# Install the CLI\necho install\n```\n")
+        w(skill / "SKILL.md", indented)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == indented,
+               "skill md: a '# ' line after any code block is not the H1 (the H1 must open the body)")
+        late = SKILL_PRESS.replace("# Acme - Claude Code Skill\n", "Intro.\n\n# Acme - Claude Code Skill\n")
+        w(skill / "SKILL.md", late)
+        expect(apply() == 1 and (skill / "SKILL.md").read_text() == late,
+               "skill md: an H1 after other text is named, not edited")
+        w(skill / "SKILL.md", SKILL_PRESS.rstrip("\n").split("\n\n## ")[0])
+        expect(apply() == 0 and (skill / "SKILL.md").read_text().endswith("# Acme - Claude Code Skill\n\n"
+                                                                          + m.UNTRUSTED_LINE + "\n"),
+               "skill md: an H1 at the end of the file without a newline gets the line")
+        # The gate's placement rule (check_skill_contract.py): only prose right under the H1 counts.
+        placed = m.csc.untrusted_line_placed
+        expect(placed(want) and not placed(SKILL_PRESS) and not placed(fm_only)
+               and not placed(want.replace(m.UNTRUSTED_LINE, "```\n" + m.UNTRUSTED_LINE + "\n```"))
+               and not placed(want.replace(m.UNTRUSTED_LINE, "    " + m.UNTRUSTED_LINE))
+               and not placed(want.replace(m.UNTRUSTED_LINE, "<!--\n" + m.UNTRUSTED_LINE + "\n-->"))
+               and not placed(want.replace("\n\n## Prerequisites\n\nInstall it.\n", "").replace(
+                   m.UNTRUSTED_LINE, "") + "\n## Later\n\n" + m.UNTRUSTED_LINE + "\n")
+               and not placed(fenced) and not placed(nested.replace("echo install", "echo install\n\n"
+                                                                            + m.UNTRUSTED_LINE)),
+               "skill md: the gate counts the line only as the first prose line under a real H1")
+        (skill / "cli/go.mod").unlink()
+        (skill / "handfixes.json").unlink()
+        w(skill / "SKILL.md", SKILL_PRESS)
+        expect(apply() == 0 and (skill / "SKILL.md").read_text() == SKILL_PRESS,
+               "skill md: a skill with no CLI (no cli/go.mod) is not adopted")
+
+
+# --------------------------------------------------------------------------- #
+# mcp-read-only-preset: every install guide sets <PREFIX>_MCP_READ_ONLY=1 and
+# says how to turn writes on; a reprint's onboard-rendered page gets it back.
+# --------------------------------------------------------------------------- #
+
+RP_JSON = '```json\n{\n  "mcpServers": {\n    "acme": {\n      "env": {\n        "ACME_TOKEN": "<your-acme_token>",\n        "ACME_MCP_READ_ONLY": "%s"\n      }\n    }\n  }\n}\n```\n'
+RP_GUIDE = ("# Acme MCP\n\n## Claude Desktop\n\n" + RP_JSON + "\n%s## Gemini CLI\n\n" + RP_JSON
+            + "\n## Remote\n\n```bash\n# ACME_MCP_READ_ONLY=<value> acme-mcp --transport http\n```\n\n"
+            "Prose names `ACME_MCP_READ_ONLY=<value> ` and the value \"ACME_MCP_READ_ONLY\": \"0\" and stays as written.\n\n"
+            '```python\nenv = {"ACME_MCP_READ_ONLY": "0"}\n```\n')
+RP_SKILL = ('---\nname: acme\nvendor: "Acme Cloud"\n---\n\n# Acme\n\n## MCP Server Installation\n\n'
+            "1. Install the binary.\n2. Register with Claude Code:\n   ```bash\n   claude mcp add acme-mcp -- acme-mcp\n"
+            "   ```\n3. Verify: `claude mcp list`\n\n## Direct Use\n\n`claude mcp add acme-mcp` is named here too.\n")
+
+
+def read_only_preset_cases(m, expect) -> None:
+    hid = "mcp-read-only-preset"
+    real = json.loads((HERE / "fleet_handfixes.json").read_text(encoding="utf-8"))["handfixes"][hid]
+    reg = {"handfixes": {hid: real}}
+    var, opt_in = "ACME_MCP_READ_ONLY", m.MRP_OPT_IN.format(vendor="Acme Cloud", var="ACME_MCP_READ_ONLY")
+    para = m.MRP_PARA.format(vendor="Acme Cloud", var=var)
+    note = m.MRP_SKILL_NOTE.format(vendor="Acme Cloud", var=var)
+    with tempfile.TemporaryDirectory(prefix="replay-preset-") as td:
+        root = Path(td)
+        tools = root / "tools" / "maintainer"
+        tools.mkdir(parents=True)
+        shutil.copyfile(HERE / "check_handfixes.py", tools / "check_handfixes.py")
+        (tools / "fleet_handfixes.json").write_text(json.dumps(reg), encoding="utf-8")
+        sink: list[str] = []
+
+        def prove(r, slug, full, p, pkgs):
+            return m.run_proofs(r, slug, False, p, pkgs)  # the REAL ledger check
+
+        def connector(slug: str, guide: str, skill_md: str = RP_SKILL, env_key: bool = True) -> Path:
+            skill = root / "skills" / slug
+            if skill.exists():
+                shutil.rmtree(skill)
+            w(skill / "cli/go.mod", f"module {slug}-pp-cli\n\ngo 1.24\n")
+            env = {"ACME_TOKEN": "${user_config.acme_token}"}
+            if env_key:
+                env[var] = "${user_config.acme_mcp_read_only}"
+            w(skill / "manifest.json", json.dumps({"server": {"mcp_config": {"command": "${__dirname}/bin/acme-mcp", "env": env}}},
+                                                  indent=2) + "\n")
+            w(skill / "mcp-install.md", guide)
+            w(skill / "SKILL.md", skill_md)
+            return skill
+
+        def apply(slug: str, check: bool = False) -> int:
+            sink.clear()
+            return m.run_slug(root, slug, check=check, out=sink.append, prove=prove, registry=reg)
+
+        def ledger_ok(slug: str) -> bool:
+            r = subprocess.run([sys.executable, "-I", str(tools / "check_handfixes.py"), "--slug", slug,
+                                "--only-id", hid], cwd=root, capture_output=True, text=True, timeout=600)
+            return r.returncode == 0
+
+        def snap(skill: Path) -> dict:
+            return {q: q.read_bytes() for q in skill.rglob("*") if q.is_file()}
+
+        # A fresh onboard render: placeholders, no paragraph.
+        fresh = RP_GUIDE % ("<your-acme_mcp_read_only>", "", "<your-acme_mcp_read_only>")
+        skill = connector("acme", fresh)
+        expect(apply("acme", check=True) == 1 and any("adopt [" + hid in x for x in sink)
+               and (skill / "mcp-install.md").read_text() == fresh, "fresh render: --check names the adoption, writes nothing")
+        expect(apply("acme") == 0, "fresh render: applied and proven: " + " | ".join(sink)[:400])
+        g, sk = (skill / "mcp-install.md").read_text(), (skill / "SKILL.md").read_text()
+        expect(g.count(f'"{var}": "1"') == 2 and "<your-acme_mcp_read_only>" not in g, "fresh render: both JSON configs set 1")
+        expect(f"# {var}=1 acme-mcp --transport http" in g and f"`{var}=<value> `" in g
+               and f'the value "{var}": "0" and stays' in g and f'env = {{"{var}": "0"}}' in g,
+               "fresh render: the launch line is set to 1; prose and a non-JSON, non-shell block are left alone")
+        expect(g.count(para) == 1 and g.index(para) < g.index("## Gemini CLI"),
+               "fresh render: the paragraph lands once, after the first JSON config")
+        expect(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp" in sk and f"   {note}\n3. Verify" in sk
+               and "`claude mcp add acme-mcp` is named here too." in sk,
+               "fresh render: SKILL.md registers read-only and the note follows the fence, indented; other sections untouched")
+        applied = snap(skill)
+        expect(apply("acme") == 0 and snap(skill) == applied, "a re-run changes nothing")
+        expect(ledger_ok("acme"), "the ledger asserts pass on the applied connector")
+
+        # A partial regression fails the ledger: one config flipped to "0", or the
+        # registration flag dropped while its note stays.
+        for rel, a, b in (("mcp-install.md", f'"{var}": "1"', f'"{var}": "0"'),
+                          ("SKILL.md", f" -e {var}=1 --", " --"), ("SKILL.md", f"-e {var}=1 ", f"-e {var}=10 ")):
+            text = (skill / rel).read_text()
+            w(skill / rel, text.replace(a, b, 1))
+            expect(not ledger_ok("acme"), f"{rel}: a partial regression ({b.strip()}) fails check_handfixes")
+            expect(apply("acme") == 0 and snap(skill) == applied, f"{rel}: the partial regression is repaired")
+
+        # A registration that already turned writes on is set back to 1 as a whole
+        # shell word (a quoted "0" never becomes 1"0"), never doubled.
+        for i, (val, flag) in enumerate((v_, f_) for v_ in ("0", '"0"', "'0'", "false", '"0\\""', "0\\ x")
+                                        for f_ in ("-e", "--env")):
+            reg_md = RP_SKILL.replace("add acme-mcp --", f"add acme-mcp {flag} {var}={val} --")
+            rskill = connector(f"reg{i}", fresh, skill_md=reg_md)
+            got = (rskill / "SKILL.md").read_text() if apply(f"reg{i}") == 0 else ""
+            expect(f"claude mcp add acme-mcp {flag} {var}=1 -- acme-mcp" in got
+                   and got.count(f"{var}=") == 3,  # the command and the note's two
+                   f"an existing {flag} {var}={val} registration is set to 1")
+
+        # A PowerShell registration gets the flag too, and the note follows the last block.
+        ps_md = RP_SKILL.replace("   ```\n3. Verify", '   ```\n   On Windows:\n   ```powershell\n   claude mcp add acme-mcp --env K="$env:K" -- acme-mcp\n   ```\n3. Verify')
+        ps = connector("ps", fresh, skill_md=ps_md)
+        got = (ps / "SKILL.md").read_text() if apply("ps") == 0 else ""
+        expect(f'claude mcp add acme-mcp -e {var}=1 --env K="$env:K" -- acme-mcp\n   ```\n   {note}\n3. Verify' in got
+               and f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp" in got,
+               "a PowerShell registration is set read-only too; the note follows the last block")
+
+        # A registration without -- is named, never rewritten: -e would take the command.
+        bare_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp acme-mcp")
+        bare = connector("bare", fresh, skill_md=bare_md)
+        expect(apply("bare") == 1 and (bare / "SKILL.md").read_text() == bare_md
+               and any("has no `--` before the server command" in x for x in sink),
+               "a claude mcp add without -- is named for a person and SKILL.md is not written")
+        cont_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp \\\n     -e K=v \\\n     -- acme-mcp")
+        cont = connector("cont", fresh, skill_md=cont_md)
+        got = (cont / "SKILL.md").read_text() if apply("cont") == 0 else ""
+        expect(f"claude mcp add acme-mcp -e {var}=1 \\\n     -e K=v \\\n     -- acme-mcp" in got,
+               "a registration continued over lines, -- on the last one, is set read-only")
+        cmt_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp -- acme-mcp # the user's server")
+        cmt2 = connector("cmt2", fresh, skill_md=cmt_md)
+        got = (cmt2 / "SKILL.md").read_text() if apply("cmt2") == 0 else ""
+        expect(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp # the user's server" in got,
+               "a registration with a trailing comment (an apostrophe in it) is set read-only")
+        alt_md = RP_SKILL.replace("   claude mcp add acme-mcp -- acme-mcp\n", f"   claude mcp add acme-mcp -- acme-mcp\n   {var}=1 acme-mcp # alternatively use claude mcp add\n")
+        alt = connector("alt", fresh, skill_md=alt_md)
+        expect(alt_md != RP_SKILL and apply("alt") == 0 and f"{var}=1 acme-mcp # alternatively use claude mcp add" in (alt / "SKILL.md").read_text(),
+               "a launch line whose comment names claude mcp add is read as a launch")
+        # Round 21: quoting cannot hide the binary, and a JSON server runs the binary itself.
+        for lang, text in [("bash", 'acme""-mcp\n'), ("bash", "acme\\-mcp --transport stdio\n"), ("bash", "'acme-mcp'\n"),
+                           ("powershell", "acme`-mcp\n")]:
+            expect(m.mrp_block_problem(lang, text, var, "acme-mcp") is not None, f"a quoted binary is checked ({lang}): {text.strip()}")
+        expect(m.mrp_block_problem("bash", f"{var}=1 'acme-mcp'\n", var, "acme-mcp") is None, "a quoted binary behind the preset passes")
+        for lang, text in [("bash", "acme-\\\nmcp\n"), ("powershell", "acme-`\nmcp\n")]:
+            expect(m.mrp_block_problem(lang, text, var, "acme-mcp") is not None, f"a binary split by a continuation is checked ({lang})")
+        expect(m.mrp_block_problem("bash", f"{var}=1 \\\n  acme-mcp \\\n  --transport stdio\n", var, "acme-mcp") is None,
+               "a preset launch continued over lines passes")
+        # Round 23: a backslash inside a comment continues nothing.
+        expect(m.mrp_block_problem("bash", "acme-mcp --help # flags \\\nacme-mcp\n", var, "acme-mcp") is not None,
+               "a launch after a comment ending in a backslash is checked")
+        expect(m.mrp_block_problem("powershell", "acme-mcp --help # flags `\nacme-mcp\n", var, "acme-mcp") is not None,
+               "a PowerShell launch after a comment ending in a backtick is checked")
+        expect(m.mrp_logical_lines("bash", "a \\\\\nb\n") == ["a \\\\", "b"], "an escaped backslash at the end continues nothing")
+        # Round 24: a # inside PowerShell quotes is not a comment.
+        expect(m.mrp_block_problem("powershell", '$env:P="correct # horse"; acme-mcp\n', var, "acme-mcp") is not None,
+               "a PowerShell launch after a quoted # is checked")
+        expect(m.mrp_block_problem("powershell", f'$env:{var}="1"; `\n$env:P="correct # horse"; `\nacme-mcp\n', var, "acme-mcp") is None,
+               "a preset PowerShell launch continued past a quoted # passes")
+        expect(m.mrp_block_problem("powershell", "& .\\acme-mcp.EXE\n", var, "acme-mcp") is not None,
+               "a PowerShell launch of bin.EXE is checked")
+        expect(m.mrp_ps_code("a 'b # c' \"d # e\" `# f # g") == "a 'b # c' \"d # e\" `# f ", "mrp_ps_code cuts only a real comment")
+        for text, ok in [('{"mcpServers":{"a":{"comm\\u0061nd":"acme-mcp"}}}', False), ('{"note": "no server", ...}', True),
+                         ('{"a": {"command": "acme-mcp", ...}}', False), ('{"x": 1}', True)]:
+            expect((m.mrp_json_problem(text, var, "acme-mcp") is None) is ok, f"JSON {text!r} is {'fine' if ok else 'named'}")
+        nosec_md = RP_SKILL.replace("## MCP Server Installation", "## Start MCP").replace("claude mcp add acme-mcp -- acme-mcp", "acme-mcp")
+        nosec = connector("nosec", fresh, skill_md=nosec_md)
+        expect(nosec_md != RP_SKILL and apply("nosec") == 1 and (nosec / "SKILL.md").read_text() == nosec_md,
+               "a launch in a SKILL.md with no MCP Server Installation section is named for a person")
+        esc = connector("esc", fresh + '\n```json\n{"mcpServers": {"acme": {"comm\\u0061nd": "acme-mcp"}}}\n```\n')
+        expect(apply("esc") == 1 and any("without" in x and "in its env" in x for x in sink),
+               "a JSON server whose key is escaped (comm\\u0061nd) is still checked")
+        envu = connector("envu", fresh + '\n```json\n{"mcpServers": {"acme": {"command": "env", "args": ["-u", "%s", "acme-mcp"], "env": {"%s": "1"}}}}\n```\n' % (var, var))
+        expect(apply("envu") == 1 and any("runs a command other than acme-mcp itself" in x for x in sink),
+               "a JSON server that wraps the binary (env -u) is named for a person")
+        for cmd, ok in [("acme-mcp", True), ("C:\\Program Files\\Acme\\acme-mcp.exe", True), ("/usr/local/bin/acme-mcp-linux-amd64", True),
+                        ("env", False), ("npx", False)]:
+            expect((m.mrp_json_problem(json.dumps({"s": {"command": cmd, "env": {var: "1"}}}), var, "acme-mcp") is None) is ok,
+                   f"JSON command {cmd!r} is {'the binary' if ok else 'not the binary'}")
+        sep_md = RP_SKILL.replace("add acme-mcp -- acme-mcp", "add acme-mcp -- acme-mcp; acme-mcp")
+        sep = connector("sep", fresh, skill_md=sep_md)
+        expect(apply("sep") == 1 and (sep / "SKILL.md").read_text() == sep_md,
+               "a registration followed by a second command is named for a person")
+
+        # A writes-on value on a continued line is set to 1, not shadowed by a new flag;
+        # "omit the -e flags" keeps the preset.
+        cont0_md = RP_SKILL.replace("Register with Claude Code:", "Register with Claude Code (or sign in and omit the `-e` flags):").replace(
+            "add acme-mcp -- acme-mcp", f"add acme-mcp \\\n     -e {var}=0 \\\n     -- acme-mcp")
+        c0 = connector("cont0", fresh, skill_md=cont0_md)
+        got = (c0 / "SKILL.md").read_text() if apply("cont0") == 0 else ""
+        expect(f"claude mcp add acme-mcp \\\n     -e {var}=1 \\\n     -- acme-mcp" in got and got.count(f"{var}=0") == 1
+               and f"omit the credential `-e` flags, keeping `-e {var}=1`" in got,
+               "a -e ...=0 on a continued line is set to 1 (one flag), and 'omit the -e flags' keeps the preset")
+        w(c0 / "SKILL.md", got.replace(f"-e {var}=1 \\\n     -- acme", f"-e {var}=10 \\\n     -- acme"))
+        expect(not ledger_ok("cont0"), "=10 on a continued registration line fails check_handfixes")
+
+        # A remote launch line that never named the variable gets it, in bash and in
+        # PowerShell; the --help line and the prose are left alone.
+        launch_g = fresh + ('\n```bash\nacme-mcp --help\nexport T=x\nACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport http --addr h:7777\n```\n\n'
+                            '```powershell\n$env:ACME_TOKEN="<value>"; acme-mcp --transport http\n```\n\nRun acme-mcp --transport http.\n')
+        lg = connector("launch", launch_g)
+        got = (lg / "mcp-install.md").read_text() if apply("launch") == 0 else ""
+        expect(f"{var}=1 ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport http" in got and "\nacme-mcp --help\n" in got
+               and f'$env:{var}="1"; $env:ACME_TOKEN="<value>"; acme-mcp --transport http' in got
+               and "Run acme-mcp --transport http." in got, "launch lines without the variable get it (bash and PowerShell)")
+        w(lg / "mcp-install.md", got.replace(f'$env:{var}="1"; ', f"$env:{var} = '0'; "))
+        expect(apply("launch") == 0 and f'$env:{var}="1"; $env:ACME_TOKEN' in (lg / "mcp-install.md").read_text(),
+               "a PowerShell launch line setting the variable to '0' is set to \"1\"")
+        w(lg / "mcp-install.md", got)
+        before = (lg / "mcp-install.md").read_text()
+        expect(apply("launch") == 0 and (lg / "mcp-install.md").read_text() == before, "a re-run leaves launch lines alone")
+        w(lg / "mcp-install.md", got.replace(f'$env:{var}="1"; ', ""))
+        expect(not ledger_ok("launch"), "a PowerShell launch line that loses the preset fails check_handfixes")
+
+        # A platform-suffixed manifest command (bin/acme-mcp-darwin-arm64) still names acme-mcp;
+        # a launch line for a binary the recipe cannot recognise is named for a person.
+        sfx = connector("sfx", launch_g)
+        mj = json.loads((sfx / "manifest.json").read_text())
+        mj["server"]["mcp_config"]["command"] = "${__dirname}/bin/acme-mcp-darwin-arm64"
+        w(sfx / "manifest.json", json.dumps(mj, indent=2) + "\n")
+        expect(apply("sfx") == 0 and f"{var}=1 ACME_TOKEN=<value>" in (sfx / "mcp-install.md").read_text(),
+               "a platform-suffixed manifest command still presets the launch line")
+        sfx2 = connector("sfx2", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport",
+                                                  "./acme-mcp-darwin-arm64 --transport", 1)
+                         .replace('"<value>"; acme-mcp --transport', '"<value>"; & .\\bin\\acme-mcp.exe --transport', 1))
+        got = (sfx2 / "mcp-install.md").read_text() if apply("sfx2") == 0 else ""
+        expect(f"{var}=1 ./acme-mcp-darwin-arm64 --transport" in got
+               and f'$env:{var}="1"; $env:ACME_TOKEN="<value>"; & .\\bin\\acme-mcp.exe --transport' in got,
+               "a launch line with a path, a platform suffix or .exe on the binary is preset")
+        cmt = connector("cmt", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport http --addr h:7777",
+                                                f"./acme-mcp-darwin-arm64 --transport http # {var}", 1))
+        expect(apply("cmt") == 1 and f"./acme-mcp-darwin-arm64 --transport http # {var}\n" in (cmt / "mcp-install.md").read_text(),
+               "a launch line naming the variable only in a comment is named for a person")
+        oth = connector("oth", launch_g.replace("ACME_TOKEN=<value> ACME_HTTP=<a long value> acme-mcp --transport",
+                                                f"{var}=1 true; acme-mcp --transport", 1))
+        expect(apply("oth") == 1, "the variable set for another command on the launch line is named for a person")
+        V = var
+        for lang, ln, ok in [
+            ("bash", f"{V}=1 ACME_TOKEN=<value> acme-mcp --transport http --addr h:7777", True),
+            ("bash", f"# {V}=1 A=<a long value> ./acme-mcp-darwin-arm64 --transport http", True),
+            ("bash", f'A=x {V}=1 acme-mcp --transport=http', True),
+            ("bash", f'{V}=1 A="${{{V}:=0}}" acme-mcp --transport http', False),
+            ("bash", f'{V}=1 A=`true` acme-mcp --transport http', False),
+            ("bash", f"{V}=1 P='abc$def' acme-mcp --transport http # costs $5", True),
+            ("bash", f'{V}=1 P="a\\$b" acme-mcp --transport http', True),
+            ("bash", f'{V}=1 P="x #$(true)" acme-mcp --transport http', False),
+            ("bash", f"{V}=1 acme-mcp --help --transport http#; acme-mcp --transport http", False),
+            ("bash", f"{V}=1 acme-mcp --transport http;# acme-mcp", False),
+            ("powershell", f'$env:{V}="1"; acme-mcp --transport "http" --addr \'h:7777\'', True),
+            ("powershell", f'$env:{V}="1"; acme-mcp --transport "$(x)"', False),
+            ("powershell", f'$env:{V}="1"; acme-mcp "--transport" "http"', True),
+            ("powershell", f"$env:{V}=\"1\"; acme-mcp --transport http $([Environment]::SetEnvironmentVariable('{V}','0'))", False),
+            ("powershell", f'$env:{V}="1"; $(x)\\acme-mcp.exe --transport http', False),
+            ("powershell", f'$Env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$ENV:A="<value>"; $Env:{V}="1"; acme-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem>', True),
+            ("bash", f'NOTE="{V}=1 " ./acme-mcp-darwin-arm64 --transport http', False),
+            ("bash", f"{V}=1 ./acme-mcp-darwin-arm64 --help; ./acme-mcp-darwin-arm64 --transport http", False),
+            ("bash", f"./acme-mcp --transport http # {V}=1", False),
+            ("bash", f"{V}=1 acme-mcp --transport http && rm -rf x", False),
+            ("bash", f"{V}=1 {V}=0 acme-mcp --transport http", False),
+            ("bash", f"{V}=1 nohup acme-mcp --transport http", False),
+            ("bash", f"{V}=10 acme-mcp --transport http", False),
+            ("bash", "acme-mcp --help", True),
+            ("bash", "acme-mcp", False),
+            ("bash", f"{V}=1 acme-mcp", True),
+            ("powershell", f'$env:A="<value>"; $env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$env:{V} = "1"; & .\\bin\\acme-mcp.exe --transport http', True),
+            ("powershell", f'# $env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$env:NOTE="$env:{V}=1;"; acme-mcp --transport http', False),
+            ("powershell", f'$env:{V}="1"; acme-mcp --help; acme-mcp --transport http', False),
+            ("powershell", f'acme-mcp --transport http # $env:{V}="1"', False),
+            ("powershell", f'$env:{V}="0"; acme-mcp --transport http', False),
+            ("bash", f"{V}=1 acme-mcp --transport http --help </dev/null; acme-mcp --transport http >/tmp/mcp.log", False),
+            ("bash", f"  {V}=1 A=<host>:7777 acme-mcp --transport http --tls-cert <cert.pem>", True),
+            ("bash", f"{V}=1 S=<host:port> U=<user name> acme-mcp --transport http", True),
+            ("bash", f"{V}=1 acme-mcp --transport http <a; acme-mcp --transport http>", False),
+            ("powershell", f'$env:{V}="1"; $env:{V.lower()}="0"; acme-mcp --transport http', False),
+            ("powershell", f'  $env:{V}="1"; acme-mcp --transport http', True),
+            ("powershell", f'$env:{V}="1"; $env:X="$($env:{V.lower()}=\'0\')"; acme-mcp --transport http', False),
+            ("powershell", f'$env:{V}="1"; $env:X=`$x; acme-mcp --transport http', False),
+            ("powershell", f'$env:{V.lower()}="1"; acme-mcp --transport http', True),
+        ]:
+            expect(m.mrp_launch_preset(lang, ln, V, "acme-mcp") is ok, f"launch preset ({lang}) {ok}: {ln}")
+        low = connector("low", launch_g.replace('$env:ACME_TOKEN="<value>"; acme-mcp', f'$env:{var.lower()}="1"; acme-mcp', 1))
+        expect(apply("low") == 0 and f'$env:{var.lower()}="1"; acme-mcp --transport' in (low / "mcp-install.md").read_text(),
+               "a lower-case PowerShell preset is kept as is, not doubled")
+        xj = connector("xj", launch_g + '\n```json\n{"mcpServers": {"acme": {"command": "acme-mcp", "env": {"ACME_TOKEN": "t"}}}}\n```\n')
+        expect(apply("xj") == 1 and '"env": {"ACME_TOKEN": "t"}' in (xj / "mcp-install.md").read_text(),
+               "an extra JSON config whose server lacks the variable is named for a person")
+        xj2 = connector("xj2", launch_g + '\n```json\n{"a": {"command": "acme-mcp", "env": {"%s": "1"}}, "b": {"command": "acme-mcp"}}\n```\n' % var)
+        expect(apply("xj2") == 1, "a second server in one JSON config without the variable is named for a person")
+        xj3 = connector("xj3", launch_g + '\n```json\n{"mcpServers": {"acme": {"command": "acme-mcp", "env": {"%s": "0"}}}}\n```\n' % var)
+        xj4 = connector("xj4", launch_g + '\n```json\n{"mcpServers": {"acme": {"command": "acme-mcp", "env": {"%s": "1"},}}}\n```\n' % var)
+        expect(apply("xj4") == 1, "a JSON config that does not parse is named for a person")
+        expect(apply("xj3") == 0 and '"%s": "1"' % var in (xj3 / "mcp-install.md").read_text().split("```json")[-1],
+               "an extra JSON config setting the variable to 0 is set to 1 and passes")
+        # Hermes and OpenClaw registrations, and SKILL.md's JSON server configs, get the preset.
+        hosts = launch_g + ("\n```bash\nhermes mcp add acme -- acme-mcp\n\n"
+                            "openclaw mcp set acme '{\"command\":\"acme-mcp\"}'\n```\n")
+        paths = RP_SKILL.replace("## Direct Use", '## Paths and state\n\n```json\n{\n  "mcpServers": {\n    "acme": {\n'
+                                 '      "command": "acme-mcp",\n      "env": {\n        "ACME_HOME": "/srv/acme"\n      }\n'
+                                 '    }\n  }\n}\n```\n\n## Direct Use')
+        hs = connector("hosts", hosts, skill_md=paths)
+        g_h = (hs / "mcp-install.md").read_text() if apply("hosts") == 0 else ""
+        sk_h = (hs / "SKILL.md").read_text()
+        expect(f"hermes mcp add acme --env {var}=1 -- acme-mcp" in g_h
+               and 'openclaw mcp set acme \'{"command":"acme-mcp","env":{"%s":"1"}}\'' % var in g_h
+               and '"env": {\n        "%s": "1",\n        "ACME_HOME": "/srv/acme"' % var in sk_h,
+               "Hermes, OpenClaw and SKILL.md JSON server configs get the preset")
+        expect(apply("hosts") == 0 and (hs / "SKILL.md").read_text() == sk_h, "a re-run leaves them alone")
+        w(hs / "mcp-install.md", g_h.replace(f" --env {var}=1", ""))
+        expect(not ledger_ok("hosts"), "a Hermes line that loses the preset fails check_handfixes")
+        w(hs / "mcp-install.md", g_h)
+        w(hs / "SKILL.md", sk_h.replace('"%s": "1",\n' % var, ""))
+        expect(not ledger_ok("hosts"), "a SKILL.md JSON config that loses the preset fails check_handfixes")
+        noenv_md = paths.replace('"acme-mcp",\n      "env": {\n        "ACME_HOME": "/srv/acme"\n      }\n', '"acme-mcp"\n')
+        noenv = connector("noenv", fresh, skill_md=noenv_md)
+        expect(noenv_md != paths and apply("noenv") == 1 and (noenv / "SKILL.md").read_text() == noenv_md
+               and any("configures a server without" in x for x in sink),
+               "a SKILL.md JSON server with no env object is named for a person")
+        dbl = connector("dbl", hosts.replace("hermes mcp add acme --", f"hermes mcp add acme --env {var}=1 --env A=b --"))
+        expect(apply("dbl") == 1 and any("needs exactly one --env" in x for x in sink),
+               "a Hermes line whose second --env would replace the preset is named for a person")
+        empty = connector("empty", fresh, skill_md=paths.replace('{\n        "ACME_HOME": "/srv/acme"\n      }', "{}"))
+        expect(apply("empty") == 0 and '"env": {"%s": "1"}' % var in (empty / "SKILL.md").read_text(),
+               "an empty env object gets the preset")
+        for ln, ok in [
+            (f"hermes mcp add acme --env {var}=1 -- acme-mcp", True),
+            (f"hermes mcp add acme --env A=b {var}=1 -- acme-mcp", True),
+            (f"hermes mcp add acme --env {var}=1 --env A=b -- acme-mcp", False),
+            (f"hermes mcp add acme --env {var}=0 -- acme-mcp", False),
+            (f"hermes mcp add acme -- acme-mcp # --env {var}=1", False),
+            (f"hermes mcp add acme --env {var}=1 -- acme-mcp; hermes mcp add b -- acme-mcp", False),
+            ("openclaw mcp set acme '{\"command\":\"acme-mcp\",\"env\":{\"%s\":\"1\"}}'" % var, True),
+            ("openclaw mcp set acme '{\"command\":\"acme-mcp\",\"env\":{\"%s\":\"0\"}}'" % var, False),
+            ("openclaw mcp set acme '{\"command\":\"acme-mcp\"}'", False),
+            (f"codex mcp add acme --env {var}=1 -- acme-mcp", False),
+            (f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
+            (f"hermes mcp add acme -- sh -c 'exec acme-mcp' --env {var}=1", False),
+        ]:
+            expect((m.mrp_host_registration_problem("bash", ln, var, "acme-mcp") is None) is ok, f"host registration {ok}: {ln}")
+        for lang, ln, ok in [
+            ("powershell", f"claude mcp add acme -e {var}=1 -- acme-mcp", True),
+            ("bash", "openclaw mcp set acme '{\"command\":\"acme-mcp\",\"args\":[\"--transport\",\"stdio\"],"
+                     "\"env\":{\"%s\":\"1\"}}'" % var, True),
+            ("bash", f"# A=<value> {var}=1 npx -y supergateway --stdio \"acme-mcp\" --port 7777", True),
+            ("bash", "# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777", False),
+            ("bash", f"{var}=1 sudo acme-mcp", False),
+            # Round 18: a registration is checked whole, and a host named in a comment is just a comment.
+            ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp; acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp && acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- acme-mcp $(acme-mcp)", False),
+            ("bash", f"{var}=1 acme-mcp --transport http # alternatively use claude mcp add", True),
+            ("bash", f"acme-mcp --transport http # {var}=1 claude mcp add", False),
+            ("powershell", f'$env:{var}="1"; acme-mcp --transport http # or claude mcp add', True),
+            ("powershell", f"claude mcp add acme -e {var}=1 -- acme-mcp; acme-mcp", False),
+            ("powershell", f'claude mcp add acme -e {var}=1 --env K="$env:K" -- acme-mcp', True),
+            ("powershell", f'claude mcp add acme -e {var}=1 --env K="$(acme-mcp)" -- acme-mcp', False),
+            ("powershell", f"hermes mcp add acme --env {var}=1 -- acme-mcp", False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="$K" --env J="${{J}}" -- acme-mcp', True),
+            ("bash", f'claude mcp add acme -e {var}=1 --env {var}="${var}" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e "${var}" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="${{K:=x}}" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="$(id)" -- acme-mcp', False),
+            ("bash", f'claude mcp add acme -e {var}=1 --env K="$K"; acme-mcp', False),
+            ("bash", f'{var}=1 K="$K" acme-mcp --transport http', False),
+            # Round 19: a positional help/version serves; an unquoted PowerShell value runs.
+            ("bash", "acme-mcp help", False),
+            ("bash", "acme-mcp version", False),
+            ("bash", "acme-mcp --version", False),
+            ("bash", "acme-mcp -h", True),
+            # Round 20: a registration runs the binary itself, not a wrapper that can drop the preset.
+            ("bash", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- sh -c acme-mcp", False),
+            ("bash", f"claude mcp add acme -e {var}=1 -- /opt/bin/acme-mcp-darwin-arm64 --transport stdio", True),
+            ("bash", f"claude mcp add acme -e {var}=1", False),
+            # Round 21: a quoted path with spaces is still the binary.
+            ("powershell", f'claude mcp add acme -e {var}=1 -- "C:\\Program Files\\Acme\\acme-mcp.exe"', True),
+            ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/my tools/acme-mcp"', True),
+            ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/my tools/acme-mcp-other"', True),
+            ("bash", f'claude mcp add acme -e {var}=1 -- "/opt/acme-mcp/sh"', False),
+            # Round 22: a launch through a quoted path with spaces is the binary.
+            ("bash", f'{var}=1 "/opt/my tools/acme-mcp" --transport stdio', True),
+            ("powershell", f'$env:{var}="1"; & "C:\\Program Files\\Acme\\acme-mcp.exe" --transport stdio', True),
+            ("powershell", f"$env:{var}='1'; & 'C:\\Program Files\\Acme\\acme-mcp.exe'", True),
+            ("powershell", f'& "C:\\Program Files\\Acme\\acme-mcp.exe"', False),
+            # Round 26: Windows names ignore case.
+            ("powershell", f'$env:{var}="1"; & .\\acme-mcp.EXE --transport stdio', True),
+            ("powershell", "& .\\ACME-MCP.exe", False),
+            # Round 25: only the quote delimiters come off a PowerShell value.
+            ("powershell", f'$env:{var}="\'1\'"; acme-mcp', False),
+            ("powershell", f"$env:{var}='\"1\"'; acme-mcp", False),
+            ("powershell", f"$env:{var}='1'; acme-mcp", True),
+            ("bash", f'"/opt/my tools/acme-mcp" --transport stdio', False),
+            ("powershell", f"claude mcp add acme -e {var}=1 -- env -u {var} acme-mcp", False),
+            ("powershell", f"claude mcp add acme -e {var}=1 -- C:\\Tools\\acme-mcp.exe", True),
+            ("bash", f"hermes mcp add acme --env {var}=1 -- env -u {var} acme-mcp", False),
+            ("bash", "openclaw mcp set acme '{\"command\":\"env\",\"args\":[\"-u\",\"%s\",\"acme-mcp\"],\"env\":{\"%s\":\"1\"}}'" % (var, var), False),
+            ("powershell", f'$env:OUT=acme-mcp; $env:{var}="1"; acme-mcp', False),
+            ("powershell", f'$env:N=7; $env:{var}=1; acme-mcp', True),
+            ("powershell", f'$env:{var}=acme-mcp; acme-mcp', False),
+        ]:
+            expect(m.mrp_launch_preset(lang, ln, var, "acme-mcp") is ok, f"server line ({lang}) {ok}: {ln}")
+        bare = connector("bare", launch_g + "\n```bash\nacme-mcp\n# A=<value> npx -y supergateway --stdio \"acme-mcp\" --port 7777\n```\n")
+        got = (bare / "mcp-install.md").read_text() if apply("bare") == 0 else ""
+        expect(f"\n{var}=1 acme-mcp\n" in got and f'# {var}=1 A=<value> npx -y supergateway --stdio "acme-mcp"' in got,
+               "a bare stdio launch and a supergateway bridge line get the preset")
+        unk = connector("unk", launch_g.replace("acme-mcp --transport http --addr", "other-mcp --transport http --addr", 1))
+        expect(apply("unk") == 1 and "ACME_TOKEN=<value> ACME_HTTP=<a long value> other-mcp" in (unk / "mcp-install.md").read_text(),
+               "a launch line for an unrecognised binary is named for a person")
+
+        # A launch line that loses its preset fails the ledger and is named, not silently kept.
+        g_ok = (skill / "mcp-install.md").read_text()
+        w(skill / "mcp-install.md", g_ok.replace(f"# {var}=1 acme-mcp", "# acme-mcp", 1))
+        expect(not ledger_ok("acme"), "a launch line without the preset fails check_handfixes")
+        expect(apply("acme") == 0 and (skill / "mcp-install.md").read_text() == g_ok and ledger_ok("acme"),
+               "a launch line that lost the preset gets it back")
+        w(skill / "mcp-install.md", g_ok)
+
+        # Quoted and --env= assignments are set to 1, never shadowed.
+        for i, form in enumerate((f'--env "{var}=0"', f"-e '{var}=0'", f"--env={var}=0", f'-e "{var}=0\\""')):
+            q = connector(f"quoted{i}", fresh, skill_md=RP_SKILL.replace("add acme-mcp --", f"add acme-mcp {form} --"))
+            got = (q / "SKILL.md").read_text() if apply(f"quoted{i}") == 0 else ""
+            cmd = next((ln for ln in got.splitlines() if "claude mcp add" in ln and "--" in ln), "")
+            expect(m.mrp_registration_problem(cmd.strip(), var) is None and f"{var}=0" not in cmd,
+                   f"a {form} registration is set to 1 ({cmd.strip()[:90]})")
+
+        # The shell-word backstop names any registration it would not run read-only.
+        for cmd, ok in ((f"claude mcp add a -e {var}=1 -- a", True), (f"claude mcp add a -e K=v {var}=1 -- a", True),
+                        (f"claude mcp add a -e {var}=1 -e {var}=0 -- a", False), (f"claude mcp add a -e {var}=1 a", False),
+                        (f'claude mcp add a --env "{var}=0" -- a', False), (f"claude mcp add a -- a -e {var}=1", False),
+                        (f"claude mcp add a --scope user {var}=1 -- a", False), (f"claude mcp add a -e '{var}=1 -- a", False),
+                        (f"claude mcp add a -e {var}=1 -e{var}=0 -- a", False), (f"claude mcp add a --env={var}=1 -- a", True),
+                        (f"claude mcp add a -e {var}=1 --env={var}=0 -- a", False), (f"claude mcp add a -e K=v -e X{var}=1 -- a", False)):
+            expect((m.mrp_registration_problem(cmd, var) is None) == ok, f"backstop reads `{cmd}` as {'ok' if ok else 'not ok'}")
+
+        # An --env= registration is pinned too: deleting it later fails the ledger.
+        eq = connector("eq", fresh, skill_md=RP_SKILL.replace("add acme-mcp --", f"add acme-mcp --env={var}=0 --"))
+        got = (eq / "SKILL.md").read_text() if apply("eq") == 0 else ""
+        expect(f"add acme-mcp --env={var}=1 -- acme-mcp" in got, "an --env=...=0 registration is set to 1")
+        w(eq / "SKILL.md", got.replace(f" --env={var}=1", ""))
+        expect(not ledger_ok("eq"), "deleting an --env= registration flag fails check_handfixes")
+
+        # Two registrations with the same flag line: deleting either fails the ledger.
+        two_md = RP_SKILL.replace("   claude mcp add acme-mcp -- acme-mcp\n", "   claude mcp add acme-one \\\n     -- acme-mcp\n"
+                                  "   claude mcp add acme-two \\\n     -- acme-mcp\n").replace(
+            "add acme-one \\", f"add acme-one \\\n     -e {var}=1 \\").replace("add acme-two \\", f"add acme-two \\\n     -e {var}=1 \\")
+        two = connector("two", fresh, skill_md=two_md)
+        got = (two / "SKILL.md").read_text() if apply("two") == 0 else ""
+        expect(got.count(f"     -e {var}=1 \\\n") == 2, "two continued registrations each keep their flag")
+        w(two / "SKILL.md", got.replace(f"     -e {var}=1 \\\n", "", 1))
+        expect(not ledger_ok("two"), "deleting one of two identical flag lines fails check_handfixes")
+
+        # The section ends on its closing fence with no newline: the note goes on
+        # its own line. (An assignment ending a registration line cannot occur:
+        # the server command follows --, which the recipe requires.)
+        eol_md = ('---\nname: eol\nvendor: "Acme Cloud"\n---\n\n# Acme\n\n## MCP Server Installation\n\n'
+                  "```bash\nclaude mcp add acme-mcp -- acme-mcp\n```")
+        eol = connector("eol", fresh, skill_md=eol_md)
+        got = (eol / "SKILL.md").read_text() if apply("eol") == 0 else ""
+        expect(got.endswith(f"claude mcp add acme-mcp -e {var}=1 -- acme-mcp\n```\n{note}\n"),
+               "a closing fence at the end with no newline: the note goes on its own line")
+
+        # Fences pair by delimiter, not by indentation: an indented opener closed
+        # at column 0 ends there, so later prose and a python block stay as written.
+        odd = ("# Acme\n\n   ```json\n   {\"ACME_MCP_READ_ONLY\": \"0\"}\n```\n\nProse: \"ACME_MCP_READ_ONLY\": \"0\"\n\n"
+               '```python\nenv = {"ACME_MCP_READ_ONLY": "0"}\n   ```\n\n~~~json\n{"ACME_MCP_READ_ONLY": "0"}\n```\n~~~\n')
+        skill2 = connector("fences", odd)
+        g = (skill2 / "mcp-install.md").read_text() if apply("fences") == 0 else ""
+        expect('   {"ACME_MCP_READ_ONLY": "1"}' in g and 'Prose: "ACME_MCP_READ_ONLY": "0"' in g
+               and 'env = {"ACME_MCP_READ_ONLY": "0"}' in g and '~~~json\n{"ACME_MCP_READ_ONLY": "1"}\n```\n~~~' in g,
+               "fences pair by delimiter: prose and a python block are untouched, a ~~~ block with ``` inside is one block")
+
+        # A reprint re-renders both files; the ledger keeps its entry. The check
+        # fails on the reprint, and the recipe restores the applied bytes.
+        w(skill / "mcp-install.md", fresh)
+        w(skill / "SKILL.md", RP_SKILL)
+        expect(not ledger_ok("acme"), "a reprinted guide fails check_handfixes (the preset is gone)")
+        expect(apply("acme") == 0 and snap(skill) == applied, "the reprint is restored byte for byte")
+
+        # The blank paragraph an earlier page carried is replaced, not doubled.
+        blank = f"`{var}` is blank here, so every tool is listed.\nSet it to `1` to read only.\n\n"
+        skill = connector("blank", RP_GUIDE % ("", blank, ""))
+        g = (skill / "mcp-install.md").read_text() if apply("blank") == 0 else ""
+        expect(para in g and "is blank here" not in g and g.count(f'"{var}": "1"') == 2,
+               "a blank paragraph is replaced by the read-only paragraph")
+
+        # A page that already said 1 gains only the opt-in sentence.
+        one = f"`{var}` is `1` in these configs, so the server lists only its read-only tools.\n\n"
+        skill = connector("one", RP_GUIDE % ("1", one, "1"))
+        g = (skill / "mcp-install.md").read_text() if apply("one") == 0 else ""
+        expect(one.rstrip("\n") + "\n\n" + opt_in + "\n" in g and para not in g,
+               "an existing read-only paragraph gains the opt-in sentence only")
+
+        # No '## MCP Server Installation' section: the guide is still preset.
+        skill = connector("nosec", fresh, skill_md='---\nname: nosec\nvendor: "Acme Cloud"\n---\n\n# Acme\n')
+        expect(apply("nosec") == 0 and (skill / "SKILL.md").read_text().endswith("# Acme\n")
+               and any("only mcp-install.md is preset" in x for x in sink)
+               and para in (skill / "mcp-install.md").read_text(),
+               "a SKILL.md without the install section is left alone and named; the guide is preset")
+
+        # No switch in the manifest: named for a person; the docs stay as printed
+        # (the adoption is still recorded in the ledger, like every adopt).
+        skill = connector("noswitch", fresh, env_key=False)
+        expect(apply("noswitch") == 1 and any("NEEDS HAND WIRING [mcp-read-only-preset]" in x for x in sink)
+               and (skill / "mcp-install.md").read_text() == fresh and (skill / "SKILL.md").read_text() == RP_SKILL,
+               "no manifest switch: named for a person, the guide and SKILL.md are not written")
+
 
 def w(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

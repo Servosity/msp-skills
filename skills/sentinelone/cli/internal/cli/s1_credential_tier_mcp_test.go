@@ -110,11 +110,10 @@ func TestTailAndExportRefuseCredentialTierUnderMCP(t *testing.T) {
 
 	// The operator's own terminal: no marker, the read works as before.
 	t.Setenv(cliutil.MCPChildEnvVar, "")
-	stdout := captureStdout(t, func() {
-		if out, err := runSecretCLI(t, "tail", "ranger", "--follow=false"); err != nil {
-			t.Errorf("operator tail ranger failed: %v\n%s", err, out)
-		}
-	})
+	stdout, err := runSecretCLI(t, "tail", "ranger", "--follow=false")
+	if err != nil {
+		t.Errorf("operator tail ranger failed: %v\n%s", err, stdout)
+	}
 	if h := take(); len(h) != 1 || h[0] != "/ranger/cred-groups/details" {
 		t.Errorf("operator tail ranger requests = %v, want one /ranger/cred-groups/details", h)
 	}

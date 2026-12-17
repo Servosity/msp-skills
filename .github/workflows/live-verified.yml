@@ -13,9 +13,10 @@ on:
   issues:
     types: [labeled]
 
+# Read at the top; the flip job, which pushes the badge commit and comments on
+# the issue, asks for its own writes.
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 # Per-ISSUE group, deliberately NOT the shared 'main-autocommit' group: badge
 # flips are per-issue and not interchangeable, and GitHub keeps only ONE pending
@@ -30,6 +31,9 @@ concurrency:
 jobs:
   flip:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
     # Only run when the label just applied is "confirmed-works" AND the issue
     # also has the "live-verified-report" label from the it-works form.
     if: >-
@@ -45,7 +49,7 @@ jobs:
       slug: ${{ steps.parse.outputs.slug }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           # Push as the repo admin (fine-grained PAT) so the commit bypasses the
@@ -54,7 +58,7 @@ jobs:
           token: ${{ secrets.CATALOG_PUSH_TOKEN || github.token }}
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -275,7 +279,7 @@ jobs:
       issues: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history + tags: the check compares the newest release tag
           # against `main`, so a shallow clone would report every connector as
@@ -286,9 +290,10 @@ jobs:
           # commit predates that push (the comment would call the new badge
           # unbound).
           ref: main
+          persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 

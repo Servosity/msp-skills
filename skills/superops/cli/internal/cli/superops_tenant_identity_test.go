@@ -123,7 +123,7 @@ func checkpointScope(t *testing.T, path, resource string) string {
 }
 
 // The adversarial round-2 input: a base URL with a password in its userinfo.
-// `learnings list` (any read-write open) records the tenant, and `sync`
+// `teach` records the tenant, and `sync`
 // writes the checkpoint; neither may keep the password anywhere the MCP sql
 // tool or a file read can reach it.
 func TestUserinfoBaseURLIsNeverPersisted(t *testing.T) {
@@ -137,13 +137,13 @@ func TestUserinfoBaseURLIsNeverPersisted(t *testing.T) {
 	t.Setenv("SUPEROPS_SUBDOMAIN", "acme-a")
 	want := "subdomain=acme-a base_url=http://" + host
 
-	if out, err := runSuperOpsCLI(t, "learnings", "list", "--json"); err != nil {
-		t.Fatalf("learnings list: %v\n%s", err, out)
+	if out, err := runSuperOpsCLI(t, "teach", "--query", "fixture", "--resource-type", "tickets", "--resource", "T-1", "--no-validate"); err != nil {
+		t.Fatalf("teach: %v\n%s", err, out)
 	}
 	configureDefaultDBScope("")
 	dbPath := defaultDBPath("superops-cli")
 	if stamp, ok := readStamp(t, dbPath); !ok || stamp != want {
-		t.Fatalf("after learnings list the store records %q (recorded %v), want %q", stamp, ok, want)
+		t.Fatalf("after teach the store records %q (recorded %v), want %q", stamp, ok, want)
 	}
 	assertNoFileHoldsSecret(t, home, identityURLPassword)
 	assertNoStoreRowHoldsSecret(t, dbPath, identityURLPassword)
@@ -164,8 +164,7 @@ func TestUserinfoBaseURLIsNeverPersisted(t *testing.T) {
 	assertNoStoreRowHoldsSecret(t, dbPath, identityURLPassword)
 }
 
-// assertRefusedBaseURLNeverPersisted runs teach and learnings list (read-write
-// opens that record the tenant) with a base URL config.Load refuses: neither
+// assertRefusedBaseURLNeverPersisted runs teach and learnings list with a base URL config.Load refuses: neither
 // opens the store, neither shows the secret, and no file, the store included,
 // holds it.
 func assertRefusedBaseURLNeverPersisted(t *testing.T, base string) {

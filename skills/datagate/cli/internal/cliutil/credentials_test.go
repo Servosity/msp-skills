@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/cliutil/testenv"
-	"datagate-cli/internal/config"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil/testenv"
+	"datagate-pp-cli/internal/config"
 	"github.com/pelletier/go-toml/v2"
 )
 

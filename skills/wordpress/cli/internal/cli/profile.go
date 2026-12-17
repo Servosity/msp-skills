@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"wordpress-pp-cli/internal/cliutil"
+	"wordpress-pp-cli/internal/profiletrust"
 )
 
 // Profile is a named set of flag values saved for reuse across invocations.
@@ -58,9 +59,9 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-	data, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)
+	data, err := profiletrust.Read(p, legacy)
 	if err != nil {
-		if os.IsNotExist(err) || sourcePath == legacy {
+		if os.IsNotExist(err) {
 			return &profileStore{Profiles: map[string]Profile{}}, nil
 		}
 		return nil, fmt.Errorf("reading profiles: %w", err)

@@ -38,12 +38,15 @@ bodies; use --limit to cap result count.`,
 			if len(args) == 0 {
 				return cmd.Help()
 			}
-			if dryRunOK(flags) {
-				return nil
-			}
 			query := strings.TrimSpace(strings.Join(args, " "))
 			if query == "" {
 				return usageErr(fmt.Errorf("search query required"))
+			}
+			if limit < 0 {
+				return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))
+			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "search")
 			}
 			if dbPath == "" {
 				dbPath = defaultDBPath("riverside-fm-cli")

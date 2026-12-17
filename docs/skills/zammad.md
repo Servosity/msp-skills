@@ -27,7 +27,7 @@ faqs:
     a: "Yes. `zammad-cli webhooks register` creates signed Zammad webhooks and triggers, and `zammad-cli webhooks listen` receives them on this machine (127.0.0.1 by default; any other address needs TLS). It verifies every request's signature, drops replays, fetches the ticket through the API instead of trusting the webhook body, and on every start records what changed while it was down. Your agent reads the events with `events list` or the read-only MCP tool `events_list`. Zammad has to reach the listener, so this fits a self-hosted Zammad on the same server or your LAN."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zammad/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/zammad/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Zammad credentials once, then run zammad-cli doctor to check the install."
   - name: "Ask your first question"
@@ -119,13 +119,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zammad/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zammad/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.ps1 | iex
 ```
 
 After install, authenticate once with your Zammad credentials, then verify with `zammad-cli --version`.

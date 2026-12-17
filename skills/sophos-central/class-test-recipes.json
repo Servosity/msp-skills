@@ -1,0 +1,17 @@
+{
+  "write_cli": {
+    "target": "health-check post-snooze",
+    "args": [],
+    "method": "POST",
+    "path": "/account-health-check/v1/snooze"
+  },
+  "write_mcp": {
+    "target": "sophos-central_execute",
+    "args": {
+      "endpoint_id": "health_check.post-snooze",
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/account-health-check/v1/snooze"
+  }
+}

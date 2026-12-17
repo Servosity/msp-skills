@@ -29,7 +29,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"datagate-cli/internal/client"
+	"datagate-pp-cli/internal/client"
 )
 
 // doctorBaseURLEnv is the environment variable that points this connector at

@@ -16,7 +16,7 @@ func newNovelConfigurationCmd(flags *rootFlags) *cobra.Command {
 		Use:         "configuration",
 		Short:       "Work with configuration",
 		Example:     "  auvik-cli configuration audit --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelConfigurationAuditCmd(flags))

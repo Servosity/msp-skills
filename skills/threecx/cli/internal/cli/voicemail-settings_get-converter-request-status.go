@@ -18,7 +18,7 @@ func newVoicemailSettingsGetConverterRequestStatusCmd(flags *rootFlags) *cobra.C
 	cmd := &cobra.Command{
 		Use:         "get-converter-request-status",
 		Short:       "Invoke function GetConverterRequestStatus",
-		Example:     "  threecx-cli voicemail-settings get-converter-request-status --strict false",
+		Example:     "  threecx-cli voicemail-settings get-converter-request-status --strict=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "voicemail-settings.get-converter-request-status", "pp:method": "GET", "pp:path": "/VoicemailSettings/Pbx.GetConverterRequestStatus(strict={strict})", "mcp:read-only": "true", "pp:requires-input": "true", "pp:happy-args": "--strict=false"},
 		RunE: func(cmd *cobra.Command, args []string) error {

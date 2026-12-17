@@ -152,11 +152,14 @@ def parse_stream(text: str) -> list[dict]:
         out.append(obj)
 
 
-def findings_of(msgs: list[dict]) -> dict[str, dict]:
+def findings_of(msgs: list[dict], expected_go: str | None = None) -> dict[str, dict]:
     """{id: {"level", "modules": {module: {"version", "fixed"}}}} from one scan.
     Raises ValueError on a stream that is not a complete govulncheck run."""
-    if sum(1 for m in msgs if "config" in m) != 1:
+    configs = [m["config"] for m in msgs if "config" in m]
+    if len(configs) != 1 or not isinstance(configs[0], dict):
         raise ValueError("no govulncheck config message: not a complete scan")
+    if expected_go and configs[0].get("go_version") != expected_go:
+        raise ValueError(f"expected {expected_go}, govulncheck reported {configs[0].get('go_version')!r}")
     out: dict[str, dict] = {}
     for m in msgs:
         f = m.get("finding")
@@ -222,8 +225,8 @@ def graph_roots(mod_dir: Path) -> list[str]:
     return ["./..."] + sorted(f"./cmd/{d.name}" for d in (cmd.iterdir() if cmd.is_dir() else ()) if d.is_dir())
 
 
-def run_govulncheck(mod_dir: Path, goos: str, goarch: str) -> tuple[int, str, str]:
-    env = {**os.environ, "GOOS": goos, "GOARCH": goarch, "CGO_ENABLED": "0", "GOTOOLCHAIN": "local"}
+def run_govulncheck(mod_dir: Path, goos: str, goarch: str, go_version: str) -> tuple[int, str, str]:
+    env = {**os.environ, "GOOS": goos, "GOARCH": goarch, "CGO_ENABLED": "0", "GOTOOLCHAIN": go_version}
     try:
         r = subprocess.run(["govulncheck", "-scan", "symbol", "-format", "json", *graph_roots(mod_dir)],
                            cwd=str(mod_dir), env=env, capture_output=True, text=True, timeout=SCAN_TIMEOUT)
@@ -234,37 +237,26 @@ def run_govulncheck(mod_dir: Path, goos: str, goarch: str) -> tuple[int, str, st
     return r.returncode, r.stdout, r.stderr
 
 
-def scanner_go() -> str:
-    try:
-        r = subprocess.run(["go", "env", "GOVERSION"], capture_output=True, text=True, timeout=60,
-                           env={**os.environ, "GOTOOLCHAIN": "local"})
-        return r.stdout.strip() if r.returncode == 0 else ""
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-
-
-def scan_one(root: Path, slug: str, gover: str, runner=run_govulncheck) -> dict:
+def scan_one(root: Path, slug: str, runner=run_govulncheck) -> dict:
     """One connector's result record. status "error" on ANY failure."""
     mod = root / "skills" / slug / "cli"
-    res = {"slug": slug, "status": "ok", "go": gover, "targets": [], "vulns": {}}
+    res = {"slug": slug, "status": "ok", "go": "", "targets": [], "vulns": {}}
     try:
         want = release_go(gomod_info(mod))
     except ValueError as e:
         return {**res, "status": "error", "error": f"go.mod unreadable: {e}"}
     # govulncheck judges stdlib findings by the scanning Go, so a scan under a Go
     # the release does not build with would report the wrong stdlib vulns.
-    if want != gover:
-        return {**res, "status": "error",
-                "error": (f"go.mod builds with {want} but the scanner Go is {gover or 'unknown'}" if want else
-                          "cannot establish exactly which Go builds this module (go.mod needs a goX.Y.Z "
-                          "go or toolchain directive)")}
+    if not want:
+        return {**res, "status": "error", "error": "cannot establish the release Go version from go.mod"}
+    res["go"] = want
     for goos, goarch in TARGETS:
         tgt = f"{goos}/{goarch}"
-        code, out, err = runner(mod, goos, goarch)
+        code, out, err = runner(mod, goos, goarch, want)
         if code != 0:
             return {**res, "status": "error", "error": f"govulncheck {tgt} exit {code}: {(err or out).strip()[-300:]}"}
         try:
-            found = findings_of(parse_stream(out))
+            found = findings_of(parse_stream(out), expected_go=want)
         except ValueError as e:
             return {**res, "status": "error", "error": f"govulncheck {tgt} output unreadable: {e}"}
         res["targets"].append(tgt)
@@ -535,8 +527,8 @@ def report(root: Path, rdir: Path, backend, apply: bool, out=sys.stdout) -> int:
 # Self-test (offline: fake govulncheck streams, fake issues API).
 # --------------------------------------------------------------------------- #
 
-def _stream(*findings) -> str:
-    msgs = [{"config": {"protocol_version": "v1.0.0", "scanner_name": "govulncheck"}}, {"progress": {"message": "x"}}]
+def _stream(*findings, go_version="go1.26.10") -> str:
+    msgs = [{"config": {"protocol_version": "v1.0.0", "scanner_name": "govulncheck", "go_version": go_version}}, {"progress": {"message": "x"}}]
     for vid, mod, ver, fixed, pkg, fn in findings:
         top = {"module": mod, "version": ver}
         if pkg:
@@ -573,9 +565,9 @@ def self_test() -> int:
     modonly = _stream(("GO-2026-5942", "golang.org/x/net", "v0.55.0", "v0.56.0", "", ""))
 
     def runner_for(streams: dict):
-        def run(mod, goos, goarch):
+        def run(mod, goos, goarch, go_version):
             v = streams.get((mod.parent.name, f"{goos}/{goarch}"), streams.get(mod.parent.name))
-            return v if isinstance(v, tuple) else (0, v if v is not None else _stream(), "")
+            return v if isinstance(v, tuple) else (0, v if v is not None else _stream(go_version=go_version), "")
         return run
 
     print("parsing and levels:")
@@ -611,21 +603,21 @@ def self_test() -> int:
             expect(True, "an out-of-range shard is refused")
 
         print("scanning (fail loudly, never skip):")
-        ok = scan_one(root, "axcient", "go1.26.10", runner_for({"axcient": called}))
+        ok = scan_one(root, "axcient", runner_for({"axcient": called}))
         expect(ok["status"] == "ok" and ok["vulns"]["GO-2026-6888"]["level"] == "called"
                and len(ok["vulns"]["GO-2026-6888"]["called_on"]) == len(TARGETS), "reachable on every target")
-        win = scan_one(root, "axcient", "go1.26.10",
+        win = scan_one(root, "axcient",
                        runner_for({("axcient", "windows/amd64"): called, "axcient": modonly}))
         expect(win["vulns"]["GO-2026-6888"]["called_on"] == ["windows/amd64"],
                "a call path only a windows build has is still reachable")
-        e1 = scan_one(root, "axcient", "go1.26.10", runner_for({("axcient", "darwin/arm64"): (1, "", "load failed")}))
+        e1 = scan_one(root, "axcient", runner_for({("axcient", "darwin/arm64"): (1, "", "load failed")}))
         expect(e1["status"] == "error" and "darwin/arm64" in e1["error"], "a failing target makes the connector an error")
-        e2 = scan_one(root, "axcient", "go1.26.10", runner_for({"axcient": "not json"}))
+        e2 = scan_one(root, "axcient", runner_for({"axcient": "not json"}))
         expect(e2["status"] == "error", "unreadable output is an error, not zero findings")
-        e3 = scan_one(root, "axcient", "go1.26.9", runner_for({}))
+        e3 = scan_one(root, "axcient", runner_for({"axcient": _stream(go_version="go1.26.9")}))
         expect(e3["status"] == "error" and "go1.26.10" in e3["error"],
                "a scanner Go other than the one the release builds with is an error")
-        e4 = scan_one(root, "axcient", "go1.26.10", runner_for({"axcient": (3, called, "")}))
+        e4 = scan_one(root, "axcient", runner_for({"axcient": (3, called, "")}))
         expect(e4["status"] == "error", "a nonzero govulncheck exit is an error even with output")
 
         print("report (completeness, validation, one issue per ID):")
@@ -638,7 +630,7 @@ def self_test() -> int:
             for rec in recs:
                 (rd / f"{rec['slug']}.json").write_text(json.dumps(rec), encoding="utf-8")
 
-        cl = {s: scan_one(root, s, "go1.26.10", runner_for({"axcient": called, "cipp": called, "zz": modonly}))
+        cl = {s: scan_one(root, s, runner_for({"axcient": called, "cipp": called, "zz": modonly}))
               for s in slugs}
         write(*cl.values())
         fake = FakeIssues()
@@ -652,7 +644,7 @@ def self_test() -> int:
                "the body names the module, versions and reachability per connector")
         expect(report(root, rd, fake, True, _Buf()) == 0 and len(fake.issues) == 1 and fake.issues[0]["body"] == body,
                "a second run with the same set changes nothing and opens nothing")
-        cl2 = dict(cl, cipp=scan_one(root, "cipp", "go1.26.10", runner_for({"cipp": modonly})))
+        cl2 = dict(cl, cipp=scan_one(root, "cipp", runner_for({"cipp": modonly})))
         write(*cl2.values())
         report(root, rd, fake, True, _Buf())
         expect(len(fake.issues) == 1 and fake.issues[0]["title"].endswith("reachable in 1 connector"),
@@ -712,9 +704,11 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as td:
         rt = _tree(Path(td), {"c1": "module x\n\ngo 1.26.9 // release compiler\n", "c2": "module x\n\ngo 1.26\n"})
         for slug in ("c1", "c2"):
-            r = scan_one(rt, slug, "go1.26.10", runner_for({}))
-            expect(r["status"] == "error", f"go.mod {slug} ({'a commented older go' if slug == 'c1' else 'minor-only go'}) "
-                                           "is an error, never a scan under the wrong Go")
+            r = scan_one(rt, slug, runner_for({}))
+            if slug == "c1":
+                expect(r["status"] == "ok" and r["go"] == "go1.26.9", "each module selects its own compiler")
+            else:
+                expect(r["status"] == "error", "a minor-only go version without a toolchain is refused")
     agg1 = {"GO-2026-6888": [{"slug": "axcient", "module": "m", "version": "v1.0.0", "fixed": "v1.1.0",
                               "level": "called", "called_on": ["linux/amd64"]}]}
     t1, b1 = render("GO-2026-6888", agg1["GO-2026-6888"])
@@ -822,9 +816,9 @@ def main(argv=None) -> int:
             ap.error(f"--only names a slug that is not a connector: {sorted(set(a.only) - set(todo))}")
         outd = Path(a.out)
         outd.mkdir(parents=True, exist_ok=True)
-        gover, failed = scanner_go(), 0
+        failed = 0
         for slug in todo:
-            rec = scan_one(root, slug, gover)
+            rec = scan_one(root, slug)
             (outd / f"{slug}.json").write_text(json.dumps(rec, indent=1, sort_keys=True) + "\n", encoding="utf-8")
             called = sorted(k for k, v in rec["vulns"].items() if v["level"] == "called")
             print(f"{slug}: {rec['status']}" + (f" ({rec['error']})" if rec["status"] != "ok" else

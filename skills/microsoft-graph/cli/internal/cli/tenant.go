@@ -16,7 +16,7 @@ func newNovelTenantCmd(flags *rootFlags) *cobra.Command {
 		Use:         "tenant",
 		Short:       "Work with tenant",
 		Example:     "  microsoft-graph-cli tenant snapshot --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelTenantSnapshotCmd(flags))

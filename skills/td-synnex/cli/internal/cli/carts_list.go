@@ -21,6 +21,7 @@ func newCartsListCmd(flags *rootFlags) *cobra.Command {
 	var flagPaginationUserId string
 	var flagStatus string
 
+	var flagAll bool
 	cmd := &cobra.Command{
 		Use:     "list <customerId>",
 		Short:   "List a customer's carts with status, payment type, currency and item count.",
@@ -123,7 +124,7 @@ func newCartsListCmd(flags *rootFlags) *cobra.Command {
 			if cmd.Flags().Changed("status") || flagStatus != "" {
 				params["status"] = formatCLIParamValue(flagStatus)
 			}
-			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "live", "carts", false, path, params, nil, "carts", cmd.ErrOrStderr())
+			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "live", "carts", path, params, nil, flagAll, "pagination.offset", "offset", "pagination.limit", 100, "", "", "", cmd.ErrOrStderr())
 			if err != nil {
 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
 			}
@@ -193,5 +194,6 @@ func newCartsListCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&flagPaginationUserId, "pagination-user-id", "", "User ID that owns the cart.")
 	cmd.Flags().StringVar(&flagStatus, "status", "", "Cart status filter. (one of: CART_STATUS_UNSPECIFIED, OPEN, SAVED_FOR_LATER, CHECKED_OUT, QUOTE)")
 
+	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
 	return cmd
 }

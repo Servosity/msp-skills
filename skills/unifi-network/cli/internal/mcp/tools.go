@@ -78,6 +78,8 @@ func RegisterTools(s *server.MCPServer) {
 	// not already covered by a typed endpoint or framework MCP tool.
 	cobratree.RegisterAll(s, cli.RootCmd(), cobratree.SiblingCLIPath)
 
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 	// Hand-fix (handfixes.json mcp-read-only-switch): press 4.34.0 generates this.
 	// The read-only switch covers every tool, so this runs after all
 	// registrations. Tools without readOnlyHint, including local-store

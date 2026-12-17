@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/platform"
+	"datagate-pp-cli/internal/platform"
 )
 
 func TestPlatformBudgetLookupContract(t *testing.T) {

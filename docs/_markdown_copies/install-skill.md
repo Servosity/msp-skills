@@ -34,6 +34,18 @@ bash skills/servosity/install.sh
 
 Each install script downloads the latest binaries from this repo's GitHub Releases and drops them in `~/.local/bin/` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills\` (Windows). Re-run later to update.
 
+### Verify a download (optional)
+
+Every release asset (each CLI and MCP binary, and the `.mcpb` bundle) carries a GitHub build attestation. It shows that this repository's release workflow, running for the release tag, signed exactly these bytes after checking each binary against the digest its build job recorded, and that the file has not changed since. With the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify ~/.local/bin/halopsa-mcp --repo Servosity/msp-skills --signer-workflow Servosity/msp-skills/.github/workflows/release.yml
+```
+
+`--signer-workflow` limits the check to the release workflow: with `--repo` alone, an attestation from any workflow in this repository would pass. The command is one line so it runs unchanged in PowerShell. To also pin the release, add `--source-ref refs/tags/<tag>` with the tag you installed (for example `refs/tags/halopsa-v0.2.26`).
+
+On Windows, point it at the `.exe` under `%LOCALAPPDATA%\Programs\msp-skills\`. Releases sealed before attestations were added have none, so for those the command fails with `HTTP 404: Not Found`; the `.sha256` file beside each asset still covers them.
+
 ## Tell Claude Code where the skill lives
 
 Claude Code looks for skills in `~/.claude/skills/` by default. The simplest wire-up is a symlink:

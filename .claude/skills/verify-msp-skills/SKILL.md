@@ -1,6 +1,6 @@
 ---
 name: verify-msp-skills
-description: "Drive one msp-skills connector (skills/<slug>, any of the 84) the way a user does and prove it with evidence: install.sh, the <slug>-cli CLI, and the <slug>-mcp server over stdio and over HTTP, in an isolated HOME against a local fake vendor. Use to check a connector's user path before or after a reprint, to compare press versions across the fleet, or when a connector 'builds green' but nobody has watched it run."
+description: "Drive one msp-skills connector (skills/<slug>, any of them) the way a user does and prove it with evidence: install.sh, the <slug>-cli CLI, and the <slug>-mcp server over stdio and over HTTP, in an isolated HOME against a local fake vendor. Use to check a connector's user path before or after a reprint, to compare press versions across the fleet, or when a connector 'builds green' but nobody has watched it run."
 ---
 
 # verify-msp-skills
@@ -107,7 +107,7 @@ The six features, from [features/](features/README.md):
 |---|---|---|---|
 | 1 | install path | `install.sh` against the release fixture, then `--version`, `<slug>-mcp --help`, `doctor --json` | binaries installed, sha256 verified, sealed release, commands exit 0 |
 | 2 | MCP stdio | JSON-RPC: `initialize`, `tools/list`, one read call | the call reached the fake vendor and answered |
-| 3 | MCP HTTP | `--transport http` with no token; then with a token on loopback: no token, a wrong token, a foreign `Origin` with the token, the token with no `Origin` | refuses or loopback-only; 401 without the token and with a wrong one, a session with it; 403 for a foreign `Origin` (press 4.34.2 on; SKIP before) |
+| 3 | MCP HTTP | `--transport http` with no token; then with a token on loopback: no token, a wrong token, a foreign `Origin` with the token, the token with no `Origin` | refuses or loopback-only; 401 without the token and with a wrong one, a session with it; 403 for a foreign `Origin` (press 4.34.2 on; SKIP before); SKIP for a reviewed stdio-only build proved to serve stdio with HTTP requested |
 | 4 | write gating | `<slug>_execute` on a write endpoint, without and with `confirm` | preview and nothing sent; sent only with `confirm: true` |
 | 5 | read-only switch | `tools/list` with `<PREFIX>_MCP_READ_ONLY=1` | every listed tool is annotated read-only |
 | 6 | local data | `doctor --json`, `local-data purge`, `sync` with `<PREFIX>_NO_LOCAL_DATA=1` | store path named; purge previews; sync refused |
@@ -150,7 +150,8 @@ isolation change, 64 on a usage error.
 
 Features 3 to 6 are expected to FAIL on connectors printed before press
 4.34.0 and to PASS once reprinted on it, except write gating, which SKIPs on
-any connector without `<slug>_execute` (see features/write-gating.md). Each verdict records the
+any connector without `<slug>_execute` (see features/write-gating.md), and MCP
+HTTP, which SKIPs on a reviewed stdio-only build (see features/mcp-http.md). Each verdict records the
 `printing_press_version` read from `manifest.json`, so a batch shows the flip:
 
 ```bash

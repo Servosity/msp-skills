@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "SALESBUILDR_API_KEY": "<your-salesbuildr_api_key>",
         "SALESBUILDR_BASE_URL": "",
         "SALESBUILDR_TENANT": "<your-salesbuildr_tenant>",
-        "SALESBUILDR_MCP_READ_ONLY": "",
+        "SALESBUILDR_MCP_READ_ONLY": "1",
         "SALESBUILDR_NO_LOCAL_DATA": "",
         "SALESBUILDR_USER_AGENT": "",
         "SALESBUILDR_MCP_HTTP_TOKEN": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`SALESBUILDR_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Salesbuildr, set `SALESBUILDR_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -86,7 +88,7 @@ Configuration**) and add:
         "SALESBUILDR_API_KEY": "<your-salesbuildr_api_key>",
         "SALESBUILDR_BASE_URL": "",
         "SALESBUILDR_TENANT": "<your-salesbuildr_tenant>",
-        "SALESBUILDR_MCP_READ_ONLY": "",
+        "SALESBUILDR_MCP_READ_ONLY": "1",
         "SALESBUILDR_NO_LOCAL_DATA": "",
         "SALESBUILDR_USER_AGENT": "",
         "SALESBUILDR_MCP_HTTP_TOKEN": "",
@@ -114,7 +116,7 @@ Claude Desktop:
         "SALESBUILDR_API_KEY": "<your-salesbuildr_api_key>",
         "SALESBUILDR_BASE_URL": "",
         "SALESBUILDR_TENANT": "<your-salesbuildr_tenant>",
-        "SALESBUILDR_MCP_READ_ONLY": "",
+        "SALESBUILDR_MCP_READ_ONLY": "1",
         "SALESBUILDR_NO_LOCAL_DATA": "",
         "SALESBUILDR_USER_AGENT": "",
         "SALESBUILDR_MCP_HTTP_TOKEN": "",
@@ -140,7 +142,7 @@ than loopback also needs TLS:
 
 ```bash
 export SALESBUILDR_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-SALESBUILDR_API_KEY=<value> SALESBUILDR_TENANT=<value> salesbuildr-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+SALESBUILDR_MCP_READ_ONLY=1 SALESBUILDR_API_KEY=<value> SALESBUILDR_TENANT=<value> salesbuildr-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -197,10 +199,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add salesbuildr -- salesbuildr-mcp
+hermes mcp add salesbuildr --env SALESBUILDR_MCP_READ_ONLY=1 -- salesbuildr-mcp
 
 # OpenClaw
-openclaw mcp set salesbuildr '{"command":"salesbuildr-mcp"}'
+openclaw mcp set salesbuildr '{"command":"salesbuildr-mcp","env":{"SALESBUILDR_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

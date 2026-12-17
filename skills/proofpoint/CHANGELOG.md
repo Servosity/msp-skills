@@ -4,6 +4,20 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.12] - 2026-12-17
+
+### Security
+- **The MCP server's HTTP transport is stricter.** `--transport http` needs `PROOFPOINT_MCP_HTTP_TOKEN` set to a token of at least 32 characters and refuses to start with a shorter one. A browser request from an Origin other than loopback gets 403 unless that origin is listed in `PROOFPOINT_MCP_HTTP_ALLOWED_ORIGINS`. Binding to an address other than loopback needs `--tls-cert` and `--tls-key`.
+- **A saved run-profile store that other users can change is refused.** `--profile` reads `profiles.json` through the same permission check as the config file, on the current and the legacy path. If `--profile` now refuses your store, run `chmod 600` on `profiles.json` and make sure your own user owns it.
+- **Built with Go 1.26.12**, which fixes the standard-library advisories [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049), [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052).
+- Updated the MCP library `mcp-go` to v1.8.0, with its `golang.org/x` dependencies.
+- **Every MCP tool that can change vendor data is marked destructive.** An MCP client that honours the `destructiveHint` annotation asks before it runs one.
+
+### Changed
+- SIEM sync catches up from its saved checkpoint in windows of at most one hour. It saves each completed window and resumes there after an interruption. For a checkpoint older than TAP's seven-day retention, sync recovers the available history and keeps previously cached events. Machine output reports the expired interval in `retention_gaps`, and `--strict` exits unsuccessfully when history has expired.
+- Default sync fetches both blocked and delivered message feeds. Use `sync --resources siem` for the aggregate feed. Forensics requires a threat or campaign ID and stays available through explicit sync and the `forensics` command.
+- Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
+
 ## [0.1.11] - 2026-11-14
 
 ### Fixed

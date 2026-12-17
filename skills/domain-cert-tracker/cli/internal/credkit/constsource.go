@@ -7,4 +7,4 @@ package credkit
 // each its name, a NUL, its bytes and a NUL. vendor_credkit.py writes it
 // (TestKitcpuSourceHash checks it), so a table built before an edit to the
 // kit is ignored.
-const kitSourceHash = "805e2564d8e2844b237d4f3185e96116578a61a87eb86183950dce1553e5cfa4"
+const kitSourceHash = "8292c8cbbcda45e5c5a1a4a02516196f8a6f848b5d3f6a7a9703cbfb86d5310d"

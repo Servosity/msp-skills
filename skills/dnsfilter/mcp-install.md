@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "DNSFILTER_BASE_URL": "",
         "DNSFILTER_API_KEY": "<your-dnsfilter_api_key>",
         "DNSFILTER_USER_AGENT": "",
-        "DNSFILTER_MCP_READ_ONLY": "",
+        "DNSFILTER_MCP_READ_ONLY": "1",
         "DNSFILTER_NO_LOCAL_DATA": "",
         "DNSFILTER_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -49,6 +49,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`DNSFILTER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in DNSFilter, set `DNSFILTER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -82,7 +84,7 @@ Configuration**) and add:
         "DNSFILTER_BASE_URL": "",
         "DNSFILTER_API_KEY": "<your-dnsfilter_api_key>",
         "DNSFILTER_USER_AGENT": "",
-        "DNSFILTER_MCP_READ_ONLY": "",
+        "DNSFILTER_MCP_READ_ONLY": "1",
         "DNSFILTER_NO_LOCAL_DATA": "",
         "DNSFILTER_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -109,7 +111,7 @@ Claude Desktop:
         "DNSFILTER_BASE_URL": "",
         "DNSFILTER_API_KEY": "<your-dnsfilter_api_key>",
         "DNSFILTER_USER_AGENT": "",
-        "DNSFILTER_MCP_READ_ONLY": "",
+        "DNSFILTER_MCP_READ_ONLY": "1",
         "DNSFILTER_NO_LOCAL_DATA": "",
         "DNSFILTER_MCP_HTTP_TOKEN": "",
         "PRINTING_PRESS_CLIENT_PROFILE": ""
@@ -134,14 +136,14 @@ than loopback also needs TLS:
 
 ```bash
 export DNSFILTER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-DNSFILTER_BASE_URL=<value> DNSFILTER_API_KEY=<value> DNSFILTER_USER_AGENT=<value> DNSFILTER_MCP_READ_ONLY=<value> DNSFILTER_NO_LOCAL_DATA=<value> DNSFILTER_MCP_HTTP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> dnsfilter-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+DNSFILTER_BASE_URL=<value> DNSFILTER_API_KEY=<value> DNSFILTER_USER_AGENT=<value> DNSFILTER_MCP_READ_ONLY=1 DNSFILTER_NO_LOCAL_DATA=<value> DNSFILTER_MCP_HTTP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> dnsfilter-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell):
 
 ```powershell
 $env:DNSFILTER_MCP_HTTP_TOKEN = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
-$env:DNSFILTER_API_KEY="<value>"; dnsfilter-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:DNSFILTER_MCP_READ_ONLY="1"; $env:DNSFILTER_API_KEY="<value>"; dnsfilter-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 Add `DNSFILTER_MCP_READ_ONLY=1` (PowerShell: `$env:DNSFILTER_MCP_READ_ONLY = "1"`) for a
@@ -201,10 +203,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add dnsfilter -- dnsfilter-mcp
+hermes mcp add dnsfilter --env DNSFILTER_MCP_READ_ONLY=1 -- dnsfilter-mcp
 
 # OpenClaw
-openclaw mcp set dnsfilter '{"command":"dnsfilter-mcp"}'
+openclaw mcp set dnsfilter '{"command":"dnsfilter-mcp","env":{"DNSFILTER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

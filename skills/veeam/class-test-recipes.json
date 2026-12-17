@@ -1,0 +1,17 @@
+{
+  "write_cli": {
+    "target": "infrastructure sync-public-cloud-accounts",
+    "args": [],
+    "method": "POST",
+    "path": "/infrastructure/sites/publicCloud/accounts/sync"
+  },
+  "write_mcp": {
+    "target": "veeam_execute",
+    "args": {
+      "endpoint_id": "infrastructure.sync-public-cloud-accounts",
+      "confirm": true
+    },
+    "method": "POST",
+    "path": "/infrastructure/sites/publicCloud/accounts/sync"
+  }
+}

@@ -22,7 +22,7 @@ func newCompaniesActivateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "activate",
 		Short:       "Activates a suspended company.",
-		Example:     "  bitdefender-cli companies activate --company-id 5493dcd2b1a43df00b7b23c6 --recursive false",
+		Example:     "  bitdefender-cli companies activate --company-id 5493dcd2b1a43df00b7b23c6 --recursive=false",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "companies.activate", "pp:method": "POST", "pp:path": "/v1.0/jsonrpc/companies#activateCompany", "pp:requires-input": "true", "pp:happy-args": "--company-id=5493dcd2b1a43df00b7b23c6;--recursive=false"},
 		RunE: func(cmd *cobra.Command, args []string) error {

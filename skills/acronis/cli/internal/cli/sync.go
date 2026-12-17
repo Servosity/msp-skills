@@ -91,8 +91,9 @@ Once synced, use the 'search' command for instant full-text search.
 
 Exit codes & completeness:
   Any failed, denied, malformed, or truncated resource makes sync exit non-zero.
-  Rollups refuse an incomplete mirror. Run an unfiltered 'sync --full' to
-  establish completeness. Scoped, --since, and --latest-only runs leave the
+  It still records which resources finished cleanly: each rollup runs when the
+  resources it reads did, and otherwise names what is missing. Run an
+  unfiltered 'sync --full' to establish completeness. Scoped, --since, and --latest-only runs leave the
   mirror marked partial; raw search and SQL remain available for inspection.
   Each run enumerates from the first page, so an old partial checkpoint cannot
   make an incomplete mirror look complete.
@@ -134,6 +135,31 @@ Resource scoping:
 			pathContext, err := parseSyncKVFlags(pathContextFlags, "--path-context")
 			if err != nil {
 				return usageErr(err)
+			}
+
+			// Resolve --since into an RFC3339 timestamp. Render in UTC so the
+			// zone is "Z" rather than a numeric offset like "-04:00"; some APIs
+			// reject the offset form of the temporal filter as an invalid date.
+			sinceTS := ""
+			if since != "" {
+				ts, err := parseSinceDuration(since)
+				if err != nil {
+					return fmt.Errorf("invalid --since value %q: %w", since, err)
+				}
+				sinceTS = ts.UTC().Format(time.RFC3339)
+			}
+
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
 			}
 
 			c, err := flags.newClient()
@@ -202,15 +228,6 @@ Resource scoping:
 				resources = defaultSyncResources()
 			}
 			resources = flatSyncResources(resources)
-
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
-			}
 
 			// The verifier's spec mock has no identity endpoint, so root scoping is
 			// skipped only while a harness waives required input (verify/dogfood env).
@@ -288,18 +305,6 @@ Resource scoping:
 			// safety limit, which is a real anomaly worth surfacing.
 			effectiveLatestOnly := latestOnly && since == ""
 
-			// Resolve --since into an RFC3339 timestamp. Render in UTC so the
-			// zone is "Z" rather than a numeric offset like "-04:00"; some APIs
-			// reject the offset form of the temporal filter as an invalid date.
-			sinceTS := ""
-			if since != "" {
-				ts, err := parseSinceDuration(since)
-				if err != nil {
-					return fmt.Errorf("invalid --since value %q: %w", since, err)
-				}
-				sinceTS = ts.UTC().Format(time.RFC3339)
-			}
-
 			// Worker pool: produce resources, N workers consume
 			if concurrency < 1 {
 				concurrency = 4
@@ -310,6 +315,10 @@ Resource scoping:
 			// the writer and trips SQLITE_BUSY despite _busy_timeout.
 			if cliutil.IsVerifyEnv() {
 				concurrency = 1
+			}
+
+			if err := cmd.Context().Err(); err != nil {
+				return err
 			}
 
 			started := time.Now()
@@ -352,6 +361,7 @@ Resource scoping:
 			var criticalErrCount int
 			var warnCount int
 			var successCount int
+			var cleanResources []string // Hand-fix (handfixes.json rollup-completeness-per-resource)
 			var failedResources []string
 			var criticalFailedResources []string
 			var firstErr error
@@ -387,6 +397,7 @@ Resource scoping:
 					}
 					totalSynced += res.Count
 					successCount++
+					cleanResources = append(cleanResources, res.Resource)
 				}
 			}
 			// Sync dependent (parent-child) resources sequentially after flat resources.
@@ -421,6 +432,7 @@ Resource scoping:
 					}
 					totalSynced += res.Count
 					successCount++
+					cleanResources = append(cleanResources, res.Resource)
 				}
 			}
 
@@ -465,13 +477,16 @@ Resource scoping:
 			if firstPlaceholderErr != nil {
 				return classifyAPIError(cmd.OutOrStdout(), firstPlaceholderErr, flags)
 			}
-			if errCount > 0 || warnCount > 0 {
-				return fmt.Errorf("sync incomplete: %d resource(s) failed and %d warned", errCount, warnCount)
-			}
-			if !c.DryRun {
-				if err := acronisSetMirrorState(db, completeScope); err != nil {
+			// Hand-fix (handfixes.json rollup-completeness-per-resource): record the
+			// resources this unfiltered full sync finished cleanly BEFORE reporting
+			// the failures, so a rollup that reads only those can run (issue #783).
+			if completeScope && !c.DryRun {
+				if err := acronisSetMirrorState(db, errCount == 0 && warnCount == 0, cleanResources...); err != nil {
 					return err
 				}
+			}
+			if errCount > 0 || warnCount > 0 {
+				return fmt.Errorf("sync incomplete: %d resource(s) failed and %d warned", errCount, warnCount)
 			}
 			if strict && errCount > 0 {
 				return errors.New(describeFailedResources(errCount, failedResources))
@@ -738,6 +753,7 @@ func syncResource(ctx context.Context, c interface {
 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
 	outcome := partitionOutcome{}
 	var seenIDs []string
+	pageLimitCap := 0 // Hand-fix (handfixes.json activities-timeout-shrink)
 
 	for {
 		params := map[string]string{}
@@ -763,6 +779,10 @@ func syncResource(ctx context.Context, c interface {
 		if n, err := strconv.Atoi(params["limit"]); err == nil && n > 0 {
 			pageSize.limit = n
 		}
+		if pageLimitCap > 0 && pageSize.limit > pageLimitCap {
+			pageSize.limit = pageLimitCap
+			params["limit"] = strconv.Itoa(pageLimitCap)
+		}
 		if cursor != "" && (resource == "tenants" || resource == "task-manager" || resource == "task-manager-v2-activities") {
 			params = map[string]string{"limit": strconv.Itoa(pageSize.limit), "after": cursor}
 		}
@@ -775,6 +795,17 @@ func syncResource(ctx context.Context, c interface {
 					fmt.Fprintln(syncEvents, syncWarningJSON(resource, "", w.Status, w.Reason, w.Message))
 				}
 				return syncResult{Resource: resource, Count: totalCount, Warn: fmt.Errorf("skipped due to insufficient access: %s (%s)", resource, w.Reason), ForbiddenKey: syncForbiddenKey(w, pagesFetched, resource), Duration: time.Since(started)}
+			}
+			// Hand-fix (handfixes.json activities-timeout-shrink): retry a timed-out
+			// activities page at the same cursor with half the page size (issue #783).
+			if smaller, ok := acronisActivitiesShrink(ctx, resource, err, pageSize.limit); ok {
+				pageLimitCap = smaller
+				if !humanFriendly {
+					fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"page_timeout_retry","limit":%d}`+"\n", resource, smaller)
+				} else {
+					fmt.Fprintf(os.Stderr, "  %s: page timed out; retrying with %d per page\n", resource, smaller)
+				}
+				continue
 			}
 			if !humanFriendly {
 				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
@@ -1395,13 +1426,13 @@ func nextSyncPageNumber(cursor string) string {
 
 func resourceSupportsPagination(resource string) bool {
 	switch resource {
-	case "tenants", "agent-manager", "offering_items":
+	// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): users and
+	// offering_items per tenant are single unpaginated responses (issue #783).
+	case "tenants", "agent-manager":
 		return true
 	case "task-manager":
 		return true
 	case "task-manager-v2-activities":
-		return true
-	case "users":
 		return true
 	}
 	return false
@@ -2062,6 +2093,10 @@ func extractPaginationFromEnvelope(envelope map[string]json.RawMessage, cursorPa
 				continue
 			}
 			if c := findCursorInMap(inner, cursorKeys); c != "" {
+				nextCursor = c
+				break
+			}
+			if c := cursorFromNextObject(inner, cursorParam, cursorKeys); c != "" {
 				nextCursor = c
 				break
 			}
@@ -2826,10 +2861,24 @@ func syncOneParent(
 			outcome.reason = "malformed_page"
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, err)
+			if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
 			break
 		}
 
 		items, nextCursor, hasMore := extractPageItemsWithPagination(data, pageSize.cursorParam, pageSize.nextCursorPath, responsePathForResource(dep.Name, path)...)
+		// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): the tenant users
+		// list is bare UUIDs; an unpaginated list naming a next cursor is refused.
+		if items, err = acronisDependentPage(dep.Name, data, items, nextCursor, hasMore); err != nil {
+			outcome.reason = "malformed_page"
+			rep.integrityFailure = true
+			rep.failure = fmt.Errorf("%s parent %s: %w", dep.Name, parentID, err)
+			if !humanFriendly {
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
+			break
+		}
 		if responseDeclaresFailure(data) {
 			outcome.reason = "response_declared_failure"
 			rep.integrityFailure = true
@@ -2857,6 +2906,9 @@ func syncOneParent(
 			outcome.reason = "cursor_unavailable"
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("%s parent %s: incomplete pagination", dep.Name, parentID)
+			if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
 			break
 		}
 		if hasMore && previousPageItemsSet && syncPageItemsEqual(previousPageItems, items) && syncPaginationPageIsStuck(pageSize.cursorType, cursor, nextCursor) {
@@ -2932,6 +2984,11 @@ func syncOneParent(
 			rep.integrityFailure = true
 			rep.failure = fmt.Errorf("incomplete %s: some records could not be stored for parent %s", dep.Name, parentID)
 			rep.stored += stored
+			// Hand-fix (handfixes.json dependent-failure-sync-error): every failed
+			// parent names its reason in a sync_error event (issue #783).
+			if !humanFriendly {
+				fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+			}
 			break
 		}
 		// Generic rows commit before typed projection failures are reported, so
@@ -2982,7 +3039,9 @@ func syncOneParent(
 		}
 		pagesFetched++
 
-		if maxPages > 0 && pagesFetched >= maxPages {
+		// Hand-fix (handfixes.json acronis-unpaged-tenant-lists): one response is
+		// the whole list for an unpaginated dependent, so the cap cannot truncate it.
+		if maxPages > 0 && pagesFetched >= maxPages && resourceSupportsPagination(dep.Name) {
 			outcome.reason = "max_pages_cap"
 			if !latestOnly {
 				if humanFriendly {
@@ -3048,6 +3107,9 @@ func syncOneParent(
 				outcome.complete = false
 				outcome.reason = "reconcile_error"
 				rep.failure = fmt.Errorf("reconciling %s parent %s: %w", dep.Name, parentID, rerr)
+				if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+					fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))
+				}
 			} else {
 				// Always emit on a proven-complete sweep, even when deleted==0, so a
 				// clean run is observable (distinguishable from "reconcile never ran").
@@ -3497,10 +3559,14 @@ func syncDependentResource(ctx context.Context, c interface {
 			}
 			return syncResult{Resource: dep.Name, Count: 0, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
+		err := fmt.Errorf("%s consumed %d items but stored 0 because no item had an extractable primary key", dep.Name, depConsumedTotal)
+		if !humanFriendly { // Hand-fix (handfixes.json dependent-failure-sync-error)
+			fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, "", err))
+		}
 		return syncResult{
 			Resource:         dep.Name,
 			Count:            0,
-			Err:              fmt.Errorf("%s consumed %d items but stored 0 because no item had an extractable primary key", dep.Name, depConsumedTotal),
+			Err:              err,
 			IntegrityFailure: true,
 			Duration:         time.Since(started),
 		}

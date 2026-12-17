@@ -21,6 +21,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	defaultRateLimit = 0
 	if os.Getenv(fakeChildEnv) == "1" {
 		os.Exit(fakeChildMain(os.Args[1:]))
 	}

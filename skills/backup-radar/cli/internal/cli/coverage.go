@@ -16,7 +16,7 @@ func newNovelCoverageCmd(flags *rootFlags) *cobra.Command {
 		Use:         "coverage",
 		Short:       "Compare backup vendor device lists with Backup Radar monitoring",
 		Example:     "  backup-radar-cli coverage diff --devices vendor-devices.json --name-field hostname --agent",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelCoverageDiffCmd(flags))

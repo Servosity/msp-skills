@@ -60,6 +60,8 @@ Add (or merge with your existing `mcpServers` block):
 `WATCHGUARD_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in WatchGuard, set `WATCHGUARD_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -189,10 +191,10 @@ WatchGuard credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add watchguard -- watchguard-mcp
+hermes mcp add watchguard --env WATCHGUARD_MCP_READ_ONLY=1 -- watchguard-mcp
 
 # OpenClaw
-openclaw mcp set watchguard '{"command":"watchguard-mcp"}'
+openclaw mcp set watchguard '{"command":"watchguard-mcp","env":{"WATCHGUARD_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `WATCHGUARD_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

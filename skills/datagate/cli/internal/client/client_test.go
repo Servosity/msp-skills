@@ -16,8 +16,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"datagate-cli/internal/config"
-	"datagate-cli/internal/platform"
+	"datagate-pp-cli/internal/config"
+	"datagate-pp-cli/internal/platform"
 )
 
 func TestTruncateBody(t *testing.T) {

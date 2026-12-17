@@ -15,11 +15,11 @@ This CLI ships as a Claude Code Skill and MCP server in [Servosity/msp-skills](h
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/itglue/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/itglue-v0.1.12/skills/itglue/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/itglue/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/itglue-v0.1.12/skills/itglue/install.ps1 | iex
    ```
 3. Verify: `itglue-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.
@@ -76,10 +76,10 @@ If you can't use the MCPB bundle (older Claude Desktop, unsupported platform), i
 
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/itglue/install.sh)          # macOS / Linux
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/itglue-v0.1.12/skills/itglue/install.sh)          # macOS / Linux
 ```
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/itglue/install.ps1 | iex            # Windows
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/itglue-v0.1.12/skills/itglue/install.ps1 | iex            # Windows
 ```
 
 Add to your Claude Desktop config (`%APPDATA%\Claude\claude_desktop_config.json` on Windows, `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS):
@@ -246,7 +246,7 @@ Manage contacts
 
 - **`itglue-cli contacts create`** - Idempotent callers should first search by organization id and email address.
 - **`itglue-cli contacts get`** - Retrieve a contact
-- **`itglue-cli contacts list`** - Use filter[email] or filter[organization_id] before creating contacts to avoid duplicates.
+- **`itglue-cli contacts list`** - List contacts, optionally filtering by email or organization ID.
 - **`itglue-cli contacts update`** - Use PATCH for contact deactivation; this spec intentionally does not expose DELETE.
 
 ### documents
@@ -271,7 +271,7 @@ Manage passwords
 
 - **`itglue-cli passwords create`** - Creates either a general password or an embedded password when resource-id and resource-type are supplied.
 - **`itglue-cli passwords get`** - Retrieve a password metadata record
-- **`itglue-cli passwords list`** - Use filter[name] plus filter[organization_id] before creating password mirror records.
+- **`itglue-cli passwords list`** - List passwords, optionally filtering by name or organization ID.
 - **`itglue-cli passwords update`** - Update a password
 
 

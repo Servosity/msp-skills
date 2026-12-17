@@ -4,6 +4,15 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.14] - 2026-12-16
+
+### Security
+- Updated the CLI and MCP server to Go 1.26.12 and `mcp-go` v1.8.0.
+- The MCP setup examples use `VEEAM_MCP_READ_ONLY=1` for read-only access. To enable writes, set `VEEAM_MCP_READ_ONLY=0` and restart your MCP host. Existing configurations that omit this setting keep their current tools.
+
+### Fixed
+- Alarm template lists resume at the next returned offset even if VSPC sends fewer records than requested. The MCP reader preserves the remaining records from a page across smaller responses.
+
 ## [0.1.13] - 2026-11-14
 
 ### Fixed

@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "AUVIK_TENANT": "<your-auvik_tenant>",
         "AUVIK_USER_AGENT": "<your-auvik_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "AUVIK_MCP_READ_ONLY": "",
+        "AUVIK_MCP_READ_ONLY": "1",
         "AUVIK_NO_LOCAL_DATA": "",
         "AUVIK_MCP_HTTP_TOKEN": ""
       }
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`AUVIK_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Auvik, set `AUVIK_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -91,7 +93,7 @@ Configuration**) and add:
         "AUVIK_TENANT": "<your-auvik_tenant>",
         "AUVIK_USER_AGENT": "<your-auvik_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "AUVIK_MCP_READ_ONLY": "",
+        "AUVIK_MCP_READ_ONLY": "1",
         "AUVIK_NO_LOCAL_DATA": "",
         "AUVIK_MCP_HTTP_TOKEN": ""
       }
@@ -120,7 +122,7 @@ Claude Desktop:
         "AUVIK_TENANT": "<your-auvik_tenant>",
         "AUVIK_USER_AGENT": "<your-auvik_user_agent>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "AUVIK_MCP_READ_ONLY": "",
+        "AUVIK_MCP_READ_ONLY": "1",
         "AUVIK_NO_LOCAL_DATA": "",
         "AUVIK_MCP_HTTP_TOKEN": ""
       }
@@ -153,7 +155,7 @@ than loopback also needs TLS:
 
 ```bash
 export AUVIK_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-AUVIK_API_KEY=<value> AUVIK_USERNAME=<value> AUVIK_BASE_URL=<value> AUVIK_TENANT=<value> AUVIK_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> AUVIK_MCP_READ_ONLY=<value> AUVIK_NO_LOCAL_DATA=<value> auvik-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+AUVIK_API_KEY=<value> AUVIK_USERNAME=<value> AUVIK_BASE_URL=<value> AUVIK_TENANT=<value> AUVIK_USER_AGENT=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> AUVIK_MCP_READ_ONLY=1 AUVIK_NO_LOCAL_DATA=<value> auvik-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -201,10 +203,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add auvik -- auvik-mcp
+hermes mcp add auvik --env AUVIK_MCP_READ_ONLY=1 -- auvik-mcp
 
 # OpenClaw
-openclaw mcp set auvik '{"command":"auvik-mcp"}'
+openclaw mcp set auvik '{"command":"auvik-mcp","env":{"AUVIK_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

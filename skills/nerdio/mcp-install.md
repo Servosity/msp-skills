@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "NERDIO_CLIENT_SECRET": "<your-nerdio_client_secret>",
         "NERDIO_OAUTH_SCOPE": "<your-nerdio_oauth_scope>",
         "NERDIO_NO_CONFIG_WRITE": "",
-        "NERDIO_MCP_READ_ONLY": "",
+        "NERDIO_MCP_READ_ONLY": "1",
         "NERDIO_NO_LOCAL_DATA": "",
         "NERDIO_MCP_HTTP_TOKEN": "",
         "NERDIO_USER_AGENT": "",
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`NERDIO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Nerdio Manager, set `NERDIO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -93,7 +95,7 @@ Configuration**) and add:
         "NERDIO_CLIENT_SECRET": "<your-nerdio_client_secret>",
         "NERDIO_OAUTH_SCOPE": "<your-nerdio_oauth_scope>",
         "NERDIO_NO_CONFIG_WRITE": "",
-        "NERDIO_MCP_READ_ONLY": "",
+        "NERDIO_MCP_READ_ONLY": "1",
         "NERDIO_NO_LOCAL_DATA": "",
         "NERDIO_MCP_HTTP_TOKEN": "",
         "NERDIO_USER_AGENT": "",
@@ -124,7 +126,7 @@ Claude Desktop:
         "NERDIO_CLIENT_SECRET": "<your-nerdio_client_secret>",
         "NERDIO_OAUTH_SCOPE": "<your-nerdio_oauth_scope>",
         "NERDIO_NO_CONFIG_WRITE": "",
-        "NERDIO_MCP_READ_ONLY": "",
+        "NERDIO_MCP_READ_ONLY": "1",
         "NERDIO_NO_LOCAL_DATA": "",
         "NERDIO_MCP_HTTP_TOKEN": "",
         "NERDIO_USER_AGENT": "",
@@ -160,7 +162,7 @@ to start until `NERDIO_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export NERDIO_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-NERDIO_BASE_URL=<value> NERDIO_TOKEN_URL=<value> NERDIO_CLIENT_ID=<value> NERDIO_CLIENT_SECRET=<value> NERDIO_OAUTH_SCOPE=<value> NERDIO_NO_CONFIG_WRITE= NERDIO_MCP_READ_ONLY= NERDIO_NO_LOCAL_DATA= NERDIO_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= nerdio-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+NERDIO_BASE_URL=<value> NERDIO_TOKEN_URL=<value> NERDIO_CLIENT_ID=<value> NERDIO_CLIENT_SECRET=<value> NERDIO_OAUTH_SCOPE=<value> NERDIO_NO_CONFIG_WRITE= NERDIO_MCP_READ_ONLY=1 NERDIO_NO_LOCAL_DATA= NERDIO_USER_AGENT= PRINTING_PRESS_CLIENT_PROFILE= nerdio-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -178,10 +180,10 @@ Manager credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add nerdio -- nerdio-mcp
+hermes mcp add nerdio --env NERDIO_MCP_READ_ONLY=1 -- nerdio-mcp
 
 # OpenClaw
-openclaw mcp set nerdio '{"command":"nerdio-mcp"}'
+openclaw mcp set nerdio '{"command":"nerdio-mcp","env":{"NERDIO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

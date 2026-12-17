@@ -90,8 +90,11 @@ func TestAcronisTaskPaginationFailsClosed(t *testing.T) {
 }
 
 func TestAcronisPartnerSync(t *testing.T) {
-	for _, broken := range []bool{false, true} {
-		t.Run(fmt.Sprint(broken), func(t *testing.T) {
+	// mode "activities" is issue #783: only the activities endpoint fails, so
+	// the sync reports failure yet the task rollups still run.
+	for _, mode := range []string{"ok", "broken", "activities"} {
+		broken := mode != "ok"
+		t.Run(mode, func(t *testing.T) {
 			tmp := t.TempDir()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
@@ -108,7 +111,7 @@ func TestAcronisPartnerSync(t *testing.T) {
 				case "/api/agent_manager/v2/agents":
 					fmt.Fprint(w, `{"items":[{"id":"agent","hostname":"server","online":true,"tenant":{"uuid":"child","id":"42"}}],"paging":{"cursors":{}}}`)
 				case "/api/task_manager/v2/tasks", "/api/task_manager/v2/activities":
-					if broken {
+					if mode == "broken" || (mode == "activities" && r.URL.Path == "/api/task_manager/v2/activities") {
 						http.Error(w, `{"message":"parameter malformed"}`, 400)
 						return
 					}
@@ -120,7 +123,8 @@ func TestAcronisPartnerSync(t *testing.T) {
 				default:
 					switch {
 					case strings.HasSuffix(r.URL.Path, "/users"):
-						fmt.Fprint(w, `{"items":[{"id":"user"}],"paging":{"cursors":{}}}`)
+						// Acronis answers this endpoint with bare user UUIDs.
+						fmt.Fprint(w, `{"items":["user"]}`)
 					case strings.HasSuffix(r.URL.Path, "/usages"):
 						fmt.Fprint(w, `{"items":[{"application_id":"backup","name":"storage","edition":"standard","value":1},{"application_id":"backup","name":"storage","edition":"advanced","value":2}]}`)
 					case strings.HasSuffix(r.URL.Path, "/offering_items"):
@@ -169,10 +173,13 @@ func TestAcronisPartnerSync(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer db.Close()
-			err = acronisRequireCompleteMirror(db)
-			if broken {
+			err = acronisRequireCompleteMirror(db, "task-manager", "users", "usages", "offering_items", "clients")
+			if mode == "broken" {
 				if err == nil {
 					t.Fatal("rollup accepted partial data")
+				}
+				if err := acronisRequireCompleteMirror(db); err != nil {
+					t.Fatalf("agent rollups read only clean tenants and agents: %v", err)
 				}
 				return
 			}

@@ -1,0 +1,21 @@
+--- a/source
++++ b/source
+@@ -47,4 +47,5 @@
+ 	var flagBillingCycle string
+ 
++	var flagAll bool
+ 	cmd := &cobra.Command{
+ 		Use:     "list <accountId>",
+@@ -242,5 +243,5 @@
+ 				params["billingCycle"] = formatCLIParamValue(flagBillingCycle)
+ 			}
+-			data, prov, err := resolveReadWithStrategyAndResponsePath(cmd.Context(), c, flags, "live", "subscriptions", false, path, params, nil, "", cmd.ErrOrStderr())
++			data, prov, err := resolvePaginatedReadWithStrategy(cmd.Context(), c, flags, "live", "subscriptions", path, params, nil, flagAll, "pagination.offset", "offset", "pagination.limit", 100, "", "", "", cmd.ErrOrStderr())
+ 			if err != nil {
+ 				return classifyAPIError(cmd.OutOrStdout(), err, flags)
+@@ -337,4 +338,5 @@
+ 	cmd.Flags().StringVar(&flagBillingCycle, "billing-cycle", "", "Billing cycle, for example monthly.")
+ 
++	cmd.Flags().BoolVar(&flagAll, "all", false, "Fetch all pages")
+ 	return cmd
+ }

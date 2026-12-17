@@ -77,13 +77,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/vsphere/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/vsphere/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.ps1 | iex
 ```
 
 After install, authenticate once with your VMware vSphere credentials, then verify with `vsphere-cli --version`.

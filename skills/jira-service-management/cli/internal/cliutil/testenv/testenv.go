@@ -33,6 +33,8 @@ var clearedVars = []string{
 	"XDG_DATA_HOME",
 	"XDG_STATE_HOME",
 	"XDG_CACHE_HOME",
+	"JIRA_SERVICE_MANAGEMENT_API_TOKEN",
+	"JIRA_SERVICE_MANAGEMENT_EMAIL",
 }
 
 // Isolate redirects user-directory lookups into a throwaway home and

@@ -1,0 +1,24 @@
+{
+  "write_cli": {
+    "target": "contact-groups delete",
+    "args": [
+      "cls-test",
+      "cls-test"
+    ],
+    "method": "DELETE",
+    "path": "/accounts/cls-test/contact-groups/cls-test"
+  },
+  "write_mcp": {
+    "target": "blackpoint_execute",
+    "args": {
+      "endpoint_id": "contact_groups.delete",
+      "params": {
+        "accountId": "cls-test",
+        "contactGroupId": "cls-test"
+      },
+      "confirm": true
+    },
+    "method": "DELETE",
+    "path": "/accounts/cls-test/contact-groups/cls-test"
+  }
+}

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/config"
+	"datagate-pp-cli/internal/config"
 )
 
 // DataGate's ClientId is a vendor-designated secret carried in the generic

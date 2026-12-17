@@ -48,7 +48,7 @@ Add (or merge with your existing `mcpServers` block):
         "XERO_TOKEN_URL": "<your-xero_token_url>",
         "XERO_NO_CONFIG_WRITE": "<your-xero_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "XERO_MCP_READ_ONLY": "<your-xero_mcp_read_only>",
+        "XERO_MCP_READ_ONLY": "1",
         "XERO_NO_LOCAL_DATA": "<your-xero_no_local_data>",
         "XERO_MCP_HTTP_TOKEN": "<your-xero_mcp_http_token>",
         "XERO_USER_AGENT": "<your-xero_user_agent>",
@@ -58,6 +58,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`XERO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Xero, set `XERO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -101,7 +103,7 @@ Configuration**) and add:
         "XERO_TOKEN_URL": "<your-xero_token_url>",
         "XERO_NO_CONFIG_WRITE": "<your-xero_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "XERO_MCP_READ_ONLY": "<your-xero_mcp_read_only>",
+        "XERO_MCP_READ_ONLY": "1",
         "XERO_NO_LOCAL_DATA": "<your-xero_no_local_data>",
         "XERO_MCP_HTTP_TOKEN": "<your-xero_mcp_http_token>",
         "XERO_USER_AGENT": "<your-xero_user_agent>",
@@ -136,7 +138,7 @@ Claude Desktop:
         "XERO_TOKEN_URL": "<your-xero_token_url>",
         "XERO_NO_CONFIG_WRITE": "<your-xero_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "XERO_MCP_READ_ONLY": "<your-xero_mcp_read_only>",
+        "XERO_MCP_READ_ONLY": "1",
         "XERO_NO_LOCAL_DATA": "<your-xero_no_local_data>",
         "XERO_MCP_HTTP_TOKEN": "<your-xero_mcp_http_token>",
         "XERO_USER_AGENT": "<your-xero_user_agent>",
@@ -172,7 +174,7 @@ to start until `XERO_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export XERO_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-XERO_ACCESS_TOKEN=<value> XERO_OAUTH2=<value> XERO_AUTHORIZATION_URL=<value> XERO_BASE_URL=<value> XERO_CLIENT_ID=<value> XERO_CLIENT_SECRET=<value> XERO_TENANT_ID=<value> XERO_TOKEN_URL=<value> XERO_NO_CONFIG_WRITE=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> XERO_MCP_READ_ONLY=<value> XERO_NO_LOCAL_DATA=<value> XERO_USER_AGENT=<value> XERO_SCOPES=<value> xero-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+XERO_ACCESS_TOKEN=<value> XERO_OAUTH2=<value> XERO_AUTHORIZATION_URL=<value> XERO_BASE_URL=<value> XERO_CLIENT_ID=<value> XERO_CLIENT_SECRET=<value> XERO_TENANT_ID=<value> XERO_TOKEN_URL=<value> XERO_NO_CONFIG_WRITE=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> XERO_MCP_READ_ONLY=1 XERO_NO_LOCAL_DATA=<value> XERO_USER_AGENT=<value> XERO_SCOPES=<value> xero-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -190,10 +192,10 @@ Xero credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add xero -- xero-mcp
+hermes mcp add xero --env XERO_MCP_READ_ONLY=1 -- xero-mcp
 
 # OpenClaw
-openclaw mcp set xero '{"command":"xero-mcp"}'
+openclaw mcp set xero '{"command":"xero-mcp","env":{"XERO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

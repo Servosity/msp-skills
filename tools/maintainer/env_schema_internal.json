@@ -57,6 +57,7 @@
     "_MAX_RESPONSE_BYTES",
     "_MCP_CHILD",
     "_MCP_HTTP_ALLOWED_ORIGINS",
+    "_MCP_SERVER_CWD",
     "_NO_AUTO_REFRESH",
     "_NO_LEARN",
     "_STATE_DIR",
@@ -65,6 +66,8 @@
   "_internal_press434_comment": "Press 4.34.0 runtime knobs, classified 2026-10-23 on the servosity reprint. HTTP_PROXY / HTTPS_PROXY / ALL_PROXY are the standard proxy variables: client.go reads them only to tell a configured proxy apart from a private address, and net/http reads them itself. <PREFIX>_MCP_CHILD is set by the MCP server on the CLI processes it spawns, never by an operator. <PREFIX>_CA_CERT, <PREFIX>_TLS_SERVER_NAME, <PREFIX>_DATA_SOURCE and <PREFIX>_MAX_RESPONSE_BYTES are optional tuning knobs that each mirror a CLI flag or config key (--ca-cert, --tls-server-name, --data-source); an install prompt would put a <your-...> placeholder into every copy-paste config, and a placeholder CA bundle or TLS name breaks every request. The operator levers this release adds (<PREFIX>_MCP_READ_ONLY, <PREFIX>_NO_LOCAL_DATA, <PREFIX>_MCP_HTTP_TOKEN) stay operator-facing and are declared in the manifest.",
 
   "_internal_press4342_comment": "Press 4.34.2 runtime knob, classified 2026-10-27 on the batch-2 re-proof. <PREFIX>_MCP_HTTP_ALLOWED_ORIGINS lists extra browser Origins the MCP server accepts in HTTP mode. Only the --transport http branch of cmd/<slug>-mcp/main.go reads it (loadAllowedHTTPOrigins), the .mcpb bundle runs stdio, and leaving it unset refuses every non-loopback Origin, which is the safe default. An install prompt would put a <your-...> placeholder into every copy-paste config, and HTTP mode refuses to start on an entry that is not a scheme://host[:port] origin. <PREFIX>_MCP_HTTP_TOKEN stays operator-facing and declared.",
+
+  "_internal_mcp_server_cwd_comment": "When a read-only mirror runs the CLI in a temporary directory, cobratree.runCLICommandIn records the MCP server's os.Getwd() in the child environment as <PREFIX>_MCP_SERVER_CWD. setEnvValue replaces every exact-key entry or appends it if absent. The CLI's loadCACertPool uses cliutil.AnchorMCPOperatorPath to resolve a relative CA bundle path against that directory. The server supplies the value for this handoff. An install prompt could also redirect relative paths on ordinary launches that inherit the value.",
 
   "_operator_exact_comment": "Carve-backs: variables that match an internal rule above but ARE operator input. PRINTING_PRESS_CLIENT_PROFILE binds a tenant-gated MCP server to one client profile; without it a multi-tenant connector answers for the wrong customer, so it belongs in the install prompt (threatlocker already declares it).",
   "operator_exact": [
@@ -153,6 +156,12 @@
         "reason": "Read by the press 4.34 platform layer (internal/platform/profile.go), but aws-billing registers no platform source (internal/cli/platform_client.go: registerPlatformSource is never called), so a prompt would promise a tenant binding this binary does not provide. AWS scopes every call by the caller's own account (sts:GetCallerIdentity). Declare it if a later print registers a source."
       }
     ],
+    "atera": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
     "autotask": [
       {
         "var": "AUTOTASK_USERNAME",
@@ -165,6 +174,12 @@
       {
         "var": "AUTOTASK_FORWARD_SECRET",
         "reason": "The Standard Webhooks signing key for events forward, a CLI-only command the MCP server never runs. The operator chooses it and sets it where forward runs, or stores it 0600 as forward_secret. A prompt would carry it to install channels that never use it and could leave a placeholder as a guessable signing key."
+      }
+    ],
+    "axcient": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
       }
     ],
     "cipp": [
@@ -219,10 +234,46 @@
         "reason": "The webhook signature secret, read by `webhooks register` (to set the Zammad webhook's signature token) and `webhooks listen` (to verify X-Hub-Signature), and held by the credential holder so it never prints. It is deliberately not an install prompt: `webhooks register` generates it and stores it 0600 beside credentials.toml (`webhook_secret`), where the listener reads it, so no install channel needs to carry it. A prompt would put a <your-...> placeholder into every copy-paste config (mcp-install.md) and an unresolved ${user_config.*} into hosts that skip optional keys, and either text would become a guessable signing secret. The env var stays an optional override for operators who manage the secret themselves."
       }
     ],
+    "levelio": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
+    "n-central": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
+    "pandadoc": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
     "pax8": [
       {
         "var": "PAX8_COOKIE",
         "reason": "Declared in SecretEnv only so the credential kit holds every piece of a session cookie an operator may have set. No code reads or sends it and Origins binds it nowhere, so an install prompt would ask for a value nothing uses."
+      }
+    ],
+    "sherweb": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
+    "skykick": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
+    "syncro": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
       }
     ],
     "threecx": [
@@ -231,7 +282,17 @@
         "reason": "Read by the press 4.34.2 platform layer, but threecx registers no platform source (internal/cli/platform_client.go: registerPlatformSource is never called, so registeredPlatformSource stays nil). Prompting for a client profile would promise a tenant isolation this binary does not provide; tenant selection is the fleet registry (--pbx / THREECX_PBX)."
       }
     ],
+    "halopsa": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "HaloPSA has no production tenant identity adapter. The reprinted CLI and MCP server reject a named client profile before using tenant credentials. Restore the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
     "itglue": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      },
       {
         "var": "ITGLUE_WEBHOOK_SECRET",
         "reason": "The inbound webhook secret, read only by the CLI-only webhooks commands and held by the credential layer so it never prints. It is deliberately not an install prompt: the MCP server never reads a delivery, and a prompt would put a placeholder into copy-paste configs and an unresolved user_config template into hosts that skip optional keys, where either could become a guessable secret."
@@ -239,6 +300,24 @@
       {
         "var": "ITGLUE_FORWARD_SECRET",
         "reason": "The Standard Webhooks signing key for events forward, a CLI-only command the MCP server never runs. The operator chooses it and sets it where forward runs, or stores it 0600 as forward_secret. A prompt would carry it to install channels that never use it and could leave a placeholder as a guessable signing key."
+      }
+    ],
+    "pipedrive": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
+    "proofpoint": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
+      }
+    ],
+    "rootly": [
+      {
+        "var": "PRINTING_PRESS_CLIENT_PROFILE",
+        "reason": "This connector has no production tenant identity adapter. The reprinted CLI and MCP server read this setting to reject explicit selection before using ordinary credentials. Add the install prompt when an adapter verifies the selected tenant."
       }
     ],
     "servosity": [

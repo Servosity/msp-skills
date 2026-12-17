@@ -84,6 +84,9 @@ func newIncidentsCloseCmd(flags *rootFlags) *cobra.Command {
 						nestedFinalComment["uuid"] = bodyFinalCommentUuid
 					}
 					if len(nestedFinalComment) > 0 {
+						if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("final-comment-incident-uuid") {
+							nestedFinalComment["incidentUuid"] = args[0]
+						}
 						bodyMap["finalComment"] = nestedFinalComment
 					}
 				}

@@ -130,6 +130,31 @@ Resource scoping:
 				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
 
+			// Reject --resource-param keys that don't match a known resource.
+			// Validates against the full top-level + dependent set, not the
+			// user-filtered `resources` slice, so legitimate cases like
+			// "filter to A, but apply param to B if it gets synced" still
+			// catch typos without false positives.
+			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
+				return usageErr(err)
+			}
+
+			// A date param would store a past day as current state (reports read it).
+			// HAND-FIX(sync-clear-never-marks-complete): refused before any sync-state write.
+			for _, p := range append(append(append([]string{}, paramFlags...), resourceParamFlags...), globalParamFlags...) {
+				k, _, _ := strings.Cut(p, "=")
+				if i := strings.LastIndex(k, ":"); i >= 0 {
+					k = k[i+1:]
+				}
+				if strings.EqualFold(strings.TrimSpace(k), "date") {
+					return usageErr(fmt.Errorf("sync stores current state; a date param would store a past day as current. Read a day with 'backups list --date' instead"))
+				}
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
 			c, err := flags.newClient()
 			if err != nil {
 				return err
@@ -160,15 +185,6 @@ Resource scoping:
 				resources = defaultSyncResources()
 			}
 
-			// Reject --resource-param keys that don't match a known resource.
-			// Validates against the full top-level + dependent set, not the
-			// user-filtered `resources` slice, so legitimate cases like
-			// "filter to A, but apply param to B if it gets synced" still
-			// catch typos without false positives.
-			if err := userParams.validateResourceNames(knownSyncResourceNames()); err != nil {
-				return usageErr(err)
-			}
-
 			// Split before any sync-state write: --full / --latest-only clears
 			// mark a resource incomplete, so a skipped one must never reach them.
 			if kept, skipped, need := syncSplitByKey(c, resources); len(skipped) > 0 {
@@ -182,18 +198,6 @@ Resource scoping:
 					fmt.Fprintf(syncEventWriter, "%s\n", ev)
 				}
 				resources = kept
-			}
-
-			// A date param would store a past day as current state (reports read it).
-			// HAND-FIX(sync-clear-never-marks-complete): refused before any sync-state write.
-			for _, p := range append(append(append([]string{}, paramFlags...), resourceParamFlags...), globalParamFlags...) {
-				k, _, _ := strings.Cut(p, "=")
-				if i := strings.LastIndex(k, ":"); i >= 0 {
-					k = k[i+1:]
-				}
-				if strings.EqualFold(strings.TrimSpace(k), "date") {
-					return usageErr(fmt.Errorf("sync stores current state; a date param would store a past day as current. Read a day with 'backups list --date' instead"))
-				}
 			}
 
 			// --full drops the resume cursor for the scope this run will walk.
@@ -623,6 +627,7 @@ func syncResource(ctx context.Context, c interface {
 	reconcileMode := resourceReconcileMode(resource)
 	flatReconcilable := resourceIsFlatReconcilable(reconcileMode)
 	outcome := partitionOutcome{}
+	countProof := newSyncPageCount((resource == "devices" || resource == "health"), existingCursor)
 	var seenIDs []string
 
 	for {
@@ -869,7 +874,10 @@ func syncResource(ctx context.Context, c interface {
 				}
 			}
 		}
-		if resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...) {
+		countReached := countProof.observe(resource, data, items, stored)
+		fullWithoutCursor := resourceSupportsPagination(resource) && nextCursor == "" && pageSize.cursorParam != "offset" && fetchedThisPage >= pageSize.limit && pageMayHaveMore(data, responsePathForResource(resource, path)...)
+		countEnd := fullWithoutCursor && !hasMore && countReached
+		if fullWithoutCursor && !countEnd {
 			emitSyncMissingPaginationCursorWarning(syncEvents, humanFriendly, resource, "")
 		}
 
@@ -893,6 +901,11 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		pagesFetched++
+		if countEnd {
+			outcome.complete = true
+			outcome.reason = "end_proven_by_count"
+			break
+		}
 
 		// Enforce page ceiling to prevent runaway syncs on large-catalog APIs.
 		// Suppress the cap-hit warning when --latest-only is the cap source:
@@ -1021,7 +1034,9 @@ func syncResource(ctx context.Context, c interface {
 	//     enumerated.
 	// HAND-FIX(sync-prune-resume): a plain sync prunes only after walking from page
 	// one; a run resumed from a saved cursor saw only the remaining pages.
-	if prune && flatReconcilable && (full || existingCursor == "") {
+	if prune && outcome.reason == "end_proven_by_count" {
+		fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","reason":"end_proven_by_count"}`+"\n", resource)
+	} else if prune && flatReconcilable && (full || existingCursor == "") {
 		if reason := syncPruneSkipReason(resource, false, effectiveSince, "", userParams, reconcileMode, scopeKey); reason != "" {
 			if reconcileMode == "flat_global" {
 				fmt.Fprintf(syncEvents, `{"event":"reconcile_skipped","resource":"%s","scope":"*","reason":%q}`+"\n", resource, reason)
@@ -1962,6 +1977,10 @@ func extractPaginationFromEnvelope(envelope map[string]json.RawMessage, cursorPa
 				continue
 			}
 			if c := findCursorInMap(inner, cursorKeys); c != "" {
+				nextCursor = c
+				break
+			}
+			if c := cursorFromNextObject(inner, cursorParam, cursorKeys); c != "" {
 				nextCursor = c
 				break
 			}

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/config"
+	"datagate-pp-cli/internal/config"
 )
 
 // recordingRoundTripper counts how many times its RoundTrip method is

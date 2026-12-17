@@ -129,30 +129,17 @@ Resource scoping:
 				return usageErr(err)
 			}
 
-			c, err := flags.newClient()
-			if err != nil {
-				return err
+			// Resolve --since into an RFC3339 timestamp. Render in UTC so the
+			// zone is "Z" rather than a numeric offset like "-04:00"; some APIs
+			// reject the offset form of the temporal filter as an invalid date.
+			sinceTS := ""
+			if since != "" {
+				ts, err := parseSinceDuration(since)
+				if err != nil {
+					return fmt.Errorf("invalid --since value %q: %w", since, err)
+				}
+				sinceTS = ts.UTC().Format(time.RFC3339)
 			}
-			c.NoCache = true
-
-			if dbPath == "" {
-				dbPath = defaultDBPath("hudu-cli")
-			}
-
-			db, err := store.OpenWithContext(cmd.Context(), dbPath)
-			if err != nil {
-				return fmt.Errorf("opening local database: %w", err)
-			}
-			defer db.Close()
-
-			syncEventWriter := cmd.OutOrStdout()
-			machineFormat := wantsMachineOutput(flags)
-			if machineFormat {
-				syncEventWriter = cmd.ErrOrStderr()
-			}
-			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
-			// writes its events here, and only os.Stdout is safe for concurrent writes.
-			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
 
 			// If no specific resources, sync top-level resources
 			if len(resources) == 0 {
@@ -183,6 +170,35 @@ Resource scoping:
 					return usageErr(fmt.Errorf("--exclude removed every selected resource; nothing to sync"))
 				}
 			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "sync (resource eligibility and checkpoints not checked)")
+			}
+
+			c, err := flags.newClient()
+			if err != nil {
+				return err
+			}
+			c.NoCache = true
+
+			if dbPath == "" {
+				dbPath = defaultDBPath("hudu-cli")
+			}
+
+			db, err := store.OpenWithContext(cmd.Context(), dbPath)
+			if err != nil {
+				return fmt.Errorf("opening local database: %w", err)
+			}
+			defer db.Close()
+
+			syncEventWriter := cmd.OutOrStdout()
+			machineFormat := wantsMachineOutput(flags)
+			if machineFormat {
+				syncEventWriter = cmd.ErrOrStderr()
+			}
+			// Hand-fix (handfixes.json sync-event-writer-serialized): every sync worker
+			// writes its events here, and only os.Stdout is safe for concurrent writes.
+			syncEventWriter = &syncSerialWriter{w: syncEventWriter}
 
 			// --full drops the resume cursor for the scope this run will walk.
 			// A different tenant keeps its checkpoint until that walk starts,
@@ -235,18 +251,6 @@ Resource scoping:
 			// safety limit, which is a real anomaly worth surfacing.
 			effectiveLatestOnly := latestOnly && since == ""
 
-			// Resolve --since into an RFC3339 timestamp. Render in UTC so the
-			// zone is "Z" rather than a numeric offset like "-04:00"; some APIs
-			// reject the offset form of the temporal filter as an invalid date.
-			sinceTS := ""
-			if since != "" {
-				ts, err := parseSinceDuration(since)
-				if err != nil {
-					return fmt.Errorf("invalid --since value %q: %w", since, err)
-				}
-				sinceTS = ts.UTC().Format(time.RFC3339)
-			}
-
 			// Worker pool: produce resources, N workers consume
 			if concurrency < 1 {
 				concurrency = 4
@@ -257,6 +261,10 @@ Resource scoping:
 			// the writer and trips SQLITE_BUSY despite _busy_timeout.
 			if cliutil.IsVerifyEnv() {
 				concurrency = 1
+			}
+
+			if err := cmd.Context().Err(); err != nil {
+				return err
 			}
 
 			started := time.Now()
@@ -2333,6 +2341,10 @@ func extractPaginationFromEnvelope(envelope map[string]json.RawMessage, cursorPa
 				continue
 			}
 			if c := findCursorInMap(inner, cursorKeys); c != "" {
+				nextCursor = c
+				break
+			}
+			if c := cursorFromNextObject(inner, cursorParam, cursorKeys); c != "" {
 				nextCursor = c
 				break
 			}

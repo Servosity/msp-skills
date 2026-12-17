@@ -127,7 +127,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 				_ = cmd.Usage()
 				return usageErr(fmt.Errorf("invalid --since %q: %w", sinceStr, err))
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath, "task-manager")
 			if err != nil {
 				return err
 			}

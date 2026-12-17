@@ -48,16 +48,17 @@ Add (or merge with your existing `mcpServers` block):
         "ATERA_ACCOUNT_API": "<your-atera_account_api>",
         "ATERA_API_KEY": "<your-atera_api_key>",
         "ATERA_BASE_URL": "https://app.atera.com/api/v3",
-        "ATERA_MCP_READ_ONLY": ""
+        "ATERA_MCP_READ_ONLY": "1",
+        "ATERA_MCP_HTTP_TOKEN": "",
+        "ATERA_NO_LOCAL_DATA": "",
+        "ATERA_USER_AGENT": ""
       }
     }
   }
 }
 ```
 
-`ATERA_MCP_READ_ONLY` is blank in every JSON config on this page. Set it to `1` for an agent
-that should only read: the server then lists only its read-only tools, and
-`atera_execute`, `sync` and `import` are not among them.
+`ATERA_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Atera, set `ATERA_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +95,10 @@ Configuration**) and add:
         "ATERA_ACCOUNT_API": "<your-atera_account_api>",
         "ATERA_API_KEY": "<your-atera_api_key>",
         "ATERA_BASE_URL": "https://app.atera.com/api/v3",
-        "ATERA_MCP_READ_ONLY": ""
+        "ATERA_MCP_READ_ONLY": "1",
+        "ATERA_MCP_HTTP_TOKEN": "",
+        "ATERA_NO_LOCAL_DATA": "",
+        "ATERA_USER_AGENT": ""
       }
     }
   }
@@ -118,7 +122,10 @@ Claude Desktop:
         "ATERA_ACCOUNT_API": "<your-atera_account_api>",
         "ATERA_API_KEY": "<your-atera_api_key>",
         "ATERA_BASE_URL": "https://app.atera.com/api/v3",
-        "ATERA_MCP_READ_ONLY": ""
+        "ATERA_MCP_READ_ONLY": "1",
+        "ATERA_MCP_HTTP_TOKEN": "",
+        "ATERA_NO_LOCAL_DATA": "",
+        "ATERA_USER_AGENT": ""
       }
     }
   }
@@ -146,7 +153,7 @@ The HTTP-mode launch command is kept below for reference. It is commented out on
 purpose, so pasting it does nothing:
 
 ```bash
-# ATERA_ACCOUNT_API=<value> ATERA_API_KEY=<value> ATERA_BASE_URL=<value> atera-mcp --transport http
+# ATERA_MCP_READ_ONLY=1 ATERA_ACCOUNT_API=<value> ATERA_API_KEY=<value> ATERA_BASE_URL=<value> atera-mcp --transport http
 ```
 
 ---
@@ -158,10 +165,10 @@ purpose, so pasting it does nothing:
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add atera -- atera-mcp
+hermes mcp add atera --env ATERA_MCP_READ_ONLY=1 -- atera-mcp
 
 # OpenClaw
-openclaw mcp set atera '{"command":"atera-mcp"}'
+openclaw mcp set atera '{"command":"atera-mcp","env":{"ATERA_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

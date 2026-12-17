@@ -79,6 +79,8 @@ Add (or merge with your existing `mcpServers` block):
 `GOOGLE_WORKSPACE_MCP_READ_ONLY` is `1` in every JSON config on this page.
 Remove this line only when you want the agent to make changes.
 
+To let the agent change things in Google Workspace, set `GOOGLE_WORKSPACE_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -190,7 +192,7 @@ GOOGLE_WORKSPACE_MCP_READ_ONLY=1 google-workspace-mcp --transport http --addr <h
 ```powershell
 $env:GOOGLE_WORKSPACE_MCP_HTTP_TOKEN = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
 $env:GOOGLE_WORKSPACE_MCP_READ_ONLY = "1"
-google-workspace-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:GOOGLE_WORKSPACE_MCP_READ_ONLY="1"; google-workspace-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`. The server rejects any request without
@@ -206,10 +208,10 @@ holds it can call every tool with your clients' Google Workspace delegation.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add google-workspace -- google-workspace-mcp
+hermes mcp add google-workspace --env GOOGLE_WORKSPACE_MCP_READ_ONLY=1 -- google-workspace-mcp
 
 # OpenClaw
-openclaw mcp set google-workspace '{"command":"google-workspace-mcp"}'
+openclaw mcp set google-workspace '{"command":"google-workspace-mcp","env":{"GOOGLE_WORKSPACE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `GOOGLE_WORKSPACE_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

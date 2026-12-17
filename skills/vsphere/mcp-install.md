@@ -43,7 +43,7 @@ Add (or merge with your existing `mcpServers` block):
         "VSPHERE_TLS_FINGERPRINT": "",
         "VSPHERE_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "VSPHERE_MCP_READ_ONLY": "",
+        "VSPHERE_MCP_READ_ONLY": "1",
         "VSPHERE_NO_LOCAL_DATA": "",
         "VSPHERE_MCP_HTTP_TOKEN": ""
       }
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`VSPHERE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in VMware, set `VSPHERE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -76,7 +78,7 @@ Configuration**) and add:
         "VSPHERE_TLS_FINGERPRINT": "",
         "VSPHERE_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "VSPHERE_MCP_READ_ONLY": "",
+        "VSPHERE_MCP_READ_ONLY": "1",
         "VSPHERE_NO_LOCAL_DATA": "",
         "VSPHERE_MCP_HTTP_TOKEN": ""
       }
@@ -105,7 +107,7 @@ Claude Desktop:
         "VSPHERE_TLS_FINGERPRINT": "",
         "VSPHERE_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "VSPHERE_MCP_READ_ONLY": "",
+        "VSPHERE_MCP_READ_ONLY": "1",
         "VSPHERE_NO_LOCAL_DATA": "",
         "VSPHERE_MCP_HTTP_TOKEN": ""
       }
@@ -130,7 +132,7 @@ other than loopback also needs TLS:
 
 ```bash
 export VSPHERE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-VSPHERE_BASE_URL=<value> VSPHERE_USERNAME=<value> VSPHERE_PASSWORD=<value> vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+VSPHERE_MCP_READ_ONLY=1 VSPHERE_BASE_URL=<value> VSPHERE_USERNAME=<value> VSPHERE_PASSWORD=<value> vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell):
@@ -138,7 +140,7 @@ On Windows (PowerShell):
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
 $env:VSPHERE_MCP_HTTP_TOKEN = -join ($b | ForEach-Object { '{0:x2}' -f $_ })
-$env:VSPHERE_BASE_URL="<value>"; $env:VSPHERE_USERNAME="<value>"; $env:VSPHERE_PASSWORD="<value>"; vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:VSPHERE_MCP_READ_ONLY="1"; $env:VSPHERE_BASE_URL="<value>"; $env:VSPHERE_USERNAME="<value>"; $env:VSPHERE_PASSWORD="<value>"; vsphere-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -170,10 +172,10 @@ bearer token in its authentication settings.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add vsphere -- vsphere-mcp
+hermes mcp add vsphere --env VSPHERE_MCP_READ_ONLY=1 -- vsphere-mcp
 
 # OpenClaw
-openclaw mcp set vsphere '{"command":"vsphere-mcp"}'
+openclaw mcp set vsphere '{"command":"vsphere-mcp","env":{"VSPHERE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

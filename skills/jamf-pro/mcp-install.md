@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
         "JAMF_PRO_CLIENT_ID": "<your-client-id>",
         "JAMF_PRO_CLIENT_SECRET": "<your-client-secret>",
         "JAMF_PRO_SERVER": "acme.jamfcloud.com",
-        "JAMF_PRO_MCP_READ_ONLY": "",
+        "JAMF_PRO_MCP_READ_ONLY": "1",
         "JAMF_PRO_NO_LOCAL_DATA": "",
         "JAMF_PRO_MCP_HTTP_TOKEN": "",
         "JAMF_PRO_BASE_URL": "",
@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`JAMF_PRO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Jamf, set `JAMF_PRO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -79,7 +81,7 @@ Configuration**) and add:
         "JAMF_PRO_CLIENT_ID": "<your-client-id>",
         "JAMF_PRO_CLIENT_SECRET": "<your-client-secret>",
         "JAMF_PRO_SERVER": "acme.jamfcloud.com",
-        "JAMF_PRO_MCP_READ_ONLY": "",
+        "JAMF_PRO_MCP_READ_ONLY": "1",
         "JAMF_PRO_NO_LOCAL_DATA": "",
         "JAMF_PRO_MCP_HTTP_TOKEN": "",
         "JAMF_PRO_BASE_URL": "",
@@ -112,7 +114,7 @@ Claude Desktop:
         "JAMF_PRO_CLIENT_ID": "<your-client-id>",
         "JAMF_PRO_CLIENT_SECRET": "<your-client-secret>",
         "JAMF_PRO_SERVER": "acme.jamfcloud.com",
-        "JAMF_PRO_MCP_READ_ONLY": "",
+        "JAMF_PRO_MCP_READ_ONLY": "1",
         "JAMF_PRO_NO_LOCAL_DATA": "",
         "JAMF_PRO_MCP_HTTP_TOKEN": "",
         "JAMF_PRO_BASE_URL": "",
@@ -143,7 +145,7 @@ than loopback also needs TLS:
 
 ```bash
 export JAMF_PRO_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-JAMF_PRO_CLIENT_ID=<value> JAMF_PRO_CLIENT_SECRET=<value> JAMF_PRO_SERVER=<value> jamf-pro-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+JAMF_PRO_MCP_READ_ONLY=1 JAMF_PRO_CLIENT_ID=<value> JAMF_PRO_CLIENT_SECRET=<value> JAMF_PRO_SERVER=<value> jamf-pro-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell), set each variable first with `$env:NAME = "value"`, using `[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')` as the token, then run the same `jamf-pro-mcp` command.
@@ -202,10 +204,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add jamf-pro -- jamf-pro-mcp
+hermes mcp add jamf-pro --env JAMF_PRO_MCP_READ_ONLY=1 -- jamf-pro-mcp
 
 # OpenClaw
-openclaw mcp set jamf-pro '{"command":"jamf-pro-mcp"}'
+openclaw mcp set jamf-pro '{"command":"jamf-pro-mcp","env":{"JAMF_PRO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

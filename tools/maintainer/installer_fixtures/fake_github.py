@@ -108,7 +108,11 @@ class H(BaseHTTPRequestHandler):
             if page == 1:
                 body = [{"tag_name": f"other{i}-v1.0.{i}"} for i in range(100)]
             elif page == 2:
-                body = [{"tag_name": "acronis-v0.1.2"}, {"tag_name": A.tag},
+                # Another skill's tag listed first. It must never be the skill
+                # under test, or the installer correctly takes it (acronis,
+                # verify_baseline 'install' until issue #783).
+                decoy = "axcient" if A.slug == "acronis" else "acronis"
+                body = [{"tag_name": f"{decoy}-v0.1.2"}, {"tag_name": A.tag},
                         {"tag_name": f"{A.slug}-v0.0.1"}, {"tag_name": "zammad-v0.1.3"}]
             else:
                 body = []

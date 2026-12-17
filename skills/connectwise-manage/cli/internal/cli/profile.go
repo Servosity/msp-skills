@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"connectwise-manage-pp-cli/internal/profiletrust"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -45,7 +46,7 @@ func loadProfileStore() (*profileStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(p)
+	data, err := profiletrust.Read(p, "")
 	if err != nil {
 		if os.IsNotExist(err) {
 			return &profileStore{Profiles: map[string]Profile{}}, nil

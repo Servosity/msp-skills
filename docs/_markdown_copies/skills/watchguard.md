@@ -81,13 +81,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/watchguard/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/watchguard/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1 | iex
 ```
 
 After install, authenticate once with your WatchGuard Cloud credentials, then verify with `watchguard-cli --version`.

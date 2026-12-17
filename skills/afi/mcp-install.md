@@ -40,7 +40,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "AFI_API_KEY": "<your-afi_api_key>",
         "AFI_BASE_URL": "https://papi.afi.ai",
-        "AFI_MCP_READ_ONLY": "",
+        "AFI_MCP_READ_ONLY": "1",
         "AFI_NO_LOCAL_DATA": "",
         "AFI_USER_AGENT": "",
         "AFI_MCP_HTTP_TOKEN": "",
@@ -50,6 +50,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`AFI_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Afi, set `AFI_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -84,7 +86,7 @@ Configuration**) and add:
       "env": {
         "AFI_API_KEY": "<your-afi_api_key>",
         "AFI_BASE_URL": "https://papi.afi.ai",
-        "AFI_MCP_READ_ONLY": "",
+        "AFI_MCP_READ_ONLY": "1",
         "AFI_NO_LOCAL_DATA": "",
         "AFI_USER_AGENT": "",
         "AFI_MCP_HTTP_TOKEN": "",
@@ -111,7 +113,7 @@ Claude Desktop:
       "env": {
         "AFI_API_KEY": "<your-afi_api_key>",
         "AFI_BASE_URL": "https://papi.afi.ai",
-        "AFI_MCP_READ_ONLY": "",
+        "AFI_MCP_READ_ONLY": "1",
         "AFI_NO_LOCAL_DATA": "",
         "AFI_USER_AGENT": "",
         "AFI_MCP_HTTP_TOKEN": "",
@@ -170,10 +172,10 @@ Afi credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add afi -- afi-mcp
+hermes mcp add afi --env AFI_MCP_READ_ONLY=1 -- afi-mcp
 
 # OpenClaw
-openclaw mcp set afi '{"command":"afi-mcp"}'
+openclaw mcp set afi '{"command":"afi-mcp","env":{"AFI_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

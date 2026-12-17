@@ -445,6 +445,8 @@ func RegisterTools(s *server.MCPServer) {
 	// HAND-FIX(mcp-writes-need-confirm): every state-changing tool left
 	// previews until called with "confirm": true (write_confirm_guard.go).
 	installWriteConfirmGuard(s, typed)
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 }
 
 type mcpParamBinding struct {

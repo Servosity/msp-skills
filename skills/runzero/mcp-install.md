@@ -41,7 +41,7 @@ Add (or merge with your existing `mcpServers` block):
         "RUNZERO_API_KEY": "<your-runzero_api_key>",
         "RUNZERO_BASE_URL": "<your-runzero_base_url>",
         "RUNZERO_USER_AGENT": "",
-        "RUNZERO_MCP_READ_ONLY": "",
+        "RUNZERO_MCP_READ_ONLY": "1",
         "RUNZERO_NO_LOCAL_DATA": "",
         "RUNZERO_MCP_UPLOAD_ROOT": "",
         "RUNZERO_MCP_HTTP_TOKEN": "",
@@ -51,6 +51,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`RUNZERO_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in runZero, set `RUNZERO_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -87,7 +89,7 @@ Configuration**) and add:
         "RUNZERO_API_KEY": "<your-runzero_api_key>",
         "RUNZERO_BASE_URL": "<your-runzero_base_url>",
         "RUNZERO_USER_AGENT": "",
-        "RUNZERO_MCP_READ_ONLY": "",
+        "RUNZERO_MCP_READ_ONLY": "1",
         "RUNZERO_NO_LOCAL_DATA": "",
         "RUNZERO_MCP_UPLOAD_ROOT": "",
         "RUNZERO_MCP_HTTP_TOKEN": "",
@@ -115,7 +117,7 @@ Claude Desktop:
         "RUNZERO_API_KEY": "<your-runzero_api_key>",
         "RUNZERO_BASE_URL": "<your-runzero_base_url>",
         "RUNZERO_USER_AGENT": "",
-        "RUNZERO_MCP_READ_ONLY": "",
+        "RUNZERO_MCP_READ_ONLY": "1",
         "RUNZERO_NO_LOCAL_DATA": "",
         "RUNZERO_MCP_UPLOAD_ROOT": "",
         "RUNZERO_MCP_HTTP_TOKEN": "",
@@ -151,7 +153,7 @@ The launch command, for reference:
 
 ```bash
 export RUNZERO_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-RUNZERO_API_KEY=<value> RUNZERO_BASE_URL=<value> RUNZERO_MCP_READ_ONLY= RUNZERO_NO_LOCAL_DATA= RUNZERO_MCP_UPLOAD_ROOT= PRINTING_PRESS_CLIENT_PROFILE= RUNZERO_USER_AGENT= runzero-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+RUNZERO_API_KEY=<value> RUNZERO_BASE_URL=<value> RUNZERO_MCP_READ_ONLY=1 RUNZERO_NO_LOCAL_DATA= RUNZERO_MCP_UPLOAD_ROOT= PRINTING_PRESS_CLIENT_PROFILE= RUNZERO_USER_AGENT= runzero-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 ---
@@ -163,10 +165,10 @@ RUNZERO_API_KEY=<value> RUNZERO_BASE_URL=<value> RUNZERO_MCP_READ_ONLY= RUNZERO_
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add runzero -- runzero-mcp
+hermes mcp add runzero --env RUNZERO_MCP_READ_ONLY=1 -- runzero-mcp
 
 # OpenClaw
-openclaw mcp set runzero '{"command":"runzero-mcp"}'
+openclaw mcp set runzero '{"command":"runzero-mcp","env":{"RUNZERO_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

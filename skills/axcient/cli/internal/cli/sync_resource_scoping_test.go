@@ -58,13 +58,16 @@ func TestSyncResourcePath_RejectsDependentNames(t *testing.T) {
 }
 
 func TestDescribeFailedResources_NamesResources(t *testing.T) {
-	if got := describeFailedResources(nil); got != "" {
-		t.Fatalf("describeFailedResources(nil) = %q, want empty", got)
-	}
-	if got := describeFailedResources([]string{"autoverify"}); got != ": autoverify" {
-		t.Fatalf("describeFailedResources([autoverify]) = %q, want %q", got, ": autoverify")
-	}
-	if got := describeFailedResources([]string{"autoverify", "restore_point"}); got != ": autoverify, restore_point" {
-		t.Fatalf("describeFailedResources(two) = %q, want %q", got, ": autoverify, restore_point")
+	for _, tc := range []struct {
+		names []string
+		want  string
+	}{
+		{nil, "0 resource(s) failed to sync"},
+		{[]string{"autoverify"}, "1 resource(s) failed to sync: autoverify"},
+		{[]string{"restore_point", "autoverify"}, "2 resource(s) failed to sync: autoverify, restore_point"},
+	} {
+		if got := describeFailedResources(len(tc.names), tc.names); got != tc.want {
+			t.Fatalf("got %q, want %q", got, tc.want)
+		}
 	}
 }

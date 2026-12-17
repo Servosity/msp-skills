@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "CIPP_BASE_URL": "<your-cipp_base_url>",
         "CIPP_NO_CONFIG_WRITE": "<your-cipp_no_config_write>",
         "CIPP_USER_AGENT": "<your-cipp_user_agent>",
-        "CIPP_MCP_READ_ONLY": "<your-cipp_mcp_read_only>",
+        "CIPP_MCP_READ_ONLY": "1",
         "CIPP_NO_LOCAL_DATA": "<your-cipp_no_local_data>",
         "CIPP_MCP_HTTP_TOKEN": "<your-cipp_mcp_http_token>"
       }
@@ -52,6 +52,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`CIPP_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in CIPP, set `CIPP_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -89,7 +91,7 @@ Configuration**) and add:
         "CIPP_BASE_URL": "<your-cipp_base_url>",
         "CIPP_NO_CONFIG_WRITE": "<your-cipp_no_config_write>",
         "CIPP_USER_AGENT": "<your-cipp_user_agent>",
-        "CIPP_MCP_READ_ONLY": "<your-cipp_mcp_read_only>",
+        "CIPP_MCP_READ_ONLY": "1",
         "CIPP_NO_LOCAL_DATA": "<your-cipp_no_local_data>",
         "CIPP_MCP_HTTP_TOKEN": "<your-cipp_mcp_http_token>"
       }
@@ -116,7 +118,7 @@ Claude Desktop:
         "CIPP_BASE_URL": "<your-cipp_base_url>",
         "CIPP_NO_CONFIG_WRITE": "<your-cipp_no_config_write>",
         "CIPP_USER_AGENT": "<your-cipp_user_agent>",
-        "CIPP_MCP_READ_ONLY": "<your-cipp_mcp_read_only>",
+        "CIPP_MCP_READ_ONLY": "1",
         "CIPP_NO_LOCAL_DATA": "<your-cipp_no_local_data>",
         "CIPP_MCP_HTTP_TOKEN": "<your-cipp_mcp_http_token>"
       }
@@ -150,7 +152,7 @@ to start until `CIPP_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export CIPP_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-CIPP_API_KEY=<value> CIPP_BASE_URL=<value> CIPP_NO_CONFIG_WRITE=<value> CIPP_USER_AGENT=<value> CIPP_MCP_READ_ONLY=<value> CIPP_NO_LOCAL_DATA=<value> cipp-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+CIPP_API_KEY=<value> CIPP_BASE_URL=<value> CIPP_NO_CONFIG_WRITE=<value> CIPP_USER_AGENT=<value> CIPP_MCP_READ_ONLY=1 CIPP_NO_LOCAL_DATA=<value> cipp-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the path is part of the endpoint. The
@@ -167,10 +169,10 @@ it can call every tool with your CIPP credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add cipp -- cipp-mcp
+hermes mcp add cipp --env CIPP_MCP_READ_ONLY=1 -- cipp-mcp
 
 # OpenClaw
-openclaw mcp set cipp '{"command":"cipp-mcp"}'
+openclaw mcp set cipp '{"command":"cipp-mcp","env":{"CIPP_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

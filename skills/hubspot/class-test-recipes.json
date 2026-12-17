@@ -1,0 +1,40 @@
+{
+  "read_cli": {
+    "target": "hubspot-calls-crm get-v3-objects-calls-get-page",
+    "args": [],
+    "method": "GET",
+    "path": "/crm/v3/objects/calls"
+  },
+  "read_mcp": {
+    "target": "hubspot_read",
+    "args": {
+      "endpoint_id": "hubspot-calls-crm.get-v3-objects-calls-get-page"
+    },
+    "method": "GET",
+    "path": "/crm/v3/objects/calls"
+  },
+  "write_cli": {
+    "target": "hubspot-calls-crm patch-v3-objects-calls-call-id-update",
+    "args": [
+      "1",
+      "--properties={\"hs_call_title\":\"cls-test\"}"
+    ],
+    "method": "PATCH",
+    "path": "/crm/v3/objects/calls/1"
+  },
+  "write_mcp": {
+    "target": "hubspot_execute",
+    "args": {
+      "endpoint_id": "hubspot-calls-crm.patch-v3-objects-calls-call-id-update",
+      "confirm": true,
+      "params": {
+        "callId": "1",
+        "properties": {
+          "hs_call_title": "cls-test"
+        }
+      }
+    },
+    "method": "PATCH",
+    "path": "/crm/v3/objects/calls/1"
+  }
+}

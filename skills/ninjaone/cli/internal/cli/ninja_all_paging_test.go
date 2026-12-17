@@ -4,8 +4,8 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -108,24 +108,22 @@ func TestTailEmitsEveryPageOfAList(t *testing.T) {
 			f := &ninjaFake{}
 			srv := httptest.NewServer(f.devices(total))
 			defer srv.Close()
-			// tail writes NDJSON to os.Stdout itself.
-			r, w, err := os.Pipe()
-			if err != nil {
-				t.Fatal(err)
-			}
-			saved := os.Stdout
-			os.Stdout = w
-			done := make(chan string)
-			go func() {
-				b, _ := io.ReadAll(r)
-				done <- string(b)
-			}()
-			runNinjaCLI(t, srv.URL, "tail", "--resource", "devices", "--follow=false")
-			os.Stdout = saved
-			w.Close()
-			out := <-done
+			out, _ := runNinjaCLI(t, srv.URL, "tail", "--resource", "devices", "--follow=false")
 			if n := strings.Count(out, `"systemName"`); n != total {
 				t.Fatalf("tail emitted %d devices, want %d; requests: %v", n, total, f.requests)
+			}
+			out, _ = runNinjaCLI(t, srv.URL, "tail", "--resource", "devices", "--follow=false", "--json")
+			var events []struct {
+				Event string
+				Data  struct{ SystemName string }
+			}
+			if err := json.Unmarshal([]byte(out), &events); err != nil || len(events) != total {
+				t.Fatalf("single JSON poll yielded %d events, want %d: %v", len(events), total, err)
+			}
+			for _, event := range events {
+				if event.Event != "data" || event.Data.SystemName == "" {
+					t.Fatalf("unexpected tail event %+v", event)
+				}
 			}
 		})
 	}

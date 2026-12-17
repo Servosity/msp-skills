@@ -15,14 +15,14 @@ import (
 	"strings"
 	"time"
 
-	"datagate-cli/internal/cli"
-	"datagate-cli/internal/client"
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/config"
-	"datagate-cli/internal/mcp/bound"
-	"datagate-cli/internal/mcp/cobratree"
-	"datagate-cli/internal/platform"
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/cli"
+	"datagate-pp-cli/internal/client"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/config"
+	"datagate-pp-cli/internal/mcp/bound"
+	"datagate-pp-cli/internal/mcp/cobratree"
+	"datagate-pp-cli/internal/platform"
+	"datagate-pp-cli/internal/store"
 	mcplib "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -351,6 +351,8 @@ func RegisterTools(s *server.MCPServer) {
 	// not already covered by a typed endpoint or framework MCP tool.
 	cobratree.RegisterAll(s, cli.RootCmd(), cobratree.SiblingCLIPath)
 
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 	// Hand-fix (handfixes.json mcp-read-only-switch): press 4.34.0 generates this.
 	// The read-only switch covers every tool, so this runs after all
 	// registrations. Tools without readOnlyHint, including local-store

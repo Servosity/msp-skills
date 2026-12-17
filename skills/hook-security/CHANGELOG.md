@@ -4,6 +4,15 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-16
+
+### Security
+- Updated the CLI and MCP server to Go 1.26.12 and `mcp-go` v1.8.0.
+- The MCP setup examples use `HOOK_SECURITY_MCP_READ_ONLY=1` for read-only access. To enable writes, set `HOOK_SECURITY_MCP_READ_ONLY=0` and restart your MCP host. Existing configurations that omit this setting keep their current tools.
+
+### Fixed
+- Campaign lists preserve the cursor returned by Hook Security, including a cursor of `0`, when fetching the next page.
+
 ## [0.1.1] - 2026-11-14
 
 ### Fixed

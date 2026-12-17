@@ -45,7 +45,7 @@ Add (or merge with your existing `mcpServers` block):
         "NINJAONE_TOKEN_URL": "<your-ninjaone_token_url>",
         "NINJAONE_NO_CONFIG_WRITE": "<your-ninjaone_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "NINJAONE_MCP_READ_ONLY": "",
+        "NINJAONE_MCP_READ_ONLY": "1",
         "NINJAONE_NO_LOCAL_DATA": "",
         "NINJAONE_MCP_UPLOAD_ROOT": "",
         "NINJAONE_USER_AGENT": "",
@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`NINJAONE_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in NinjaOne, set `NINJAONE_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -95,7 +97,7 @@ Configuration**) and add:
         "NINJAONE_TOKEN_URL": "<your-ninjaone_token_url>",
         "NINJAONE_NO_CONFIG_WRITE": "<your-ninjaone_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "NINJAONE_MCP_READ_ONLY": "",
+        "NINJAONE_MCP_READ_ONLY": "1",
         "NINJAONE_NO_LOCAL_DATA": "",
         "NINJAONE_MCP_UPLOAD_ROOT": "",
         "NINJAONE_USER_AGENT": "",
@@ -127,7 +129,7 @@ Claude Desktop:
         "NINJAONE_TOKEN_URL": "<your-ninjaone_token_url>",
         "NINJAONE_NO_CONFIG_WRITE": "<your-ninjaone_no_config_write>",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "NINJAONE_MCP_READ_ONLY": "",
+        "NINJAONE_MCP_READ_ONLY": "1",
         "NINJAONE_NO_LOCAL_DATA": "",
         "NINJAONE_MCP_UPLOAD_ROOT": "",
         "NINJAONE_USER_AGENT": "",
@@ -163,7 +165,7 @@ to start until `NINJAONE_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export NINJAONE_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-NINJAONE_CLIENT_ID=<value> NINJAONE_CLIENT_SECRET=<value> NINJAONE_BASE_URL=<value> NINJAONE_OAUTH_SCOPE=<value> NINJAONE_TOKEN_URL=<value> NINJAONE_NO_CONFIG_WRITE=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> NINJAONE_MCP_READ_ONLY=<value> NINJAONE_NO_LOCAL_DATA=<value> NINJAONE_MCP_UPLOAD_ROOT=<value> NINJAONE_USER_AGENT=<value> ninjaone-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+NINJAONE_CLIENT_ID=<value> NINJAONE_CLIENT_SECRET=<value> NINJAONE_BASE_URL=<value> NINJAONE_OAUTH_SCOPE=<value> NINJAONE_TOKEN_URL=<value> NINJAONE_NO_CONFIG_WRITE=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> NINJAONE_MCP_READ_ONLY=1 NINJAONE_NO_LOCAL_DATA=<value> NINJAONE_MCP_UPLOAD_ROOT=<value> NINJAONE_USER_AGENT=<value> ninjaone-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -181,10 +183,10 @@ NinjaOne credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add ninjaone -- ninjaone-mcp
+hermes mcp add ninjaone --env NINJAONE_MCP_READ_ONLY=1 -- ninjaone-mcp
 
 # OpenClaw
-openclaw mcp set ninjaone '{"command":"ninjaone-mcp"}'
+openclaw mcp set ninjaone '{"command":"ninjaone-mcp","env":{"NINJAONE_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

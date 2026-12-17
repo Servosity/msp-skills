@@ -90,6 +90,9 @@ func newRulesetsRulesUpdateRulesetEventCmd(flags *rootFlags) *cobra.Command {
 				}
 			}
 			if !stdinBody {
+				if len(args) > 1 && args[1] != "" && !cmd.Flags().Changed("rule-id-2") {
+					bodyRuleId2 = args[1]
+				}
 				if (cmd.Flags().Changed("rule-actions-annotate") || bodyRuleActionsAnnotate != "") || (cmd.Flags().Changed("rule-actions-event-action") || bodyRuleActionsEventAction != "") || (cmd.Flags().Changed("rule-actions-extractions") || bodyRuleActionsExtractions != "") || (cmd.Flags().Changed("rule-actions-priority") || bodyRuleActionsPriority != "") || (cmd.Flags().Changed("rule-actions-route") || bodyRuleActionsRoute != "") || (cmd.Flags().Changed("rule-actions-severity") || bodyRuleActionsSeverity != "") || (cmd.Flags().Changed("rule-actions-suppress") || bodyRuleActionsSuppress != "") || (cmd.Flags().Changed("rule-actions-suspend") || bodyRuleActionsSuspend != "") || (cmd.Flags().Changed("rule-conditions-operator") || bodyRuleConditionsOperator != "") || (cmd.Flags().Changed("rule-conditions-subconditions") || bodyRuleConditionsSubconditions != "") || cmd.Flags().Changed("rule-disabled") || (cmd.Flags().Changed("rule-position") || bodyRulePosition != 0) || (cmd.Flags().Changed("rule-time-frame-active-between") || bodyRuleTimeFrameActiveBetween != "") || (cmd.Flags().Changed("rule-time-frame-scheduled-weekly") || bodyRuleTimeFrameScheduledWeekly != "") || (cmd.Flags().Changed("rule-variables") || bodyRuleVariables != "") {
 					if (cmd.Flags().Changed("rule-conditions-operator") || bodyRuleConditionsOperator != "") || (cmd.Flags().Changed("rule-conditions-subconditions") || bodyRuleConditionsSubconditions != "") {
 						if !cmd.Flags().Changed("rule-conditions-operator") && bodyRuleConditionsOperator == "" && !requiredInputWaived() {

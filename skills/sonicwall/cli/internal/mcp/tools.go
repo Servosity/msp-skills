@@ -91,6 +91,8 @@ func RegisterTools(s *server.MCPServer) {
 	// local-only previews and sends only with confirm: true.
 	cobratree.RequireConfirmForMirroredWrites(s, cli.RootCmd(), cobratree.CachedSiblingCLIPath)
 
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 	// The read-only switch covers every tool, so this runs after all
 	// registrations. Tools without readOnlyHint, including local-store
 	// writers, are removed.
@@ -678,7 +680,7 @@ func mcpToolPageResultText(method string, data json.RawMessage, pageConfig mcpPa
 }
 
 func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, pageConfig mcpPageConfig, cursor, requestCursor string, readOnly bool, platformSession *platform.Session) *mcplib.CallToolResult {
-	result := bound.EndpointPageResponse(method, data, bound.PageOptions{
+	opts := bound.PageOptions{
 		Cursor:               cursor,
 		CursorParam:          pageConfig.CursorParam,
 		NextCursorPath:       pageConfig.NextCursorPath,
@@ -686,10 +688,12 @@ func mcpToolPageResultTextWithPlatform(method string, data json.RawMessage, page
 		RequestCursor:        requestCursor,
 		ReadOnly:             readOnly,
 		ExternalContinuation: pageConfig.ExternalContinuation,
-	})
-	if platformSession != nil {
-		result = bound.WithMetadata(result, platformSession.OutputMetadata())
 	}
+	var metadata any
+	if platformSession != nil {
+		metadata = platformSession.OutputMetadata()
+	}
+	result := bound.EndpointPageWithMetadata(method, data, opts, metadata)
 	return mcplib.NewToolResultText(result)
 }
 

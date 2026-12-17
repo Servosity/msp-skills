@@ -16,7 +16,7 @@ func newNovelAccountsCmd(flags *rootFlags) *cobra.Command {
 		Use:         "accounts",
 		Short:       "Work with accounts",
 		Example:     "  zoom-phone-cli accounts connect acme --account-id abc123XYZ --client-id cid123 --client-secret-stdin",
-		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:typed-exit-codes": "0,2"},
+		Annotations: map[string]string{"mcp:read-only": "true", "pp:data-source": "auto", "pp:parent-group": "true", "pp:typed-exit-codes": "0,2"},
 		RunE:        parentNoSubcommandRunE(flags),
 	}
 	addNovelCommandIfAbsent(cmd, newNovelAccountsConnectCmd(flags))

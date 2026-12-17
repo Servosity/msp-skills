@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"datagate-cli/internal/cli"
-	mcptools "datagate-cli/internal/mcp"
+	"datagate-pp-cli/internal/cli"
+	mcptools "datagate-pp-cli/internal/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
 

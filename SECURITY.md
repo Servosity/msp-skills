@@ -70,11 +70,17 @@ under `~/.cache/<slug>-cli/` (on Windows, the same folders under
 both move to `clients/<profile>/` folders in your user data and cache
 directories instead. Neither is encrypted, the local copy does not expire, and
 no command deletes it yet, so delete those folders to remove the data. The MCP
-tools can also change things with your credentials: 53 connectors expose an
+tools can also change things with your credentials: 67 connectors expose an
 `<api>_execute` tool that runs any endpoint the connector covers, writes
-included where the API has them, with no confirmation step. The 17 connectors
-that support a `<PREFIX>_MCP_READ_ONLY` switch now set it to `1` in their
-install guides, and their one-click `.mcpb` bundles preset it from each
-connector's next release. Another 19 connectors support the switch from their
-next release and leave it blank; set it to `1` for an agent that should only
-read, and the server then lists only its read-only tools.
+included where the API has them. On 56 of them a write only returns a preview
+until the agent calls again with `confirm: true`; the agent sets that flag, so
+it is not a person's approval. Every tool not marked read-only is marked
+`destructiveHint: true`, which hosts that honor the hint use to ask a person
+first (Codex does; Claude Code asks before any MCP tool it has not been told
+to allow, whatever the hint says). All 108 connectors with an MCP server
+support a `<PREFIX>_MCP_READ_ONLY` switch, and their install guides set it to
+`1` for a new install, so the server lists only its read-only tools (QuoteWerks
+also keeps tools that only preview a vendor write or write its local copy). Set
+it to `0` and restart the MCP host to let the agent change things. A config that
+never set the variable keeps every tool, so an existing install is unchanged;
+for the same reason the one-click `.mcpb` bundles keep their current default.

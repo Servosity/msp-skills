@@ -36,6 +36,8 @@ Add (or merge with your existing `mcpServers` block). Set `BLUMIRA_API_TOKEN`, o
 Set `BLUMIRA_NO_LOCAL_DATA` to `1` to keep no local copy of API responses. The same
 applies to the configs below.
 
+To let the agent change things in Blumira, set `BLUMIRA_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 ```json
 {
   "mcpServers": {
@@ -176,10 +178,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add blumira -- blumira-mcp
+hermes mcp add blumira --env BLUMIRA_MCP_READ_ONLY=1 -- blumira-mcp
 
 # OpenClaw
-openclaw mcp set blumira '{"command":"blumira-mcp"}'
+openclaw mcp set blumira '{"command":"blumira-mcp","env":{"BLUMIRA_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

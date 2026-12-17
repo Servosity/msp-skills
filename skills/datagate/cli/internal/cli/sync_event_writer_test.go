@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"datagate-cli/internal/store"
+	"datagate-pp-cli/internal/store"
 )
 
 // syncOverlapWriter records whether two Write calls were ever in flight at

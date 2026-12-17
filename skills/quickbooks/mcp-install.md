@@ -47,7 +47,7 @@ Add (or merge with your existing `mcpServers` block):
         "QUICKBOOKS_REFRESH_TOKEN": "<your-quickbooks_refresh_token>",
         "QUICKBOOKS_TOKEN_URL": "<your-quickbooks_token_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "QUICKBOOKS_MCP_READ_ONLY": "<your-quickbooks_mcp_read_only>",
+        "QUICKBOOKS_MCP_READ_ONLY": "1",
         "QUICKBOOKS_NO_LOCAL_DATA": "<your-quickbooks_no_local_data>",
         "QUICKBOOKS_MCP_HTTP_TOKEN": "<your-quickbooks_mcp_http_token>",
         "QUICKBOOKS_USER_AGENT": "<your-quickbooks_user_agent>"
@@ -56,6 +56,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`QUICKBOOKS_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in QuickBooks Online, set `QUICKBOOKS_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -98,7 +100,7 @@ Configuration**) and add:
         "QUICKBOOKS_REFRESH_TOKEN": "<your-quickbooks_refresh_token>",
         "QUICKBOOKS_TOKEN_URL": "<your-quickbooks_token_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "QUICKBOOKS_MCP_READ_ONLY": "<your-quickbooks_mcp_read_only>",
+        "QUICKBOOKS_MCP_READ_ONLY": "1",
         "QUICKBOOKS_NO_LOCAL_DATA": "<your-quickbooks_no_local_data>",
         "QUICKBOOKS_MCP_HTTP_TOKEN": "<your-quickbooks_mcp_http_token>",
         "QUICKBOOKS_USER_AGENT": "<your-quickbooks_user_agent>"
@@ -131,7 +133,7 @@ Claude Desktop:
         "QUICKBOOKS_REFRESH_TOKEN": "<your-quickbooks_refresh_token>",
         "QUICKBOOKS_TOKEN_URL": "<your-quickbooks_token_url>",
         "PRINTING_PRESS_CLIENT_PROFILE": "<your-printing_press_client_profile>",
-        "QUICKBOOKS_MCP_READ_ONLY": "<your-quickbooks_mcp_read_only>",
+        "QUICKBOOKS_MCP_READ_ONLY": "1",
         "QUICKBOOKS_NO_LOCAL_DATA": "<your-quickbooks_no_local_data>",
         "QUICKBOOKS_MCP_HTTP_TOKEN": "<your-quickbooks_mcp_http_token>",
         "QUICKBOOKS_USER_AGENT": "<your-quickbooks_user_agent>"
@@ -166,7 +168,7 @@ to start until `QUICKBOOKS_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export QUICKBOOKS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-QUICKBOOKS_ACCESS_TOKEN=<value> QUICKBOOKS_ENVIRONMENT=<value> QUICKBOOKS_REALM_ID=<value> QUICKBOOKS_BASE_URL=<value> QUICKBOOKS_CLIENT_ID=<value> QUICKBOOKS_CLIENT_SECRET=<value> QUICKBOOKS_REFRESH_TOKEN=<value> QUICKBOOKS_TOKEN_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> QUICKBOOKS_MCP_READ_ONLY=<value> QUICKBOOKS_NO_LOCAL_DATA=<value> QUICKBOOKS_USER_AGENT=<value> quickbooks-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+QUICKBOOKS_ACCESS_TOKEN=<value> QUICKBOOKS_ENVIRONMENT=<value> QUICKBOOKS_REALM_ID=<value> QUICKBOOKS_BASE_URL=<value> QUICKBOOKS_CLIENT_ID=<value> QUICKBOOKS_CLIENT_SECRET=<value> QUICKBOOKS_REFRESH_TOKEN=<value> QUICKBOOKS_TOKEN_URL=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> QUICKBOOKS_MCP_READ_ONLY=1 QUICKBOOKS_NO_LOCAL_DATA=<value> QUICKBOOKS_USER_AGENT=<value> quickbooks-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the path is part of the endpoint. The
@@ -183,10 +185,10 @@ it can call every tool with your QuickBooks Online credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add quickbooks -- quickbooks-mcp
+hermes mcp add quickbooks --env QUICKBOOKS_MCP_READ_ONLY=1 -- quickbooks-mcp
 
 # OpenClaw
-openclaw mcp set quickbooks '{"command":"quickbooks-mcp"}'
+openclaw mcp set quickbooks '{"command":"quickbooks-mcp","env":{"QUICKBOOKS_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

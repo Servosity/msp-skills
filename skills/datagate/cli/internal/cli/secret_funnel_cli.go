@@ -9,7 +9,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
-	"datagate-cli/internal/cliutil"
+	"datagate-pp-cli/internal/cliutil"
 )
 
 // funnelCommandErrors makes every error a command returns pass the shared

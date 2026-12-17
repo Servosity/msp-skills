@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"testing"
 
-	"datagate-cli/internal/cliutil/testenv"
+	"datagate-pp-cli/internal/cliutil/testenv"
 )
 
 func resetPathEnv(t *testing.T) string {

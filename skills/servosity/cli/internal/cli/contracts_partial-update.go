@@ -61,6 +61,9 @@ func newContractsPartialUpdateCmd(flags *rootFlags) *cobra.Command {
 				return usageErr(fmt.Errorf("missing required argument\nUsage: %s%s", cmd.CommandPath(), " <identifier>"))
 			}
 			if !stdinBody {
+				if len(args) > 0 && args[0] != "" && !cmd.Flags().Changed("identifier-2") {
+					bodyIdentifier2 = args[0]
+				}
 				if !cmd.Flags().Changed("body") && bodyBody == "" && !requiredInputWaived() {
 					return fmt.Errorf("required flag \"%s\" not set", "body")
 				}

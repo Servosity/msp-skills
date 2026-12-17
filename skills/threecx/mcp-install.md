@@ -45,7 +45,7 @@ Add (or merge with your existing `mcpServers` block):
         "THREECX_OAUTH_SCOPE": "<your-threecx_oauth_scope>",
         "THREECX_FLEET_DIR": "<your-threecx_fleet_dir>",
         "THREECX_PBX": "<your-threecx_pbx>",
-        "THREECX_MCP_READ_ONLY": "<your-threecx_mcp_read_only>",
+        "THREECX_MCP_READ_ONLY": "1",
         "THREECX_NO_LOCAL_DATA": "<your-threecx_no_local_data>",
         "THREECX_MCP_HTTP_TOKEN": "<your-threecx_mcp_http_token>",
         "THREECX_USER_AGENT": "<your-threecx_user_agent>"
@@ -54,6 +54,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`THREECX_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in 3CX, set `THREECX_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -81,7 +83,7 @@ Configuration**) and add:
         "THREECX_OAUTH_SCOPE": "<your-threecx_oauth_scope>",
         "THREECX_FLEET_DIR": "<your-threecx_fleet_dir>",
         "THREECX_PBX": "<your-threecx_pbx>",
-        "THREECX_MCP_READ_ONLY": "<your-threecx_mcp_read_only>",
+        "THREECX_MCP_READ_ONLY": "1",
         "THREECX_NO_LOCAL_DATA": "<your-threecx_no_local_data>",
         "THREECX_MCP_HTTP_TOKEN": "<your-threecx_mcp_http_token>",
         "THREECX_USER_AGENT": "<your-threecx_user_agent>"
@@ -113,7 +115,7 @@ Claude Desktop:
         "THREECX_OAUTH_SCOPE": "<your-threecx_oauth_scope>",
         "THREECX_FLEET_DIR": "<your-threecx_fleet_dir>",
         "THREECX_PBX": "<your-threecx_pbx>",
-        "THREECX_MCP_READ_ONLY": "<your-threecx_mcp_read_only>",
+        "THREECX_MCP_READ_ONLY": "1",
         "THREECX_NO_LOCAL_DATA": "<your-threecx_no_local_data>",
         "THREECX_MCP_HTTP_TOKEN": "<your-threecx_mcp_http_token>",
         "THREECX_USER_AGENT": "<your-threecx_user_agent>"
@@ -138,7 +140,7 @@ than loopback also needs TLS:
 
 ```bash
 export THREECX_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-THREECX_CLIENT_ID=<value> THREECX_CLIENT_SECRET=<value> THREECX_FQDN=<value> THREECX_BASE_URL=<value> THREECX_TOKEN_URL=<value> THREECX_OAUTH_SCOPE=<value> THREECX_FLEET_DIR=<value> THREECX_PBX=<value> THREECX_MCP_READ_ONLY=<value> THREECX_NO_LOCAL_DATA=<value> THREECX_USER_AGENT=<value> threecx-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+THREECX_CLIENT_ID=<value> THREECX_CLIENT_SECRET=<value> THREECX_FQDN=<value> THREECX_BASE_URL=<value> THREECX_TOKEN_URL=<value> THREECX_OAUTH_SCOPE=<value> THREECX_FLEET_DIR=<value> THREECX_PBX=<value> THREECX_MCP_READ_ONLY=1 THREECX_NO_LOCAL_DATA=<value> THREECX_USER_AGENT=<value> threecx-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -195,10 +197,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add threecx -- threecx-mcp
+hermes mcp add threecx --env THREECX_MCP_READ_ONLY=1 -- threecx-mcp
 
 # OpenClaw
-openclaw mcp set threecx '{"command":"threecx-mcp"}'
+openclaw mcp set threecx '{"command":"threecx-mcp","env":{"THREECX_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

@@ -32,7 +32,7 @@ func newExclusionsCreateCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "create",
 		Short:       "Use this API endpoint to add exclusions.",
-		Example:     "  threatdown-cli exclusions create --account-level true --comment string --enabled true --exclusion-type 1 --exclusion-value string --exploit-protection true --malware-protection true --policy-ids '[\"string\"]' --ransomware-protection true --suspicious-activity true --website-protection true",
+		Example:     "  threatdown-cli exclusions create --account-level --comment string --enabled --exclusion-type 1 --exclusion-value string --exploit-protection --malware-protection --policy-ids '[\"string\"]' --ransomware-protection --suspicious-activity --website-protection",
 		Args:        cobra.NoArgs,
 		Annotations: map[string]string{"pp:endpoint": "exclusions.create", "pp:method": "POST", "pp:path": "/v1/exclusions", "pp:requires-input": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"os"
 
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/config"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/config"
 	"github.com/spf13/cobra"
 )
 

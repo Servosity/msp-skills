@@ -105,12 +105,19 @@ Run sync first to populate the local search index.`,
 				return cmd.Help()
 			}
 			query := args[0]
+			if limit < 0 {
+				return usageErr(fmt.Errorf("--limit must be 0 or greater, got %d", limit))
+			}
 			// This API has no search endpoint.
 			if flags.dataSource == "live" {
 				return fmt.Errorf("this API has no search endpoint. Use --data-source local or --data-source auto to search locally synced data")
 			}
 			if flags.dataSource == "auto" {
 				fmt.Fprintf(cmd.ErrOrStderr(), "This API has no search endpoint. Searching local data.\n")
+			}
+
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "search")
 			}
 
 			// Local FTS search

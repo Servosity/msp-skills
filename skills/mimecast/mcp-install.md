@@ -45,7 +45,7 @@ Add (or merge with your existing `mcpServers` block):
         "MIMECAST_OAUTH_SCOPE": "",
         "MIMECAST_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "MIMECAST_MCP_READ_ONLY": "",
+        "MIMECAST_MCP_READ_ONLY": "1",
         "MIMECAST_NO_LOCAL_DATA": "",
         "MIMECAST_MCP_HTTP_TOKEN": ""
       }
@@ -53,6 +53,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`MIMECAST_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Mimecast, set `MIMECAST_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -80,7 +82,7 @@ Configuration**) and add:
         "MIMECAST_OAUTH_SCOPE": "",
         "MIMECAST_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "MIMECAST_MCP_READ_ONLY": "",
+        "MIMECAST_MCP_READ_ONLY": "1",
         "MIMECAST_NO_LOCAL_DATA": "",
         "MIMECAST_MCP_HTTP_TOKEN": ""
       }
@@ -111,7 +113,7 @@ Claude Desktop:
         "MIMECAST_OAUTH_SCOPE": "",
         "MIMECAST_USER_AGENT": "",
         "PRINTING_PRESS_CLIENT_PROFILE": "",
-        "MIMECAST_MCP_READ_ONLY": "",
+        "MIMECAST_MCP_READ_ONLY": "1",
         "MIMECAST_NO_LOCAL_DATA": "",
         "MIMECAST_MCP_HTTP_TOKEN": ""
       }
@@ -135,7 +137,7 @@ than loopback also needs TLS:
 
 ```bash
 export MIMECAST_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-MIMECAST_CLIENT_ID=<value> MIMECAST_CLIENT_SECRET=<value> mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+MIMECAST_MCP_READ_ONLY=1 MIMECAST_CLIENT_ID=<value> MIMECAST_CLIENT_SECRET=<value> mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 On Windows (PowerShell):
@@ -143,7 +145,7 @@ On Windows (PowerShell):
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
 $env:MIMECAST_MCP_HTTP_TOKEN = -join ($b | ForEach-Object { '{0:x2}' -f $_ })
-$env:MIMECAST_CLIENT_ID="<value>"; $env:MIMECAST_CLIENT_SECRET="<value>"; mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:MIMECAST_MCP_READ_ONLY="1"; $env:MIMECAST_CLIENT_ID="<value>"; $env:MIMECAST_CLIENT_SECRET="<value>"; mimecast-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -200,10 +202,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add mimecast -- mimecast-mcp
+hermes mcp add mimecast --env MIMECAST_MCP_READ_ONLY=1 -- mimecast-mcp
 
 # OpenClaw
-openclaw mcp set mimecast '{"command":"mimecast-mcp"}'
+openclaw mcp set mimecast '{"command":"mimecast-mcp","env":{"MIMECAST_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

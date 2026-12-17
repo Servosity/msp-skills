@@ -57,6 +57,8 @@ Add (or merge with your existing `mcpServers` block):
 `THREATDOWN_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove this
 line only when you want the agent to make changes.
 
+To let the agent change things in ThreatDown, set `THREATDOWN_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -160,7 +162,7 @@ The launch command, for reference:
 
 ```bash
 export THREATDOWN_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+THREATDOWN_MCP_READ_ONLY=1 THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 ---
@@ -172,10 +174,10 @@ THREATDOWN_CLIENT_ID=<value> THREATDOWN_CLIENT_SECRET=<value> threatdown-mcp --t
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add threatdown -- threatdown-mcp
+hermes mcp add threatdown --env THREATDOWN_MCP_READ_ONLY=1 -- threatdown-mcp
 
 # OpenClaw
-openclaw mcp set threatdown '{"command":"threatdown-mcp"}'
+openclaw mcp set threatdown '{"command":"threatdown-mcp","env":{"THREATDOWN_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `THREATDOWN_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

@@ -44,7 +44,7 @@ Add (or merge with your existing `mcpServers` block):
         "APPDIRECT_OAUTH_SCOPE": "<your-appdirect_oauth_scope>",
         "APPDIRECT_TOKEN_URL": "https://marketplace.appdirect.com/oauth2/token",
         "APPDIRECT_NO_CONFIG_WRITE": "",
-        "APPDIRECT_MCP_READ_ONLY": "",
+        "APPDIRECT_MCP_READ_ONLY": "1",
         "APPDIRECT_NO_LOCAL_DATA": "",
         "APPDIRECT_USER_AGENT": "",
         "APPDIRECT_MCP_UPLOAD_ROOT": "",
@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`APPDIRECT_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in AppDirect, set `APPDIRECT_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -94,7 +96,7 @@ Configuration**) and add:
         "APPDIRECT_OAUTH_SCOPE": "<your-appdirect_oauth_scope>",
         "APPDIRECT_TOKEN_URL": "https://marketplace.appdirect.com/oauth2/token",
         "APPDIRECT_NO_CONFIG_WRITE": "",
-        "APPDIRECT_MCP_READ_ONLY": "",
+        "APPDIRECT_MCP_READ_ONLY": "1",
         "APPDIRECT_NO_LOCAL_DATA": "",
         "APPDIRECT_USER_AGENT": "",
         "APPDIRECT_MCP_UPLOAD_ROOT": "",
@@ -126,7 +128,7 @@ Claude Desktop:
         "APPDIRECT_OAUTH_SCOPE": "<your-appdirect_oauth_scope>",
         "APPDIRECT_TOKEN_URL": "https://marketplace.appdirect.com/oauth2/token",
         "APPDIRECT_NO_CONFIG_WRITE": "",
-        "APPDIRECT_MCP_READ_ONLY": "",
+        "APPDIRECT_MCP_READ_ONLY": "1",
         "APPDIRECT_NO_LOCAL_DATA": "",
         "APPDIRECT_USER_AGENT": "",
         "APPDIRECT_MCP_UPLOAD_ROOT": "",
@@ -163,7 +165,7 @@ to start until `APPDIRECT_MCP_HTTP_TOKEN` is set; every request must send
 
 ```bash
 export APPDIRECT_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-APPDIRECT_BASE_URL=<value> APPDIRECT_CLIENT_ID=<value> APPDIRECT_CLIENT_SECRET=<value> APPDIRECT_OAUTH_SCOPE=<value> APPDIRECT_TOKEN_URL=<value> APPDIRECT_NO_CONFIG_WRITE=<value> APPDIRECT_MCP_READ_ONLY=<value> APPDIRECT_NO_LOCAL_DATA=<value> APPDIRECT_USER_AGENT=<value> APPDIRECT_MCP_UPLOAD_ROOT=<value> APPDIRECT_MCP_HTTP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> appdirect-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+APPDIRECT_BASE_URL=<value> APPDIRECT_CLIENT_ID=<value> APPDIRECT_CLIENT_SECRET=<value> APPDIRECT_OAUTH_SCOPE=<value> APPDIRECT_TOKEN_URL=<value> APPDIRECT_NO_CONFIG_WRITE=<value> APPDIRECT_MCP_READ_ONLY=1 APPDIRECT_NO_LOCAL_DATA=<value> APPDIRECT_USER_AGENT=<value> APPDIRECT_MCP_UPLOAD_ROOT=<value> APPDIRECT_MCP_HTTP_TOKEN=<value> PRINTING_PRESS_CLIENT_PROFILE=<value> appdirect-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -181,10 +183,10 @@ credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add appdirect -- appdirect-mcp
+hermes mcp add appdirect --env APPDIRECT_MCP_READ_ONLY=1 -- appdirect-mcp
 
 # OpenClaw
-openclaw mcp set appdirect '{"command":"appdirect-mcp"}'
+openclaw mcp set appdirect '{"command":"appdirect-mcp","env":{"APPDIRECT_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

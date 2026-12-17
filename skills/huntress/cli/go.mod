@@ -1,6 +1,6 @@
 module huntress-pp-cli
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/pelletier/go-toml/v2 v2.2.4
@@ -10,7 +10,7 @@ require (
 
 require modernc.org/sqlite v1.37.0
 
-require github.com/mark3labs/mcp-go v0.57.0
+require github.com/mark3labs/mcp-go v1.8.0
 
 require (
 	github.com/dustin/go-humanize v1.0.1 // indirect

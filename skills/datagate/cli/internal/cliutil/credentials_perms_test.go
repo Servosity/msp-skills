@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"datagate-cli/internal/cliutil/testenv"
+	"datagate-pp-cli/internal/cliutil/testenv"
 )
 
 // credsSampleReadPermsToken is an exposed on-disk token value written to the

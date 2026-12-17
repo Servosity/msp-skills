@@ -14,7 +14,10 @@ each ONE GitHub issue that is opened, updated in place, or closed:
                         at all in the window, so (b) and (c) cannot be checked;
                     (c) a feature SKIPs on a connector whose press version should
                         have it (install and mcp-stdio always; every feature from
-                        press 4.34.0 on);
+                        press 4.34.0 on, except write-gating where the connector
+                        has no <slug>_execute, and mcp-http for a connector listed
+                        in verify_maintained.json's stdio_only_mcp whose cli hash
+                        is still the one a live verify.py run proved stdio-only);
                     (d) maintained_at is 30 or more days old.
   press-watch       mvanhorn/cli-printing-press has a release newer than the
                     fleet's newest printing_press_version. Input for the reprint
@@ -54,6 +57,9 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cli_hash  # noqa: E402  (local tools/ module: the cli_hash_at_release hash)
 
 ROOT = Path(__file__).resolve().parents[2]
 STAMP = ROOT / "tools" / "maintainer" / "verify_maintained.json"
@@ -153,9 +159,40 @@ def write_surfaces(root: Path) -> dict[str, bool]:
     return out
 
 
+def stdio_only_mcp(root: Path, recorded: dict) -> dict[str, bool]:
+    """{slug: its current cli hash equals the recorded one} for every connector
+    listed in verify_maintained.json's stdio_only_mcp. A slug is listed only
+    after a live verify.py run proved its MCP server stdio-only (feature 3's
+    reviewed stdio-only proof, which pins the same hash), so True means "this
+    exact code was proven" and False means "the code changed since". The list
+    is closed: nothing is inferred from source, so a connector that is not
+    listed is never exempt. A hash that cannot be computed reads as changed."""
+    out: dict[str, bool] = {}
+    for slug, want in sorted(recorded.items()):
+        cli = root / "skills" / slug / "cli"
+        try:
+            got = cli_hash.compute_cli_hash(cli) if cli.is_dir() else None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            got = None
+        out[slug] = got is not None and got == want
+    return out
+
+
 def load_stamp(path: Path) -> tuple[tuple[int, int, int], dt.date]:
     d = json.loads(path.read_text(encoding="utf-8"))
     return parse_version(d["maintained_at_press"]), dt.date.fromisoformat(d["maintained_at"])
+
+
+def load_stdio_only(path: Path) -> dict[str, str]:
+    """verify_maintained.json's stdio_only_mcp: {slug: "sha256:<hex>"}. Absent
+    or malformed reads as empty, so every mcp-http SKIP stays flagged."""
+    try:
+        d = json.loads(path.read_text(encoding="utf-8")).get("stdio_only_mcp")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str) and v.startswith("sha256:")}
 
 
 VERDICTS = ("PASS", "FAIL", "ERROR", "SKIP")
@@ -234,11 +271,16 @@ def load_results(results: Path) -> dict[str, dict]:
 
 def map_reasons(fleet: dict, stamp_press, stamp_date, results: dict[str, dict] | None,
                 today: dt.date, window_days: int = WINDOW_DAYS,
-                write_surface: dict[str, bool] | None = None) -> list[str]:
+                write_surface: dict[str, bool] | None = None,
+                stdio_only: dict[str, bool] | None = None) -> list[str]:
     """write_surface is write_surfaces(): {slug: has <slug>_execute}. The
     write-gating feature exists only where the press generated that tool, so a
-    write-gating SKIP is stale only when it is there or the answer is unknown."""
+    write-gating SKIP is stale only when it is there or the answer is unknown.
+    stdio_only is stdio_only_mcp(): an mcp-http SKIP is accepted only for a
+    listed connector whose code is still the code that was proven stdio-only;
+    listed with changed code, or not listed, it is stale."""
     write_surface = write_surface or {}
+    stdio_only = stdio_only or {}
     reasons = []
     if fleet:
         newest = max(fleet.values())
@@ -271,6 +313,14 @@ def map_reasons(fleet: dict, stamp_press, stamp_date, results: dict[str, dict] |
                     reasons.append(f"(c) {slug} SKIPs {f}, which every press version has")
                 elif f == "write-gating" and write_surface.get(slug) is False:
                     continue  # no <slug>_execute: not code orchestration, or no write endpoint
+                elif f == "mcp-http" and stdio_only.get(slug) is True:
+                    continue  # proven stdio-only, and the code has not changed since
+                elif f == "mcp-http" and slug in stdio_only:
+                    reasons.append(f"(c) {slug} SKIPs mcp-http, but its cli/ is no longer the code proven "
+                                   f"stdio-only (stdio_only_mcp in verify_maintained.json): run verify.py run "
+                                   f"--slug {slug} --features 3; if f3-mcp-http/stdio-only.json says proved: true, "
+                                   f"copy its source_sha256 into stdio_only_mcp, otherwise the HTTP transport needs "
+                                   f"fixing")
                 elif press is not None and press >= parse_version(ALL_FEATURES_SINCE):
                     reasons.append(f"(c) {slug} SKIPs {f} at press {vstr(press)}, which has it "
                                    f"(every feature exists from {ALL_FEATURES_SINCE})")
@@ -1070,7 +1120,8 @@ def run(args) -> int:
     print(f"fleet: {len(fleet)} connectors with a press version; newest "
           f"{vstr(max(fleet.values())) if fleet else 'none'}")
     if stamp_ok:
-        reasons = map_reasons(fleet, stamp_press, stamp_date, results, today, write_surface=write_surfaces(root))
+        reasons = map_reasons(fleet, stamp_press, stamp_date, results, today, write_surface=write_surfaces(root),
+                              stdio_only=stdio_only_mcp(root, load_stdio_only(Path(args.stamp))))
     else:
         reasons = [f"(d) {args.stamp} is unreadable, so when the map was maintained is unknown"]
     want = map_issue(reasons)
@@ -1121,6 +1172,45 @@ def run(args) -> int:
         print(f"ERROR: {p}")
     return 1 if problems else 0
 
+
+def _stdio_only_self_test(expect, hskip) -> None:
+    """stdio_only_mcp() and load_stdio_only() on real trees, hashed the way
+    release_state.py hashes them, including Codex's #789 counter-example (an
+    admin package that serves HTTP through an aliased httptest), which source
+    scanning read as stdio-only."""
+    print("stdio_only_mcp (a closed list bound to the proven code):")
+    main = ('package main\n\nimport "github.com/mark3labs/mcp-go/server"\n\n'
+            'func main() { _ = server.ServeStdio(nil) }\n')
+    admin = ('package admin\n\nimport (\n\t"net/http"\n\ttesthttp "net/http/httptest"\n)\n\n'
+             'func Start() string { s := testhttp.NewServer(http.NotFoundHandler()); return s.URL }\n')
+    with tempfile.TemporaryDirectory(prefix="verify-watch-so-") as td:
+        root = Path(td)
+        cli = root / "skills" / "x" / "cli"
+        (cli / "cmd" / "x-mcp").mkdir(parents=True)
+        (cli / "go.mod").write_text("module x-pp-cli\n\ngo 1.26\n", encoding="utf-8")
+        (cli / "cmd" / "x-mcp" / "main.go").write_text(main, encoding="utf-8")
+        proven = cli_hash.compute_cli_hash(cli)
+        def mcp_wants(recorded):
+            return map_reasons({}, parse_version("4.35.6"), dt.date(2026, 12, 17), hskip,
+                               dt.date(2026, 12, 17), stdio_only=stdio_only_mcp(root, recorded))
+        expect(stdio_only_mcp(root, {"x": proven}) == {"x": True} and mcp_wants({"x": proven}) == [],
+               "stdio_only_mcp: listed, cli hash equals the proven one -> the mcp-http SKIP is accepted")
+        (cli / "internal" / "admin").mkdir(parents=True)
+        (cli / "internal" / "admin" / "admin.go").write_text(admin, encoding="utf-8")
+        r = mcp_wants({"x": proven})
+        expect(stdio_only_mcp(root, {"x": proven}) == {"x": False} and len(r) == 1 and "no longer the code" in r[0],
+               "stdio_only_mcp: Codex's aliased-httptest admin package added after the proof -> hash changed, flagged")
+        r = mcp_wants({})
+        expect(len(r) == 1 and r[0].startswith("(c) x SKIPs mcp-http at press 4.35.6"),
+               "stdio_only_mcp: the same httptest tree, never listed -> flagged")
+        expect(stdio_only_mcp(root, {"gone": proven}) == {"gone": False},
+               "stdio_only_mcp: a listed connector with no cli/ -> not proven (flagged)")
+        stamp = root / "stamp.json"
+        for body, want in (('{"stdio_only_mcp": {"x": "%s"}}' % proven, {"x": proven}),
+                           ('{"stdio_only_mcp": {"x": "not-a-hash", "y": 7}}', {}),
+                           ('{"stdio_only_mcp": ["x"]}', {}), ('{}', {}), ('not json', {})):
+            stamp.write_text(body, encoding="utf-8")
+            expect(load_stdio_only(stamp) == want, f"load_stdio_only({body[:40]!r}) -> {want or 'empty (fails closed)'}")
 
 def self_test() -> int:
     bad: list[str] = []
@@ -1180,6 +1270,22 @@ def self_test() -> int:
     old_w = {"cipp": {**healthy["cipp"], "features": {**healthy["cipp"]["features"], "write-gating": "SKIP"}}}
     expect(reasons(results=old_w, write_surface={"cipp": True}) == [],
            "(c) write-gating SKIP below press 4.34.0 -> silent even when _execute exists")
+    print("(c) mcp-http is expected unless the connector is a recorded, unchanged stdio-only proof:")
+    hskip = {"x": {"slug": "x", "press_version": "4.35.6", "gate_exit": 0, "errors": [],
+                   "features": {f: "PASS" for f in FEATURE_IDS} | {"mcp-http": "SKIP"}}}
+    expect(reasons(results=hskip, stdio_only={"x": True}) == [],
+           "(c) mcp-http SKIP at press 4.35.6, listed and the cli hash still matches -> silent")
+    r = reasons(results=hskip, stdio_only={"x": False})
+    expect(len(r) == 1 and r[0].startswith("(c) x SKIPs mcp-http") and "no longer the code proven" in r[0],
+           "(c) mcp-http SKIP, listed but the cli hash changed -> stale, naming the changed code")
+    r = reasons(results=hskip, stdio_only={})
+    expect(len(r) == 1 and r[0].startswith("(c)") and "mcp-http" in r[0],
+           "(c) mcp-http SKIP, not listed -> stale")
+    r = reasons(results={"x": {**hskip["x"], "features": {**hskip["x"]["features"], "read-only": "SKIP"}}},
+                stdio_only={"x": True})
+    expect(len(r) == 1 and "read-only" in r[0],
+           "(c) a stdio-only proof excuses only mcp-http, never another feature's SKIP")
+    _stdio_only_self_test(expect, hskip)
     code_w = {"mcp": {"orchestration": "code"}, "tools": [{"name": "a", "method": "GET"},
                                                           {"name": "b", "method": "post"}]}
     expect(expects_execute(code_w) is True, "tools manifest: code orchestration + a POST tool -> _execute")

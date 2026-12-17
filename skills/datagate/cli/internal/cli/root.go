@@ -14,10 +14,10 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"datagate-cli/internal/client"
-	"datagate-cli/internal/cliutil"
-	"datagate-cli/internal/config"
-	"datagate-cli/internal/platform"
+	"datagate-pp-cli/internal/client"
+	"datagate-pp-cli/internal/cliutil"
+	"datagate-pp-cli/internal/config"
+	"datagate-pp-cli/internal/platform"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )

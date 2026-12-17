@@ -48,7 +48,7 @@ Big install base, but an honest heads-up: Gemini CLI runs the local binary you j
 
 > **Claude Desktop bundle:** the `.mcpb` launches on macOS (Intel and Apple Silicon), Windows x64 and Linux x64. Every tool shells out to the companion `pax8-cli`. Releases cut from 2026-09-18 on ship that CLI inside the bundle; older bundles contain only the MCP server, so if yours lacks the companion, run the Path A or Path B installer below first (or set `PAX8_CLI_PATH` to an existing binary). Details: [#331](https://github.com/Servosity/msp-skills/issues/331).
 
-[**Download Pax8 MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/pax8-v0.1.13/pax8-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Pax8 release on the [releases page](https://github.com/servosity/msp-skills/releases?q=pax8).)
+[**Download Pax8 MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/pax8-v0.1.14/pax8-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Pax8 release on the [releases page](https://github.com/servosity/msp-skills/releases?q=pax8).)
 
 Prefer the Claude Code plugin? Add the marketplace once, then install - works immediately, no directory listing required:
 
@@ -61,7 +61,7 @@ Prefer the Claude Code plugin? Add the marketplace once, then install - works im
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the Pax8 Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pax8/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pax8/install.ps1 | iex`. Then authenticate per the README and run `pax8-cli --help` to explore.
+> Install the Pax8 Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.ps1 | iex`. Then authenticate per the README and run `pax8-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -70,13 +70,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pax8/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pax8/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.sh)
 ```
 
 The installer drops both `pax8-cli` (the CLI) and `pax8-mcp` (the MCP server) into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.
@@ -94,13 +94,13 @@ The installer always fetches the current release - re-run it to upgrade:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pax8/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/pax8/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/pax8-v0.1.14/skills/pax8/install.ps1 | iex
 ```
 
 Claude Desktop `.mcpb` users: download the latest `.mcpb` (top of this section) and re-select it in **Settings > Extensions**. Claude Code plugin users: `/plugin update pax8@msp-skills`.

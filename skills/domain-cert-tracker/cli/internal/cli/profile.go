@@ -33,6 +33,14 @@ type profileStore struct {
 	Profiles map[string]Profile `json:"profiles"`
 }
 
+func profileReadPath() (string, error) {
+	dir, err := cliutil.ConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "profiles.json"), nil
+}
+
 func profileStorePath() (string, error) {
 	dir, err := cliutil.ConfigDir()
 	if err != nil {
@@ -54,7 +62,7 @@ func legacyProfileStorePath() (string, error) {
 }
 
 func loadProfileStore() (*profileStore, error) {
-	p, err := profileStorePath()
+	p, err := profileReadPath()
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +70,16 @@ func loadProfileStore() (*profileStore, error) {
 	if legacyErr != nil || legacy == p {
 		legacy = ""
 	}
-	data, sourcePath, err := cliutil.ReadFileWithLegacyFallback(p, legacy)
+	// Hand-fix (handfixes.json loose-profile-store-refused): use the same handle for the trust check and the read.
+	data, trusted, err := cliutil.ReadConfigTrust(p)
+	sourcePath := p
+	if os.IsNotExist(err) && legacy != "" {
+		data, trusted, err = cliutil.ReadConfigTrust(legacy)
+		sourcePath = legacy
+	}
+	if err == nil && !trusted {
+		return nil, fmt.Errorf("refusing profiles from an untrusted file")
+	}
 	if err != nil {
 		if os.IsNotExist(err) || sourcePath == legacy {
 			return &profileStore{Profiles: map[string]Profile{}}, nil
@@ -302,7 +319,7 @@ captured: they control profile/config resolution and would never apply).`,
 			// Must stay a superset of ApplyProfileToFlags' reserved map for
 			// root flags: capturing a flag that apply refuses to overlay
 			// would store values that never take effect.
-			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true}
+			skip := map[string]bool{"profile": true, "client-profile": true, "config": true, "home": true, "help": true, "description": true, "dry-run": true}
 			credentialFlags := []string{}
 			visit := func(fl *pflag.Flag) {
 				// Hand-fix (handfixes.json run-profile-allow-list): never a credential flag.
@@ -325,6 +342,9 @@ captured: they control profile/config resolution and would never apply).`,
 			}
 			if len(values) == 0 {
 				return fmt.Errorf("no non-default flags set - pass at least one flag to save into %q", name)
+			}
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "save profile "+name)
 			}
 			s, err := loadProfileStore()
 			if err != nil {
@@ -457,6 +477,9 @@ func newProfileDeleteCmd(flags *rootFlags) *cobra.Command {
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
+			if dryRunOK(flags) {
+				return writeDryRun(cmd.OutOrStdout(), flags, "delete profile "+name+" (existence not checked)")
+			}
 			s, err := loadProfileStore()
 			if err != nil {
 				return err

@@ -64,7 +64,7 @@ DIR_RE = re.compile(r"\A[a-z0-9][a-z0-9-]*\Z")  # security-gate.yml's slug chars
 # the workflow still declares it.
 GATE_LOGIC_FALLBACK = (
     "tools/maintainer/check_security_gate.py", ".semgrep.yml", ".github/workflows/security-gate.yml",
-    ".github/workflows/release.yml", ".github/CODEOWNERS",
+    ".github/workflows/release.yml", ".github/CODEOWNERS", ".github/zizmor.yml", ".gitleaks.toml",
 )
 
 

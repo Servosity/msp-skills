@@ -14,9 +14,11 @@ name: security-gate
 #   selftest   on gate-logic PRs only: the gate's own both-directions proof.
 #   scanners   builds the PINNED scanners once per run, cold, digest-checked.
 #   gate       one row per touched connector, at most 16 at a time.
+#   zizmor     static analysis of every workflow and the Dependabot config (every PR).
+#   gitleaks   secret scan of the whole tree (every PR).
 #   security-gate  the summary. It always runs and fails unless every expected
-#              connector row ran and passed; a skipped, cancelled, timed-out, failed
-#              or missing row fails it. Its logic is check_security_gate.py
+#              connector row ran and passed and zizmor and gitleaks both passed; a
+#              skipped, cancelled, timed-out, failed or missing job fails it. Its logic is check_security_gate.py
 #              --summarize, proved by that script's --self-test.
 
 on:
@@ -57,6 +59,17 @@ env:
   GOSEC_SHA256: "b2fbd6a9c31afa2e3545a5e3dfc7012f121a4503082ddc740707081f72205ea4"
   GOVULNCHECK_SHA256: "bd71082bf920ffa395370acd0a57f2216f70b271dbfb17bca433b984f37c07ba"
   OSV_SCANNER_SHA256: "3a3488b3f6b615eda9497c074676f54a95a52a74ce3f38d595def87cbbfef160"
+  # Workflow and secret scanners. Each is a release tarball pinned by sha256; a
+  # mismatch is FATAL. Their configs (.github/zizmor.yml, .gitleaks.toml) are gate
+  # logic, so a PR cannot loosen the scan it is judged by.
+  #   zizmor 1.33.1   the release asset digest GitHub records, and its build
+  #                   attestation verifies (gh attestation verify --repo zizmorcore/zizmor).
+  #   gitleaks 8.18.4 the version ci.yml ran, unchanged; sha256 from the release's
+  #                   gitleaks_8.18.4_checksums.txt, recomputed locally to match.
+  ZIZMOR_VERSION: "1.33.1"
+  ZIZMOR_SHA256: "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
+  GITLEAKS_VERSION: "8.18.4"
+  GITLEAKS_SHA256: "ba6dbb656933921c775ee5a2d1c13a91046e7952e9d919f9bac4cec61d628e7d"
 
 jobs:
   scope:
@@ -69,7 +82,7 @@ jobs:
       gate_logic: ${{ steps.scope.outputs.gate_logic }}
     steps:
       - name: Checkout (full history for diff)
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -105,7 +118,8 @@ jobs:
           # gates them.
           logic = re.compile(r"^(tools/maintainer/check_security_gate\.py"
                              r"|\.semgrep\.yml|\.github/workflows/security-gate\.yml"
-                             r"|\.github/workflows/release\.yml|\.github/CODEOWNERS)$", re.S)
+                             r"|\.github/workflows/release\.yml|\.github/CODEOWNERS"
+                             r"|\.github/zizmor\.yml|\.gitleaks\.toml)$", re.S)
           gate_logic = any(logic.match(f) for f in changed)
           # Valid slug charset only, so a hostile path cannot smuggle anything downstream.
           slugs = sorted({m.group(1) for f in changed
@@ -141,12 +155,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The fleet-precedent cases build the gate's go/parser helper, so the self-test
-      # needs the same pinned Go the rows use.
-      - uses: actions/setup-go@v5
+      # Run the parser fixtures on the pinned scanner build toolchain.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.SCANNER_GO }}
           cache: false
@@ -163,11 +176,11 @@ jobs:
       CGO_ENABLED: "0"
       GOFLAGS: -trimpath
     steps:
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.SCANNER_GO }}
           cache: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Build each pinned scanner cold (bounded retries; any digest mismatch is fatal)
@@ -219,7 +232,7 @@ jobs:
           echo "::warning::semgrep $SEMGREP_VERSION wheels unavailable; rows will run without semgrep"
           rm -rf "$wheels"
       - name: Hand the scanners to the connector rows
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scanners
           path: ${{ runner.temp }}/handoff
@@ -241,21 +254,23 @@ jobs:
         slug: ${{ fromJSON(needs.scope.outputs.slugs_json) }}
     steps:
       - name: Checkout (full history for diff)
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Pinned, not "1.26": the gate's go/parser helper (fleet precedent) runs on this Go
-      # with GOTOOLCHAIN=local.
-      - uses: actions/setup-go@v5
+      # setup-go exports GOTOOLCHAIN=local. Match the release build for package
+      # loading. The separate scanners job still builds with SCANNER_GO.
+      - name: Set up connector Go
+        if: hashFiles(format('skills/{0}/cli/go.mod', matrix.slug)) != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ env.SCANNER_GO }}
+          go-version-file: skills/${{ matrix.slug }}/cli/go.mod
           cache: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Fetch the pinned scanners
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: scanners
           path: ${{ runner.temp }}/scanners
@@ -302,7 +317,13 @@ jobs:
           # changes no scanner input, so it cannot weaken the gate either. The target
           # list is read from check_security_gate.py (as data) so the two cannot drift.
           if [ -f "skills/$SLUG/cli/go.mod" ]; then
-            (cd "skills/$SLUG/cli" && go vet ./...) >/dev/null 2>&1 || echo "pre-warm vet for $SLUG reported issues (non-fatal)"
+            (cd "skills/$SLUG/cli" && go version) || exit 1
+            # A cold HaloPSA vet can compile several large variants of internal/cli
+            # concurrently. Limit package builds only during cache preparation.
+            set --
+            if [ "$SLUG" = halopsa ]; then set -- -p=1; fi
+            echo "Pre-warming native Go packages at ${SECONDS}s"
+            (cd "skills/$SLUG/cli" && go vet "$@" ./...) >/dev/null 2>&1 || echo "pre-warm vet for $SLUG reported issues (non-fatal)"
             # GOSEC_TARGETS is read as DATA (ast.literal_eval of the assignment), never
             # imported: the checkout is PR-controlled, and putting it on sys.path would let a
             # PR-added module shadow the standard library. -I keeps the working directory off
@@ -314,7 +335,8 @@ jobs:
             targets="$(python3 -I -c 'import ast, re; m = ast.parse(open("tools/maintainer/check_security_gate.py", encoding="utf-8").read()); v = [n.value for n in m.body if isinstance(n, (ast.Assign, ast.AnnAssign)) and "GOSEC_TARGETS" in [t.id for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)]]; out = [f"{t[0]}/{t[1]}" for t in ast.literal_eval(v[-1]) if t]; assert out and all(re.fullmatch(r"[a-z0-9]+/[a-z0-9]+", x) for x in out); print(" ".join(out))')" \
               || { targets="windows/amd64 darwin/arm64"; echo "pre-warm could not read GOSEC_TARGETS; using the fixed list (non-fatal)"; }
             for tgt in $targets; do
-              (cd "skills/$SLUG/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list -pgo=off -export -deps ./...) >/dev/null 2>&1 \
+              echo "Pre-warming $tgt Go packages at ${SECONDS}s"
+              (cd "skills/$SLUG/cli" && GOOS="${tgt%/*}" GOARCH="${tgt#*/}" CGO_ENABLED=0 go list "$@" -pgo=off -export -deps ./...) >/dev/null 2>&1 \
                 || echo "pre-warm $tgt for $SLUG reported issues (non-fatal)"
             done
           fi
@@ -345,7 +367,7 @@ jobs:
           [ "$verdict" = pass ]
       - name: Report this connector's verdict to the summary
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verdict-${{ matrix.slug }}
           path: ${{ runner.temp }}/verdict
@@ -353,12 +375,74 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned zizmor (sha256-checked) and audit the workflows
+        env:
+          # Online audits (impostor commits, known-vulnerable actions) read the
+          # public API with the job's read-only token.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/zizmor"
+          mkdir -p "$d"
+          curl -fsSL --retry 3 -o "$d/zizmor.tar.gz" \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$ZIZMOR_SHA256  $d/zizmor.tar.gz" | sha256sum -c - \
+            || { echo "::error::zizmor $ZIZMOR_VERSION does not match its reviewed sha256 (fail-closed)"; exit 1; }
+          tar -xzf "$d/zizmor.tar.gz" -C "$d" zizmor
+          # An accepted finding lives in .github/zizmor.yml (gate logic, one reason
+          # each). An inline ignore comment would let any workflow edit silence its
+          # own finding, so one anywhere fails this job.
+          if git grep -nE 'zizmor:[[:space:]]*ignore' -- '*.yml' '*.yaml'; then
+            echo "::error::inline zizmor ignore comment found; accept a finding in .github/zizmor.yml instead"
+            exit 1
+          fi
+          "$d/zizmor" --version
+          # --collect=all: by default zizmor skips what .gitignore lists, and a PR
+          # could list its own workflow there.
+          "$d/zizmor" --no-progress --config .github/zizmor.yml --collect=all --format github .
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Secret scan (pinned gitleaks, sha256-checked)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$d/no-ignore-file"
+          curl -fsSL --retry 3 -o "$d/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $d/gitleaks.tar.gz" | sha256sum -c - \
+            || { echo "::error::gitleaks $GITLEAKS_VERSION does not match its reviewed sha256 (fail-closed)"; exit 1; }
+          tar -xzf "$d/gitleaks.tar.gz" -C "$d" gitleaks
+          # The allowlist is .gitleaks.toml (gate logic) only. gitleaks also reads a
+          # .gitleaksignore from the scanned root whatever --gitleaks-ignore-path
+          # says, so any such file in the tree fails the scan instead, and
+          # --ignore-gitleaks-allow makes an inline gitleaks:allow comment (which
+          # any PR can add) suppress nothing.
+          if git ls-files -z | tr '\0' '\n' | grep -E '(^|/)\.gitleaksignore$'; then
+            echo "::error::a .gitleaksignore is not honored here; allowlist in .gitleaks.toml (gate logic) instead"
+            exit 1
+          fi
+          "$d/gitleaks" detect --no-git --source . --config .gitleaks.toml \
+            --gitleaks-ignore-path "$d/no-ignore-file" --ignore-gitleaks-allow --redact --no-banner
+
   summary:
     # The REQUIRED check. Only a pull_request run may report it under that name, so a
     # manually dispatched run (which a write collaborator can point at any base) can
     # never satisfy branch protection.
     name: ${{ github.event_name == 'pull_request' && 'security-gate' || 'security-gate-manual' }}
-    needs: [scope, guard, selftest, scanners, gate]
+    needs: [scope, guard, selftest, scanners, gate, zizmor, gitleaks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -376,14 +460,14 @@ jobs:
             exit 1
           fi
       - name: Checkout the BASE copy of the summary logic (never the PR's)
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.scope.outputs.base }}
           persist-credentials: false
           sparse-checkout: tools/maintainer
       - name: Collect the connector verdicts
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: verdict-*
           path: ${{ runner.temp }}/verdicts

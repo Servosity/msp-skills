@@ -29,7 +29,7 @@ faqs:
     a: "No - it complements it. The UI stays your system of record and remote-access console; this skill adds the cross-client query-and-automation layer it doesn't offer."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/tactical-rmm/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/tactical-rmm/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Tactical RMM credentials once, then run tactical-rmm-cli doctor to check the install."
   - name: "Ask your first question"
@@ -120,13 +120,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/tactical-rmm/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/tactical-rmm/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/tactical-rmm-v0.1.13/skills/tactical-rmm/install.ps1 | iex
 ```
 
 After install, authenticate once with your Tactical RMM credentials, then verify with `tactical-rmm-cli --version`.

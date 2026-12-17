@@ -10,11 +10,11 @@ This CLI ships as a Claude Code Skill and MCP server in [Servosity/msp-skills](h
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1 | iex
    ```
 3. Verify: `watchguard-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.
@@ -68,10 +68,10 @@ Requires Claude Desktop 1.0.0 or later. The one bundle carries macOS (universal)
 If you can't use the MCPB bundle (older Claude Desktop, unsupported platform), install the MCP binary and configure it manually.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.sh)          # macOS / Linux
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)          # macOS / Linux
 ```
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/watchguard/install.ps1 | iex            # Windows
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.ps1 | iex            # Windows
 ```
 
 Add to your Claude Desktop config (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows):

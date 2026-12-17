@@ -30,6 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import registry  # noqa: E402  (local tools/ module)
+import install_refs  # noqa: E402  (local tools/ module)
 import backup_vendor_note  # noqa: E402  (local tools/ module)
 
 ROOT = registry.ROOT
@@ -188,6 +189,9 @@ def render_page(slug: str) -> Path:
     owner = entry.get("vendor_trademark_owner", vendor)
     first_party = bool(entry.get("first_party"))
     cli_bin = entry.get("cli_binary", f"{slug}-cli")
+    # The connector's newest complete published release tag, or main before
+    # its first one (install_refs.py).
+    install_ref = install_refs.ref_for(slug)
     desc = ""
     mf = skill_dir / "manifest.json"
     if mf.exists():
@@ -299,7 +303,7 @@ def render_page(slug: str) -> Path:
     )
     fm_howto = (
         f'  - name: "Run the one-line installer"\n'
-        f'    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/{OWNER_TITLE}/{REPO}/main/skills/{slug}/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/{OWNER_TITLE}/{REPO}/main/skills/{slug}/install.ps1 | iex"\n'
+        f'    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/{OWNER_TITLE}/{REPO}/{install_ref}/skills/{slug}/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/{OWNER_TITLE}/{REPO}/{install_ref}/skills/{slug}/install.ps1 | iex"\n'
         f'  - name: "Authenticate"\n'
         f'    text: "Enter your {display} credentials once, then run {cli_bin} doctor to check the install."\n'
         f'  - name: "Ask your first question"\n'
@@ -413,13 +417,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/{OWNER}/{REPO}/main/skills/{slug}/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/{OWNER}/{REPO}/{install_ref}/skills/{slug}/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/{OWNER}/{REPO}/main/skills/{slug}/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/{OWNER}/{REPO}/{install_ref}/skills/{slug}/install.ps1 | iex
 ```
 
 {page.get('auth_note', f'After install, authenticate once with your {display} credentials, then verify with `{cli_bin} --version`.')}

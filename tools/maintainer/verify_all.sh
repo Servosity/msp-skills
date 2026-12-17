@@ -895,7 +895,11 @@ else
   warn_rec "shellcheck not installed - skipped (CI runs it)"
 fi
 if command -v gitleaks >/dev/null 2>&1; then
-  gate "gitleaks" fleet "" 0 gitleaks detect --no-git --source . --config .gitleaks.toml --redact --no-banner
+  # The same flags as security-gate.yml's gitleaks job: no .gitleaksignore and no
+  # inline gitleaks:allow (the job also refuses a tracked .gitleaksignore).
+  gl_none="$(mktemp -d)"
+  gate "gitleaks" fleet "" 0 gitleaks detect --no-git --source . --config .gitleaks.toml \
+    --gitleaks-ignore-path "$gl_none" --ignore-gitleaks-allow --redact --no-banner
 else
   warn_rec "gitleaks not installed - skipped (CI runs it)"
 fi

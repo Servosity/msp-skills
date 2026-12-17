@@ -39,7 +39,7 @@ Add (or merge with your existing `mcpServers` block):
       "env": {
         "KEEPER_API_KEY": "<your-keeper_api_key>",
         "KEEPER_BASE_URL": "https://keeper-svc.example.internal:9090",
-        "KEEPER_MCP_READ_ONLY": "",
+        "KEEPER_MCP_READ_ONLY": "1",
         "KEEPER_NO_LOCAL_DATA": "",
         "KEEPER_MCP_HTTP_TOKEN": "",
         "KEEPER_USER_AGENT": "",
@@ -49,6 +49,8 @@ Add (or merge with your existing `mcpServers` block):
   }
 }
 ```
+
+`KEEPER_MCP_READ_ONLY` is `1` in every JSON config on this page, so the server lists only its read-only tools. To let the agent change things in Keeper Security, set `KEEPER_MCP_READ_ONLY` to `0` and restart your MCP host. A config that never set it keeps every tool, as before.
 
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
@@ -70,7 +72,7 @@ Configuration**) and add:
       "env": {
         "KEEPER_API_KEY": "<your-keeper_api_key>",
         "KEEPER_BASE_URL": "https://keeper-svc.example.internal:9090",
-        "KEEPER_MCP_READ_ONLY": "",
+        "KEEPER_MCP_READ_ONLY": "1",
         "KEEPER_NO_LOCAL_DATA": "",
         "KEEPER_MCP_HTTP_TOKEN": "",
         "KEEPER_USER_AGENT": "",
@@ -97,7 +99,7 @@ Claude Desktop:
       "env": {
         "KEEPER_API_KEY": "<your-keeper_api_key>",
         "KEEPER_BASE_URL": "https://keeper-svc.example.internal:9090",
-        "KEEPER_MCP_READ_ONLY": "",
+        "KEEPER_MCP_READ_ONLY": "1",
         "KEEPER_NO_LOCAL_DATA": "",
         "KEEPER_MCP_HTTP_TOKEN": "",
         "KEEPER_USER_AGENT": "",
@@ -123,7 +125,7 @@ than loopback also needs TLS:
 
 ```bash
 export KEEPER_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
-KEEPER_API_KEY=<value> KEEPER_BASE_URL=<value> keeper-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+KEEPER_MCP_READ_ONLY=1 KEEPER_API_KEY=<value> KEEPER_BASE_URL=<value> keeper-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -180,10 +182,10 @@ endpoint, if it can send the bearer token. For a local, no-hosting path on Googl
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add keeper -- keeper-mcp
+hermes mcp add keeper --env KEEPER_MCP_READ_ONLY=1 -- keeper-mcp
 
 # OpenClaw
-openclaw mcp set keeper '{"command":"keeper-mcp"}'
+openclaw mcp set keeper '{"command":"keeper-mcp","env":{"KEEPER_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above. For the Skill-install path (no MCP wiring), see

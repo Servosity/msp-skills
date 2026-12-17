@@ -994,6 +994,8 @@ func RegisterTools(s *server.MCPServer) {
 	cobratree.RequireConfirmForMirroredWrites(s, cli.RootCmd(), cobratree.CachedSiblingCLIPath)
 	requireConfirmOnWrites(s)
 
+	// Hand-fix (handfixes.json mcp-write-tools-destructive).
+	markWriteToolsDestructive(s)
 	// The read-only switch covers every tool, so this runs after all
 	// registrations. Tools without readOnlyHint, including local-store
 	// writers, are removed.

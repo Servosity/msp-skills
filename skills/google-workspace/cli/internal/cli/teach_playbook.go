@@ -66,11 +66,11 @@ agents can record playbooks without a file on disk.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
 			cmd.SilenceErrors = true
-			if noLearnActive(flags) {
-				return nil
-			}
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "teach-playbook")
+			}
+			if noLearnActive(flags) {
+				return writeLearningDisabled(cmd, flags)
 			}
 			if strings.TrimSpace(query) == "" {
 				return usageErr(fmt.Errorf("--query is required"))
@@ -212,11 +212,11 @@ Disabling: pass --no-learn or set ` + noLearnEnvVar + `=true.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
 			cmd.SilenceErrors = true
-			if noLearnActive(flags) {
-				return nil
-			}
 			if dryRunOK(flags) {
 				return writeDryRun(cmd.OutOrStdout(), flags, "playbook amend")
+			}
+			if noLearnActive(flags) {
+				return writeLearningDisabled(cmd, flags)
 			}
 			if strings.TrimSpace(query) == "" {
 				writeTeachErrLog(fmt.Sprintf("playbook amend: missing --query (args=%v)", args))
@@ -309,24 +309,35 @@ func newPlaybookListCmd(flags *rootFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			dbPath = resolved
-			s, err := store.OpenWithContext(cmd.Context(), dbPath)
+			s, ok, err := openLearnReadOnly(cmd.Context(), resolved)
 			if err != nil {
 				return fmt.Errorf("playbook list: %w", err)
 			}
-			defer s.Close()
-			rows, err := s.ListPlaybooks()
-			if err != nil {
-				return fmt.Errorf("playbook list: %w", err)
-			}
-			if rows == nil {
-				rows = []store.PlaybookRow{}
+			rows := []store.PlaybookRow{}
+			if ok {
+				defer s.Close()
+				if err := learnTableReadable(s, "learning_playbooks"); err != nil {
+					return fmt.Errorf("playbook list: %w", err)
+				}
+				listed, err := s.ListPlaybooks()
+				if err != nil {
+					if schemaErr := rewriteLearnSchemaError(s, "learning_playbooks", err); schemaErr != nil {
+						return fmt.Errorf("playbook list: %w", schemaErr)
+					}
+					return fmt.Errorf("playbook list: %w", err)
+				}
+				if listed != nil {
+					rows = listed
+				}
 			}
 
-			_ = appendLearningsAudit(map[string]any{
-				"action": "playbook-list",
-				"rows":   len(rows),
-			})
+			// The audit log is telemetry, and the opt-out has to hold for it.
+			if !noLearnActive(flags) {
+				_ = appendLearningsAudit(map[string]any{
+					"action": "playbook-list",
+					"rows":   len(rows),
+				})
+			}
 
 			if flags.asJSON || !isTerminal(cmd.OutOrStdout()) {
 				return printJSONFiltered(cmd.OutOrStdout(), rows, flags)

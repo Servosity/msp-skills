@@ -55,6 +55,8 @@ Add (or merge with your existing `mcpServers` block):
 `BACKUP_RADAR_MCP_READ_ONLY` is `1` in every JSON config on this page. Remove
 this line only when you want the agent to make changes.
 
+To let the agent change things in Backup Radar, set `BACKUP_RADAR_MCP_READ_ONLY` to `0` and restart your MCP host.
+
 Quit Claude Desktop completely and reopen, then ask a question that needs the API.
 
 ## ChatGPT desktop app (OpenAI)
@@ -164,7 +166,7 @@ BACKUP_RADAR_API_KEY=<value> BACKUP_RADAR_V2_API_KEY=<value> BACKUP_RADAR_MCP_RE
 ```powershell
 $env:BACKUP_RADAR_MCP_HTTP_TOKEN = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
 $env:BACKUP_RADAR_API_KEY = "<value>"; $env:BACKUP_RADAR_V2_API_KEY = "<value>"; $env:BACKUP_RADAR_MCP_READ_ONLY = "1"
-backup-radar-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
+$env:BACKUP_RADAR_MCP_READ_ONLY="1"; backup-radar-mcp --transport http --addr <host>:7777 --tls-cert <cert.pem> --tls-key <key.pem>
 ```
 
 The endpoint is `https://<host>:7777/mcp`: the server answers Streamable HTTP at
@@ -182,10 +184,10 @@ Backup Radar credentials.
 
 ```bash
 # Hermes (also supports `hermes skills install ...` - see README.md)
-hermes mcp add backup-radar -- backup-radar-mcp
+hermes mcp add backup-radar --env BACKUP_RADAR_MCP_READ_ONLY=1 -- backup-radar-mcp
 
 # OpenClaw
-openclaw mcp set backup-radar '{"command":"backup-radar-mcp"}'
+openclaw mcp set backup-radar '{"command":"backup-radar-mcp","env":{"BACKUP_RADAR_MCP_READ_ONLY":"1"}}'
 ```
 
 Same env vars as the blocks above, including `BACKUP_RADAR_MCP_READ_ONLY=1`. For the Skill-install path (no MCP wiring), see

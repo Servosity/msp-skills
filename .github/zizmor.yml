@@ -1,0 +1,34 @@
+# zizmor configuration for the security-gate `zizmor` job. Gate logic: a PR that
+# edits this file fails the security-gate guard until a code owner reviews it.
+# Each entry accepts ONE audit in ONE file, with its reason. Entries name a file,
+# not a line, so an unrelated edit above the finding cannot turn the required
+# gate red. Never disable an audit wholesale, and never use an inline ignore
+# comment (the job refuses them).
+rules:
+  artipacked:
+    ignore:
+      # The catalog job pushes the regenerated derived files to main with
+      # CATALOG_PUSH_TOKEN, so its checkout keeps that credential. It runs only
+      # this repository's own scripts from main; no PR code runs with it.
+      - catalog.yml
+      # The flip job pushes the badge commit to main with CATALOG_PUSH_TOKEN. The
+      # issue-derived script runs in the separate engine_freshness job, whose
+      # checkout does not persist a credential.
+      - live-verified.yml
+  dangerous-triggers:
+    ignore:
+      # workflow_run on "Release": each job runs only for a successful tag-push
+      # Release run of this repository (workflow_run.event and head_repository
+      # are checked), never for a fork's workflow that borrows the name.
+      - catalog.yml
+      - mcp-publish.yml
+  adhoc-packages:
+    ignore:
+      # The plugin-validate step installs the current claude CLI on purpose, to
+      # validate the manifests with today's rules; the job holds contents: read.
+      - ci.yml
+  self-repository:
+    ignore:
+      # The reusable windows-smoke.yml is called as ./ ; check_release_pipeline.py
+      # (rule R6) and actionlint both parse that form, and `$/` would break them.
+      - release.yml

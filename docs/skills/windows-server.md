@@ -27,7 +27,7 @@ faqs:
     a: "Only two things, and only after a preview: restarting one service, or starting one stopped automatic service. Over MCP the change runs only with confirm: true; on the CLI only with --yes."
 howto:
   - name: "Run the one-line installer"
-    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/windows-server/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/main/skills/windows-server/install.ps1 | iex"
+    text: "macOS/Linux: bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.sh) - Windows PowerShell: iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.ps1 | iex"
   - name: "Authenticate"
     text: "Enter your Windows Server credentials once, then run windows-server-cli doctor to check the install."
   - name: "Ask your first question"
@@ -113,13 +113,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/main/skills/windows-server/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/main/skills/windows-server/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.ps1 | iex
 ```
 
 After install, authenticate once with your Windows Server credentials, then verify with `windows-server-cli --version`.

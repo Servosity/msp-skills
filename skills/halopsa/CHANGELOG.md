@@ -4,6 +4,30 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.27] - 2026-12-17
+
+### Security
+- **The MCP server's HTTP transport is stricter.** `--transport http` needs `HALOPSA_MCP_HTTP_TOKEN` set to a token of at least 32 characters and refuses to start with a shorter one. A browser request from an Origin other than loopback gets 403 unless that origin is listed in `HALOPSA_MCP_HTTP_ALLOWED_ORIGINS`. Binding to an address other than loopback needs `--tls-cert` and `--tls-key`.
+- **A saved run-profile store that other users can change is refused.** `--profile` reads `profiles.json` through the same permission check as the config file, on the current and the legacy path. If `--profile` now refuses your store, run `chmod 600` on `profiles.json` and make sure your own user owns it.
+- **Built with Go 1.26.12**, which fixes the standard-library advisories [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049), [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052).
+- Updated the MCP library `mcp-go` to v1.8.0, with its `golang.org/x` dependencies.
+- **Every MCP tool that can change vendor data is marked destructive.** An MCP client that honours the `destructiveHint` annotation asks before it runs one.
+
+### Changed
+- Credential saves and refreshes refuse untrusted lock entries. If settings persistence or post-write verification fails, the CLI rolls back the profile sidecar only while its published identity and contents still match. Global credential saves verify the original sidecar before replacement and preserve a trusted alias if saving settings fails. An untrusted database owner marker leaves the active login on its scoped database.
+- OAuth login and automatic token renewal use Halo's tenant-specific client_secret_post form.
+- Manual install examples enable read-only mode. The one-click bundle keeps its historical blank default across upgrades. Selecting a Printing Press client profile now returns an error because HaloPSA has no tenant identity adapter.
+- The report bookmark and PDF commands accept 156 legacy writable fields each. Individual report ID flags send JSON integers, including zero. Values outside the signed 32-bit range fail before a request. An explicit field overrides the same key in the parent report JSON. Two invoice flags also keep their old names. The 89 command/flag pairs excluded from write requests are listed with their vendor paths in reprint/response-only-flags.json.
+- Bulk sync keeps the historical Jamf, BigPanda, integration search, and LapSafe lookup routes. It skips the vendor actions at GET /LapSafe/Cancel and GET /LapSafe/Complete.
+- Sync compares the reported total with distinct stored identities across pages and resumed runs. Incomplete pages preserve cached rows and the last successful watermark. A resumed walk uses its original start time so updates made during a pause remain eligible for the next sync. Changing result filters starts a separate walk. If cached rows disappear during automatic incremental sync, the next plain sync fetches the full history.
+- Upgrading a database whose checkpoints lack an effective endpoint or result filters requires a one-time scope selection. Run `sync --full` with the intended filters, or select a date window on a resource that supports it. Sync restarts at page one and retains existing rows during that walk. Archive reports the resource-specific sync command, including the saved date and original database and profile, before asking you to rerun archive.
+- Machine-format sync now writes a single summary to stdout, including a completed walk that exits with a strict failure. Progress and warning events moved from stdout to stderr. Scripts consuming the event stream must read stderr. The summary counts rows written by this run.
+- Reprinted the CLI and MCP server with CLI Printing Press 4.35.6. Existing MCP installs can continue using the read-only preset.
+- Existing purchase-order CLI flags continue to resolve to the same writable fields. The MCP names for four nested property components are shorter to fit the 64-character limit. The published Halo schema marks cost, converted cost, profit and converted profit as read-only, so the regenerated write commands omit those inputs.
+
+### Reprint inputs
+- The archived OpenAPI input has SHA-256 `370351194ebedc0319937b2956930c3c3254bc436648b8b6bead4903aa75b7df`. To regenerate the intermediate spec, copy `reprint/normalize_spec.go` into the pinned Printing Press v4.35.6 module and run `go run normalize_spec.go ORIGINAL_OPENAPI NORMALIZED_YAML` there. The resulting SHA-256 is `c27e75ceaa7992325efb17fb8661506f57eb1fd45a3f54a5f9715da22f2b4210`. The normalizer keeps wire property names and changes their CLI and MCP labels. It explicitly enables sync for /Lookup, names the two locker transaction actions and classifies both as writes.
+
 ## [0.2.26] - 2026-11-14
 
 ### Fixed
