@@ -730,7 +730,7 @@
       "vendor": "Datto RMM",
       "vendor_trademark_owner": "Datto, Inc.",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.17/skills/datto-rmm/install.sh)",
       "install_mcp_doc": "skills/datto-rmm/mcp-install.md",
       "description": "Every Datto RMM API operation, plus a local SQLite fleet store and fleet-wide analytics no other Datto tool has.",
       "verification": "awaiting",

@@ -244,7 +244,7 @@
       "type": "skill-md",
       "description": "Every Datto RMM API operation, plus a local SQLite fleet store and fleet-wide analytics no other Datto tool has. Trigger phrases: `datto rmm stale devices`, `which endpoints have antivirus disabled`, `datto rmm patch gaps`, `qbr scorecard for a site`, `warranty expiring devices`, `use datto-rmm`, `run datto-rmm-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-rmm/SKILL.md",
-      "digest": "sha256:520859ff0cee954a648ae43032dd1dc4102c78f8d46abcde223ad8259a0d6e94"
+      "digest": "sha256:04d6f40000200bee559735e7fc2932aca98b098fd6c21cd7887ebc26ab65252b"
     },
     {
       "name": "datto-saas",

@@ -238,9 +238,9 @@
     "released_hash": "sha256:cbc6e2f9edffc41033fbe2bad8bce3fd03b8fc801dc8afada246fa34e4108e60"
   },
   "datto-rmm": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.17",
-    "latest_tag": "datto-rmm-v0.1.16",
+    "latest_tag": "datto-rmm-v0.1.17",
     "current_hash": "sha256:b4adb4a8c1aeacbcc1e8442dca78111ed554f7a32adfb41ede57575a90fca5cf",
     "released_hash": "sha256:b4adb4a8c1aeacbcc1e8442dca78111ed554f7a32adfb41ede57575a90fca5cf"
   },

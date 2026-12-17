@@ -1301,7 +1301,7 @@ Governance: The datto-bcdr skill is read-only against Datto: it reads your Datto
 
 Page: [Datto RMM](https://msp-skills.compoundingteams.com/skills/datto-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.16/skills/datto-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-rmm-v0.1.17/skills/datto-rmm/install.sh)
 
 Ask in plain English which endpoints across every client have gone dark, lost antivirus, fallen behind on patches, or are about to drop out of warranty - and get the list in seconds. Datto RMM plus your AI agent reads a local mirror of your whole multi-site fleet, so the cross-customer questions the portal makes you click through site by site become one instant, reproducible answer.
 
