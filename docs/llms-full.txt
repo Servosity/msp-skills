@@ -2510,7 +2510,7 @@ Governance: The skill reads your whole NMM fleet - accounts, host pools, session
 
 Page: [NetSapiens](https://msp-skills.compoundingteams.com/skills/netsapiens.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/netsapiens-v0.1.6/skills/netsapiens/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/netsapiens-v0.1.7/skills/netsapiens/install.sh)
 
 Ask which clients are over their seat limit, which phones went offline, which numbers route nowhere and where E911 data is missing, and get one answer across every client domain on your NetSapiens platform. The reseller portal shows one domain at a time; this skill syncs your whole reseller into a local mirror, so each fleet-wide audit is one command.
 
@@ -2544,7 +2544,7 @@ Governance: Most of what an MSP asks is read-only: the fleet audits, trace and s
 
 Page: [NinjaOne](https://msp-skills.compoundingteams.com/skills/ninjaone.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-06-29)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/ninjaone-v0.1.27/skills/ninjaone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/ninjaone-v0.1.28/skills/ninjaone/install.sh)
 
 NinjaOne is built for real-time, per-device RMM, but its reporting answers one organization at a time. Ask your AI "which clients are below 95% patched," "which endpoints across the fleet have no backup," or "how far did this threat spread" and get fleet-wide rollups computed offline from a local SQLite mirror of your estate - one query instead of a per-org report re-totaled in a spreadsheet or a third-party BI overlay.
 
@@ -2567,7 +2567,7 @@ A: Install this free NinjaOne MCP server, give it the client ID and secret of a 
 1. In NinjaOne, create an API app (OAuth2 client credentials) under **Administration > Apps > API** and copy its client ID and client secret. If you sign in to NinjaOne somewhere other than `app.ninjarmm.com`, also set `NINJAONE_BASE_URL` and `NINJAONE_TOKEN_URL` (in Claude Desktop, the API base URL and OAuth2 token URL fields) to your region, for example `https://eu.ninjarmm.com` and `https://eu.ninjarmm.com/ws/oauth/token`.
 2. **Claude Desktop:** download the NinjaOne `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=ninjaone), open **Claude Desktop > Settings > Extensions**, select the file, and enter the values it asks for.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install ninjaone@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/ninjaone-v0.1.27/skills/ninjaone/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/ninjaone-v0.1.27/skills/ninjaone/install.ps1 | iex` in Windows PowerShell, then wire it into your agent with the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/ninjaone/mcp-install.md). Check the credentials on macOS or Linux with `NINJAONE_CLIENT_ID=<value> NINJAONE_CLIENT_SECRET=<value> NINJAONE_OAUTH_SCOPE=<value> ninjaone-cli doctor`, or in Windows PowerShell with `$env:NINJAONE_CLIENT_ID="<value>"; $env:NINJAONE_CLIENT_SECRET="<value>"; $env:NINJAONE_OAUTH_SCOPE="<value>"; ninjaone-cli doctor`.
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/ninjaone-v0.1.28/skills/ninjaone/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/ninjaone-v0.1.28/skills/ninjaone/install.ps1 | iex` in Windows PowerShell, then wire it into your agent with the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/ninjaone/mcp-install.md). Check the credentials on macOS or Linux with `NINJAONE_CLIENT_ID=<value> NINJAONE_CLIENT_SECRET=<value> NINJAONE_OAUTH_SCOPE=<value> ninjaone-cli doctor`, or in Windows PowerShell with `$env:NINJAONE_CLIENT_ID="<value>"; $env:NINJAONE_CLIENT_SECRET="<value>"; $env:NINJAONE_OAUTH_SCOPE="<value>"; ninjaone-cli doctor`.
 5. Run `ninjaone-cli sync` once (or ask Claude to sync NinjaOne) so the local copy has your data, then ask Claude: "Which clients are below 95% patch compliance right now?"
 
 Other ways to connect the two include community MCP servers such as [WYRE's ninjaone-mcp](https://github.com/WYRE-AI/ninjaone-mcp) and [Lungshot's NinjaOneMCP](https://github.com/Lungshot/NinjaOneMCP), and hosted connector services such as [Truto](https://truto.one/integrations/detail/ninjaone) and [MCPBundles](https://www.mcpbundles.com/skills/ninjaone-rmm). This one differs in two ways: it keeps a local SQLite copy of your estate, so fleet-wide questions (patch compliance by client, endpoints with no backup) are answered from the local copy without calling the API again; and it ships as prebuilt binaries (the MCP server and its companion CLI) for macOS, Linux, and Windows, so running it outside Claude Desktop needs no Node.js or Docker. An MSP has also confirmed it against a production NinjaOne tenant ([receipt](https://github.com/Servosity/msp-skills/issues/145)).
@@ -2594,7 +2594,7 @@ Governance: The skill drives the ninjaone-cli and ninjaone-mcp binaries, authent
 
 Page: [PagerDuty](https://msp-skills.compoundingteams.com/skills/pagerduty.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pagerduty-v0.1.13/skills/pagerduty/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/pagerduty-v0.1.14/skills/pagerduty/install.sh)
 
 Ask "who's on call for the payments service right now, and when do they hand off?" or "what's our MTTR by service this month?" and get the answer in one command. PagerDuty syncs to a local SQLite mirror, so post-incident analytics, on-call coverage audits, and escalation-gap checks run instantly and offline: no Analytics add-on, no portal clicking, no per-question API call.
 

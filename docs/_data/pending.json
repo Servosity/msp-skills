@@ -476,23 +476,23 @@
     "released_hash": "sha256:3d4c8ae91d42a7d49ada9a0d86d901fbd843a83010554806e5e76a3ebb35054b"
   },
   "netsapiens": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "netsapiens-v0.1.6",
+    "latest_tag": "netsapiens-v0.1.7",
     "current_hash": "sha256:09e2d299f19effcc0763ed97dd6facf978cd457b0724bf0316e019519471fd0c",
     "released_hash": "sha256:09e2d299f19effcc0763ed97dd6facf978cd457b0724bf0316e019519471fd0c"
   },
   "ninjaone": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.28",
-    "latest_tag": "ninjaone-v0.1.27",
+    "latest_tag": "ninjaone-v0.1.28",
     "current_hash": "sha256:76d807f48bdb412e1d4dd94db13d291c6c8404ce3092ebc83516ba3d0e561b68",
     "released_hash": "sha256:76d807f48bdb412e1d4dd94db13d291c6c8404ce3092ebc83516ba3d0e561b68"
   },
   "pagerduty": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "pagerduty-v0.1.13",
+    "latest_tag": "pagerduty-v0.1.14",
     "current_hash": "sha256:e9409a24c733193bca33cf43ec999ebc534c6190042c317e35293ddc3428e1fb",
     "released_hash": "sha256:e9409a24c733193bca33cf43ec999ebc534c6190042c317e35293ddc3428e1fb"
   },
