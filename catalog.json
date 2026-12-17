@@ -1359,7 +1359,7 @@
       "vendor": "N-able N-central",
       "vendor_trademark_owner": "N-able, Inc.",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.13/skills/n-central/install.sh)",
       "install_mcp_doc": "skills/n-central/mcp-install.md",
       "description": "Every N-central REST endpoint, plus an offline SQLite mirror of your whole org tree, cross-tenant search, issue-triage rollups, and a JWT-expiry guardian no other N-central tool has.",
       "verification": "awaiting",

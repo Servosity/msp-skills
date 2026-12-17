@@ -468,7 +468,7 @@
       "type": "skill-md",
       "description": "Every N-central REST endpoint, plus an offline SQLite mirror of your whole org tree, cross-tenant search, issue-triage rollups, and a JWT-expiry guardian no other N-central tool has.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/n-central/SKILL.md",
-      "digest": "sha256:9995c07e89765661d1e4dae4ff1a46a99c862abeb7a761c62bdb244a4f126844"
+      "digest": "sha256:e409f1572b76dd0538b33d941cfc250b51ce261917762887883ec19a842242ae"
     },
     {
       "name": "nerdio",

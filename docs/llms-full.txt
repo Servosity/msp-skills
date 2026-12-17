@@ -2432,7 +2432,7 @@ Governance: The skill drives the mspbots-cli and mspbots-mcp binaries, authentic
 
 Page: [N-able N-central](https://msp-skills.compoundingteams.com/skills/n-central.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.12/skills/n-central/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/n-central-v0.1.13/skills/n-central/install.sh)
 
 N-central knows every device you manage - and answering "where is that machine" still means walking the console's org tree. Ask your AI "what's red right now", "where is EXCHANGE01", or "which devices have no maintenance window before Saturday's patch wave" and get rollups the console can't compose: cross-tenant search from an offline mirror, severity-ranked triage, coverage audits, and a guardian that catches the JWT before it silently dies.
 
