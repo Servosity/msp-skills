@@ -279,7 +279,7 @@
       "type": "skill-md",
       "description": "Every Dropsuite (NinjaOne SaaS Backup) read, plus fleet-wide backup health, coverage gaps and billing reconciliation from one reseller credential. Trigger phrases: `check dropsuite backups`, `which clients have failing saas backups`, `unprotected mailboxes in ninjaone saas backup`, `reconcile dropsuite seats with billing`, `use dropsuite`, `run dropsuite`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/dropsuite/SKILL.md",
-      "digest": "sha256:cddff2e120b115d4ffa85d2f7a3985e20bde91dc1bcca0728e34dbcaf83b6f88"
+      "digest": "sha256:d9f16461335b0ffde0a6a2c52d6b7734332e5ffb5b7025aa97785115a36d437d"
     },
     {
       "name": "eset-protect",

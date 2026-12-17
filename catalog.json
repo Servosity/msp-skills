@@ -830,7 +830,7 @@
       "vendor": "Dropsuite (NinjaOne)",
       "vendor_trademark_owner": "NinjaOne, LLC",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dropsuite-v0.1.5/skills/dropsuite/install.sh)",
       "install_mcp_doc": "skills/dropsuite/mcp-install.md",
       "description": "Every Dropsuite (NinjaOne SaaS Backup) read, plus fleet-wide backup health, coverage gaps and billing reconciliation from one reseller credential.",
       "verification": "awaiting",

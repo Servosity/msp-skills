@@ -273,9 +273,9 @@
     "released_hash": "sha256:e8515b052d7571645950260b45dc475e241da792dad9df8c729eefc100f6f3a7"
   },
   "dropsuite": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.5",
-    "latest_tag": "dropsuite-v0.1.4",
+    "latest_tag": "dropsuite-v0.1.5",
     "current_hash": "sha256:17bd6d5ca917b183466663afbe49f9df982247bef2c75e08339099e3f8fa2982",
     "released_hash": "sha256:17bd6d5ca917b183466663afbe49f9df982247bef2c75e08339099e3f8fa2982"
   },

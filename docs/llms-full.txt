@@ -1476,7 +1476,7 @@ Governance: The skill reads your Domotz fleet - Collectors, devices, variables, 
 
 Page: [Dropsuite](https://msp-skills.compoundingteams.com/skills/dropsuite.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dropsuite-v0.1.4/skills/dropsuite/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dropsuite-v0.1.5/skills/dropsuite/install.sh)
 
 Selling Dropsuite backup to a book of clients? Ask your AI "what is failing or stale across my clients," "which users are not backed up yet," or "do my seat counts match what I invoice" and get one answer instead of opening each organization in the partner portal. One reseller credential resolves every client's token, and health snapshots plus a restore-test ledger build dated evidence the API does not keep.
 
