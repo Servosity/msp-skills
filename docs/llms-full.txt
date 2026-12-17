@@ -1716,7 +1716,7 @@ Governance: The skill reads your Synthesize accounts, services, mappings, integr
 
 Page: [HaloPSA](https://msp-skills.compoundingteams.com/skills/halopsa.md)
 Verification: Live-verified by Servosity (maintainer) (2026-06-05)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.sh)
 
 MSPs run HaloPSA as the service desk - tickets, SLAs, contracts, and the queue that never stops. Ask your AI "what's about to breach SLA," "who's overloaded," or "what's the whole story for this client," and get an answer the portal can't compose in one shot: cross-entity rollups across tickets, clients, contracts, time, and assets, joined offline in one query instead of clicking through five tabs. A local SQLite mirror means QBR-time questions don't hit rate limits.
 
@@ -1826,7 +1826,7 @@ Governance: The skill drives the hubspot-cli and hubspot-mcp binaries, authentic
 
 Page: [Hudu](https://msp-skills.compoundingteams.com/skills/hudu.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-07-17)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hudu-v0.1.21/skills/hudu/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/hudu-v0.1.22/skills/hudu/install.sh)
 
 Ask in plain English which clients have the worst documentation, which vault passwords are overdue for rotation, and what SSL certs, domains, or warranties expire next - across every company at once. Hudu plus your AI agent reads a local mirror of your whole instance, so the hygiene questions the portal makes you click through company by company become one instant, reproducible answer.
 
@@ -1860,7 +1860,7 @@ Governance: The skill reads everything over a local mirror - audits, search, res
 
 Page: [Huntress](https://msp-skills.compoundingteams.com/skills/huntress.md)
 Verification: Live-verified by @Xenith-B (MSP) (2026-06-26)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.17/skills/huntress/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/huntress-v0.1.18/skills/huntress/install.sh)
 
 Ask "which Huntress incidents are oldest across all my clients?" and get one age-sorted queue spanning every organization - the cross-tenant view the per-org portal never shows. Triage incidents fleet-wide, find coverage gaps and dark agents, reconcile invoiced seats against deployed agents, and trace an indicator's blast radius across your whole account, in plain English, from one local mirror.
 

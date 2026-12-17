@@ -37,7 +37,7 @@ Claude Code reads each SKILL.md, runs the installer (which drops the CLI + MCP b
 If you'd rather see what's running:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.26/skills/halopsa/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.27/skills/halopsa/install.sh)
 bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/servosity-v0.6.18/skills/servosity/install.sh)
 ```
 

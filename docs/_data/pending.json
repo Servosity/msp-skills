@@ -322,9 +322,9 @@
     "released_hash": "sha256:137b214cbf57b55b06ceace085f5987bb21b9d43b232d2f0a9c64265c3ae4a0d"
   },
   "halopsa": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.2.27",
-    "latest_tag": "halopsa-v0.2.26",
+    "latest_tag": "halopsa-v0.2.27",
     "current_hash": "sha256:6fc3b9ee908c999c1fcb00d631faf3e46781e5ae2f12fe1953c516ad68e5ea2c",
     "released_hash": "sha256:6fc3b9ee908c999c1fcb00d631faf3e46781e5ae2f12fe1953c516ad68e5ea2c"
   },
@@ -343,16 +343,16 @@
     "released_hash": "sha256:9c0000d41bfd4a9cdc08e6798f6249c1d80d3284fc206faad409c434a2a3781e"
   },
   "hudu": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.22",
-    "latest_tag": "hudu-v0.1.21",
+    "latest_tag": "hudu-v0.1.22",
     "current_hash": "sha256:202ada39426fd81515e5e76c5d20fa4753150eb4149820d417d34b4778c43e84",
     "released_hash": "sha256:202ada39426fd81515e5e76c5d20fa4753150eb4149820d417d34b4778c43e84"
   },
   "huntress": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.18",
-    "latest_tag": "huntress-v0.1.17",
+    "latest_tag": "huntress-v0.1.18",
     "current_hash": "sha256:c58af02979eef7b89fb65ae17d48303ddebfc7da47a67039fe966f4e93c9d2ec",
     "released_hash": "sha256:c58af02979eef7b89fb65ae17d48303ddebfc7da47a67039fe966f4e93c9d2ec"
   },
