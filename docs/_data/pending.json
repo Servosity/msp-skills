@@ -7,9 +7,9 @@
     "released_hash": "sha256:809adc0c220a246dbb76e4a87b35f087249d19bdbec7ae3f186ecc619bc2acdf"
   },
   "acronis": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "acronis-v0.1.13",
+    "latest_tag": "acronis-v0.1.14",
     "current_hash": "sha256:99b813e6cb2babaae40f7001ac8dedafd17f1fcbc2a28268530e36654182725f",
     "released_hash": "sha256:99b813e6cb2babaae40f7001ac8dedafd17f1fcbc2a28268530e36654182725f"
   },

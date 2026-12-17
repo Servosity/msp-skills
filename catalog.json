@@ -56,7 +56,7 @@
       "vendor": "Acronis",
       "vendor_trademark_owner": "Acronis International GmbH",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.14/skills/acronis/install.sh)",
       "install_mcp_doc": "skills/acronis/mcp-install.md",
       "description": "The first real CLI for the Acronis Cyber Protect Cloud platform \u2014 every tenant, agent, and usage metric mirrored locally, with cross-tenant rollups no single API call returns.",
       "verification": "live-verified",

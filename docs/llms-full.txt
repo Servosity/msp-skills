@@ -76,7 +76,7 @@ Governance: The skill authenticates with a single ABNORMAL_API_TOKEN scoped to y
 
 Page: [Acronis Cyber Protect Cloud](https://msp-skills.compoundingteams.com/skills/acronis.md)
 Verification: Live-verified by @asterisk79 (MSP) (2026-09-11)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.13/skills/acronis/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.14/skills/acronis/install.sh)
 
 MSPs run Acronis Cyber Protect Cloud across dozens of customer tenants, but its partner dashboards report one tenant at a time. Ask your AI "whose backups failed last night," "which agents went offline," or "where am I billing for protection that isn't running," and get the cross-tenant answer in one table - computed offline from a local mirror, not six console drill-downs or a month-end CSV export.
 
