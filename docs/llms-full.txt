@@ -2304,7 +2304,7 @@ Governance: Read commands - every MRR, retention, cohort, triage, and reconcile 
 
 Page: [Microsoft Graph](https://msp-skills.compoundingteams.com/skills/microsoft-graph.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.13/skills/microsoft-graph/install.sh)
 
 Microsoft retires the Graph CLI (mgc) on August 28, 2026 and points admins at the heavier PowerShell SDK. This is the lightweight successor: one cross-platform binary, no .NET or PowerShell runtime. Ask your AI "which M365 licenses are we wasting," "who holds privileged admin right now," or "what's new in Defender since yesterday," and get cross-tenant answers computed offline from a local SQLite mirror - one query instead of CSV exports and portal tab-hopping.
 

@@ -1300,7 +1300,7 @@
       "vendor": "Microsoft Graph",
       "vendor_trademark_owner": "Microsoft Corporation",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.12/skills/microsoft-graph/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.13/skills/microsoft-graph/install.sh)",
       "install_mcp_doc": "skills/microsoft-graph/mcp-install.md",
       "description": "The maintained single-binary successor to the retiring mgc \u2014 every MSP-relevant Microsoft Graph surface, plus an offline store that finds wasted licenses, privileged-access risks, and stale devices no single API call can.",
       "verification": "awaiting",

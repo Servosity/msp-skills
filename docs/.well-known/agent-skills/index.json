@@ -440,7 +440,7 @@
       "type": "skill-md",
       "description": "The maintained single-binary successor to the retiring mgc - every MSP-relevant Microsoft Graph surface, plus an offline store that finds wasted licenses, privileged-access risks, over-privileged third-party app consents, and stale devices no single API call can. Trigger phrases: `find unused microsoft 365 licenses`, `who has global admin in this tenant`, `audit third-party app consent`, `which apps can read our mail`, `triage microsoft defender alerts`, `list non-compliant intune devices`, `microsoft graph tenant snapshot`, `list teams phone numbers`, `download my teams meeting transcript`, `use microsoft-graph`, `run microsoft-graph`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/microsoft-graph/SKILL.md",
-      "digest": "sha256:c87604dc55d7cebf601d22b0ea480b1913041cd2192a08f6d97f2f718ab54b46"
+      "digest": "sha256:f0b0a2090b515a78e4dd728322e80d90e649b1198f697781b078436e93033845"
     },
     {
       "name": "mimecast",
