@@ -115,7 +115,7 @@ func newNovelUsagesSnapshotCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath, "usages")
 			if err != nil {
 				return err
 			}
@@ -279,7 +279,7 @@ func newNovelUsagesDriftCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath) // reads stored snapshots, not current usages
 			if err != nil {
 				return err
 			}

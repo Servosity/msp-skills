@@ -196,7 +196,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath, "task-manager", "clients", "usages", "users", "offering_items")
 			if err != nil {
 				return err
 			}

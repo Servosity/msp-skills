@@ -120,7 +120,7 @@ func newNovelHealthCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath, "task-manager")
 			if err != nil {
 				return err
 			}

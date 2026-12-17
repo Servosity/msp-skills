@@ -151,7 +151,7 @@ No. The console stays best for configuring protection plans and running restores
 
 ### When can I trust partner-wide backup rollups?
 
-After an unfiltered acronis-cli sync --full succeeds. Failed, denied, malformed, or truncated resources cause a nonzero exit, and rollups refuse incomplete mirrors. Task tenant filters scan all pages and match exact UUIDs locally. Unmatched legacy agent tenant IDs are reported as a gap, not zero agents; the partner's live re-test remains necessary.
+After an unfiltered acronis-cli sync --full succeeds. Failed, denied, malformed, or truncated resources cause a nonzero exit, and each rollup refuses only when a resource it reads did not finish cleanly, naming that resource. Task tenant filters scan all pages and match exact UUIDs locally. Unmatched legacy agent tenant IDs are reported as a gap, not zero agents; the partner's live re-test remains necessary.
 
 ## More Backup/DR connectors
 

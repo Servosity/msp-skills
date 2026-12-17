@@ -173,7 +173,7 @@
     },
     {
      "file": "cli/internal/cli/novel_helpers.go",
-     "contains": "acronisRequireCompleteMirror(db)"
+     "contains": "acronisRequireCompleteMirror(db, needs...)"
     },
     {
      "file": "cli/internal/store/store.go",
@@ -2121,6 +2121,156 @@
     {
      "file": "cli/internal/cli/preview_process_test.go",
      "contains": "func TestPreviewProcessLeavesHomeEmpty(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "rollup-completeness-per-resource",
+   "class": "partner-sync-contract",
+   "summary": "An unfiltered full sync records each resource that finished with no error and no warning (acronis_mirror_resources) BEFORE it reports the failures, and each rollup checks only the resources it reads plus tenants and agents (openNovelDB needs).",
+   "why": "Issue #783: acronis_mirror_state.complete was all-or-nothing, so on a large partner one resource no rollup reads (activities timing out) or a vendor-shape bug (users) blocked every rollup forever. The record must be written before sync returns 'sync incomplete', which is in generated sync.go; a reprint moves it back after the error and rollups refuse again while build and tests of the store helpers stay green. TestAcronisPartnerSync/activities fails if it regresses.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: per-resource completeness is connector policy; keep as a hand-fix.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "var cleanResources []string",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "cleanResources = append(cleanResources, res.Resource)",
+     "min_count": 2,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if err := acronisSetMirrorState(db, errCount == 0 && warnCount == 0, cleanResources...); err != nil {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/novel_helpers.go",
+     "contains": "func openNovelDB(cmd *cobra.Command, dbPath string, needs ...string) (*store.Store, error) {",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "acronis-unpaged-tenant-lists",
+   "class": "partner-sync-contract",
+   "summary": "Per-tenant users and offering_items are synced as single unpaginated responses; the tenant users list (bare user UUIDs) is stored as {\"id\": uuid}; an unpaginated list that names a next cursor is refused.",
+   "why": "Issue #783: Acronis documents no limit/after on /tenants/{id}/users and /tenants/{id}/offering_items, and the users list is an array of UUID strings, not user objects (the spec says objects). The generated sync paginated both, so every tenant with 100+ offering items warned pagination_cursor_missing and users stored 0 rows and failed. Edits are in generated sync.go (resourceSupportsPagination, the acronisDependentPage call in syncOneParent).",
+   "status": "active",
+   "spec_encode_followup": "Spec: drop limit/after from GET /tenants/{tenant_id}/users and declare items as UUID strings; then the users mapping can move to the spec.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "case \"tenants\", \"agent-manager\":\n\t\treturn true",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "not_contains": "case \"tenants\", \"agent-manager\", \"offering_items\":"
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if items, err = acronisDependentPage(dep.Name, data, items, nextCursor, hasMore); err != nil {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if maxPages > 0 && pagesFetched >= maxPages && resourceSupportsPagination(dep.Name) {",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "dependent-failure-sync-error",
+   "class": "generated-runtime",
+   "summary": "Every per-tenant failure in syncOneParent (malformed page, incomplete pagination, records not stored, and the existing sites) and the no-primary-key aggregate emit a sync_error event naming the reason.",
+   "why": "Issue #783: users failed on every run with no sync_error, so the operator saw only 'failed'. Both paths are in generated sync.go.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: every syncResult.Err path should emit sync_error in machine mode.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "fmt.Fprintln(syncEvents, syncErrorJSON(dep.Name, parentID, rep.failure))",
+     "min_count": 10,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "activities-timeout-shrink",
+   "class": "partner-sync-contract",
+   "summary": "A task-manager-v2-activities page that times out is retried at the same cursor with half the page size, down to 10 (sync_warning page_timeout_retry).",
+   "why": "Issue #783: on a large ca01 partner the activities endpoint takes longer than the 60s --timeout on the same cursor every run, and the client retry budget (1 minute) never retries it. Edits are in generated sync.go (pageLimitCap in syncResource).",
+   "status": "active",
+   "spec_encode_followup": "None; vendor latency workaround.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "pageLimitCap := 0",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if smaller, ok := acronisActivitiesShrink(ctx, resource, err, pageSize.limit); ok {",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "mcp-write-tools-static-destructive",
+   "class": "mcp-write-confirmation",
+   "summary": "The six POST tools the press annotated destructiveHint=false (agent update force, clients/reports/tenants create, idp token request/revoke) carry destructiveHint=true in tools.go itself.",
+   "why": "markWriteToolsDestructive already marks them at runtime (mcp-write-tools-destructive), but the security gate's mcp-surface rule reads tools.go, so acronis sat in security_gate_baseline.json (#724). Removing it there means a reprint that restores destructiveHint=false fails the gate in CI.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: emit destructiveHint=true on every non-read-only tool (drafted with mcp-write-tools-destructive).",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "mcplib.NewTool(\"agent-manager_force-agent-update\",\n\t\t\tmcplib.WithDescription(\"Launch a forced agent update bypassing maintenance windows for specified agents. Required: agent_ids. Returns the new AgentManagerForceAgentUpdateResponse.\"),\n\t\t\tmcplib.WithString(\"agent_ids\", mcplib.Required(), mcplib.Description(\"List of agent IDs to force update\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "mcplib.NewTool(\"clients_create\",\n\t\t\tmcplib.WithDescription(\"Create a new OAuth2 client credential for API authentication. Required: tenant_id, type. Optional: data. Returns the new Client.\"),\n\t\t\tmcplib.WithObject(\"data\", mcplib.Description(\"Data\")),\n\t\t\tmcplib.WithString(\"tenant_id\", mcplib.Required(), mcplib.Description(\"Tenant UUID to associate the client with\")),\n\t\t\tmcplib.WithString(\"type\", mcplib.Required(), mcplib.Description(\"Client type\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "mcplib.NewTool(\"idp_request-token\",\n\t\t\tmcplib.WithDescription(\"Request an OAuth2 access token using client credentials, authorization code, or other grant types. Required: grant_type. Optional: client_id, client_secret. Returns the new TokenResponse.\"),\n\t\t\tmcplib.WithString(\"client_id\", mcplib.Description(\"OAuth2 client identifier\")),\n\t\t\tmcplib.WithString(\"client_secret\", mcplib.Description(\"OAuth2 client secret\")),\n\t\t\tmcplib.WithString(\"grant_type\", mcplib.Required(), mcplib.Description(\"OAuth2 grant type\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "mcplib.NewTool(\"idp_revoke-token\",\n\t\t\tmcplib.WithDescription(\"Revoke an OAuth2 access or refresh token. Required: token.\"),\n\t\t\tmcplib.WithString(\"token\", mcplib.Required(), mcplib.Description(\"Token to revoke\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "mcplib.NewTool(\"reports_create\",\n\t\t\tmcplib.WithDescription(\"Create a scheduled or on-demand usage report configuration. Optional: parameters, schedule. Returns the new Report.\"),\n\t\t\tmcplib.WithObject(\"parameters\", mcplib.Description(\"Parameters\")),\n\t\t\tmcplib.WithObject(\"schedule\", mcplib.Description(\"Schedule\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "mcplib.NewTool(\"tenants_create\",\n\t\t\tmcplib.WithDescription(\"Create a new tenant as a child of an existing tenant. Required: kind, name, parent_id. Optional: contact, enabled. Returns the new Tenant.\"),\n\t\t\tmcplib.WithString(\"contact-address1\", mcplib.Description(\"Address1\")),\n\t\t\tmcplib.WithString(\"contact-city\", mcplib.Description(\"City\")),\n\t\t\tmcplib.WithString(\"contact-country\", mcplib.Description(\"Country\")),\n\t\t\tmcplib.WithString(\"contact-email\", mcplib.Description(\"Email\")),\n\t\t\tmcplib.WithString(\"contact-firstname\", mcplib.Description(\"Firstname\")),\n\t\t\tmcplib.WithString(\"contact-lastname\", mcplib.Description(\"Lastname\")),\n\t\t\tmcplib.WithString(\"contact-phone\", mcplib.Description(\"Phone\")),\n\t\t\tmcplib.WithBoolean(\"enabled\", mcplib.Description(\"Whether the tenant should be enabled\")),\n\t\t\tmcplib.WithString(\"kind\", mcplib.Required(), mcplib.Description(\"Tenant type\")),\n\t\t\tmcplib.WithString(\"name\", mcplib.Required(), mcplib.Description(\"Tenant display name\")),\n\t\t\tmcplib.WithString(\"parent_id\", mcplib.Required(), mcplib.Description(\"Parent tenant UUID\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
      "min_count": 1,
      "code_only": true
     }

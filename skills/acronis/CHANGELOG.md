@@ -4,6 +4,23 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.14] - 2026-12-17
+
+### Fixed
+- **Rollups work on a large partner even when one resource does not sync cleanly** (reported by @RFolmes, [#783](https://github.com/Servosity/msp-skills/issues/783)). `sync --full` still exits non-zero when any resource fails or warns, but it now records which resources finished cleanly, and each rollup checks only what it reads, plus tenants and agents. `health`, `failures`, `freshness` and `alerts repeat` need tasks; `coverage` needs tasks and offering items; `tree` needs users; `tenants audit` needs users, clients and offering items; `customer` needs tasks, users, clients, usages and offering items; `reconcile usages` needs usages and offering items; `tenants offering-items inventory` needs offering items; `usages snapshot` needs usages; `agents stale`, `agents compliance` and `usages drift` (which reads stored snapshots) need nothing more. An activities timeout no longer blocks `health`. A refusal names the resources that are missing.
+- **Tenant users sync.** Acronis lists a tenant's users as bare user IDs, not user objects, so every tenant stored 0 users and the `users` resource failed on every run. Each ID is now stored with its tenant, so the user counts in `tree`, `customer` and `tenants audit` are filled in (#783).
+- **No false truncation warning on offering items.** The per-tenant users and offering-items lists are single, unpaginated responses. Any tenant with 100 or more offering items used to warn `pagination_cursor_missing` and mark the mirror incomplete; those lists are now read whole. If Acronis ever returns a next-page cursor on them, the sync fails that tenant instead of storing a partial list (#783).
+- **Slow activities pages are retried with smaller pages.** When an activities page times out, `sync` retries the same position with half the page size, down to 10 (100, 50, 25, 12, 10), and logs a `page_timeout_retry` warning. It used to fail at the same cursor on every run (#783).
+- **A failed per-tenant resource says why.** It now emits a `sync_error` event with the reason; before, it was only listed as failed (#783).
+- Brings in fixes from newer CLI Printing Press releases to search, pagination, dry-run previews, `doctor`, error output and command handling. The fixes this connector carries are listed in its `handfixes.json`.
+
+### Security
+- **Built with Go 1.26.12**, which fixes the standard-library advisories [GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037), [GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039), [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049), [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052).
+- Updated the MCP library `mcp-go` to v1.8.0, with its `golang.org/x` dependencies.
+- **Every MCP tool that can change vendor data is marked destructive.** An MCP client that honours the `destructiveHint` annotation asks before it runs one. This includes `agent-manager_force-agent-update`, `clients_create`, `reports_create`, `tenants_create` and the token request and revoke tools.
+- **A saved run-profile store that other users can change is refused.** `--profile` reads `profiles.json` through the same permission check as the config file, on the current and the legacy path.
+- The MCP setup examples use `ACRONIS_MCP_READ_ONLY=1` for read-only access. To enable writes, set `ACRONIS_MCP_READ_ONLY=0` and restart your MCP host. Existing configurations that omit this setting keep their current tools.
+
 ## [0.1.13] - 2026-11-11
 
 ### Fixed
