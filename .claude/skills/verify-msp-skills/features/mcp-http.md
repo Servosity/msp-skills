@@ -95,9 +95,13 @@ Preconditions:
   reprint that keeps a connector stdio-only, refresh its hash in
   `REVIEWED_STDIO_ONLY` only once its source is reviewed again.
 - `tools/maintainer/verify_watch.py` treats an mcp-http SKIP as expected only
-  where `http_surfaces()` reads the connector's source as stdio-only (no
-  mcp-go HTTP server in production Go code, an `-mcp` entrypoint calling
-  `ServeStdio`); anywhere else, or when it cannot tell, the SKIP is flagged.
+  where `http_surfaces()` proves the connector's source has the reviewed
+  stdio-only shape: every directory under `cli/` walked and every file read
+  (no error, no symlink), nothing in production Go code that serves or
+  listens except one `server.ServeStdio(` in the `-mcp` entrypoint, and that
+  entrypoint importing only the standard library (never `net`, `os/exec`),
+  mcp-go's `server` and `mcp` packages and the connector's own module.
+  Anywhere else, or when it cannot tell, the SKIP is flagged.
 - Every 4.35.x HTTP build also refuses a token under 32 characters, requires
   TLS off loopback, and checks `Origin` before the bearer (a foreign `Origin`
   with no token is 403). The harness uses a 64-hex token on loopback and does

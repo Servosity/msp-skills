@@ -50,6 +50,7 @@ import argparse
 import datetime as dt
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -155,35 +156,96 @@ def write_surfaces(root: Path) -> dict[str, bool]:
     return out
 
 
-# mcp-go's network servers. Any of them anywhere in a connector's production Go
-# source means it can serve MCP over HTTP.
-_HTTP_SERVER = re.compile(r"\b(?:NewStreamableHTTPServer|NewSSEServer)\b")
-_SERVE_STDIO = re.compile(r"\bServeStdio\(")
+# Positive evidence of an HTTP MCP server: mcp-go's constructors, from any
+# package (servertest.NewTestStreamableHTTPServer included).
+_HTTP_MCP = re.compile(r"StreamableHTTP|SSEServer")
+# Anything that serves or listens: a source that names one of these is never
+# read as stdio-only, whatever else it does.
+_SERVES = re.compile(r"\bServe\w*\(|\bListen\w*\(|ServeHTTP\b|\bhttp\.Server\b|\bhttptest\.|\bnet\.Listen")
+_IMPORT_BLOCK = re.compile(r"^import\s*\((.*?)^\)", re.M | re.S)
+_IMPORT_ONE = re.compile(r'^import\s+(?:[\w.]+\s+)?"([^"]+)"', re.M)
+_IMPORT_PATH = re.compile(r'"([^"]+)"')
+_GO_MODULE = re.compile(r"^module\s+(\S+)", re.M)
+# Third-party packages the reviewed stdio-only entrypoint (levelio, n-central at
+# press 4.35.6, main.go plus the secret-funnel hand-fix) imports besides the
+# connector's own module. The standard library is allowed except the packages
+# that can listen or hand the process to something that does.
+STDIO_ENTRY_IMPORTS = frozenset({"github.com/mark3labs/mcp-go/server", "github.com/mark3labs/mcp-go/mcp"})
+STDIO_ENTRY_DENIED_STD = ("net", "os/exec", "plugin", "syscall", "unsafe")
+
+
+def _stdio_entry_import_ok(imp: str, own: str) -> bool:
+    if imp == own or imp.startswith(own + "/") or imp in STDIO_ENTRY_IMPORTS:
+        return True
+    if "." in imp.split("/", 1)[0]:
+        return False  # any other third-party package
+    return not any(imp == d or imp.startswith(d + "/") for d in STDIO_ENTRY_DENIED_STD)
+
+
+def _go_imports(src: str) -> list[str]:
+    out = [m.group(1) for m in _IMPORT_ONE.finditer(src)]
+    for block in _IMPORT_BLOCK.findall(src):
+        out += _IMPORT_PATH.findall(block)
+    return out
+
+
+def http_surface(cli: Path) -> bool | None:
+    """Whether one connector's MCP server can serve HTTP, from its source:
+    True, False, or None (unknown). The press compiles the http transport in
+    only when the spec opts in or resolves it (cli-printing-press
+    MCPConfig.Transport, DefaultRemoteTransportEndpointThreshold), so a press
+    version alone does not promise feature 3: levelio and n-central at 4.35.6
+    are stdio-only.
+
+    True: some production .go file (never a _test.go) names an mcp-go HTTP
+    server (StreamableHTTP, SSEServer). False only for the reviewed
+    stdio-only shape, proved positively: every directory under cli/ was
+    walked and every .go file read (any error, or any symlink, is unknown);
+    no production file names anything that serves or listens except one
+    server.ServeStdio( call in a cli/cmd/*-mcp entrypoint; and that
+    entrypoint imports nothing but the standard library (never net, os/exec,
+    plugin, syscall or unsafe), mcp-go's server and mcp packages and the
+    connector's own module (read from cli/go.mod). Anything else is None."""
+    failed: list[OSError] = []
+    files: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(cli, onerror=failed.append):
+        here = Path(dirpath)
+        for name in dirnames + filenames:
+            if (here / name).is_symlink():
+                return None
+        files += [here / n for n in filenames if n.endswith(".go") and not n.endswith("_test.go")]
+    if failed:
+        return None
+    try:
+        srcs = {f: f.read_text(encoding="utf-8") for f in sorted(files)}
+        module = _GO_MODULE.search((cli / "go.mod").read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return None
+    if any(_HTTP_MCP.search(t) for t in srcs.values()):
+        return True
+    if not module:
+        return None
+    entry = {f: t for f, t in srcs.items() if f.parent.parent == cli / "cmd" and f.parent.name.endswith("-mcp")}
+    serves = [(f, m.group(0)) for f, t in srcs.items() for m in _SERVES.finditer(t)]
+    if (len(serves) != 1 or serves[0][0] not in entry or serves[0][1] != "ServeStdio("
+            or len(re.findall(r"\bserver\.ServeStdio\(", entry[serves[0][0]])) != 1):
+        return None
+    own = module.group(1)
+    for t in entry.values():
+        for imp in _go_imports(t):
+            if not _stdio_entry_import_ok(imp, own):
+                return None
+    return False
 
 
 def http_surfaces(root: Path) -> dict[str, bool]:
-    """{slug: its MCP server can serve HTTP} for every connector whose answer is
-    readable from source. The press compiles the http transport in only when the
-    spec opts in or resolves it (cli-printing-press MCPConfig.Transport,
-    DefaultRemoteTransportEndpointThreshold), so a press version alone does not
-    promise feature 3: levelio and n-central at 4.35.6 are stdio-only.
-
-    True: some production .go file (never a _test.go) under cli/ starts an
-    mcp-go HTTP server. False: none does, and a cli/cmd/*-mcp entrypoint calls
-    ServeStdio. Anything else (no entrypoint, unreadable source) is left out as
-    unknown, so an mcp-http SKIP on it is flagged."""
+    """{slug: http_surface(cli)} for every connector whose answer is known.
+    A slug left out is unknown, so an mcp-http SKIP on it is flagged."""
     out: dict[str, bool] = {}
     for cli in sorted((root / "skills").glob("*/cli")):
-        try:
-            prod = [f for f in sorted(cli.rglob("*.go")) if not f.name.endswith("_test.go")]
-            if any(_HTTP_SERVER.search(f.read_text(encoding="utf-8", errors="replace")) for f in prod):
-                out[cli.parent.name] = True
-                continue
-            entry = [f for f in prod if f.parent.parent == cli / "cmd" and f.parent.name.endswith("-mcp")]
-            if any(_SERVE_STDIO.search(f.read_text(encoding="utf-8", errors="replace")) for f in entry):
-                out[cli.parent.name] = False
-        except OSError:
-            continue
+        got = http_surface(cli)
+        if got is not None:
+            out[cli.parent.name] = got
     return out
 
 
@@ -1164,6 +1226,104 @@ def run(args) -> int:
     return 1 if problems else 0
 
 
+def _http_surface_self_test(expect) -> None:
+    """http_surfaces() both ways. False needs the reviewed stdio-only shape;
+    every way that shape can fail to be proved is unknown (left out), never
+    stdio-only."""
+    print("http_surfaces (stdio-only is proved positively; anything else is HTTP or unknown):")
+    gomod = "module {slug}-pp-cli\n\ngo 1.26\n"
+    main = ('package main\n\nimport (\n\t"fmt"\n\t"os"\n\n\t"github.com/mark3labs/mcp-go/server"\n'
+            '\t"{slug}-pp-cli/internal/cli"\n{extra_imports})\n\n'
+            'func main() {{\n\t_ = cli.Bind()\n{extra_calls}\tif err := server.ServeStdio(s); err != nil {{\n'
+            '\t\tfmt.Fprintln(os.Stderr, err)\n\t}}\n}}\n')
+    funnel = ('package main\n\nimport (\n\t"context"\n\t"encoding/json"\n\n'
+              '\tmcplib "github.com/mark3labs/mcp-go/mcp"\n\t"{slug}-pp-cli/internal/cliutil"\n)\n')
+    client = 'package client\n\nimport "net/http"\n\nvar c = &http.Client{}\n'
+
+    def tree(slug, extra_imports="", extra_calls="", more=None, with_gomod=True, with_funnel=True):
+        files = {f"cmd/{slug}-mcp/main.go": main.format(slug=slug, extra_imports=extra_imports,
+                                                         extra_calls=extra_calls),
+                 "internal/client/client.go": client}
+        if with_funnel:
+            files[f"cmd/{slug}-mcp/secret_funnel_mcp.go"] = funnel.format(slug=slug)
+        if with_gomod:
+            files["go.mod"] = gomod.format(slug=slug)
+        files.update(more or {})
+        return files
+
+    cases = {
+        # The reviewed shape (levelio, n-central at 4.35.6).
+        "stdio": (tree("stdio"), False),
+        "stdio-test-http": (tree("stdio-test-http", more={
+            "cmd/stdio-test-http-mcp/main_test.go": "package main\nvar _ = server.NewStreamableHTTPServer(s)\n"}),
+            False),
+        "h-main": (tree("h-main", extra_calls="\t_ = server.NewStreamableHTTPServer(s)\n"), True),
+        "h-elsewhere": (tree("h-elsewhere", more={"internal/mcp/serve.go": "package mcp\nvar x = server.NewSSEServer(s)\n"}),
+                        True),
+        # A dependency's constructor (mcp-go's servertest) serves HTTP too.
+        "h-dependency-ctor": (tree("h-dependency-ctor",
+                                   extra_imports='\t"github.com/mark3labs/mcp-go/server/servertest"\n',
+                                   extra_calls="\t_ = servertest.NewTestStreamableHTTPServer(s)\n"), True),
+        # Anything that listens or serves, anywhere in production source.
+        "listener-elsewhere": (tree("listener-elsewhere", more={
+            "internal/admin/admin.go": 'package admin\n\nimport "net/http"\n\nfunc Run() { _ = http.ListenAndServe(":1", nil) }\n'}),
+            None),
+        "net-listen": (tree("net-listen", more={
+            "internal/admin/admin.go": 'package admin\n\nimport "net"\n\nfunc Run() { _, _ = net.Listen("tcp", ":1") }\n'}), None),
+        "http-server-struct": (tree("http-server-struct", more={
+            "internal/admin/admin.go": 'package admin\n\nimport "net/http"\n\nvar s = &http.Server{}\n'}), None),
+        "second-serve": (tree("second-serve", extra_calls="\tgo server.ServeStdio(s)\n"), None),
+        # An entrypoint that hands the server to an unreviewed package.
+        "external-import": (tree("external-import", extra_imports='\t"example.com/mcphttp"\n',
+                                 extra_calls="\tmcphttp.Run(s)\n"), None),
+        "net-import": (tree("net-import", extra_imports='\t"net"\n'), None),
+        "no-gomod": (tree("no-gomod", with_gomod=False), None),
+        "no-entry": ({"go.mod": gomod.format(slug="no-entry"), "internal/mcp/tools.go": "package mcp\n"}, None),
+        "stdio-in-cli-cmd": ({"go.mod": gomod.format(slug="stdio-in-cli-cmd"),
+                              "cmd/stdio-in-cli-cmd-cli/main.go": "package main\nfunc main() { server.ServeStdio(s) }\n"},
+                             None),
+    }
+    with tempfile.TemporaryDirectory(prefix="verify-watch-hs-") as td:
+        sk = Path(td) / "skills"
+        for slug, (files, _) in cases.items():
+            for rel, text in files.items():
+                f = sk / slug / "cli" / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(text, encoding="utf-8")
+        # A package the walk cannot read: the HTTP server inside it must not
+        # vanish into a stdio-only verdict (Path.rglob ignores the error).
+        hidden = sk / "unreadable" / "cli" / "internal" / "transport"
+        for rel, text in tree("unreadable", extra_imports='\t"unreadable-pp-cli/internal/transport"\n',
+                              extra_calls="\ttransport.Start(s)\n").items():
+            f = sk / "unreadable" / "cli" / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+        hidden.mkdir(parents=True)
+        (hidden / "serve.go").write_text("package transport\nfunc Start(s any) { _ = server.NewStreamableHTTPServer(s) }\n",
+                                         encoding="utf-8")
+        # A symlinked package: os.walk does not descend into it, so it is unknown.
+        for rel, text in tree("symlinked").items():
+            f = sk / "symlinked" / "cli" / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+        (sk / "symlinked" / "cli" / "internal" / "transport").symlink_to(hidden, target_is_directory=True)
+        hidden.chmod(0)
+        try:
+            unreadable_ok = not os.access(hidden, os.R_OK)
+            hs = http_surfaces(Path(td))
+        finally:
+            hidden.chmod(0o700)
+    for slug, (_, want) in cases.items():
+        got = hs.get(slug)
+        expect(got is want, f"http_surfaces {slug}: {got} (want {want}; None = left out, so a SKIP stays flagged)")
+    if unreadable_ok:
+        expect(hs.get("unreadable") is None,
+               f"http_surfaces unreadable: {hs.get('unreadable')} (want None: a directory the walk cannot read)")
+    else:
+        print("  skip an unreadable directory: this user reads a mode-000 directory (root)")
+    expect(hs.get("symlinked") is None, f"http_surfaces symlinked: {hs.get('symlinked')} (want None: a symlink in cli/)")
+
+
 def self_test() -> int:
     bad: list[str] = []
 
@@ -1281,29 +1441,7 @@ def self_test() -> int:
         expect("s-test-only" not in ws and "no-mcp-dir" not in ws and "s-no-tools" not in ws,
                "no production MCP source registering a tool (only a _test.go, no directory, no NewTool) -> unknown")
         expect("bad" not in ws, "an unreadable tools manifest -> unknown (left out, so a SKIP fails closed)")
-    with tempfile.TemporaryDirectory(prefix="verify-watch-hs-") as td:
-        sk = Path(td) / "skills"
-        stdio_main = "package main\nfunc main() { server.ServeStdio(s) }\n"
-        http_main = stdio_main + "func h() { server.NewStreamableHTTPServer(s) }\n"
-        for slug, files in (("h-main", {"cmd/h-main-mcp/main.go": http_main}),
-                            ("h-elsewhere", {"cmd/h-elsewhere-mcp/main.go": stdio_main,
-                                             "internal/mcp/serve.go": "x := server.NewSSEServer(s)"}),
-                            ("stdio", {"cmd/stdio-mcp/main.go": stdio_main}),
-                            ("stdio-test-http", {"cmd/stdio-test-http-mcp/main.go": stdio_main,
-                                                 "cmd/stdio-test-http-mcp/main_test.go": http_main}),
-                            ("stdio-in-cli-cmd", {"cmd/stdio-in-cli-cmd-cli/main.go": stdio_main}),
-                            ("no-entry", {"internal/mcp/tools.go": "package mcp\n"})):
-            for rel, text in files.items():
-                f = sk / slug / "cli" / rel
-                f.parent.mkdir(parents=True, exist_ok=True)
-                f.write_text(text, encoding="utf-8")
-        hs = http_surfaces(Path(td))
-        expect(hs.get("h-main") is True and hs.get("h-elsewhere") is True,
-               "http_surfaces: an mcp-go HTTP server in the entrypoint or anywhere in production source -> HTTP")
-        expect(hs.get("stdio") is False and hs.get("stdio-test-http") is False,
-               "http_surfaces: an -mcp entrypoint serving stdio, no HTTP server outside _test.go -> stdio-only")
-        expect("stdio-in-cli-cmd" not in hs and "no-entry" not in hs,
-               "http_surfaces: no -mcp entrypoint calling ServeStdio -> unknown (left out, so a SKIP fails closed)")
+    _http_surface_self_test(expect)
     r = reasons(stamp_date=today - dt.timedelta(days=30))
     expect(len(r) == 1 and r[0].startswith("(d)"), "(d) stamp 30 days old -> stale")
     expect(reasons(stamp_date=today - dt.timedelta(days=29)) == [], "(d) stamp 29 days old -> silent")

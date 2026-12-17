@@ -1104,7 +1104,9 @@ def mcp_help_check(ctx: Ctx, hlp: dict) -> tuple[str, str]:
     if hlp["rc"] != 0:
         return FAIL, f"rc={hlp['rc']}"
     text = hlp["stdout"] + hlp["stderr"]
-    if re.search(r"^\s*-transport\b", text, re.M) and re.search(r"^\s*-addr\b", text, re.M):
+    # Whole flag tokens: Go's usage puts the flag name, then its type or the
+    # end of the line ("  -addr string", "  -verbose").
+    if re.search(r"^[ \t]*--?transport(?=[ \t]|$)", text, re.M) and re.search(r"^[ \t]*--?addr(?=[ \t]|$)", text, re.M):
         return PASS, "rc=0, lists -transport and -addr"
     if ctx.stdio_only_build:
         return PASS, "rc=0; reviewed stdio-only build: no flags, --help is ignored and stdio ends at end of input"
@@ -1760,6 +1762,9 @@ def mcp_help_self_test() -> int:
         ("flags listed, nonzero exit", 2, go_help, None, FAIL, "rc=2"),
         ("no help text, not a reviewed stdio-only build", 0, "", None, PASS, "no -transport and -addr"),
         ("flag names only in prose", 0, "use -transport http\n", None, PASS, "no -transport and -addr"),
+        ("flag prefixes only", 0, "  -transport-mode string\n  -addr-family string\n", None, PASS,
+         "no -transport and -addr"),
+        ("bool-style flags at end of line", 0, "  -transport\n  -addr\n", None, PASS, "lists -transport and -addr"),
         ("no flags, reviewed stdio-only build", 0, "", {"binary_sha256": "x"}, PASS, "stdio-only"),
         ("reviewed stdio-only build, nonzero exit", 1, "", {"binary_sha256": "x"}, FAIL, "rc=1"),
     ):
@@ -1768,6 +1773,62 @@ def mcp_help_self_test() -> int:
         ok = got == want and says in why
         bad += not ok
         print(f"  [{'PASS' if ok else 'FAIL'}] mcp --help, {label}: {got} {why!r} (want {want}, {says!r})")
+    return bad
+
+
+class _StubTools:
+    """A stdio session for read_only_self_test: lists `tools`, nothing else."""
+
+    def __init__(self, tools: list[dict]):
+        self.tools = tools
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def initialize(self) -> dict:
+        return {}
+
+    def list_tools(self) -> list[dict]:
+        return self.tools
+
+
+def read_only_self_test() -> int:
+    """Feature 5's judge and its counts, both ways, through f5_read_only with
+    stand-in sessions: a write tool dropped, a write tool kept and
+    re-annotated read-only (mcp:read-only-unless-flags), and switched listings
+    that must FAIL."""
+    ro = {"readOnlyHint": True}
+    tool = lambda name, hints: {"name": name, "annotations": hints}
+    default = [tool("list_things", ro), tool("delete_thing", {"readOnlyHint": False}),
+               tool("locate", {"readOnlyHint": False}), tool("unannotated", {})]
+    cases = (
+        ("one dropped, one re-annotated", [tool("list_things", ro), tool("locate", ro)], PASS,
+         ("drops 2 write tool(s) (delete_thing, unannotated)", "; 1 listed read-only instead (locate)",
+          "; 2 read-only tools remain")),
+        ("plain drop", [tool("list_things", ro)], PASS,
+         ("drops 3 write tool(s) (delete_thing, locate, unannotated); 1 read-only tools remain",)),
+        ("a write tool still listed", [tool("list_things", ro), tool("delete_thing", {"readOnlyHint": False})], FAIL,
+         ("still lists 1 write tool(s): delete_thing",)),
+        ("a re-listed tool left unannotated", [tool("list_things", ro), tool("locate", {})], FAIL,
+         ("still lists 1 write tool(s): locate",)),
+        ("empty switched listing", [], FAIL, ("lists no tools at all",)),
+    )
+    bad = 0
+    with tempfile.TemporaryDirectory(prefix="verify-ro-selftest-") as td:
+        for label, switched, want, says in cases:
+            var = "STUB_MCP_READ_ONLY"
+            ctx = argparse.Namespace(
+                names={"read_only": var, "read_only_from": "source"},
+                fdir=lambda name: Path(td) / label.replace(" ", "-") / name,
+                env=lambda **kw: dict(kw),
+                stdio=lambda name, d, env=None, sw=switched: _StubTools(sw if env and env.get(var) == "1" else default))
+            got = f5_read_only(ctx)
+            ok = got["verdict"] == want and all(x in got["reason"] for x in says)
+            bad += not ok
+            print(f"  [{'PASS' if ok else 'FAIL'}] read-only, {label}: {got['verdict']} {got['reason']!r} (want {want})")
     return bad
 
 
@@ -1825,6 +1886,7 @@ def self_test() -> int:
     bad += ncentral_self_test()
     bad += write_choice_self_test()
     bad += mcp_help_self_test()
+    bad += read_only_self_test()
     print("PASS: verify.py self-test" if not bad else f"FAIL: verify.py self-test ({bad} case(s))")
     return 0 if not bad else 1
 
