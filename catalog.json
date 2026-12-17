@@ -1543,7 +1543,7 @@
       "vendor": "Proxmox",
       "vendor_trademark_owner": "Proxmox Server Solutions GmbH",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.9/skills/proxmox/install.sh)",
       "install_mcp_doc": "skills/proxmox/mcp-install.md",
       "description": "Read-only Proxmox VE and Backup Server CLI that tells you, across every client cluster, which guests have a good, verified, recent restore point and which do not.",
       "verification": "awaiting",

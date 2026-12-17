@@ -531,7 +531,7 @@
       "type": "skill-md",
       "description": "Use when the user asks whether Proxmox VE or Proxmox Backup Server (PBS) backups are good across client clusters: which VMs are unprotected, stale or failed verification, what failed overnight, when a datastore fills, or which restore points exist. Read-only (GET-only) CLI and MCP server with per-guest backup verdicts. Trigger phrases: `are my proxmox backups good`, `which VMs are not backed up`, `check PBS verify failures`, `proxmox backup posture for all clients`, `when will the backup datastore fill up`, `use proxmox`, `run proxmox-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/proxmox/SKILL.md",
-      "digest": "sha256:2c578f835d2521f953ab2adc9d900b6f23c8a2613697d3a3a749f2349b80a3c2"
+      "digest": "sha256:2919be546d29ff628dd83ead600ffd5a3ce97b12d27c8c3745277b8c5ab3cbfa"
     },
     {
       "name": "prtg",

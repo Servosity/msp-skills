@@ -2776,7 +2776,7 @@ Governance: The skill reads your Proofpoint TAP threat data - SIEM click and mes
 
 Page: [Proxmox](https://msp-skills.compoundingteams.com/skills/proxmox.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.8/skills/proxmox/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/proxmox-v0.1.9/skills/proxmox/install.sh)
 
 Ask your AI "which client VMs don't have a good, recent, verified backup right now?" and get one row per guest across every client's Proxmox cluster: is it in an enabled job, how old is its newest real restore point, did Proxmox Backup Server verify it. Every request this skill sends to Proxmox is a read; it never starts, stops, restores or deletes anything.
 

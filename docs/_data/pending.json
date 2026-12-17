@@ -525,9 +525,9 @@
     "released_hash": "sha256:7c50823284045bf0f02a15123c0b9d6a8f2b73813a84cf9d03f577a4ff3af30a"
   },
   "proxmox": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.9",
-    "latest_tag": "proxmox-v0.1.8",
+    "latest_tag": "proxmox-v0.1.9",
     "current_hash": "sha256:16cf5b0927466c353f0ebab330c5b57c37a731d48658aaaa7807d9a917a3c7b7",
     "released_hash": "sha256:16cf5b0927466c353f0ebab330c5b57c37a731d48658aaaa7807d9a917a3c7b7"
   },
