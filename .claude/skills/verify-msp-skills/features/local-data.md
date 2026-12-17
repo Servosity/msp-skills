@@ -14,8 +14,9 @@ cache). A user must be able to see where (`doctor`), erase it
 
 ## How to get to it (user POV)
 
-- `<slug>-cli doctor --json` and read `paths.data.dir` (4.34) or the store's
-  `.db` path (older builds, for example `cache.db_path`).
+- `<slug>-cli doctor --json` and read `paths.data.dir` (press 4.27.1 builds
+  have it too), or the store's `.db` path on a build without it
+  (connectwise-manage: `cache.db_path`).
 - `<slug>-cli local-data purge`, then `<slug>-cli local-data purge --yes`.
 - `<PREFIX>_NO_LOCAL_DATA=1 <slug>-cli sync`, or the same variable in the MCP server's env block.
 

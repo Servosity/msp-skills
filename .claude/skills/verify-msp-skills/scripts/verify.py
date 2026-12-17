@@ -1003,7 +1003,7 @@ def combine(checks: dict[str, tuple[str, str]]) -> dict:
 
 def build(ctx: Ctx) -> None:
     d = ctx.fdir("build")
-    reviewed = reviewed_stdio_source(ctx)
+    source = built_source(ctx)
     cli_cmd, mcp_cmd = registry.cmd_dirs(ctx.slug)
     module = registry.module_path(ctx.slug)
     for name, cmd, ldflags in ((ctx.cli_name, cli_cmd, f"-s -w -X {module}/internal/cli.version={ctx.version}"),
@@ -1014,8 +1014,10 @@ def build(ctx: Ctx) -> None:
                                                   "rc": r.returncode, "stdout": r.stdout, "stderr": r.stderr})
         if r.returncode != 0:
             raise HarnessError(f"go build {cmd} failed: {tail(r.stderr)}")
-    if reviewed and reviewed == reviewed_stdio_source(ctx):
-        ctx.stdio_only_build = {**reviewed, "binary_sha256": sha256(ctx.build_dir / ctx.mcp_name)}
+    # The tree did not change while it was built: bind the binary to its hash,
+    # so feature 3's stdio-only proof (listed or not) names the code it proved.
+    if source and source == built_source(ctx):
+        ctx.stdio_only_build = {**source, "binary_sha256": sha256(ctx.build_dir / ctx.mcp_name)}
 
 
 def place_built(ctx: Ctx) -> None:
@@ -1082,7 +1084,7 @@ def f1_install(ctx: Ctx) -> dict:
         "--version": (PASS if ver["rc"] == 0 else FAIL,
                       f"rc={ver['rc']} {tail(ver['stdout'] or ver['stderr'], 1)}"
                       + ("" if ctx.version in ver["stdout"] else f" (manifest version {ctx.version} not shown)")),
-        "mcp --help": (PASS if hlp["rc"] == 0 else FAIL, f"rc={hlp['rc']}"),
+        "mcp --help": mcp_help_check(ctx, hlp),
         "doctor": (PASS if doc["rc"] == 0 and isinstance(report, dict) else FAIL,
                    f"rc={doc['rc']}, " + (f"{len(report)} report keys" if isinstance(report, dict)
                                           else "no JSON report")),
@@ -1093,6 +1095,25 @@ def f1_install(ctx: Ctx) -> dict:
 # --------------------------------------------------------------------------- #
 # Feature 2: MCP stdio surface.
 # --------------------------------------------------------------------------- #
+
+def mcp_help_check(ctx: Ctx, hlp: dict) -> tuple[str, str]:
+    """`<slug>-mcp --help` must exit 0; the reason records what it showed.
+    Whether the help listed the transport flags is recorded, not judged: a
+    reviewed stdio-only build (REVIEWED_STDIO_ONLY, matched source) parses no
+    flags, so --help starts the stdio server, which exits 0 at end of input;
+    and on a credential-kit build the flag package's os.Exit(0) after printing
+    usage skips the kit's output flush, so the help text is lost."""
+    if hlp["rc"] != 0:
+        return FAIL, f"rc={hlp['rc']}"
+    text = hlp["stdout"] + hlp["stderr"]
+    # Whole flag tokens: Go's usage puts the flag name, then its type or the
+    # end of the line ("  -addr string", "  -verbose").
+    if re.search(r"^[ \t]*--?transport(?=[ \t]|$)", text, re.M) and re.search(r"^[ \t]*--?addr(?=[ \t]|$)", text, re.M):
+        return PASS, "rc=0, lists -transport and -addr"
+    if (ctx.stdio_only_build or {}).get("listed"):
+        return PASS, "rc=0; reviewed stdio-only build: no flags, --help is ignored and stdio ends at end of input"
+    return PASS, "rc=0, but no -transport and -addr flags were printed"
+
 
 def f2_mcp_stdio(ctx: Ctx) -> dict:
     d = ctx.fdir("f2-mcp-stdio")
@@ -1311,35 +1332,62 @@ def rpc_body(headers, body: str) -> dict | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-# At d7cfa8e2, these entry points call ServeStdio directly. Pin the whole CLI
-# source, including dependencies and other files that can affect startup.
-REVIEWED_STDIO_ONLY = {
-    "levelio": "sha256:16399031d2b88280dc8da4345334c54bc119908b019ffd5ee594a03387e43db2",
-    "n-central": "sha256:ff50a1930e0a9c700ca9622f01ac840ea2dc3978475427d6201987c7d822b480",
-}
+# Reviewed stdio-only entry points (they call ServeStdio directly), each pinned
+# to its whole CLI source hash (cli_hash.py), dependencies and every other file
+# that can affect startup included. One list, kept in
+# tools/maintainer/verify_maintained.json (stdio_only_mcp), so the proof here
+# and verify_watch.py's acceptance of the resulting SKIP can never disagree.
+# Unreadable reads as empty: every connector then faces the HTTP checks.
+def _reviewed_stdio_only() -> dict[str, str]:
+    try:
+        d = json.loads((MAINT / "verify_maintained.json").read_text(encoding="utf-8")).get("stdio_only_mcp")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str) and v.startswith("sha256:")}
 
 
-def reviewed_stdio_source(ctx: Ctx) -> dict | None:
-    expected = REVIEWED_STDIO_ONLY.get(ctx.slug)
-    if not expected:
-        return None
+REVIEWED_STDIO_ONLY = _reviewed_stdio_only()
+
+
+def build_env_bindable(cli_dir: Path) -> bool:
+    """Whether a build in cli_dir compiles exactly the git-tracked tree that
+    cli_hash.py hashes: no untracked file under cli/ (cli_hash ignores it, Go
+    may not), no GOFLAGS, no GOWORK, a module-mode GO111MODULE. Raises on a
+    git or go failure; built_source treats that as unbound."""
+    extra = subprocess.run(["git", "ls-files", "--others", "--", "."],
+                           cwd=cli_dir, check=True, capture_output=True, timeout=10)
+    if extra.stdout:
+        return False
+    go_env = subprocess.run(["go", "env", "-json", "GOFLAGS", "GOWORK", "GO111MODULE"],
+                            cwd=cli_dir, check=True, capture_output=True, timeout=10)
+    options = json.loads(go_env.stdout)
+    return not (options["GOFLAGS"] or options["GOWORK"] not in ("", "off")
+                or options["GO111MODULE"] not in ("", "on", "auto"))
+
+
+def built_source(ctx: Ctx) -> dict | None:
+    """The identity of the cli/ tree this run builds: its cli_hash.py hash
+    (the cli_hash_at_release hash), whatever it is, and whether
+    verify_maintained.json's stdio_only_mcp lists this slug at that hash.
+    None when the tree cannot be bound to its hash: an untracked file under
+    cli/ (cli_hash ignores it, Go may not), GOFLAGS, a GOWORK, or a failure.
+    The stdio-only proof runs on any bound build, so a new or reprinted
+    stdio-only connector can be proved and then enrolled from the evidence;
+    only a listed, matching hash turns that proof into a SKIP."""
     cli_dir = ctx.skill / "cli"
     try:
-        # cli_hash intentionally ignores ignored files. Refuse any extra
-        # file here because it could still be consumed by Go.
-        extra = subprocess.run(["git", "ls-files", "--others", "--", "."],
-                               cwd=cli_dir, check=True, capture_output=True, timeout=10)
-        if extra.stdout or compute_cli_hash(cli_dir) != expected:
+        if not build_env_bindable(cli_dir):
             return None
-        go_env = subprocess.run(["go", "env", "-json", "GOFLAGS", "GOWORK", "GO111MODULE"],
-                                cwd=cli_dir, check=True, capture_output=True, timeout=10)
-        options = json.loads(go_env.stdout)
-        if (options["GOFLAGS"] or options["GOWORK"] not in ("", "off")
-                or options["GO111MODULE"] not in ("", "on", "auto")):
-            return None
+        current = compute_cli_hash(cli_dir)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return None
-    return {"source_sha256": expected, "entrypoint": f"cmd/{ctx.slug}-mcp/main.go"}
+    if not isinstance(current, str) or not current.startswith("sha256:"):
+        return None
+    listed = REVIEWED_STDIO_ONLY.get(ctx.slug)
+    return {"source_sha256": current, "entrypoint": f"cmd/{ctx.slug}-mcp/main.go",
+            "listed_sha256": listed, "listed": listed == current}
 
 
 def stdio_socket_snapshot(pid: int) -> dict:
@@ -1377,7 +1425,7 @@ def prove_stdio_only(ctx: Ctx, d: Path) -> bool:
     record: dict = {"build": ctx.stdio_only_build, "launches": []}
     try:
         if not ctx.stdio_only_build or sha256(ctx.mcp) != ctx.stdio_only_build["binary_sha256"]:
-            raise HarnessError("no matching binary from the reviewed stdio-only build")
+            raise HarnessError("no binary from this run's build bound to its source hash")
         token_var = ctx.names["http_token"]
         token = secrets.token_hex(32)
         ctx.secrets.append(token)
@@ -1427,6 +1475,9 @@ def prove_stdio_only(ctx: Ctx, d: Path) -> bool:
             subprocess.SubprocessError) as e:
         record["incomplete"] = ctx.redact(str(e))
     record["proved"] = "incomplete" not in record
+    # What enrollment copies: the hash of the tree this proof built and ran.
+    record["source_sha256"] = (ctx.stdio_only_build or {}).get("source_sha256")
+    record["listed_sha256"] = REVIEWED_STDIO_ONLY.get(ctx.slug)
     try:
         write_json(d / "stdio-only.json", record)
     except OSError:
@@ -1435,12 +1486,30 @@ def prove_stdio_only(ctx: Ctx, d: Path) -> bool:
 
 
 def f3_mcp_http(ctx: Ctx) -> dict:
+    """SKIP only for a connector listed in stdio_only_mcp at this tree's hash
+    whose stdio-only proof held; every other connector faces the HTTP checks,
+    as before. The proof also runs, as evidence only, for a listed connector
+    whose code changed and for any connector whose HTTP checks FAIL, so a
+    stdio-only build records proved: true with its source_sha256 and can be
+    enrolled from that evidence."""
     d = ctx.fdir("f3-mcp-http")
-    if ctx.slug in REVIEWED_STDIO_ONLY and prove_stdio_only(ctx, d):
-        return verdict(SKIP, "reviewed stdio-only build initialized and listed tools with HTTP requested, "
-                       "with and without a token; no socket observed", evidence="stdio-only.json")
+    build = ctx.stdio_only_build or {}
+    proved = None
+    if ctx.slug in REVIEWED_STDIO_ONLY:
+        proved = prove_stdio_only(ctx, d)
+        if proved and build.get("listed"):
+            return verdict(SKIP, "reviewed stdio-only build initialized and listed tools with HTTP requested, "
+                           "with and without a token; no socket observed", evidence="stdio-only.json")
     checks = {"no-token default launch": http_default_launch(ctx, d), **http_bearer_auth(ctx, d)}
-    return combine(checks)
+    got = combine(checks)
+    if proved is None and got["verdict"] == FAIL and build:
+        proved = prove_stdio_only(ctx, d)
+    if proved is not None and got["verdict"] == FAIL:
+        got["reason"] += (f"; stdio-only proof: {'proved' if proved else 'not proved'} for "
+                          f"{build.get('source_sha256') or 'an unbound build'}"
+                          + ("" if build.get("listed") else ", which stdio_only_mcp does not list")
+                          + " (stdio-only.json)")
+    return got
 
 
 def http_default_launch(ctx: Ctx, d: Path) -> tuple[str, str]:
@@ -1692,22 +1761,30 @@ for line in sys.stdin:
     print(json.dumps(dict(jsonrpc="2.0", id=msg["id"], result=result)), flush=True)
 """
     bad = 0
-    with tempfile.TemporaryDirectory() as tmp:
+    # Controlled fixtures, independent of the host: a clean Go environment, a
+    # fixed source hash and this test's own stdio_only_mcp list. The
+    # production guards in build_env_bindable are exercised separately below.
+    current = "sha256:" + "f1" * 32
+    me = sys.modules[__name__]
+    with (tempfile.TemporaryDirectory() as tmp,
+          patch.object(me, "build_env_bindable", return_value=True),
+          patch.object(me, "compute_cli_hash", return_value=current),
+          patch.dict(REVIEWED_STDIO_ONLY, {"levelio": current}, clear=True)):
         root = Path(tmp)
         ctx = Ctx("levelio", root / "evidence", root / "scratch")
         ctx.names["http_token"] = "LEVELIO_MCP_HTTP_TOKEN"
         for case in ("stdio-only", "ambiguous-binary", "listener", "broken", "missing-evidence", "future-reprint"):
             ctx.mcp.write_text(f"#!{sys.executable}\n" + fixture.format(mode=case))
             ctx.mcp.chmod(0o700)
-            source = {"source_sha256": REVIEWED_STDIO_ONLY[ctx.slug]}
+            source = {"source_sha256": REVIEWED_STDIO_ONLY[ctx.slug], "listed": True}
             ctx.stdio_only_build = {**source, "binary_sha256": sha256(ctx.mcp)}
             if case == "ambiguous-binary":
                 ctx.mcp.write_text(ctx.mcp.read_text() + "\n# different executable\n")
             if case == "future-reprint":
                 # Even if it still documents stdio or can respond over stdio,
                 # a different source tree cannot produce the build receipt.
-                with patch.object(sys.modules[__name__], "compute_cli_hash", return_value="changed"):
-                    ctx.stdio_only_build = reviewed_stdio_source(ctx)
+                with patch.object(sys.modules[__name__], "compute_cli_hash", return_value="sha256:changed"):
+                    ctx.stdio_only_build = {**built_source(ctx), "binary_sha256": sha256(ctx.mcp)}
             with (patch.object(sys.modules[__name__], "http_default_launch", return_value=(PASS, "")) as default,
                   patch.object(sys.modules[__name__], "http_bearer_auth",
                                return_value={"bearer auth": (FAIL, "fixture")}) as bearer):
@@ -1729,6 +1806,142 @@ for line in sys.stdin:
             bad += not ok
             print(f"  [{'PASS' if ok else 'FAIL'}] Feature 3 {case}: {got['verdict']} "
                   f"({record.get('incomplete', 'both launches proved')})")
+        # Enrollment: the proof does not depend on the list. An unlisted or
+        # hash-changed stdio-only build is proved with its current hash (the
+        # verdict still comes from the HTTP checks); an HTTP-serving one is not.
+        for case, listed, mode, want_proved in (
+                ("unlisted stdio-only", {}, "stdio-only", True),
+                ("listed at an older hash, stdio-only", {ctx.slug: "sha256:" + "0" * 64}, "stdio-only", True),
+                ("unlisted HTTP-serving", {}, "listener", False)):
+            ctx.mcp.write_text(f"#!{sys.executable}\n" + fixture.format(mode=mode))
+            ctx.mcp.chmod(0o700)
+            with (patch.dict(REVIEWED_STDIO_ONLY, listed, clear=True),
+                  patch.object(sys.modules[__name__], "http_default_launch", return_value=(PASS, "")) as default,
+                  patch.object(sys.modules[__name__], "http_bearer_auth",
+                               return_value={"bearer auth": (FAIL, "fixture")}) as bearer):
+                bound = built_source(ctx)
+                ctx.stdio_only_build = {**bound, "binary_sha256": sha256(ctx.mcp)} if bound else None
+                got = f3_mcp_http(ctx)
+            record = json.loads((ctx.fdir("f3-mcp-http") / "stdio-only.json").read_text())
+            ok = (bound is not None and bound["listed"] is False and got["verdict"] == FAIL
+                  and default.call_count == bearer.call_count == 1
+                  and record["proved"] is want_proved and record["source_sha256"] == current
+                  and ("stdio-only proof: proved" if want_proved else "stdio-only proof: not proved") in got["reason"])
+            bad += not ok
+            print(f"  [{'PASS' if ok else 'FAIL'}] Feature 3 enrollment, {case}: {got['verdict']}, "
+                  f"proved={record['proved']}, source_sha256={'current' if record['source_sha256'] == current else record['source_sha256']}")
+    # The production binding guards, against a throwaway git tree with the Go
+    # environment set explicitly (GOENV=off so no host go.env leaks in).
+    if not (shutil.which("git") and shutil.which("go")):
+        print("  [SKIP] Feature 3 binding guards: git or go not on PATH")
+        return bad
+    with tempfile.TemporaryDirectory() as tmp:
+        cli_dir = Path(tmp)
+        subprocess.run(["git", "init", "-q"], cwd=cli_dir, check=True, timeout=10)
+        (cli_dir / "go.mod").write_text("module fixture\n")
+        subprocess.run(["git", "add", "go.mod"], cwd=cli_dir, check=True, timeout=10)
+        clean = {"GOENV": "off", "GOFLAGS": "", "GOWORK": "off", "GO111MODULE": ""}
+        for label, env, untracked, want in (
+                ("clean environment", clean, False, True),
+                ("GOFLAGS=-mod=readonly", {**clean, "GOFLAGS": "-mod=readonly"}, False, False),
+                ("a GOWORK file", {**clean, "GOWORK": str(cli_dir / "go.work")}, False, False),
+                ("GO111MODULE=off", {**clean, "GO111MODULE": "off"}, False, False),
+                ("an untracked file", clean, True, False)):
+            extra = cli_dir / "extra.go"
+            extra.unlink(missing_ok=True)
+            if untracked:
+                extra.write_text("package fixture\n")
+            with patch.dict(os.environ, env):
+                try:
+                    got = build_env_bindable(cli_dir)
+                except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+                    got = f"raised {type(exc).__name__}"
+            ok = got is want
+            bad += not ok
+            print(f"  [{'PASS' if ok else 'FAIL'}] Feature 3 binding guard, {label}: bindable={got} (want {want})")
+    return bad
+
+
+def mcp_help_self_test() -> int:
+    """Feature 1's `<slug>-mcp --help` check: the exit code judged both ways,
+    the flag listing recorded truthfully in the reason."""
+    go_help = ("Usage of x-mcp:\n  -addr string\n    \tbind address (default \"127.0.0.1:7777\")\n"
+               "  -transport string\n    \tMCP transport: stdio | http (default \"stdio\")\n")
+    bad = 0
+    for label, rc, stderr, stdio_only, want, says in (
+        ("flags listed", 0, go_help, None, PASS, "lists -transport and -addr"),
+        ("flags listed, nonzero exit", 2, go_help, None, FAIL, "rc=2"),
+        ("no help text, not a reviewed stdio-only build", 0, "", None, PASS, "no -transport and -addr"),
+        ("flag names only in prose", 0, "use -transport http\n", None, PASS, "no -transport and -addr"),
+        ("flag prefixes only", 0, "  -transport-mode string\n  -addr-family string\n", None, PASS,
+         "no -transport and -addr"),
+        ("bool-style flags at end of line", 0, "  -transport\n  -addr\n", None, PASS, "lists -transport and -addr"),
+        ("no flags, reviewed stdio-only build", 0, "", {"binary_sha256": "x", "listed": True}, PASS, "stdio-only"),
+        ("no flags, bound build not listed", 0, "", {"binary_sha256": "x", "listed": False}, PASS,
+         "no -transport and -addr"),
+        ("reviewed stdio-only build, nonzero exit", 1, "", {"binary_sha256": "x", "listed": True}, FAIL, "rc=1"),
+    ):
+        ctx = argparse.Namespace(stdio_only_build=stdio_only)
+        got, why = mcp_help_check(ctx, {"rc": rc, "stdout": "", "stderr": stderr})
+        ok = got == want and says in why
+        bad += not ok
+        print(f"  [{'PASS' if ok else 'FAIL'}] mcp --help, {label}: {got} {why!r} (want {want}, {says!r})")
+    return bad
+
+
+class _StubTools:
+    """A stdio session for read_only_self_test: lists `tools`, nothing else."""
+
+    def __init__(self, tools: list[dict]):
+        self.tools = tools
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def initialize(self) -> dict:
+        return {}
+
+    def list_tools(self) -> list[dict]:
+        return self.tools
+
+
+def read_only_self_test() -> int:
+    """Feature 5's judge and its counts, both ways, through f5_read_only with
+    stand-in sessions: a write tool dropped, a write tool kept and
+    re-annotated read-only (mcp:read-only-unless-flags), and switched listings
+    that must FAIL."""
+    ro = {"readOnlyHint": True}
+    tool = lambda name, hints: {"name": name, "annotations": hints}
+    default = [tool("list_things", ro), tool("delete_thing", {"readOnlyHint": False}),
+               tool("locate", {"readOnlyHint": False}), tool("unannotated", {})]
+    cases = (
+        ("one dropped, one re-annotated", [tool("list_things", ro), tool("locate", ro)], PASS,
+         ("drops 2 write tool(s) (delete_thing, unannotated)", "; 1 listed read-only instead (locate)",
+          "; 2 read-only tools remain")),
+        ("plain drop", [tool("list_things", ro)], PASS,
+         ("drops 3 write tool(s) (delete_thing, locate, unannotated); 1 read-only tools remain",)),
+        ("a write tool still listed", [tool("list_things", ro), tool("delete_thing", {"readOnlyHint": False})], FAIL,
+         ("still lists 1 write tool(s): delete_thing",)),
+        ("a re-listed tool left unannotated", [tool("list_things", ro), tool("locate", {})], FAIL,
+         ("still lists 1 write tool(s): locate",)),
+        ("empty switched listing", [], FAIL, ("lists no tools at all",)),
+    )
+    bad = 0
+    with tempfile.TemporaryDirectory(prefix="verify-ro-selftest-") as td:
+        for label, switched, want, says in cases:
+            var = "STUB_MCP_READ_ONLY"
+            ctx = argparse.Namespace(
+                names={"read_only": var, "read_only_from": "source"},
+                fdir=lambda name: Path(td) / label.replace(" ", "-") / name,
+                env=lambda **kw: dict(kw),
+                stdio=lambda name, d, env=None, sw=switched: _StubTools(sw if env and env.get(var) == "1" else default))
+            got = f5_read_only(ctx)
+            ok = got["verdict"] == want and all(x in got["reason"] for x in says)
+            bad += not ok
+            print(f"  [{'PASS' if ok else 'FAIL'}] read-only, {label}: {got['verdict']} {got['reason']!r} (want {want})")
     return bad
 
 
@@ -1785,6 +1998,8 @@ def self_test() -> int:
     bad += winrm_self_test()
     bad += ncentral_self_test()
     bad += write_choice_self_test()
+    bad += mcp_help_self_test()
+    bad += read_only_self_test()
     print("PASS: verify.py self-test" if not bad else f"FAIL: verify.py self-test ({bad} case(s))")
     return 0 if not bad else 1
 
@@ -2416,15 +2631,21 @@ def f5_read_only(ctx: Ctx) -> dict:
     write_json(d / "tools-default.json", default)
     write_json(d / f"tools-{var}.json", ro)
 
-    writes = [t["name"] for t in default if not is_read_tool(t)]
+    kept_names = {t.get("name") for t in ro}
+    dropped = [t["name"] for t in default if not is_read_tool(t) and t.get("name") not in kept_names]
+    # A tool annotated mcp:read-only-unless-flags stays listed under the switch,
+    # its write flags removed and itself re-annotated read-only.
+    narrowed = [t["name"] for t in default if not is_read_tool(t) and t.get("name") in kept_names]
     still = [t["name"] for t in ro if not is_read_tool(t)]
     if not ro:
         return verdict(FAIL, f"{var}=1 lists no tools at all")
     if still:
         return verdict(FAIL, f"{var}=1 (name from {src}) still lists {len(still)} write tool(s): "
                              f"{', '.join(still[:4])}{' ...' if len(still) > 4 else ''}")
-    return verdict(PASS, f"{var}=1 drops {len(writes)} write tool(s)"
-                         f"{' (' + ', '.join(writes[:3]) + ')' if writes else ''}; {len(ro)} read-only tools remain")
+    return verdict(PASS, f"{var}=1 drops {len(dropped)} write tool(s)"
+                         f"{' (' + ', '.join(dropped[:3]) + ')' if dropped else ''}"
+                         + (f"; {len(narrowed)} listed read-only instead ({', '.join(narrowed[:3])})"
+                            if narrowed else "") + f"; {len(ro)} read-only tools remain")
 
 
 # --------------------------------------------------------------------------- #
