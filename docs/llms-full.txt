@@ -1335,7 +1335,7 @@ Governance: The skill reads your Datto RMM fleet and writes only when you ask it
 
 Page: [Datto SaaS Protection](https://msp-skills.compoundingteams.com/skills/datto-saas.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.sh)
 
 Ask which users across every client are not backed up, which clients' backups are slipping, and where Datto's seat count disagrees with what you bill, and get one answer for the whole fleet. Datto SaaS Protection reports client by client; this skill mirrors every client's domains and seats locally, so the fleet-wide seat audit becomes one command, and seat changes are planned before anything is sent.
 
@@ -1368,7 +1368,7 @@ Governance: The datto-saas skill reads your Datto SaaS Protection domains, seats
 
 Page: [DNSFilter](https://msp-skills.compoundingteams.com/skills/dnsfilter.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dnsfilter-v0.1.6/skills/dnsfilter/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/dnsfilter-v0.1.7/skills/dnsfilter/install.sh)
 
 Running DNSFilter for a book of clients? Ask your AI "why is this site blocked for Acme Dental," "which unblock requests are waiting across my clients," or "who is still on the roaming client build that got pulled" and get one answer instead of clicking through each organization. why-blocked names the policy and rule that decided it, allow previews the fix on the policies that actually blocked it, and the fleet views cover every client org.
 
@@ -1441,7 +1441,7 @@ Governance: It reads public RDAP, Certificate Transparency, DNS and TLS and neve
 
 Page: [Domotz](https://msp-skills.compoundingteams.com/skills/domotz.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domotz-v0.1.13/skills/domotz/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/domotz-v0.1.14/skills/domotz/install.sh)
 
 Ask your AI "which client sites have devices down right now?" and get one answer instead of clicking through the Domotz portal Collector by Collector. domotz-cli syncs every Collector into a local mirror, so cross-site rollups - fleet health, every offline device, overnight new-device sweeps, one unified asset inventory - come back as single offline queries your agent can run in seconds.
 

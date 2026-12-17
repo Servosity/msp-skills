@@ -245,16 +245,16 @@
     "released_hash": "sha256:b4adb4a8c1aeacbcc1e8442dca78111ed554f7a32adfb41ede57575a90fca5cf"
   },
   "datto-saas": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "datto-saas-v0.1.5",
+    "latest_tag": "datto-saas-v0.1.6",
     "current_hash": "sha256:fa831730f570be001609ffa35686dd5dbfbea94925f0febdfc820485ff3969f4",
     "released_hash": "sha256:fa831730f570be001609ffa35686dd5dbfbea94925f0febdfc820485ff3969f4"
   },
   "dnsfilter": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.7",
-    "latest_tag": "dnsfilter-v0.1.6",
+    "latest_tag": "dnsfilter-v0.1.7",
     "current_hash": "sha256:f88c31eeef30be2ea84aaeadae3916db115fb757a1a602ac74a9cc813f572a34",
     "released_hash": "sha256:f88c31eeef30be2ea84aaeadae3916db115fb757a1a602ac74a9cc813f572a34"
   },
@@ -266,9 +266,9 @@
     "released_hash": "sha256:94d31864d8b3ed94395496297deeb7f927e7bb6062652474260828b2d913575c"
   },
   "domotz": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "domotz-v0.1.13",
+    "latest_tag": "domotz-v0.1.14",
     "current_hash": "sha256:e8515b052d7571645950260b45dc475e241da792dad9df8c729eefc100f6f3a7",
     "released_hash": "sha256:e8515b052d7571645950260b45dc475e241da792dad9df8c729eefc100f6f3a7"
   },

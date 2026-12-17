@@ -54,7 +54,7 @@ Big install base, but an honest heads-up: these are the **remote / enterprise** 
 
 ### Fastest for Claude Desktop - one-click `.mcpb`
 
-[**Download Datto SaaS Protection MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/datto-saas-v0.1.5/datto-saas-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Datto SaaS Protection release on the [releases page](https://github.com/servosity/msp-skills/releases?q=datto-saas).)
+[**Download Datto SaaS Protection MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/datto-saas-v0.1.6/datto-saas-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Datto SaaS Protection release on the [releases page](https://github.com/servosity/msp-skills/releases?q=datto-saas).)
 
 Prefer the Claude Code plugin? Add the marketplace once, then install - works immediately, no directory listing required:
 
@@ -67,7 +67,7 @@ Prefer the Claude Code plugin? Add the marketplace once, then install - works im
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the Datto SaaS Protection Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.ps1 | iex`. Then authenticate per the README and run `datto-saas-cli --help` to explore.
+> Install the Datto SaaS Protection Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.ps1 | iex`. Then authenticate per the README and run `datto-saas-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -76,13 +76,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.sh)
 ```
 
 The installer drops both `datto-saas-cli` (the CLI) and `datto-saas-mcp` (the MCP server) into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.
@@ -100,13 +100,13 @@ The installer always fetches the current release - re-run it to upgrade:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.5/skills/datto-saas/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/datto-saas-v0.1.6/skills/datto-saas/install.ps1 | iex
 ```
 
 Claude Desktop `.mcpb` users: download the latest `.mcpb` (top of this section) and re-select it in **Settings > Extensions**. Claude Code plugin users: `/plugin update datto-saas@msp-skills`.

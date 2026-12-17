@@ -251,14 +251,14 @@
       "type": "skill-md",
       "description": "Every Datto SaaS Protection (Backupify) client in one local database: seat audits, protection gaps, backup health ranking, exit inventories and plan-first bulk seat changes. Trigger phrases: `audit datto saas seats`, `which backupify seats are unprotected`, `rank datto saas protection backup health`, `exit inventory for a client leaving backupify`, `plan a bulk seat license change`, `use datto-saas`, `run datto-saas`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datto-saas/SKILL.md",
-      "digest": "sha256:be38993c44385df1046948d49d1cd0a5a0d0a86f06d962b64b71b2dc8fb15ba8"
+      "digest": "sha256:c840b62e09b5ddcf2aa8c22b1be2f1a970005fa9ecb572bf440539d4358b577c"
     },
     {
       "name": "dnsfilter",
       "type": "skill-md",
       "description": "Use when the user asks about DNSFilter across every client: why a domain is blocked or allowed for one client and which policy and rule did it, allowing a domain on the policies that actually blocked it (preview first), the pending end-user unblock request queue, which client orgs have roaming clients behind the latest agent release or on a pulled build, roaming clients that went silent, unprotected or bypassed, which policies already allow or block a domain, or a policy hygiene audit. Covers every DNSFilter API operation as commands. Trigger phrases: `why is this site blocked in DNSFilter`, `allow this domain for a client in DNSFilter`, `which DNSFilter roaming clients are out of date`, `DNSFilter unblock requests`, `which clients are on the bad roaming client version`, `use dnsfilter`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/dnsfilter/SKILL.md",
-      "digest": "sha256:3a7ad302ec8dd28a8ade9d296777b579b820b185a3d9c382555486631b570c7e"
+      "digest": "sha256:a656ada2b5b2be03de3d96b4ef2f4f007ebc62a27251a4a56f96d0e2546175ae"
     },
     {
       "name": "domain-cert-tracker",
@@ -272,7 +272,7 @@
       "type": "skill-md",
       "description": "Every Domotz endpoint, plus a local SQLite fleet mirror that answers cross-site questions. Trigger phrases: `which domotz sites are down`, `list offline devices across all sites`, `export domotz device inventory`, `check fleet health in domotz`, `find new devices on the network`, `use domotz`, `run domotz-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/domotz/SKILL.md",
-      "digest": "sha256:22ce25180be950e85d2b9a0954cf02783872025949bfeab4f1937e20ffcb7121"
+      "digest": "sha256:8b66cd25a94d3d8da8192dc79c7888f4be48ce49cc553296cfebb93db33a778f"
     },
     {
       "name": "dropsuite",
