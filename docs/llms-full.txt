@@ -378,7 +378,7 @@ Governance: Auvik's API is read-only in practice and this CLI reflects that: the
 
 Page: [Avanan](https://msp-skills.compoundingteams.com/skills/avanan.md)
 Verification: Live-verified by @geekbrownbear (Bearium Networks, MSP) (2026-08-23)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/avanan-v0.1.18/skills/avanan/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/avanan-v0.1.19/skills/avanan/install.sh)
 
 Ask your AI what Avanan caught this morning and get a bucketed digest across every tenant you manage, not a page of raw detections you have to re-query. It reads the whole book of business at once: which sender domains are driving the volume, whether forty detections are one phishing campaign or forty separate problems, what the local mirror recorded happening to the message a user is disputing, and whether the domain somebody wants allowlisted is already excepted in one of the seven engines nobody remembers to check.
 
@@ -951,7 +951,7 @@ A: It runs on Windows and macOS from one codebase, with the credential going to 
 
 Page: [ConnectSecure](https://msp-skills.compoundingteams.com/skills/connectsecure.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectsecure-v0.1.10/skills/connectsecure/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectsecure-v0.1.11/skills/connectsecure/install.sh)
 
 Ask your AI which open vulnerabilities across every client are most likely to be exploited, and get one ranked list naming the client and the machine behind every finding. It also tells you which clients a new CVE hits and what fixes exist, whose scan data you cannot trust, which suppressions are quietly hiding risk, and what goes in a client's QBR risk slide.
 
@@ -988,7 +988,7 @@ Governance: Read commands - the seven analysis commands, sync, search, and every
 
 Page: [ConnectWise Automate](https://msp-skills.compoundingteams.com/skills/connectwise-automate.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-automate-v0.1.12/skills/connectwise-automate/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-automate-v0.1.13/skills/connectwise-automate/install.sh)
 
 Ask your AI "which clients are behind on patches?" or "where are my offline agents?" and get a fleet-wide answer in one shot. ConnectWise Automate's console is per-server and built for one endpoint at a time. This skill syncs your whole fleet - computers, clients, alerts, patch history - into a local SQLite mirror, then answers the cross-client questions the web UI can't.
 
@@ -1023,7 +1023,7 @@ Governance: The skill is read-first: fleet roll-ups, stale-agent sweeps, patch p
 
 Page: [ConnectWise Control](https://msp-skills.compoundingteams.com/skills/connectwise-control.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.14/skills/connectwise-control/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-control-v0.1.15/skills/connectwise-control/install.sh)
 
 Drive ConnectWise Control (ScreenConnect) from the terminal or your AI agent instead of clicking the web console: list and search remote-support and access sessions, inspect a machine's session detail, run an approved command on a guest, rename and tag sessions, manage users, and read the audit log - scriptable, with an offline SQLite mirror so session lookups are fast and local.
 
@@ -1108,7 +1108,7 @@ Governance: The skill drives the connectwise-manage-cli and connectwise-manage-m
 
 Page: [ConnectWise RMM](https://msp-skills.compoundingteams.com/skills/connectwise-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.9/skills/connectwise-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.10/skills/connectwise-rmm/install.sh)
 
 Ask your AI "which agents went offline overnight?" or "which clients are behind on patches?" and get one answer across every company. The ConnectWise RMM (Asio) partner API returns per-endpoint rows keyed by IDs and never rolls them up per client. This skill syncs companies, sites and endpoints into a local SQLite mirror, joins live availability and cached patch summaries to it, and previews script runs before anything is scheduled.
 

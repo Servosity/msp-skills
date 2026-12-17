@@ -69,7 +69,7 @@
       "type": "skill-md",
       "description": "Every Avanan email security API call, plus an offline mirror for cross-tenant questions. Trigger phrases: `check avanan for phishing`, `what did harmony email catch today`, `quarantine this email`, `restore that quarantined message`, `is this domain allowlisted in avanan`, `show me our avanan tenants`, `which avanan tenant is over its seat count`, `use avanan`, `run avanan`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/avanan/SKILL.md",
-      "digest": "sha256:74122796aa3fe0b4edec5ef8f1d8e649be5beb61b9ff1b82335976073342f840"
+      "digest": "sha256:6b7b4f1347c849a7cfa52cee5eb3cef8625475a9c1a0dd2c630d5a8aef6a3525"
     },
     {
       "name": "aws-billing",
@@ -174,21 +174,21 @@
       "type": "skill-md",
       "description": "Use when the user asks to rank ConnectSecure (formerly CyberCNS) vulnerabilities across every client, find which clients and assets a CVE hits, prep a client QBR risk pack, find assets with stale or unauthenticated scans or silent agents, audit expired or self-approved vulnerability suppressions, review Active Directory password hygiene across clients, or run any ConnectSecure V4 API operation. Trigger phrases: `which clients have critical vulnerabilities`, `connectsecure exposure across all clients`, `are we affected by this CVE`, `prep the QBR risk numbers`, `find stale or unauthenticated scans`, `audit vulnerability suppressions`, `check AD password hygiene across clients`, `use connectsecure`, `run connectsecure`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectsecure/SKILL.md",
-      "digest": "sha256:26aaa4eeba80ef7a6b01c47d8a6074f0464ed9acab33c442a346febdde7372fd"
+      "digest": "sha256:1e863b158f4b2814c1c827cb28d9a816e93d7152875107a41579d60bc2aa36c1"
     },
     {
       "name": "connectwise-automate",
       "type": "skill-md",
       "description": "Every ConnectWise Automate endpoint plus a local SQLite mirror that answers cross-client fleet questions the per-server web UI can't. Trigger phrases: `automate fleet health`, `which automate agents are offline`, `automate patch compliance by client`, `triage automate alerts`, `connectwise automate computers`, `use connectwise-automate`, `run connectwise-automate`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-automate/SKILL.md",
-      "digest": "sha256:23410ee2eca2570983a48e3f3e59eeb277a0faa9af2ad30c646a00e0f13c764c"
+      "digest": "sha256:0c0267c310b1341c4c2f5aae085257c0b0eef5acc058db920dbb354bba17ab4b"
     },
     {
       "name": "connectwise-control",
       "type": "skill-md",
       "description": "Manage ConnectWise Control (ScreenConnect) sessions, users and the audit log from one CLI. Trigger phrases: `list connectwise control sessions`, `screenconnect session detail`, `stale screenconnect agents`, `connectwise control user access review`, `connectwise control audit log`, `use connectwise control`, `run connectwise-control-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/SKILL.md",
-      "digest": "sha256:c2812ef69f49877dd504ff58d54ea17dbcc3cf01d285a49d3d37589f0de73738"
+      "digest": "sha256:3e288b3486689556976914a74fb638e773ff2af0d31e0bac765b230029dc8d12"
     },
     {
       "name": "connectwise-manage",
@@ -202,7 +202,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to find offline or silent ConnectWise RMM (Asio) agents across clients, rank clients by patch compliance, build the patch-week reboot queue, find which machine a user is logged on to, prepare one client's health card, run a script on endpoints with a preview first, or see why a script run failed. Syncs companies, sites, endpoints and tickets into a local SQLite mirror so cross-client questions answer in one command. Trigger phrases: `which endpoints are offline in ConnectWise RMM`, `patch compliance for a client in Asio`, `run a script on an endpoint with ConnectWise RMM`, `which machine is a user logged on to in ConnectWise RMM`, `list ConnectWise RMM companies`, `use connectwise-rmm`, `run connectwise-rmm`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-rmm/SKILL.md",
-      "digest": "sha256:e2950301a1c8514ee65d09e801fd77676c76ac35eb52db83f1d8acca708d6642"
+      "digest": "sha256:3494c7c0ed181583071b54210b266db8cf6df2d3f44ed461a8a35a790a4e1d27"
     },
     {
       "name": "cork",

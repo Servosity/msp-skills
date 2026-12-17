@@ -63,9 +63,9 @@
     "released_hash": "sha256:90654492b9dbeb23d8c552de2c8a4984f1b34748c77b43a06c4a66bc9e393e15"
   },
   "avanan": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.19",
-    "latest_tag": "avanan-v0.1.18",
+    "latest_tag": "avanan-v0.1.19",
     "current_hash": "sha256:2300b7bfa57a49d49d6695b3726ad483d8aeba6ee5355a08903438492a3ba9ae",
     "released_hash": "sha256:2300b7bfa57a49d49d6695b3726ad483d8aeba6ee5355a08903438492a3ba9ae"
   },
@@ -168,23 +168,23 @@
     "released_hash": null
   },
   "connectsecure": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.11",
-    "latest_tag": "connectsecure-v0.1.10",
+    "latest_tag": "connectsecure-v0.1.11",
     "current_hash": "sha256:c55a5c3c08c4a6d0d87af23c0d3ae09cfe1ebcf80afdaa9ddb9261ff0298ad89",
     "released_hash": "sha256:c55a5c3c08c4a6d0d87af23c0d3ae09cfe1ebcf80afdaa9ddb9261ff0298ad89"
   },
   "connectwise-automate": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "connectwise-automate-v0.1.12",
+    "latest_tag": "connectwise-automate-v0.1.13",
     "current_hash": "sha256:03a86a6d518c38a23a9db3768fb44d2e0fd7c3b50d195e683c601002e62d9eb7",
     "released_hash": "sha256:03a86a6d518c38a23a9db3768fb44d2e0fd7c3b50d195e683c601002e62d9eb7"
   },
   "connectwise-control": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.15",
-    "latest_tag": "connectwise-control-v0.1.14",
+    "latest_tag": "connectwise-control-v0.1.15",
     "current_hash": "sha256:8e889208d5970ec814308f9de2a53fbddc620705ce488590f6229ecadd18c105",
     "released_hash": "sha256:8e889208d5970ec814308f9de2a53fbddc620705ce488590f6229ecadd18c105"
   },
@@ -196,9 +196,9 @@
     "released_hash": "sha256:a4cab238da468fa7a227e45ceb503c1c5c86fc8c9ea509ebac7f9b7dd2e55873"
   },
   "connectwise-rmm": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "connectwise-rmm-v0.1.9",
+    "latest_tag": "connectwise-rmm-v0.1.10",
     "current_hash": "sha256:0294e6607a8e4a772daf572a264e65bb249bc94c55e77425db9549cc6c3ca1a5",
     "released_hash": "sha256:0294e6607a8e4a772daf572a264e65bb249bc94c55e77425db9549cc6c3ca1a5"
   },
