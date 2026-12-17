@@ -581,16 +581,16 @@
     "released_hash": "sha256:f71df6a3547e78eb3322ab36ded0d51b3e89dc7df13d76176ad29ee3eb526283"
   },
   "rootly": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "rootly-v0.1.11",
+    "latest_tag": "rootly-v0.1.12",
     "current_hash": "sha256:3071d4e945b840f318902fcae7c1e1f278acea88bfb3736fddec6e18774b484e",
     "released_hash": "sha256:3071d4e945b840f318902fcae7c1e1f278acea88bfb3736fddec6e18774b484e"
   },
   "runzero": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "runzero-v0.1.13",
+    "latest_tag": "runzero-v0.1.14",
     "current_hash": "sha256:a16589eeb05dba424c57966519563ae0b6c6086cef5601207c9c8fea7f092649",
     "released_hash": "sha256:a16589eeb05dba424c57966519563ae0b6c6086cef5601207c9c8fea7f092649"
   },

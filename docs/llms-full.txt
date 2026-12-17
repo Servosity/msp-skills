@@ -3059,7 +3059,7 @@ Governance: The skill reads your RocketCyber SOC data - incidents, agents, detec
 
 Page: [Rootly](https://msp-skills.compoundingteams.com/skills/rootly.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.11/skills/rootly/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/rootly-v0.1.12/skills/rootly/install.sh)
 
 Ask "who's on call for this service right now?" or "what's our MTTR by service this quarter?" and get the answer in one command. Rootly syncs to a local SQLite mirror, so incident-similarity, resolution mining, on-call coverage audits, and MTTA/MTTR analytics run instantly and offline - no portal clicking, no per-question API call.
 
@@ -3093,7 +3093,7 @@ Governance: The skill reads incidents, alerts, schedules, and on-call data, and 
 
 Page: [runZero](https://msp-skills.compoundingteams.com/skills/runzero.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/runzero-v0.1.13/skills/runzero/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/runzero-v0.1.14/skills/runzero/install.sh)
 
 runZero's API answers one entity at a time; it cannot join assets to services to vulnerabilities in a single call. This skill syncs your whole attack surface into a local SQLite copy, then ranks exposure, diffs what changed since the last sync, and traces any CVE to the exact assets it hits - offline, at zero API quota. Ask in plain language; your agent runs the command and reads back the answer.
 
