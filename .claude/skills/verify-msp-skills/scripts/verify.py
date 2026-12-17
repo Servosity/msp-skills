@@ -1330,12 +1330,23 @@ def rpc_body(headers, body: str) -> dict | None:
     return parsed if isinstance(parsed, dict) else None
 
 
-# At d7cfa8e2, these entry points call ServeStdio directly. Pin the whole CLI
-# source, including dependencies and other files that can affect startup.
-REVIEWED_STDIO_ONLY = {
-    "levelio": "sha256:16399031d2b88280dc8da4345334c54bc119908b019ffd5ee594a03387e43db2",
-    "n-central": "sha256:ff50a1930e0a9c700ca9622f01ac840ea2dc3978475427d6201987c7d822b480",
-}
+# Reviewed stdio-only entry points (they call ServeStdio directly), each pinned
+# to its whole CLI source hash (cli_hash.py), dependencies and every other file
+# that can affect startup included. One list, kept in
+# tools/maintainer/verify_maintained.json (stdio_only_mcp), so the proof here
+# and verify_watch.py's acceptance of the resulting SKIP can never disagree.
+# Unreadable reads as empty: every connector then faces the HTTP checks.
+def _reviewed_stdio_only() -> dict[str, str]:
+    try:
+        d = json.loads((MAINT / "verify_maintained.json").read_text(encoding="utf-8")).get("stdio_only_mcp")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    return {k: v for k, v in d.items() if isinstance(k, str) and isinstance(v, str) and v.startswith("sha256:")}
+
+
+REVIEWED_STDIO_ONLY = _reviewed_stdio_only()
 
 
 def reviewed_stdio_source(ctx: Ctx) -> dict | None:

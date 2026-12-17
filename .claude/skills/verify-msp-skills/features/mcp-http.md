@@ -18,8 +18,9 @@ stdio-only and has no HTTP surface: levelio and n-central at press 4.35.6.
 - `http-origin-allowlist` answers 403 to a request with the token and a foreign `Origin`. Expected from press
   4.34.2 on (the recorded press version, or a binary that reads `<PREFIX>_MCP_HTTP_ALLOWED_ORIGINS`); on an
   older build that answers it, the check is SKIP, never FAIL.
-- `http-stdio-only` is the reviewed stdio-only case: `REVIEWED_STDIO_ONLY` in verify.py pins the
-  source hash of each such connector, and the feature is SKIP only after the binary this run built
+- `http-stdio-only` is the reviewed stdio-only case: `stdio_only_mcp` in
+  `tools/maintainer/verify_maintained.json` (read by verify.py as `REVIEWED_STDIO_ONLY`) pins the
+  `cli/` hash (`cli_hash.py`) of each such connector, and the feature is SKIP only after the binary this run built
   from that exact source initialized and listed tools over stdio with HTTP requested, with and
   without a token, and owned no socket. Anything else falls through to the HTTP checks above.
 
@@ -53,7 +54,7 @@ Preconditions:
   and no `Origin`, then `notifications/initialized` and `tools/list` with the
   `Mcp-Session-Id`. `bearer-auth.json` records each HTTP status, the tool
   count, and why an Origin allowlist was or was not expected.
-- **Stdio-only build.** For a slug in `REVIEWED_STDIO_ONLY` whose `cli/` hash
+- **Stdio-only build.** For a slug in `stdio_only_mcp` whose `cli/` hash
   still matches, with no untracked file under `cli/`, an empty `GOFLAGS` and
   `GOWORK` empty or `off`, the harness starts the built `<slug>-mcp --transport
   http` with `PP_MCP_TRANSPORT=http`, once without the token and once with it
@@ -92,16 +93,15 @@ Preconditions:
   untracked file, `GOFLAGS` or a `GOWORK` set) falls through to the HTTP
   checks: `--transport http` is ignored, the server serves stdio and exits 0
   without naming the token, and the feature is FAIL, never SKIP. After a
-  reprint that keeps a connector stdio-only, refresh its hash in
-  `REVIEWED_STDIO_ONLY` only once its source is reviewed again.
-- `tools/maintainer/verify_watch.py` treats an mcp-http SKIP as expected only
-  where `http_surfaces()` proves the connector's source has the reviewed
-  stdio-only shape: every directory under `cli/` walked and every file read
-  (no error, no symlink), nothing in production Go code that serves or
-  listens except one `server.ServeStdio(` in the `-mcp` entrypoint, and that
-  entrypoint importing only the standard library (never `net`, `os/exec`),
-  mcp-go's `server` and `mcp` packages and the connector's own module.
-  Anywhere else, or when it cannot tell, the SKIP is flagged.
+  reprint that keeps a connector stdio-only, review its source again, then
+  record the `source_sha256` from a run whose `stdio-only.json` says
+  `"proved": true` in `stdio_only_mcp`; never a hash computed by hand.
+- `tools/maintainer/verify_watch.py` accepts an mcp-http SKIP at press 4.34
+  or later only for a connector listed in `stdio_only_mcp` whose current
+  `cli/` hash still equals the recorded one. The list is closed: nothing is
+  inferred from source (scanning for HTTP APIs cannot converge: an aliased
+  `httptest` server read as stdio-only in review of #789). Listed with
+  changed code, or not listed, the SKIP is flagged.
 - Every 4.35.x HTTP build also refuses a token under 32 characters, requires
   TLS off loopback, and checks `Origin` before the bearer (a foreign `Origin`
   with no token is 403). The harness uses a 64-hex token on loopback and does
