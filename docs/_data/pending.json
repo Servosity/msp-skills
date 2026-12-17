@@ -441,9 +441,9 @@
     "released_hash": "sha256:512cd4f7afb811c1ae45a3bf04cf1d6010cd9f586a46cacbb7ba7fc4d0429c80"
   },
   "mimecast": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "mimecast-v0.1.5",
+    "latest_tag": "mimecast-v0.1.6",
     "current_hash": "sha256:b5850df7df680f5d6ddf0f7c1ca5a43c2953cd8743e5a569a7275dac69d5a7e7",
     "released_hash": "sha256:b5850df7df680f5d6ddf0f7c1ca5a43c2953cd8743e5a569a7275dac69d5a7e7"
   },
@@ -455,9 +455,9 @@
     "released_hash": null
   },
   "mspbots": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.12",
-    "latest_tag": "mspbots-v0.1.11",
+    "latest_tag": "mspbots-v0.1.12",
     "current_hash": "sha256:8e3d88f66b2deb33a81985162ad4d920c0324b0010c44346444ee81fc37e0bdb",
     "released_hash": "sha256:8e3d88f66b2deb33a81985162ad4d920c0324b0010c44346444ee81fc37e0bdb"
   },

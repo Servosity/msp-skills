@@ -2347,7 +2347,7 @@ Governance: The skill drives the microsoft-graph-cli and microsoft-graph-mcp bin
 
 Page: [Mimecast](https://msp-skills.compoundingteams.com/skills/mimecast.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mimecast-v0.1.5/skills/mimecast/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mimecast-v0.1.6/skills/mimecast/install.sh)
 
 Mimecast plus your AI answers the questions your service desk gets every day: why a message never arrived, what is in the hold queue and which of it is safe to release, who clicked a phishing link and who else that sender reached, and whether mail is flowing. Each answer is one command that joins message tracking, the hold queue, the release and rejection logs and the click logs.
 
@@ -2392,7 +2392,7 @@ Verification: Awaiting live verification
 
 Page: [MSPbots](https://msp-skills.compoundingteams.com/skills/mspbots.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mspbots-v0.1.11/skills/mspbots/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/mspbots-v0.1.12/skills/mspbots/install.sh)
 
 MSPbots aggregates your PSA, RMM, and finance data into KPI dashboards - then keeps it there. Ask your AI "is our ticket backlog up or down this week" and get the answer the dashboard can't give: point-in-time snapshots, week-over-week deltas, row-level diffs, and full CSV exports - through readable aliases and filters instead of 19-digit resource IDs and a comma-encoded query DSL.
 

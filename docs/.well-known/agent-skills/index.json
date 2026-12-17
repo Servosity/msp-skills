@@ -447,7 +447,7 @@
       "type": "skill-md",
       "description": "Find a held or blocked Mimecast message, explain why in one verdict, and release it behind a safety check, with hold-queue triage, mail-flow health and phish click tracing built in. Trigger phrases: `why was this email blocked`, `release my held email`, `check the mimecast hold queue`, `who clicked this link`, `is mail flowing`, `use mimecast`, `run mimecast`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/mimecast/SKILL.md",
-      "digest": "sha256:c52df5209bfa95f4a5df1da0a7f81aa00d5f600a82aec8a069f7c2cf46c30ef6"
+      "digest": "sha256:2dd8bbd2d9b003feac30ea2ea4a56723c4d610d7d700f6a74596348876cfeacd"
     },
     {
       "name": "msp-skills-concierge",
@@ -461,7 +461,7 @@
       "type": "skill-md",
       "description": "The first MSPbots tool anywhere - readable filters, alias-named resources, full exports, and the KPI history MSPbots itself doesn't keep. Trigger phrases: `pull the open tickets dataset from MSPbots`, `export MSPbots data to CSV`, `snapshot our MSPbots KPIs`, `is our ticket backlog up or down this week`, `what columns does this MSPbots dataset have`, `use mspbots`, `run mspbots-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/mspbots/SKILL.md",
-      "digest": "sha256:c09db07c315826aacf13c1a3e1fb5eb3229091d179d6cbd0e8807dc85e7042e1"
+      "digest": "sha256:d11113c955a353e53fe546312461af7cc72100cf6a545c73d83986b4a8299af3"
     },
     {
       "name": "n-central",
