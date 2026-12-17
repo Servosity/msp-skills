@@ -153,7 +153,7 @@
       "type": "skill-md",
       "description": "Use when the user asks about CloudAlly backups of Microsoft 365 or Google Workspace: restores many mailboxes to one past backup date, builds and downloads year-end mailbox archives, lists a mailbox's past backups (which CloudAlly's documented API cannot), and finds stale or failing backups across every partner customer; also partner, reseller and customer accounts, backup tasks, users and billing through the Management API v2. Trigger phrases: `restore all mailboxes to a date in CloudAlly`, `batch restore CloudAlly mailboxes`, `download every mailbox as of December 31`, `year-end mailbox archive from CloudAlly`, `list a CloudAlly mailbox's past backups`, `which CloudAlly backups are failing`, `check CloudAlly restore progress`, `CloudAlly backup status for all customers`, `list CloudAlly backup tasks`, `run a CloudAlly backup now`, `CloudAlly billing`, `use cloudally`, `run cloudally-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cloudally/SKILL.md",
-      "digest": "sha256:f29e5af8941ae73740425a8b18d8eb9f2dbef31c90a0380fb5ba1f34aa5fe1b0"
+      "digest": "sha256:a47f3210bd54b9f56f53059e93bea01b7301493e249e50e21ff2b3fefd3e8946"
     },
     {
       "name": "comet-backup",
@@ -195,7 +195,7 @@
       "type": "skill-md",
       "description": "Every ConnectWise PSA workflow from the terminal - with a typed conditions query builder, offline SQLite sync, and cross-entity views (unbilled work, account 360, board triage) the PSA web UI can't give you. Trigger phrases: `list connectwise tickets`, `triage the help desk board`, `find unbilled time in connectwise`, `connectwise account 360 for a client`, `log time on a connectwise ticket`, `use connectwise-manage`, `run connectwise-manage-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-manage/SKILL.md",
-      "digest": "sha256:0ed75fab1cae951a588c6aeea173aab784a1eeadeb8bbab7d83dd9314ecde30c"
+      "digest": "sha256:cb209c3e6e104571021a47e13a2bebe38836da54c79e42ee80c0149560edd322"
     },
     {
       "name": "connectwise-rmm",

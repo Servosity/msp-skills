@@ -147,9 +147,9 @@
     "released_hash": "sha256:4f7ce9d3d725fc4731bf66ece9a8f9714596e765cc459ccc4b0eacb6674866f9"
   },
   "cloudally": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.2.6",
-    "latest_tag": "cloudally-v0.2.5",
+    "latest_tag": "cloudally-v0.2.6",
     "current_hash": "sha256:de9f8a312e6c40599ebbe976ea17abb4fb01bd7571cfb133965321bfb2762718",
     "released_hash": "sha256:de9f8a312e6c40599ebbe976ea17abb4fb01bd7571cfb133965321bfb2762718"
   },
@@ -189,9 +189,9 @@
     "released_hash": "sha256:8e889208d5970ec814308f9de2a53fbddc620705ce488590f6229ecadd18c105"
   },
   "connectwise-manage": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.2.9",
-    "latest_tag": "connectwise-manage-v0.2.8",
+    "latest_tag": "connectwise-manage-v0.2.9",
     "current_hash": "sha256:a4cab238da468fa7a227e45ceb503c1c5c86fc8c9ea509ebac7f9b7dd2e55873",
     "released_hash": "sha256:a4cab238da468fa7a227e45ceb503c1c5c86fc8c9ea509ebac7f9b7dd2e55873"
   },
