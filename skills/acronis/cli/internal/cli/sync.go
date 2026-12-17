@@ -91,8 +91,9 @@ Once synced, use the 'search' command for instant full-text search.
 
 Exit codes & completeness:
   Any failed, denied, malformed, or truncated resource makes sync exit non-zero.
-  Rollups refuse an incomplete mirror. Run an unfiltered 'sync --full' to
-  establish completeness. Scoped, --since, and --latest-only runs leave the
+  It still records which resources finished cleanly: each rollup runs when the
+  resources it reads did, and otherwise names what is missing. Run an
+  unfiltered 'sync --full' to establish completeness. Scoped, --since, and --latest-only runs leave the
   mirror marked partial; raw search and SQL remain available for inspection.
   Each run enumerates from the first page, so an old partial checkpoint cannot
   make an incomplete mirror look complete.

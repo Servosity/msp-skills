@@ -271,14 +271,15 @@ Any failed, denied, malformed, or truncated resource makes sync exit non-zero.
 The sync still records which resources finished cleanly, and each local rollup
 checks only the resources it reads, plus tenants and agents: `health`,
 `failures` and `freshness` need tasks; `coverage` also needs offering items;
-`tree`, `customer` and `tenants audit` need users; the usage rollups need usages.
+`tree`, `customer` and `tenants audit` need users; `reconcile usages` and
+`usages snapshot` need usages, while `usages drift` reads stored snapshots.
 So an activities timeout no longer blocks `health`, while `tree` refuses until
 users sync cleanly, and the refusal names the missing resources. Old databases
 require a full sync with this version.
 Scoped syncs, `--since`, and `--latest-only` leave the mirror marked partial; use
 raw `search` or `sql` to inspect those records. Runs enumerate from the first page;
 an old checkpoint cannot certify a complete mirror. An unfiltered sync replaces the prior mirror, removing records deleted at the vendor.
-If the refresh fails, the mirror stays incomplete until a successful retry.
+If a refresh fails, rollups that read a failed resource refuse until a retry syncs it cleanly.
 
 The existing `--tenant-id` flag on task lists filters an exact tenant UUID locally
 after all pages have been fetched. It does not filter by a tenant subtree and

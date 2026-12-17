@@ -292,3 +292,34 @@ func TestIssue783RollupGateReadsOnlyWhatItNeeds(t *testing.T) {
 		t.Fatalf("complete mirror: %v", err)
 	}
 }
+
+// usages drift compares stored snapshots, so a failed current usages sync must
+// not block it; usages snapshot reads current usages, so it must.
+func TestIssue783DriftReadsSnapshotsNotCurrentUsages(t *testing.T) {
+	db := newNovelTestStore(t)
+	seedTenant(t, db, "t1", "Acme Corp", "customer", "")
+	mustExec(t, db, `INSERT INTO usages(id, tenants_id, data) VALUES(?,?,?)`, "u1", "t1", `{"name":"backup_storage","value":10}`)
+	_, _ = captureUsageSnapshot(db, "2026-05-01")
+	mustExec(t, db, `UPDATE usages SET data=? WHERE id=?`, `{"name":"backup_storage","value":25}`, "u1")
+	_, _ = captureUsageSnapshot(db, "2026-05-28")
+	// The last full sync: everything clean except usages.
+	if err := acronisSetMirrorState(db, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := acronisSetMirrorState(db, false, "tenants", "agent-manager", "task-manager"); err != nil {
+		t.Fatal(err)
+	}
+	drift := newNovelUsagesDriftCmd(&rootFlags{asJSON: true})
+	drift.SetOut(&bytes.Buffer{})
+	drift.SetArgs([]string{"--db", dbPathOf(t, db), "--from", "2026-05-01", "--to", "2026-05-28"})
+	if err := drift.Execute(); err != nil {
+		t.Fatalf("drift refused on stored snapshots: %v", err)
+	}
+	snap := newNovelUsagesSnapshotCmd(&rootFlags{asJSON: true})
+	snap.SetOut(&bytes.Buffer{})
+	snap.SetErr(&bytes.Buffer{})
+	snap.SetArgs([]string{"--db", dbPathOf(t, db)})
+	if err := snap.Execute(); err == nil || !strings.Contains(err.Error(), "usages") {
+		t.Fatalf("snapshot must refuse an unclean usages sync, got %v", err)
+	}
+}
