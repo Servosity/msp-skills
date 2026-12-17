@@ -738,7 +738,7 @@ Governance: The skill drives the cipp-cli and cipp-mcp binaries against your sel
 
 Page: [Cisco Duo](https://msp-skills.compoundingteams.com/skills/cisco-duo.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-duo-v0.1.8/skills/cisco-duo/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/cisco-duo-v0.1.9/skills/cisco-duo/install.sh)
 
 Ask your AI why a user is locked out of Duo and get the cause and the one fix that applies, then let it unlock them, issue a single-use bypass code, or move them to a new phone after you approve the plan. For an MSP it reads every customer subaccount at once: who can skip MFA, who never enrolled, and which customers are near their user limit.
 
@@ -1248,7 +1248,7 @@ Governance: The skill drives the crowdstrike-cli and crowdstrike-mcp binaries, a
 
 Page: [DataGate](https://msp-skills.compoundingteams.com/skills/datagate.md)
 Verification: Live-verified by a real MSP (2026-09-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datagate-v0.1.9/skills/datagate/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/datagate-v0.1.10/skills/datagate/install.sh)
 
 MSPs and telecom resellers who bill through DataGate normally work through its web portal one customer at a time. Ask your AI "pull this month's invoices" or "which agreements belong to which customer," and get an answer without clicking through the portal - a local SQLite mirror means repeated lookups don't re-spend DataGate's per-account rate limit either.
 

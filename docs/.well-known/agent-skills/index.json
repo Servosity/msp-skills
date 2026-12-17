@@ -132,7 +132,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to fix a Cisco Duo MFA lockout, issue a Duo bypass code, move a user to a new phone, find which customer a Duo user belongs to, or see Duo risk and capacity across every MSP customer subaccount. Signed Duo Admin API calls from a CLI and MCP server. Trigger phrases: `user locked out of duo`, `issue a duo bypass code`, `reactivate duo mobile`, `duo mfa lockout`, `which customers are near their duo user limit`, `use cisco duo`, `run cisco-duo`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-duo/SKILL.md",
-      "digest": "sha256:c7e0e91182872bb89d1479c30a6955bea188cfaab97cf2f1bf4178b11e306ec2"
+      "digest": "sha256:f7cd68f3492301378bb5258513d3f4a8833e014b20f5414679b272bd59801090"
     },
     {
       "name": "cisco-meraki",
@@ -230,7 +230,7 @@
       "type": "skill-md",
       "description": "Every DataGate telecom billing API resource - customers, agreements, invoices, sites, products, and more - plus a local SQLite mirror and offline search. Trigger phrases: `datagate invoices`, `datagate customer lookup`, `pull this month's datagate invoices`, `use datagate`, `run datagate`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/datagate/SKILL.md",
-      "digest": "sha256:6579368832cdd97386720da757113b79412f524b1115138e91c89524ca80f5ee"
+      "digest": "sha256:62c8431b756b5c621fb1d1d1f1e98be670233c34f3a1c3e4456b01c3a9248b9f"
     },
     {
       "name": "datto-bcdr",

@@ -126,9 +126,9 @@
     "released_hash": "sha256:505b539769eb92e04fc00d3110681a41a00e4760cc5e63437ce38d33ef7bd5f1"
   },
   "cisco-duo": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.9",
-    "latest_tag": "cisco-duo-v0.1.8",
+    "latest_tag": "cisco-duo-v0.1.9",
     "current_hash": "sha256:45e4447316e3de3cd5ffddc9f4e303ae54e122a58a2a4f7af685b28dfc960a86",
     "released_hash": "sha256:45e4447316e3de3cd5ffddc9f4e303ae54e122a58a2a4f7af685b28dfc960a86"
   },
@@ -224,9 +224,9 @@
     "released_hash": "sha256:4b35d8a5b7059511fc841d22cd94811cbfb973acdf8f8e13f668971da5d5041b"
   },
   "datagate": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "datagate-v0.1.9",
+    "latest_tag": "datagate-v0.1.10",
     "current_hash": "sha256:8f10dfc4d5ec7e5043cf413789df830e50a8856b26b305c3cf3391f3fabd875e",
     "released_hash": "sha256:8f10dfc4d5ec7e5043cf413789df830e50a8856b26b305c3cf3391f3fabd875e"
   },
