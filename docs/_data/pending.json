@@ -602,16 +602,16 @@
     "released_hash": "sha256:bcaafcc741d9fa9e49716c5a4f022dd902b175dd9650d899c7f7b48742557684"
   },
   "salesbuildr": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "salesbuildr-v0.1.13",
+    "latest_tag": "salesbuildr-v0.1.14",
     "current_hash": "sha256:aff734cc82faf4348b74e5127ca4f09887da551cd3498a8be0d43fe227d42930",
     "released_hash": "sha256:aff734cc82faf4348b74e5127ca4f09887da551cd3498a8be0d43fe227d42930"
   },
   "sentinelone": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.2.11",
-    "latest_tag": "sentinelone-v0.2.10",
+    "latest_tag": "sentinelone-v0.2.11",
     "current_hash": "sha256:25a6465f619a5836c79ed54637b5d192f195bb319caeda6ef30d26b9e4a18c4c",
     "released_hash": "sha256:25a6465f619a5836c79ed54637b5d192f195bb319caeda6ef30d26b9e4a18c4c"
   },

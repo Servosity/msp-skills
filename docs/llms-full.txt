@@ -3177,7 +3177,7 @@ Governance: The skill authenticates with your SaaS Alerts partner API key, and t
 
 Page: [Salesbuildr](https://msp-skills.compoundingteams.com/skills/salesbuildr.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/salesbuildr-v0.1.13/skills/salesbuildr/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/salesbuildr-v0.1.14/skills/salesbuildr/install.sh)
 
 Ask your AI which quotes are aging, which lines are bleeding margin, and where your pipeline is stalling - and get the answer from your own Salesbuildr data in seconds. salesbuildr-cli syncs your quotes, opportunities, products, and pricing books into a local mirror, so the cross-quote questions the portal can't answer in one click become a single command.
 
@@ -3211,7 +3211,7 @@ Governance: The skill reads your Salesbuildr quotes, opportunities, products, co
 
 Page: [SentinelOne](https://msp-skills.compoundingteams.com/skills/sentinelone.md)
 Verification: Live-verified by a real MSP (2026-06-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sentinelone-v0.2.10/skills/sentinelone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/sentinelone-v0.2.11/skills/sentinelone/install.sh)
 
 Running SentinelOne across a book of customer sites? Ask your AI "what should I triage first across every client," "which endpoints went dark or dropped to detect-only," or "where did this malicious file spread," and get one cross-site answer the console can't compose. Every site is mirrored into a local store, so one triage worklist, one fleet-health rollup, and one posture scorecard replace the morning ritual of flipping the console scope selector tenant by tenant.
 

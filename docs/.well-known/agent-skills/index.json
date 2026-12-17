@@ -608,14 +608,14 @@
       "type": "skill-md",
       "description": "Every Salesbuildr resource as a scriptable command, plus offline margin and pipeline analytics. Trigger phrases: `salesbuildr stale quotes`, `check quote margins`, `salesbuildr pipeline velocity`, `sync salesbuildr catalog`, `company whitespace salesbuildr`, `use salesbuildr`, `run salesbuildr`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/salesbuildr/SKILL.md",
-      "digest": "sha256:33ef59283c135afddaf9241fdbb6a1f8cf6fbf1c49e6dd8dcc4d5ed6f6340ba0"
+      "digest": "sha256:324f6a879722a1f9aefbd7d0534f66791e1edf91ccb61aae73acebd887abeea8"
     },
     {
       "name": "sentinelone",
       "type": "skill-md",
       "description": "Every SentinelOne v2.1 endpoint plus offline cross-tenant fleet health and threat triage. Trigger phrases: `triage sentinelone threats`, `check sentinelone threats`, `sentinelone fleet health`, `which endpoints have active threats`, `what changed in sentinelone overnight`, `sentinelone agent status`, `use sentinelone`, `run sentinelone-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/sentinelone/SKILL.md",
-      "digest": "sha256:09687cb0a015ef3d72b57c896b03a7adcac736ed2d2e3b3ade5bbc702e7970ef"
+      "digest": "sha256:73c1205051e765b12c87b6ffbdcfb149541ad9d763be7b8ad57e761260cabce5"
     },
     {
       "name": "servosity",
