@@ -1896,7 +1896,7 @@ Governance: The skill authenticates with your Huntress API key and secret and is
 
 Page: [ImmyBot](https://msp-skills.compoundingteams.com/skills/immybot.md)
 Verification: Live-verified by @geekbrownbear (MSP) (2026-08-22)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.17/skills/immybot/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/immybot-v0.1.18/skills/immybot/install.sh)
 
 Ask "what failed in last night's maintenance window?" and get back a handful of distinct root causes instead of the same error read off forty machines. ImmyBot's API is entirely per-tenant, so the questions that matter most span calls the web UI never joins. This skill types every endpoint, mirrors the fleet into local SQLite with full-text search, and adds the joins on top: which deployment rule actually won on a given machine, how one software title is spread across every tenant, what changed since last night, and which computers silently never finished onboarding.
 
@@ -2010,7 +2010,7 @@ Governance: It reads inventory, policies, patch status and enrollment health fro
 
 Page: [Jira Service Management](https://msp-skills.compoundingteams.com/skills/jira-service-management.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.sh)
 
 If you run your service desk on Jira Service Management, ask your AI "which tickets breach SLA in the next two hours across every queue," "what happened on SD-123, internal notes included," or "which laptops in our RMM are missing from Assets," and get the answer in one step. It reads JSM's own SLA timers, keeps internal notes internal, and joins Assets (CMDB) objects to the tickets that touch them.
 
@@ -2031,7 +2031,7 @@ A: This is a free, open source MCP server for Jira Service Management Cloud. It 
 1. Create an Atlassian API token at id.atlassian.com/manage-profile/security/api-tokens, signed in as an agent on your JSM site.
 2. **Claude Desktop:** download the Jira Service Management `.mcpb` from the [releases page](https://github.com/servosity/msp-skills/releases?q=jira-service-management), open **Claude Desktop > Settings > Extensions**, select the file, and enter your site subdomain, email and API token.
 3. **Claude Code:** run `/plugin marketplace add Servosity/msp-skills`, then `/plugin install jira-service-management@msp-skills`.
-4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex` in Windows PowerShell. Set `JIRA_SERVICE_MANAGEMENT_SITE` (acme for acme.atlassian.net), `JIRA_SERVICE_MANAGEMENT_EMAIL` and `JIRA_SERVICE_MANAGEMENT_API_TOKEN`, then run `jira-service-management-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/jira-service-management/mcp-install.md).
+4. **Any other agent, or a terminal:** run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.sh)` on macOS or Linux, or `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.ps1 | iex` in Windows PowerShell. Set `JIRA_SERVICE_MANAGEMENT_SITE` (acme for acme.atlassian.net), `JIRA_SERVICE_MANAGEMENT_EMAIL` and `JIRA_SERVICE_MANAGEMENT_API_TOKEN`, then run `jira-service-management-cli doctor`. To wire it into your agent, follow the [agent setup guide](https://github.com/Servosity/msp-skills/blob/main/skills/jira-service-management/mcp-install.md).
 5. Ask your agent: "Which tickets breach SLA in the next two hours?" That reads live from your queues, so no sync is needed first.
 
 Atlassian also runs an official, hosted Rovo MCP Server (its JSM request tools are listed in the [developer docs](https://developer.atlassian.com/cloud/rovo-mcp/guides/supported-tools/), its Assets tools in the [support docs](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/)), and the community [mcp-atlassian](https://github.com/sooperset/mcp-atlassian) server covers Jira and Confluence broadly, including service desk queues and internal comments. This one runs locally, ranks open tickets across every queue by JSM's own SLA timers, keeps a local copy of your requests for period SLA reports and per-client views, and joins Assets (CMDB) objects to their tickets.
@@ -2060,7 +2060,7 @@ Governance: The skill drives jira-service-management-cli and jira-service-manage
 
 Page: [Kaseya BMS](https://msp-skills.compoundingteams.com/skills/kaseya-bms.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.14/skills/kaseya-bms/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/kaseya-bms-v0.1.15/skills/kaseya-bms/install.sh)
 
 Run the Kaseya BMS service desk, contracts, and billing from your terminal - or let your AI agent do it. Ask in plain English which queues are underwater, which tickets are going stale, who's overloaded, how much of each contract you've burned, and what billable time is sitting unbilled - and get the answer instantly from a local mirror, without exporting a single report.
 
@@ -2130,7 +2130,7 @@ Governance: The skill reads devices, assets, organizations, policies, scripts, t
 
 Page: [Keeper Admin and MSP Console](https://msp-skills.compoundingteams.com/skills/keeper.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/keeper-v0.1.3/skills/keeper/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/keeper-v0.1.4/skills/keeper/install.sh)
 
 See every client's Keeper 2FA coverage, weak and reused passwords, BreachWatch exposure, inactive users and seats in one run, then ask what changed since last quarter. Keeper Security + your AI reads through your own Commander Service Mode host and stores each run locally. It is read-only, and it has no path to a vault record.
 

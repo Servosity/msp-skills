@@ -357,9 +357,9 @@
     "released_hash": "sha256:c58af02979eef7b89fb65ae17d48303ddebfc7da47a67039fe966f4e93c9d2ec"
   },
   "immybot": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.18",
-    "latest_tag": "immybot-v0.1.17",
+    "latest_tag": "immybot-v0.1.18",
     "current_hash": "sha256:fae15cd3d37068f2464772c0ae5d3401dfffec7f658805c3a26c23c738106d41",
     "released_hash": "sha256:fae15cd3d37068f2464772c0ae5d3401dfffec7f658805c3a26c23c738106d41"
   },
@@ -378,16 +378,16 @@
     "released_hash": "sha256:3e0e3ad6f3acda7f310f7ee31967ef6782c6cbb87bb7d79ac47d62f3fb707cc0"
   },
   "jira-service-management": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "jira-service-management-v0.1.9",
+    "latest_tag": "jira-service-management-v0.1.10",
     "current_hash": "sha256:59c2f43acea75e069886d64960a81b07f7f25fef82f1927552a65ba9d19f90b2",
     "released_hash": "sha256:59c2f43acea75e069886d64960a81b07f7f25fef82f1927552a65ba9d19f90b2"
   },
   "kaseya-bms": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.15",
-    "latest_tag": "kaseya-bms-v0.1.14",
+    "latest_tag": "kaseya-bms-v0.1.15",
     "current_hash": "sha256:1bc49b603a5b469384ede243551fd5a5d39325a21c32488f45674976e0da2426",
     "released_hash": "sha256:1bc49b603a5b469384ede243551fd5a5d39325a21c32488f45674976e0da2426"
   },
@@ -399,9 +399,9 @@
     "released_hash": "sha256:760fc3946467f2001fa0815b343512d7e831b980728c35c254302866f2ffd2bd"
   },
   "keeper": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.4",
-    "latest_tag": "keeper-v0.1.3",
+    "latest_tag": "keeper-v0.1.4",
     "current_hash": "sha256:cfa830a5a6cbe14f60832f0ab398653440013717e93c066ee0861f558ef810f7",
     "released_hash": "sha256:cfa830a5a6cbe14f60832f0ab398653440013717e93c066ee0861f558ef810f7"
   },

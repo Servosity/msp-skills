@@ -363,7 +363,7 @@
       "type": "skill-md",
       "description": "Every ImmyBot endpoint typed, plus a local SQLite mirror that answers the cross-tenant questions the web UI cannot. Trigger phrases: `what failed in last night's maintenance window`, `which tenants are still on an old version of chrome`, `why didn't this computer get the deployment`, `what changed in the fleet since yesterday`, `which computers does this script reach`, `which machines are stuck onboarding`, `use immybot`, `run immybot`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/SKILL.md",
-      "digest": "sha256:edbd231e1a790a1cb7d6d567f26c20d05edc46f17c76a354153e2b65499f344e"
+      "digest": "sha256:f0ea9c1048fbc1c3bb30a988341fc3844b7c2477da750f018da577f0e52dbb1e"
     },
     {
       "name": "itglue",
@@ -384,14 +384,14 @@
       "type": "skill-md",
       "description": "Use when the user asks to triage Jira Service Management (JSM) queues by SLA risk, add an internal note to a service desk ticket, read a ticket's full history, manage JSM customers and client organizations, or look up and reconcile Assets (CMDB) objects: ranks open tickets across every queue by SLA time remaining, posts agent-only notes that error if JSM stores them as public, joins Assets objects to the tickets that touch them, and diffs Assets against an RMM or PSA export. Trigger phrases: `which tickets are about to breach SLA`, `add an internal note to this service desk ticket`, `show the full timeline for SD-123`, `which tickets touch this server in Assets`, `reconcile Assets against my RMM export`, `use jira service management`, `run jira-service-management-cli`, `jsm queues`, `jira service desk sla`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/jira-service-management/SKILL.md",
-      "digest": "sha256:6f0555ecfb390b1c6c74ff1456ce06b1c03b402af2a1946cbdb6b904c88c8530"
+      "digest": "sha256:f8ddf05ccf2cdc8c0d7176153bedd5035ce0a9f18104c2589326bfdffe0b2450"
     },
     {
       "name": "kaseya-bms",
       "type": "skill-md",
       "description": "The first dedicated CLI and MCP server for Kaseya BMS - the full PSA surface plus offline sync, full-text search, and the queue, contract-burn, and unbilled-revenue analytics the web grid can't compute. Trigger phrases: `check the BMS queue`, `stale tickets in Kaseya BMS`, `how many contract hours are left`, `unbilled time in BMS`, `BMS sales pipeline`, `use kaseya-bms`, `run kaseya-bms`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/kaseya-bms/SKILL.md",
-      "digest": "sha256:8e546a6915af6b5dee7aab6a404e7c72ab5c1f1220a57ae1c4a5c09e1d5a0701"
+      "digest": "sha256:07aa5e9114cc117a429418594a9e199dca2c5a4cf4c17bf370eff9d3d9c03c1b"
     },
     {
       "name": "kaseya-vsa",
@@ -405,7 +405,7 @@
       "type": "skill-md",
       "description": "Read-only Keeper MSP posture across every client, with history, a change feed and no path to a vault secret. Trigger phrases: `which keeper clients have users without 2fa`, `keeper msp posture report`, `keeper seats per managed company`, `keeper breachwatch exposure across clients`, `use keeper`, `run keeper`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/keeper/SKILL.md",
-      "digest": "sha256:51cf8af3aae59e34bc9788b2942a1fe05a5c57a778b9dcc08fb813dfd4f67f39"
+      "digest": "sha256:53f26c5677df67ccdeb90affc7362b98d168ab21fb7d3e11fcc118b89be84966"
     },
     {
       "name": "knowbe4",

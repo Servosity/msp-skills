@@ -46,7 +46,7 @@ Big install base, but an honest heads-up: Gemini CLI runs the local binary you j
 
 ### Fastest for Claude Desktop - one-click `.mcpb`
 
-[**Download Jira Service Management MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/jira-service-management-v0.1.9/jira-service-management-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Jira Service Management release on the [releases page](https://github.com/servosity/msp-skills/releases?q=jira-service-management).)
+[**Download Jira Service Management MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/jira-service-management-v0.1.10/jira-service-management-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Jira Service Management release on the [releases page](https://github.com/servosity/msp-skills/releases?q=jira-service-management).)
 
 Prefer the Claude Code plugin? Add the marketplace once, then install - works immediately, no directory listing required:
 
@@ -59,7 +59,7 @@ Prefer the Claude Code plugin? Add the marketplace once, then install - works im
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the Jira Service Management Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex`. Then authenticate per the README and run `jira-service-management-cli --help` to explore.
+> Install the Jira Service Management Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.ps1 | iex`. Then authenticate per the README and run `jira-service-management-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -68,13 +68,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.sh)
 ```
 
 The installer drops both `jira-service-management-cli` (the CLI) and `jira-service-management-mcp` (the MCP server) into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.
@@ -92,13 +92,13 @@ The installer always fetches the current release - re-run it to upgrade:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.9/skills/jira-service-management/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/jira-service-management-v0.1.10/skills/jira-service-management/install.ps1 | iex
 ```
 
 Claude Desktop `.mcpb` users: download the latest `.mcpb` (top of this section) and re-select it in **Settings > Extensions**. Claude Code plugin users: `/plugin update jira-service-management@msp-skills`.
