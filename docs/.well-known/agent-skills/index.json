@@ -412,7 +412,7 @@
       "type": "skill-md",
       "description": "Every KnowBe4 KMSAT reporting feature, plus a local SQLite store for the questions the console cannot answer. Trigger phrases: `who keeps clicking phishing in knowbe4`, `knowbe4 repeat clickers`, `knowbe4 risk leaderboard`, `who failed phishing but never trained`, `knowbe4 training coverage gaps`, `build a knowbe4 qbr`, `use knowbe4`, `run knowbe4-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/knowbe4/SKILL.md",
-      "digest": "sha256:bf251b72090ed352e4379c521f5a64ea5bdd4fdfacabb3d65a0de7c702615f5f"
+      "digest": "sha256:a9b936a9c50d9a3b799d945f063bc8bfdadcace1564a2a97f0621f1cc4f2635e"
     },
     {
       "name": "levelio",

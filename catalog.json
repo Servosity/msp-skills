@@ -1219,7 +1219,7 @@
       "vendor": "KnowBe4",
       "vendor_trademark_owner": "KnowBe4, Inc",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.14/skills/knowbe4/install.sh)",
       "install_mcp_doc": "skills/knowbe4/mcp-install.md",
       "description": "Every KnowBe4 KMSAT reporting feature, plus a local SQLite store for the questions the console cannot answer.",
       "verification": "awaiting",

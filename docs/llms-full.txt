@@ -2164,7 +2164,7 @@ Governance: The skill reads Keeper admin and MSP reports: companies, seats, user
 
 Page: [KnowBe4](https://msp-skills.compoundingteams.com/skills/knowbe4.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.13/skills/knowbe4/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/knowbe4-v0.1.14/skills/knowbe4/install.sh)
 
 KnowBe4's console reports one tenant, one phishing test, one chart at a time. This skill syncs your KMSAT data into a local SQLite mirror and answers the questions the portal can't: which users clicked the bait in multiple phishing tests, whose risk score is deteriorating this quarter, and who clicked a phish but finished zero training - across every client, in seconds, from your terminal.
 

@@ -406,9 +406,9 @@
     "released_hash": "sha256:cfa830a5a6cbe14f60832f0ab398653440013717e93c066ee0861f558ef810f7"
   },
   "knowbe4": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "knowbe4-v0.1.13",
+    "latest_tag": "knowbe4-v0.1.14",
     "current_hash": "sha256:8d76e8814dc53556a0d90c6406894b7476fd006aeefbfc3b11c3f59d8b5da380",
     "released_hash": "sha256:8d76e8814dc53556a0d90c6406894b7476fd006aeefbfc3b11c3f59d8b5da380"
   },
