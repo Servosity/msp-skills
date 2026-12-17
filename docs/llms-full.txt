@@ -2198,7 +2198,7 @@ Governance: The skill reads your KnowBe4 reporting data - accounts, users, group
 
 Page: [Level](https://msp-skills.compoundingteams.com/skills/levelio.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/levelio-v0.1.12/skills/levelio/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/levelio-v0.1.13/skills/levelio/install.sh)
 
 Ask "which Level endpoints are most at risk right now?" and get one ranked list across active alerts, missing patches, low security scores, and dark devices - not four portal tabs. levelio-cli syncs your whole Level fleet into a local mirror, then answers portfolio-wide questions the portal shows one device at a time: patch exposure, stale agents, alert clusters, and per-client QBR scorecards. Offline, instant, and read-only-safe.
 
@@ -2234,7 +2234,7 @@ Governance: The skill reads everything - reports, rollups, search, and a sync to
 
 Page: [Liongard](https://msp-skills.compoundingteams.com/skills/liongard.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/liongard-v0.1.13/skills/liongard/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/liongard-v0.1.14/skills/liongard/install.sh)
 
 Ask "what changed across all my clients this week," "which Liongard collectors went stale," or "which agents are offline," and get the answer in one command instead of clicking through the portal environment by environment. The skill syncs your whole Liongard estate into a local mirror, then drift-checks, searches, and rolls it up across every environment - so the visibility you already pay for finally reaches you.
 
@@ -2269,7 +2269,7 @@ Governance: Read commands (drift, health, coverage, the stale/offline/failure ro
 
 Page: [Maxio](https://msp-skills.compoundingteams.com/skills/maxio.md)
 Verification: Live-verified by Servosity (maintainer) (2026-11-06)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/maxio-v0.1.13/skills/maxio/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/maxio-v0.1.14/skills/maxio/install.sh)
 
 Ask 'what's our MRR, and how did it move last quarter?' and get the New / Expansion / Contraction / Churn / Reactivation waterfall, net and gross revenue retention, per-customer revenue history, and a ranked list of accounts that need attention - in one command, computed offline from a local mirror of your Maxio Advanced Billing data. It is the revenue math the dashboard buries and the live, point-in-time API can't reconstruct after the fact.
 

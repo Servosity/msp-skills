@@ -419,21 +419,21 @@
       "type": "skill-md",
       "description": "Every Level RMM endpoint, plus a local SQLite fleet store and offline cross-entity rollups no Level tool has: at-risk ranking, patch posture, alert triage, and stale-device detection in one command. Trigger phrases: `check my level fleet`, `what level devices are at risk`, `level patch posture`, `level stale devices`, `level client scorecard`, `triage level alerts`, `use levelio`, `run levelio-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/levelio/SKILL.md",
-      "digest": "sha256:f6dbffe61b5cdd56aa429c89c624e3442c30d61a9a1162d2d3ad8e328961fe3a"
+      "digest": "sha256:4208ff50e86e775a7e801482ed98ebbf15fca7572035438d0a70b19430cbec95"
     },
     {
       "name": "liongard",
       "type": "skill-md",
       "description": "Every Liongard endpoint, plus an offline copy of your whole MSP estate you can join, search, and drift-check from one command. Trigger phrases: `what changed across my Liongard environments`, `show stale Liongard launchpoints`, `which Liongard agents are offline`, `pivot a Liongard metric across all systems`, `Liongard drift report`, `use liongard`, `run liongard`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/liongard/SKILL.md",
-      "digest": "sha256:7b3f95a135f023172a7d9be2c37f72a0100583ba8e8ee1a93aff715cffcf9184"
+      "digest": "sha256:c11357580ba9fafd34904fd29432b0de9bd2c20448e052b125f608bd34a0e337"
     },
     {
       "name": "maxio",
       "type": "skill-md",
       "description": "Open, local revenue-intelligence CLI for Maxio Advanced Billing - MRR waterfalls, retention, and per-client history computed offline from a SQLite mirror, so the trended history survives even though the live API returns only point-in-time figures. Trigger phrases: `what's our MRR`, `show the MRR waterfall`, `recurring revenue for this customer`, `net revenue retention this year`, `what revenue needs attention`, `use maxio`, `run maxio`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/maxio/SKILL.md",
-      "digest": "sha256:bd087bbfc0762566cf32f6d3e54e3cd8b9b5e876aa9d1082054a9c9c9558e2a3"
+      "digest": "sha256:53764d4591961dbfd1947bc0cbfc950af72c284311c7ef74789f0d9041ecb930"
     },
     {
       "name": "microsoft-graph",

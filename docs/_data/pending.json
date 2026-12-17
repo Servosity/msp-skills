@@ -413,23 +413,23 @@
     "released_hash": "sha256:8d76e8814dc53556a0d90c6406894b7476fd006aeefbfc3b11c3f59d8b5da380"
   },
   "levelio": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.13",
-    "latest_tag": "levelio-v0.1.12",
+    "latest_tag": "levelio-v0.1.13",
     "current_hash": "sha256:16399031d2b88280dc8da4345334c54bc119908b019ffd5ee594a03387e43db2",
     "released_hash": "sha256:16399031d2b88280dc8da4345334c54bc119908b019ffd5ee594a03387e43db2"
   },
   "liongard": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "liongard-v0.1.13",
+    "latest_tag": "liongard-v0.1.14",
     "current_hash": "sha256:cbee785016f4dca78a541dda772748bf9ea37fed63a7116189346426f50468f9",
     "released_hash": "sha256:cbee785016f4dca78a541dda772748bf9ea37fed63a7116189346426f50468f9"
   },
   "maxio": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.14",
-    "latest_tag": "maxio-v0.1.13",
+    "latest_tag": "maxio-v0.1.14",
     "current_hash": "sha256:b754e3d692511fbbc2b1168c07e068d8e881f33c2db3df730346ece13f95722e",
     "released_hash": "sha256:b754e3d692511fbbc2b1168c07e068d8e881f33c2db3df730346ece13f95722e"
   },
