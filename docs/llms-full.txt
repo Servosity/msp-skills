@@ -3832,7 +3832,7 @@ Governance: The skill is read-first: cross-tenant health, stale-backup and at-ri
 
 Page: [VMware vSphere](https://msp-skills.compoundingteams.com/skills/vsphere.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/vsphere-v0.1.5/skills/vsphere/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/vsphere-v0.1.6/skills/vsphere/install.sh)
 
 Ask your AI which client VMs can leave VMware today, which are blocked and why, how many cores Broadcom will bill for, and what each VM looks like on Proxmox. vsphere-cli reads vCenter with a Read-Only login and answers in seconds, as JSON your agent can act on. It never changes anything in vCenter.
 
@@ -3901,7 +3901,7 @@ Governance: The skill reads warranty and coverage data from Dell, Lenovo and App
 
 Page: [WatchGuard Cloud](https://msp-skills.compoundingteams.com/skills/watchguard.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.9/skills/watchguard/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/watchguard-v0.1.10/skills/watchguard/install.sh)
 
 Ask your AI "which customer needs attention first?" and get one answer across Firebox, Endpoint Security, ThreatSync and license allocation for every account you manage in WatchGuard Cloud. Each product is a separate WatchGuard API, and Endpoint Security answers for a customer only with a token minted for that customer. This skill mints those tokens for you, fans out across your customers and ranks what needs you.
 
@@ -3943,7 +3943,7 @@ Governance: The skill is read-first: the cross-customer reports, sync, search an
 
 Page: [Windows Server](https://msp-skills.compoundingteams.com/skills/windows-server.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.4/skills/windows-server/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.5/skills/windows-server/install.sh)
 
 Ask your AI "which of my Windows servers need attention today, and why?" and get one ok, warn, crit or unknown verdict per server: pending reboot, low disks, stopped automatic services, System log errors, patch age, pending updates, expiring certificates, Defender, time sync and failed scheduled tasks. It connects over WinRM with HTTPS, runs only fixed read scripts, and changes nothing except a service you confirm.
 
@@ -4013,7 +4013,7 @@ Governance: The skill reads pages, posts, media, categories, tags, users, and se
 
 Page: [Xero](https://msp-skills.compoundingteams.com/skills/xero.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.14/skills/xero/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.15/skills/xero/install.sh)
 
 Ask in plain English who owes you and how overdue, which authorised invoices still have no payment applied, and whether the general ledger ties to outstanding invoices at close - for a Xero organisation, in one call. Xero plus your AI agent reads a local mirror of the org, so the aging, reconciliation, and tie-out questions the web reports make you export and pivot become one instant, offline answer.
 
@@ -4051,7 +4051,7 @@ Governance: Everything analytical reads from a local mirror - aging, exposure, r
 
 Page: [Zammad](https://msp-skills.compoundingteams.com/skills/zammad.md)
 Verification: Live-verified by Servosity (maintainer) (2026-08-16)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zammad-v0.1.17/skills/zammad/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zammad-v0.1.18/skills/zammad/install.sh)
 
 Ask your AI who on the support team is overloaded, which customers are aging out, who sounds ready to churn, and what customers keep asking for - and get an answer built from every ticket at once. Zammad's portal shows one ticket at a time; this reads, searches, and changes tickets and the Knowledge Base, then answers the team-management questions the API can't return in a single call.
 

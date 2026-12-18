@@ -99,12 +99,12 @@
   "threecx": "v0.1.6",
   "unifi-network": "v0.1.14",
   "veeam": "v0.1.14",
-  "vsphere": "v0.1.5",
+  "vsphere": "v0.1.6",
   "warranty": "v0.1.6",
-  "watchguard": "v0.1.9",
-  "windows-server": "v0.1.4",
+  "watchguard": "v0.1.10",
+  "windows-server": "v0.1.5",
   "wordpress": "v0.1.14",
-  "xero": "v0.1.14",
-  "zammad": "v0.1.17",
+  "xero": "v0.1.15",
+  "zammad": "v0.1.18",
   "zoom-phone": "v0.1.7"
 }

@@ -728,9 +728,9 @@
     "released_hash": "sha256:d413782593a6ab58e5a2b3e8491deff970e278f838901ae57c8eb1eda2c43db8"
   },
   "vsphere": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "vsphere-v0.1.5",
+    "latest_tag": "vsphere-v0.1.6",
     "current_hash": "sha256:ac4295ffcc6280ac601922a314c17dd340ad293fa25083b08b2e5c7d68fa5252",
     "released_hash": "sha256:ac4295ffcc6280ac601922a314c17dd340ad293fa25083b08b2e5c7d68fa5252"
   },
@@ -742,16 +742,16 @@
     "released_hash": "sha256:bd75b178f4a2d510f48ff5ee6e48f3a5eef5012f384139c2dba97725bbddffea"
   },
   "watchguard": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.10",
-    "latest_tag": "watchguard-v0.1.9",
+    "latest_tag": "watchguard-v0.1.10",
     "current_hash": "sha256:f8b021fec1c391636c9d7a198847c9ba156b239140b0f9ead178907f81287199",
     "released_hash": "sha256:f8b021fec1c391636c9d7a198847c9ba156b239140b0f9ead178907f81287199"
   },
   "windows-server": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.5",
-    "latest_tag": "windows-server-v0.1.4",
+    "latest_tag": "windows-server-v0.1.5",
     "current_hash": "sha256:07b97b79ff419e66a6a4f1c7883a40de9200a88480620a802f53588151353159",
     "released_hash": "sha256:07b97b79ff419e66a6a4f1c7883a40de9200a88480620a802f53588151353159"
   },
@@ -763,16 +763,16 @@
     "released_hash": "sha256:430dd475e23aa263dec7ea26743e6ee69e484ac822ea4d292caa7c3822624d89"
   },
   "xero": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.15",
-    "latest_tag": "xero-v0.1.14",
+    "latest_tag": "xero-v0.1.15",
     "current_hash": "sha256:5bfe3e0a5b8ba3653bcbf97f8369aa5f2965db226754f5eca98a7714fbf4c0aa",
     "released_hash": "sha256:5bfe3e0a5b8ba3653bcbf97f8369aa5f2965db226754f5eca98a7714fbf4c0aa"
   },
   "zammad": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.18",
-    "latest_tag": "zammad-v0.1.17",
+    "latest_tag": "zammad-v0.1.18",
     "current_hash": "sha256:201bef437532ced742258e4b28adc40b5456fc89078e1685869c4c34bed930d3",
     "released_hash": "sha256:201bef437532ced742258e4b28adc40b5456fc89078e1685869c4c34bed930d3"
   },
