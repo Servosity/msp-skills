@@ -56,7 +56,12 @@
 # sessions never share one. Exit code is non-zero if any blocking gate fails.
 #
 # Other flags: --jobs N (parallel connectors, default 3, or VERIFY_ALL_JOBS),
-# --keep-logs (keep the per-check logs and print where they are).
+# --keep-logs (keep the per-check logs and records and print where they are;
+# the checkouts beside them still go, and the logs last one day).
+#
+# Temp folders. Each run removes its own when it ends. A run that is killed
+# cannot, so every run first removes any verify_all temp folder that nothing
+# has written to for a day and that no process has open.
 
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
@@ -86,7 +91,8 @@ usage: bash tools/maintainer/verify_all.sh [--slug S]... [--changed] [--full] [-
                  linux/amd64 build row (CI is the authority for both either way)
   --verdict F    where the machine-readable verdict goes (default .verify/verdict.json)
   --jobs N       connectors checked in parallel (default 3, or VERIFY_ALL_JOBS)
-  --keep-logs    keep every check's log and print the folder
+  --keep-logs    keep every check's log and print the folder (the logs and records
+                 only, for one day: the first run after that removes them)
 USAGE
 }
 
@@ -125,11 +131,47 @@ GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null)}"
 export GITHUB_TOKEN
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/verify_all.XXXXXX")" || { echo "verify_all: mktemp failed" >&2; exit 2; }
+# >>> temp folders (verify_scope.py --self-test runs these functions as written)
+# --keep-logs keeps the logs and the records, never the checkouts beside them
+# (tree, base, repo, seed.git, win: about a gigabyte a run). The outer run's
+# folder holds the checkout and no log, so it always goes whole.
 cleanup() {
   [ -n "${VERIFY_LINUX_VOLUME:-}" ] && docker volume rm -f "$VERIFY_LINUX_VOLUME" >/dev/null 2>&1
-  if [ "$keep" -eq 1 ]; then echo "logs kept in $WORK"; else rm -rf "$WORK"; fi
+  if [ "$keep" -eq 1 ] && [ -d "$WORK/logs" ]; then
+    find "$WORK" -mindepth 1 -maxdepth 1 ! -name logs ! -name records ! -name records.tsv -exec rm -rf {} +
+    echo "logs kept in $WORK for a day (the first run after that removes them)"
+  else
+    rm -rf "$WORK"
+  fi
 }
+# A run that is killed never reaches cleanup, and --keep-logs leaves its logs
+# on purpose. Both go here once nothing has written to them for a day, unless
+# a process still has the folder open or is working inside it (a run still
+# going, a shell reading the logs). One lsof listing answers that for every
+# folder, and is taken only when a folder is old enough to ask about. Where
+# lsof is missing, or cannot see this very shell, nothing is removed.
+sweep_stale() {
+  local d real seen="$WORK/open.txt"
+  for d in "$(dirname "$WORK")"/verify_all.??????; do
+    [ -d "$d" ] && [ ! -L "$d" ] && [ -O "$d" ] && [ ! "$d" -ef "$WORK" ] || continue
+    [ -z "$(find "$d" -maxdepth 2 -mmin -1440 2>/dev/null | head -1)" ] || continue
+    if [ ! -e "$seen" ]; then
+      lsof -w -n -P -Fpn > "$seen" 2>/dev/null
+      grep -qx "p$$" "$seen" || break
+    fi
+    real="$(cd "$d" 2>/dev/null && pwd -P)" || continue
+    grep -qxF "n$real" "$seen" && continue
+    grep -qF "n$real/" "$seen" && continue
+    rm -rf "$d" 2>/dev/null
+    [ -e "$d" ] || echo "verify_all: removed $d (a leftover temp folder, nothing wrote to it for a day)"
+  done
+  rm -f "$seen"
+}
+# <<< temp folders
 trap cleanup EXIT
+# Only the outer run sweeps: the inner one (it runs from the checkout) would
+# repeat the same listing a moment later.
+[ -n "${VERIFY_ALL_REAL_HEAD:-}" ] || sweep_stale
 
 # The change under test is a commit git itself makes, never a model of the
 # working tree: `git add -A` into a private index (the developer's own index
