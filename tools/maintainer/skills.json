@@ -40,8 +40,8 @@
       "tagline": "Spot failed backups, offline agents, and unbilled usage across every Acronis tenant by asking.",
       "cli_hash": "sha256:76468ea93751d4ef32e216bec0519f7c10cf82204265bdcb17f03e7b1f969a12",
       "template_version": 3,
-      "version": "0.1.14",
-      "cli_hash_at_release": "sha256:99b813e6cb2babaae40f7001ac8dedafd17f1fcbc2a28268530e36654182725f",
+      "version": "0.1.15",
+      "cli_hash_at_release": "sha256:0f8639973afaa03855e5966b4d825c6e0b24521c74e1753cb7b5044bbd1858d3",
       "has_video": true,
       "live_verified": {
         "status": "live-verified",
