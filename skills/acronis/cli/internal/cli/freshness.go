@@ -120,6 +120,10 @@ Use this for time-since-last-SUCCESSFUL-backup vs an SLA. Do NOT use it to
 find agents that stopped checking in; use 'agents stale'. Do NOT use it for
 the paying-but-unprotected liability view; use 'coverage'.
 
+Each tenant and each unit is judged on its own backups. A customer whose
+machines all sit in units has none of its own and shows as breached; read its
+units' rows.
+
 Reads the local store; run 'acronis-cli sync' first.`,
 		Example: `  # Everything older than the default 24h SLA, breaches first
   acronis-cli freshness

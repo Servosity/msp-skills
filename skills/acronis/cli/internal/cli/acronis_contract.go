@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -382,9 +383,56 @@ func acronisTaskPages(ctx context.Context, c acronisGetter, path string, params 
 	return nil, fmt.Errorf("task results incomplete: pagination page limit reached")
 }
 
-// acronisMirrorBase is what every rollup reads: tenant names and the
-// agent-to-tenant join the gate checks below.
-var acronisMirrorBase = []string{"tenants", "agent-manager"}
+// acronisMirrorBase is what every rollup reads: tenant names. A rollup that
+// reads agents also needs "agent-manager", which turns on the agent-to-tenant
+// check below.
+var acronisMirrorBase = []string{"tenants"}
+
+// acronisAgents is the agent table every rollup reads, in place of
+// agent_manager. The Agent API identifies an agent's tenant by numeric ID and
+// name only, never by the UUID that keys tenants. Tasks carry both. A usage
+// carries the numeric ID, and its UUID is tenant_uuid or, when that optional
+// field is absent, the tenant sync requested it for (tenants_id). A numeric ID
+// that maps to two UUIDs, or to none, stays numeric and
+// acronisRequireCompleteMirror refuses it; names are never used to guess. The
+// API has no version field either: installer_version.current is the installed
+// agent version. Resolved on read, so an existing mirror needs no new sync
+// (issue #783).
+//
+// Each task or usage states a true ID pair by itself, so a partial tasks or
+// usages sync can leave an agent unmatched (refused) but never mismatched. That
+// is why these rollups do not require those two resources to be complete: one
+// tenant's failed usages must not block every agent rollup.
+const acronisAgents = `(
+	SELECT a.id, a.hostname, a.last_seen, a.status, json_extract(a.data, '$.tenant.name') AS vendor_tenant,
+		COALESCE(NULLIF(a.version, ''),
+			json_extract(a.data, '$.installer_version.current.major') || '.' ||
+			json_extract(a.data, '$.installer_version.current.minor') || '.' ||
+			json_extract(a.data, '$.installer_version.current.build_number')) AS version,
+		COALESCE(m.uuid, a.tenant_id) AS tenant_id
+	FROM agent_manager a
+	LEFT JOIN (
+		SELECT num, MIN(uuid) AS uuid FROM (
+			SELECT CAST(json_extract(data, '$.tenant.id') AS TEXT) AS num, json_extract(data, '$.tenant.uuid') AS uuid FROM task_manager
+			UNION
+			SELECT CAST(json_extract(data, '$.tenant_id') AS TEXT), COALESCE(NULLIF(json_extract(data, '$.tenant_uuid'), ''), tenants_id) FROM usages
+		) WHERE num <> '' AND uuid <> '' GROUP BY num HAVING COUNT(*) = 1
+	) m ON m.num = a.tenant_id
+)`
+
+// acronisOwners pairs every tenant with itself and, for a unit, with each tenant
+// above it up to and including its customer. Units are a customer's own
+// departments or sites: without this a customer whose machines all sit in units
+// reads as having no agents. Use it for counts only, never to decide that a
+// customer is protected or fresh: one healthy unit would hide failing machines.
+// Partners and folders are never credited with their customers' rows.
+const acronisOwners = `(
+	WITH RECURSIVE o(tenant, owner) AS (
+		SELECT id, id FROM tenants
+		UNION
+		SELECT o.tenant, t.parent_id FROM o JOIN tenants t ON t.id = o.owner WHERE LOWER(t.kind) = 'unit' AND t.parent_id <> ''
+	) SELECT tenant, owner FROM o
+)`
 
 // acronisSetMirrorState records which resources the last unfiltered full sync
 // enumerated cleanly (issue #783). complete=false clears every record; it runs
@@ -445,14 +493,20 @@ func acronisRequireCompleteMirror(db *store.Store, needs ...string) error {
 			return fmt.Errorf("local mirror is missing complete %s data: the last 'acronis-cli sync --full' did not finish that resource cleanly (or no full sync has run); fix what its sync_error or sync_warning names and run 'acronis-cli sync --full' again", strings.Join(missing, ", "))
 		}
 	}
-	// Agent API versions can return legacy numeric tenant IDs. Refuse a misleading
-	// zero-agent rollup until those identities can be mapped to account UUIDs.
+	if !slices.Contains(needs, "agent-manager") {
+		return nil
+	}
+	// Refuse a misleading zero-agent rollup when an agent's tenant is unknown.
 	var unmatched int
-	if err := db.DB().QueryRow(`SELECT COUNT(*) FROM agent_manager a LEFT JOIN tenants t ON a.tenant_id=t.id WHERE t.id IS NULL`).Scan(&unmatched); err != nil {
+	var agent, host, tenant, name string
+	if err := db.DB().QueryRow(`SELECT COUNT(*), COALESCE(MIN(a.id), ''), COALESCE(a.hostname, ''), COALESCE(a.tenant_id, ''), COALESCE(a.vendor_tenant, '')
+		FROM `+acronisAgents+` a LEFT JOIN tenants t ON a.tenant_id=t.id WHERE t.id IS NULL`).Scan(&unmatched, &agent, &host, &tenant, &name); err != nil {
 		return err
 	}
 	if unmatched > 0 {
-		return fmt.Errorf("%d agents have tenant identities absent from the tenant mirror; tenant rollups are incomplete", unmatched)
+		return fmt.Errorf("%d agent(s) cannot be matched to exactly one synced tenant (for example agent %q on host %q, Acronis tenant %q named %q), so any rollup that counts agents would be wrong. "+
+			"Acronis links an agent to its tenant only through that tenant's tasks and usages: run 'acronis-cli sync --full' and check that tasks and usages finish cleanly. "+
+			"If they did, the tenant has no task or usage yet, is missing from the synced tenant list, or shares its ID with another tenant", unmatched, agent, host, tenant, name)
 	}
 	return nil
 }

@@ -2129,7 +2129,7 @@
   {
    "id": "rollup-completeness-per-resource",
    "class": "partner-sync-contract",
-   "summary": "An unfiltered full sync records each resource that finished with no error and no warning (acronis_mirror_resources) BEFORE it reports the failures, and each rollup checks only the resources it reads plus tenants and agents (openNovelDB needs).",
+   "summary": "An unfiltered full sync records each resource that finished with no error and no warning (acronis_mirror_resources) BEFORE it reports the failures, and each rollup checks only the resources it reads plus tenants (openNovelDB needs).",
    "why": "Issue #783: acronis_mirror_state.complete was all-or-nothing, so on a large partner one resource no rollup reads (activities timing out) or a vendor-shape bug (users) blocked every rollup forever. The record must be written before sync returns 'sync incomplete', which is in generated sync.go; a reprint moves it back after the error and rollups refuse again while build and tests of the store helpers stay green. TestAcronisPartnerSync/activities fails if it regresses.",
    "status": "active",
    "spec_encode_followup": "Press-side: per-resource completeness is connector policy; keep as a hand-fix.",
@@ -2271,6 +2271,198 @@
     {
      "file": "cli/internal/mcp/tools.go",
      "contains": "mcplib.NewTool(\"tenants_create\",\n\t\t\tmcplib.WithDescription(\"Create a new tenant as a child of an existing tenant. Required: kind, name, parent_id. Optional: contact, enabled. Returns the new Tenant.\"),\n\t\t\tmcplib.WithString(\"contact-address1\", mcplib.Description(\"Address1\")),\n\t\t\tmcplib.WithString(\"contact-city\", mcplib.Description(\"City\")),\n\t\t\tmcplib.WithString(\"contact-country\", mcplib.Description(\"Country\")),\n\t\t\tmcplib.WithString(\"contact-email\", mcplib.Description(\"Email\")),\n\t\t\tmcplib.WithString(\"contact-firstname\", mcplib.Description(\"Firstname\")),\n\t\t\tmcplib.WithString(\"contact-lastname\", mcplib.Description(\"Lastname\")),\n\t\t\tmcplib.WithString(\"contact-phone\", mcplib.Description(\"Phone\")),\n\t\t\tmcplib.WithBoolean(\"enabled\", mcplib.Description(\"Whether the tenant should be enabled\")),\n\t\t\tmcplib.WithString(\"kind\", mcplib.Required(), mcplib.Description(\"Tenant type\")),\n\t\t\tmcplib.WithString(\"name\", mcplib.Required(), mcplib.Description(\"Tenant display name\")),\n\t\t\tmcplib.WithString(\"parent_id\", mcplib.Required(), mcplib.Description(\"Parent tenant UUID\")),\n\t\t\tmcplib.WithSchemaAdditionalProperties(false),\n\t\t\tmcplib.WithDestructiveHintAnnotation(true)",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "agent-tenant-numeric-id-join",
+   "class": "partner-sync-contract",
+   "summary": "Every rollup that reads agents reads acronisAgents, which maps the Agent API's numeric tenant ID to the tenant UUID through tasks and usages and takes the version from installer_version.current. Only those rollups run the agent-to-tenant check. An online agent with no last_seen is not stale.",
+   "why": "Issue #783 re-test: the published Agent schema has only a numeric tenant.id and a name, no UUID, no last_seen and no version. Joining agent_manager.tenant_id to tenants.id matched 0 of 122 agents on a live partner, so all 14 rollups refused, including the 8 that read no agents. Once unblocked, agents stale would have listed every online agent and agents compliance would have called every version unknown. A reprint that reads agent_manager directly brings all three back.",
+   "status": "active",
+   "spec_encode_followup": "Connector policy over a vendor ID mismatch; keep as a hand-fix.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/acronis_contract.go",
+     "contains": "const acronisAgents = `(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/acronis_contract.go",
+     "contains": "if !slices.Contains(needs, \"agent-manager\") {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tree.go",
+     "contains": "acronisAgents",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tenants_audit.go",
+     "contains": "acronisAgents",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/coverage.go",
+     "contains": "acronisAgents",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/customer.go",
+     "contains": "acronisAgents",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_stale.go",
+     "contains": "acronisAgents",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_compliance.go",
+     "contains": "acronisAgents",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tree.go",
+     "contains": "openNovelDB(cmd, dbPath, \"agent-manager\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tenants_audit.go",
+     "contains": "openNovelDB(cmd, dbPath, \"agent-manager\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/coverage.go",
+     "contains": "openNovelDB(cmd, dbPath, \"agent-manager\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/customer.go",
+     "contains": "openNovelDB(cmd, dbPath, \"agent-manager\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_stale.go",
+     "contains": "openNovelDB(cmd, dbPath, \"agent-manager\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_compliance.go",
+     "contains": "openNovelDB(cmd, dbPath, \"agent-manager\"",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_stale.go",
+     "contains": "stale := known && seen.Before(cutoff)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/acronis_contract.go",
+     "contains": "var acronisMirrorBase = []string{\"tenants\"}",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/acronis_contract.go",
+     "contains": "), ''), tenants_id) FROM usages",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "unit-rows-count-toward-customer",
+   "class": "partner-sync-contract",
+   "summary": "tenants audit and customer credit a unit's agents, users and API clients to the customer above it (acronisOwners). Partners and folders are never credited. coverage and freshness never use it.",
+   "why": "Found reviewing the #783 fix: counts matched the exact tenant only, so a customer whose machines all sit in units showed as missing agents. Crediting units in coverage and freshness was tried in three forms and rejected: each let a healthy unit hide failing machines.",
+   "status": "active",
+   "spec_encode_followup": "Connector policy; keep as a hand-fix.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/acronis_contract.go",
+     "contains": "const acronisOwners = `(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tenants_audit.go",
+     "contains": "acronisOwners",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/customer.go",
+     "contains": "acronisOwners",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "table-text-scrubbed",
+   "class": "terminal-output",
+   "summary": "Report tables pass vendor text (tenant names, hostnames, versions, editions) through cliutil.ScrubTerminal before printing it.",
+   "why": "Found reviewing the #783 fix: truncate(), the shared table-cell helper, printed a tenant name's escape sequence raw. A reprint restores the unscrubbed helper.",
+   "status": "active",
+   "spec_encode_followup": "Press-side: truncate() in the helpers template should call ScrubTerminal.",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "s = cliutil.ScrubTerminal(s)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_stale.go",
+     "contains": "cliutil.ScrubTerminal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/agents_compliance.go",
+     "contains": "cliutil.ScrubTerminal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/customer.go",
+     "contains": "cliutil.ScrubTerminal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/tree.go",
+     "contains": "cliutil.ScrubTerminal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/offering_inventory.go",
+     "contains": "cliutil.ScrubTerminal(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/failures.go",
+     "contains": "cliutil.ScrubTerminal(",
      "min_count": 1,
      "code_only": true
     }

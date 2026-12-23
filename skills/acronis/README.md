@@ -269,19 +269,20 @@ and each tenant's users, usages, and offering items across all editions.
 
 Any failed, denied, malformed, or truncated resource makes sync exit non-zero.
 The sync still records which resources finished cleanly, and each local rollup
-checks only the resources it reads, plus tenants and agents:
+checks only the resources it reads, plus tenants:
 
 | Rollup | Also needs |
 |---|---|
 | `health`, `failures`, `freshness`, `alerts repeat` | tasks |
-| `coverage` | tasks, offering items |
-| `tree` | users |
-| `tenants audit` | users, clients, offering items |
-| `customer` | tasks, users, clients, usages, offering items |
+| `coverage` | agents, tasks, offering items |
+| `tree` | agents, users |
+| `tenants audit` | agents, users, clients, offering items |
+| `customer` | agents, tasks, users, clients, usages, offering items |
 | `reconcile usages` | usages, offering items |
 | `tenants offering-items inventory` | offering items |
 | `usages snapshot` | usages |
-| `agents stale`, `agents compliance`, `usages drift` | nothing more (`usages drift` reads stored snapshots) |
+| `agents stale`, `agents compliance` | agents |
+| `usages drift` | nothing more (it reads stored snapshots) |
 
 So an activities timeout no longer blocks `health`, while `tree` refuses until
 users sync cleanly, and the refusal names the missing resources. Old databases
@@ -309,9 +310,24 @@ contains the shipped placeholder or a standard Acronis regional host. An explici
 custom base URL or ACRONIS_BASE_URL override is preserved.
 HTTP 400 validation errors no longer suggest replacing working credentials.
 
-Some Agent API versions return numeric tenant IDs while Account Management uses
-UUIDs. If those identities cannot be joined, rollups report the unmatched agents
-instead of claiming zero agents. The partner's live re-test remains necessary.
+The Agent API gives an agent's tenant as a numeric ID, while Account Management
+uses UUIDs. Rollups that read agents match the two through your synced tasks and
+usages. If an agent's tenant still cannot be identified (for example a new tenant
+with no task or usage yet), those rollups refuse and name an affected agent
+instead of claiming zero.
+
+`tenants audit` and `customer` count the agents, users and API clients in a
+customer's units as the customer's own; `customer` includes their backups too.
+`coverage`, `freshness`, `health`, `failures` and `tree` report each customer and
+each unit on its own, so a healthy unit never hides a failing machine. A customer
+whose machines all sit in units therefore shows as unprotected in `coverage` and
+never backed up in `freshness`. `coverage` lists a unit only when the unit has an
+offering item of its own, so check units in `freshness` and `health`.
+
+The Agent API also reports whether an agent is online now, but not when it last
+checked in. So `agents stale` lists agents that are offline (or whose status is
+unknown); `--older-than` only adds an online agent when a last-seen time exists.
+`agents compliance` compares the installed agent version (`installer_version`).
 
 API contracts: [task pagination](https://developer.acronis.com/doc/tasks/v2/guide/overview/pagination.html),
 [task filters](https://developer.acronis.com/doc/tasks/v2/reference/openapi.json),

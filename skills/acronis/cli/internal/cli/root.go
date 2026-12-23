@@ -332,7 +332,7 @@ func newRootCmd(flags *rootFlags) *cobra.Command {
 
 Highlights (not in the official API docs):
   • health   See backup success / failure / stale across your entire book of customer tenants in one table.
-  • agents stale   List backup agents that haven't checked in within a threshold, across every tenant, sorted by customer.
+  • agents stale   List backup agents that are offline, or that were last seen before a threshold, across every tenant, sorted by customer.
   • reconcile usages   Flag usage with no matching offering item and offering items with zero usage, per tenant.
   • coverage   Surface tenants that pay for protection but have no online agent or no recent successful backup.
   • usages drift   Compare per-tenant, per-metric usage between two stored snapshots to see what grew or shrank.

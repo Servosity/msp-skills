@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"acronis-pp-cli/internal/cliutil"
 	"acronis-pp-cli/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -97,7 +98,7 @@ func computeCompliance(db *store.Store, target string) (complianceReport, error)
 	if err != nil {
 		return complianceReport{}, err
 	}
-	rows, err := db.Query(`SELECT tenant_id, hostname, version FROM agent_manager`)
+	rows, err := db.Query(`SELECT tenant_id, hostname, version FROM ` + acronisAgents)
 	if err != nil {
 		return complianceReport{}, fmt.Errorf("querying agent_manager: %w", err)
 	}
@@ -187,7 +188,7 @@ func newNovelAgentsComplianceCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath, "agent-manager")
 			if err != nil {
 				return err
 			}
@@ -209,9 +210,9 @@ func newNovelAgentsComplianceCmd(flags *rootFlags) *cobra.Command {
 				fmt.Fprintln(cmd.OutOrStdout(), "No agents — run 'acronis-cli sync' first.")
 				return nil
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "Version distribution (%d agents, modal=%s):\n", rep.TotalAgents, rep.ModalVersion)
+			fmt.Fprintf(cmd.OutOrStdout(), "Version distribution (%d agents, modal=%s):\n", rep.TotalAgents, cliutil.ScrubTerminal(rep.ModalVersion))
 			for _, vc := range rep.Distribution {
-				fmt.Fprintf(cmd.OutOrStdout(), "  %-16s %d\n", vc.Version, vc.Count)
+				fmt.Fprintf(cmd.OutOrStdout(), "  %-16s %d\n", cliutil.ScrubTerminal(vc.Version), vc.Count)
 			}
 			if flagTarget != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "\nBelow target %q (%d):\n", flagTarget, len(rep.NonCompliant))
@@ -220,7 +221,7 @@ func newNovelAgentsComplianceCmd(flags *rootFlags) *cobra.Command {
 					if label == "" {
 						label = a.TenantID
 					}
-					fmt.Fprintf(cmd.OutOrStdout(), "  %-24s %-20s %-16s %s\n", truncate(label, 24), truncate(a.Hostname, 20), a.Version, a.Reason)
+					fmt.Fprintf(cmd.OutOrStdout(), "  %-24s %-20s %-16s %s\n", truncate(label, 24), truncate(a.Hostname, 20), cliutil.ScrubTerminal(a.Version), a.Reason)
 				}
 			}
 			return nil

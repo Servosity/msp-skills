@@ -23,9 +23,10 @@ type staleAgentRow struct {
 }
 
 // computeStaleAgents returns agents whose last_seen is older than the cutoff
-// (now - olderThan), that have no last_seen at all, or whose status does not
-// prove they are online (offline or unknown). An unrecognized last_seen value
-// fails the report instead of hiding the agent.
+// (now - olderThan), or whose status does not prove they are online (offline or
+// unknown). The Agent API reports only whether an agent is online now, not when
+// it last checked in, so an online agent with no last_seen is not stale. An
+// unrecognized last_seen value fails the report instead of hiding the agent.
 func computeStaleAgents(db *store.Store, olderThan time.Duration, now time.Time) ([]staleAgentRow, error) {
 	names, err := tenantNames(db)
 	if err != nil {
@@ -33,7 +34,7 @@ func computeStaleAgents(db *store.Store, olderThan time.Duration, now time.Time)
 	}
 	cutoff := now.Add(-olderThan)
 
-	rows, err := db.Query(`SELECT id, tenant_id, hostname, last_seen, status, version FROM agent_manager`)
+	rows, err := db.Query(`SELECT id, tenant_id, hostname, last_seen, status, version FROM ` + acronisAgents)
 	if err != nil {
 		return nil, fmt.Errorf("querying agent_manager: %w", err)
 	}
@@ -51,8 +52,7 @@ func computeStaleAgents(db *store.Store, olderThan time.Duration, now time.Time)
 		if err != nil {
 			return nil, fmt.Errorf("agent %s: %w", id, err)
 		}
-		// No last_seen at all is treated as stale.
-		stale := !known || seen.Before(cutoff)
+		stale := known && seen.Before(cutoff)
 		if agentNotOnline(deref(status)) {
 			stale = true
 		}
@@ -91,7 +91,7 @@ func newNovelAgentsStaleCmd(flags *rootFlags) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:         "stale",
-		Short:       "List backup agents that haven't checked in within a threshold, across every tenant, sorted by customer.",
+		Short:       "List backup agents that are offline, or that were last seen before a threshold, across every tenant, sorted by customer.",
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
@@ -109,7 +109,7 @@ func newNovelAgentsStaleCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath)
+			db, err := openNovelDB(cmd, dbPath, "agent-manager")
 			if err != nil {
 				return err
 			}
@@ -140,12 +140,12 @@ func newNovelAgentsStaleCmd(flags *rootFlags) *cobra.Command {
 				if label == "" {
 					label = r.TenantID
 				}
-				fmt.Fprintf(cmd.OutOrStdout(), "%-24s %-20s %-20s %-24s %s\n", truncate(label, 24), truncate(r.AgentID, 20), truncate(r.Hostname, 20), r.LastSeen, r.Version)
+				fmt.Fprintf(cmd.OutOrStdout(), "%-24s %-20s %-20s %-24s %s\n", truncate(label, 24), truncate(r.AgentID, 20), truncate(r.Hostname, 20), r.LastSeen, cliutil.ScrubTerminal(r.Version))
 			}
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&flagOlderThan, "older-than", "7d", "Flag agents not seen within this window (e.g. 7d, 72h)")
+	cmd.Flags().StringVar(&flagOlderThan, "older-than", "7d", "Also flag an online agent last seen before this window (e.g. 7d, 72h), when Acronis reports a last-seen time")
 	cmd.Flags().StringVar(&dbPath, "db", "", "Database path (default: ~/.local/share/acronis-cli/data.db)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum agents to show (0 = all)")
 	return cmd

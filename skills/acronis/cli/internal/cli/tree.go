@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"acronis-pp-cli/internal/cliutil"
 	"acronis-pp-cli/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -49,7 +50,7 @@ func buildTenantForest(db *store.Store) ([]*treeNode, error) {
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("reading tenants: %w", err)
 	}
-	agentCounts, err := countBy(db, `SELECT tenant_id, COUNT(*) FROM agent_manager GROUP BY tenant_id`)
+	agentCounts, err := countBy(db, `SELECT tenant_id, COUNT(*) FROM `+acronisAgents+` GROUP BY tenant_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +73,8 @@ func buildTenantForest(db *store.Store) ([]*treeNode, error) {
 	var roots []*treeNode
 	for _, in := range infos {
 		n := nodes[in.id]
-		if in.parentID == "" || !idSet[in.parentID] {
+		// Acronis lists its top tenant as its own parent.
+		if in.parentID == "" || in.parentID == in.id || !idSet[in.parentID] {
 			roots = append(roots, n)
 			continue
 		}
@@ -140,7 +142,7 @@ func renderTree(w *strings.Builder, n *treeNode, level, maxDepth int) {
 	if kind == "" {
 		kind = "?"
 	}
-	fmt.Fprintf(w, "%s%s (%s) — agents=%d users=%d\n", indent, name, kind, n.AgentCount, n.UserCount)
+	fmt.Fprintf(w, "%s%s (%s) — agents=%d users=%d\n", indent, cliutil.ScrubTerminal(name), kind, n.AgentCount, n.UserCount)
 	for _, c := range n.Children {
 		renderTree(w, c, level+1, maxDepth)
 	}
@@ -171,7 +173,7 @@ func newNovelTreeCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath, "users")
+			db, err := openNovelDB(cmd, dbPath, "agent-manager", "users")
 			if err != nil {
 				return err
 			}

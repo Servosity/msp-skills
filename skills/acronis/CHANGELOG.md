@@ -4,6 +4,17 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.1.15] - 2026-12-22
+
+### Fixed
+- **Rollups that count agents now match each agent to its tenant** (reported by @RFolmes, who also found the mapping, [#783](https://github.com/Servosity/msp-skills/issues/783)). Acronis gives an agent's tenant as a numeric ID, while tenants are keyed by UUID, so no agent matched and every rollup refused with `agents have tenant identities absent from the tenant mirror`. `customer`, `tenants audit`, `tree`, `coverage`, `agents stale` and `agents compliance` now match the two through your synced tasks and usages. You do not need to sync again. If a tenant still cannot be identified (for example a new tenant with no task or usage yet), or two tenants claim the same ID, these rollups refuse, say how many agents are affected and name one.
+- **The other eight rollups no longer wait on agents.** `health`, `failures`, `freshness`, `alerts repeat`, `reconcile usages`, `tenants offering-items inventory`, `usages snapshot` and `usages drift` never read agents, but the same check blocked them (#783).
+- **A customer's units count toward the customer in `tenants audit` and `customer`.** A customer whose machines all sit in units showed as missing agents and with zero agents. `coverage` and `freshness` still judge each customer and each unit on its own, so a healthy unit never hides a failing machine, and their help now says so.
+- **`tree` shows the top tenant when Acronis lists it as its own parent.** It used to print an empty list, and `customer` counted that tenant as its own child.
+- **Report tables strip terminal control characters from vendor text.** A tenant name, hostname, version or edition holding an escape sequence reached your terminal as sent. JSON output was already safe.
+- **`agents stale` no longer lists agents that are online.** Acronis reports whether an agent is online now, not when it last checked in, and a missing time counted as stale. It now lists agents that are offline or whose status is unknown; `--older-than` adds an online agent only when a last-seen time exists.
+- **`agents compliance` reads the installed agent version.** It looked for a `version` field Acronis does not send, so every version would have shown as unknown. It now uses `installer_version`, as do the versions in `agents stale`.
+
 ## [0.1.14] - 2026-12-17
 
 ### Fixed
