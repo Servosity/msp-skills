@@ -23,11 +23,11 @@ This skill drives the `acronis-cli` binary. **You must verify the CLI is install
 
 1. macOS / Linux:
    ```bash
-   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/acronis-v0.1.14/skills/acronis/install.sh)
+   bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/acronis-v0.1.15/skills/acronis/install.sh)
    ```
 2. Windows (PowerShell):
    ```powershell
-   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/acronis-v0.1.14/skills/acronis/install.ps1 | iex
+   iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/acronis-v0.1.15/skills/acronis/install.ps1 | iex
    ```
 3. Verify: `acronis-cli --version`
 4. Ensure `~/.local/bin` (macOS / Linux) or `%LOCALAPPDATA%\Programs\msp-skills` (Windows) is on `$PATH`.

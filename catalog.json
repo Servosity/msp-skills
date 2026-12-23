@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18",
+  "generated_at": "2026-12-23",
   "skills": [
     {
       "name": "msp-skills-concierge",
@@ -50,13 +50,13 @@
       "skill_path": "skills/acronis",
       "cli_binary": "acronis-cli",
       "mcp_binary": "acronis-mcp",
-      "version": "0.1.14",
+      "version": "0.1.15",
       "printing_press_version": "4.34.0",
       "license": "Apache-2.0",
       "vendor": "Acronis",
       "vendor_trademark_owner": "Acronis International GmbH",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.14/skills/acronis/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/acronis-v0.1.15/skills/acronis/install.sh)",
       "install_mcp_doc": "skills/acronis/mcp-install.md",
       "description": "The first real CLI for the Acronis Cyber Protect Cloud platform \u2014 every tenant, agent, and usage metric mirrored locally, with cross-tenant rollups no single API call returns.",
       "verification": "live-verified",

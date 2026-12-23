@@ -13,7 +13,7 @@
       "type": "skill-md",
       "description": "The first real CLI for the Acronis Cyber Protect Cloud platform - every tenant, agent, and usage metric mirrored locally, with cross-tenant rollups no single API call returns. Trigger phrases: `acronis backup health across tenants`, `find offline acronis agents`, `acronis usage and billing report`, `which acronis customers aren't protected`, `acronis agent version compliance`, `use acronis cyber protect`, `run acronis-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/acronis/SKILL.md",
-      "digest": "sha256:a239332950c29f0c90e63c788fab2f19f89cc939b3779ba79df194385a840b0f"
+      "digest": "sha256:a5876eb5f1ea59c8d4e0f12d08bc273b5306506d01755d3b853484bd89ba6a59"
     },
     {
       "name": "action1",
