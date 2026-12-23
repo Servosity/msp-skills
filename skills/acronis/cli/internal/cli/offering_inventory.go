@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"acronis-pp-cli/internal/cliutil"
 	"acronis-pp-cli/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -146,7 +147,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "%-44s %8s %6s  %s\n", "OFFERING", "TENANTS", "ITEMS", "EDITIONS")
 			for _, r := range rowsOut {
-				fmt.Fprintf(cmd.OutOrStdout(), "%-44s %8d %6d  %s\n", truncate(r.Offering, 44), r.Tenants, r.Items, strings.Join(r.Editions, ","))
+				fmt.Fprintf(cmd.OutOrStdout(), "%-44s %8d %6d  %s\n", truncate(r.Offering, 44), r.Tenants, r.Items, cliutil.ScrubTerminal(strings.Join(r.Editions, ",")))
 			}
 			return nil
 		},

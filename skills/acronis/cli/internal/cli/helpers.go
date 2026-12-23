@@ -1243,6 +1243,9 @@ func classifyDeleteError(w io.Writer, err error, flags *rootFlags) error {
 
 // Byte slicing splits multi-byte runes and corrupts table/JSON display.
 func truncate(s string, max int) string {
+	// Hand-fix (handfixes.json table-text-scrubbed): table cells hold vendor text
+	// such as tenant names and hostnames.
+	s = cliutil.ScrubTerminal(s)
 	runes := []rune(s)
 	if len(runes) <= max {
 		return s

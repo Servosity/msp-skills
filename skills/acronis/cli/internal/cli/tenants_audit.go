@@ -24,7 +24,8 @@ type tenantAuditRow struct {
 
 // computeTenantAudit flags enabled customer tenants that deviate from the
 // standard provisioning shape: missing users, offering items, agents, or
-// OAuth clients (offering items count only when active). includeComplete
+// OAuth clients (offering items count only when active). Users, agents and
+// clients in a customer's units count as the customer's. includeComplete
 // reports conforming tenants too; kindFilter
 // restricts the audited tenant kind (default customer).
 func computeTenantAudit(db *store.Store, kindFilter string, includeComplete bool) ([]tenantAuditRow, error) {
@@ -51,14 +52,14 @@ func computeTenantAudit(db *store.Store, kindFilter string, includeComplete bool
 		}
 		return m
 	}
-	users := countBy(`SELECT tenants_id, COUNT(*) FROM users GROUP BY tenants_id`)
+	users := countBy(`SELECT owner, COUNT(*) FROM users JOIN ` + acronisOwners + ` ON tenant = tenants_id GROUP BY owner`)
 	// Only an offering item whose status proves it active is a provisioned license.
 	offerings, err := activeOfferingCounts(db, "")
 	if err != nil {
 		return nil, err
 	}
-	agents := countBy(`SELECT tenant_id, COUNT(*) FROM agent_manager GROUP BY tenant_id`)
-	clients := countBy(`SELECT tenant_id, COUNT(*) FROM clients GROUP BY tenant_id`)
+	agents := countBy(`SELECT owner, COUNT(*) FROM ` + acronisAgents + ` JOIN ` + acronisOwners + ` ON tenant = tenant_id GROUP BY owner`)
+	clients := countBy(`SELECT owner, COUNT(*) FROM clients JOIN ` + acronisOwners + ` ON tenant = tenant_id GROUP BY owner`)
 	if queryErr != nil {
 		// A failed count must not read as "missing": that is a wrong finding.
 		return nil, fmt.Errorf("counting provisioning rows: %w", queryErr)
@@ -132,6 +133,7 @@ func newNovelTenantsAuditCmd(flags *rootFlags) *cobra.Command {
 		Short: "Flag customer tenants that deviate from the standard provisioning shape (no users, licenses, agents, or API clients).",
 		Long: `Audit enabled tenants against the standard provisioning shape: at least
 one user, one offering item, one registered agent, and one OAuth API client.
+Users, agents and clients in a customer's units count as the customer's.
 Tenants missing any component are flagged with the exact gap list — the
 onboarding drift no single Acronis API call reports.
 
@@ -149,7 +151,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath, "clients", "users", "offering_items")
+			db, err := openNovelDB(cmd, dbPath, "agent-manager", "clients", "users", "offering_items")
 			if err != nil {
 				return err
 			}

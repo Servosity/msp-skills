@@ -60,7 +60,7 @@ func computeCoverage(db *store.Store, withinDays int, unprotectedOnly bool, now 
 	}
 
 	onlineAgents := map[string]int{}
-	aRows, err := db.Query(`SELECT tenant_id, status FROM agent_manager`)
+	aRows, err := db.Query(`SELECT tenant_id, status FROM ` + acronisAgents)
 	if err != nil {
 		return nil, fmt.Errorf("querying agent_manager: %w", err)
 	}
@@ -144,8 +144,17 @@ func newNovelCoverageCmd(flags *rootFlags) *cobra.Command {
 	var limit int
 
 	cmd := &cobra.Command{
-		Use:         "coverage",
-		Short:       "Surface tenants that pay for protection but have no online agent or no recent successful backup.",
+		Use:   "coverage",
+		Short: "Surface tenants that pay for protection but have no online agent or no recent successful backup.",
+		Long: `Surface tenants that pay for protection but have no online agent or no recent
+successful backup.
+
+Each tenant and each unit is judged on its own agents and backups, and is listed
+only when it has an offering item of its own. A customer whose machines all sit
+in units has none of its own and shows as unprotected. 'freshness' and 'health'
+list every unit.
+
+Reads the local store; run 'acronis-cli sync' first.`,
 		Annotations: map[string]string{"mcp:read-only": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRunOK(flags) {
@@ -154,7 +163,7 @@ func newNovelCoverageCmd(flags *rootFlags) *cobra.Command {
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath, "task-manager", "offering_items")
+			db, err := openNovelDB(cmd, dbPath, "agent-manager", "task-manager", "offering_items")
 			if err != nil {
 				return err
 			}

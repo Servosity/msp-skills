@@ -55,7 +55,7 @@ Use this CLI when you manage Acronis Cyber Protect Cloud as an MSP and need answ
   ```bash
   acronis-cli health --agent
   ```
-- **`agents stale`**  -  List backup agents that haven't checked in within a threshold, across every tenant, sorted by customer.
+- **`agents stale`**  -  List backup agents that are offline, or that were last seen before a threshold, across every tenant, sorted by customer.
 
   _Use this to catch silently-offline agents before the customer calls  -  the most common MSP backup-failure root cause._
 
@@ -197,7 +197,7 @@ Use this CLI when you manage Acronis Cyber Protect Cloud as an MSP and need answ
 **agents**
 
 
-- `acronis-cli agents stale`  -  List backup agents that haven't checked in within a threshold, across every tenant, sorted by customer.
+- `acronis-cli agents stale`  -  List backup agents that are offline, or that were last seen before a threshold, across every tenant, sorted by customer.
 
 - `acronis-cli agents compliance`  -  Show the distribution of agent versions across the estate and flag tenants behind the target version.
 
@@ -289,10 +289,10 @@ Sync the estate then narrow the health rollup to just the failing and stale colu
 ### Offline-agent sweep into a ticket
 
 ```bash
-acronis-cli agents stale --older-than 3d --json --select tenant_id,hostname,last_seen | jq '.[]'
+acronis-cli agents stale --json --select tenant_name,hostname,status | jq '.[]'
 ```
 
-List agents silent for 3+ days with only the fields a ticket needs.
+List the agents that are offline now, with only the fields a ticket needs.
 
 ### Month-end billing reconciliation
 

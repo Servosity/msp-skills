@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"acronis-pp-cli/internal/cliutil"
 	"acronis-pp-cli/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -40,7 +41,8 @@ func countWhere(db *store.Store, query string, args ...any) int {
 }
 
 // computeCustomerCard joins every local table for a single tenant into one
-// cross-resource snapshot card.
+// cross-resource snapshot card. Users, clients, agents and tasks in the
+// tenant's units count as its own (acronisOwners).
 func computeCustomerCard(db *store.Store, tenantID string, now time.Time) (customerCard, error) {
 	card := customerCard{TenantID: tenantID}
 
@@ -56,18 +58,18 @@ func computeCustomerCard(db *store.Store, tenantID string, now time.Time) (custo
 	card.ParentID = deref(parentID)
 	card.Enabled = enabled != nil && *enabled != 0
 
-	card.ChildTenants = countWhere(db, `SELECT COUNT(*) FROM tenants WHERE parent_id = ?`, tenantID)
-	card.Users = countWhere(db, `SELECT COUNT(*) FROM users WHERE tenants_id = ?`, tenantID)
+	card.ChildTenants = countWhere(db, `SELECT COUNT(*) FROM tenants WHERE parent_id = ?1 AND id <> ?1`, tenantID)
+	card.Users = countWhere(db, `SELECT COUNT(*) FROM users WHERE tenants_id IN (SELECT tenant FROM `+acronisOwners+` WHERE owner = ?)`, tenantID)
 	offerings, err := countActiveOfferings(db, tenantID)
 	if err != nil {
 		return card, err
 	}
 	card.OfferingItems = offerings
 	card.UsageRecords = countWhere(db, `SELECT COUNT(*) FROM usages WHERE tenants_id = ?`, tenantID)
-	card.OAuthClients = countWhere(db, `SELECT COUNT(*) FROM clients WHERE tenant_id = ?`, tenantID)
+	card.OAuthClients = countWhere(db, `SELECT COUNT(*) FROM clients WHERE tenant_id IN (SELECT tenant FROM `+acronisOwners+` WHERE owner = ?)`, tenantID)
 
 	// Agents: total, online (status proves it), most recent check-in.
-	aRows, err := db.Query(`SELECT id, status, last_seen FROM agent_manager WHERE tenant_id = ?`, tenantID)
+	aRows, err := db.Query(`SELECT id, status, last_seen FROM `+acronisAgents+` WHERE tenant_id IN (SELECT tenant FROM `+acronisOwners+` WHERE owner = ?)`, tenantID)
 	if err != nil {
 		return card, fmt.Errorf("querying agent_manager: %w", err)
 	}
@@ -105,7 +107,7 @@ func computeCustomerCard(db *store.Store, tenantID string, now time.Time) (custo
 	// explicit backup task can be a success; an untyped task still counts, and
 	// a task the mirror cannot date is counted (never as ok) in tasks_undated.
 	cutoff := now.Add(-7 * 24 * time.Hour)
-	tRows, err := db.Query(`SELECT id, type, state, result_code, `+taskTimeColumns+` FROM task_manager WHERE tenant_id = ?`, tenantID)
+	tRows, err := db.Query(`SELECT id, type, state, result_code, `+taskTimeColumns+` FROM task_manager WHERE tenant_id IN (SELECT tenant FROM `+acronisOwners+` WHERE owner = ?)`, tenantID)
 	if err != nil {
 		return card, fmt.Errorf("querying task_manager: %w", err)
 	}
@@ -165,8 +167,10 @@ func newNovelCustomerCmd(flags *rootFlags) *cobra.Command {
 		Short: "One cross-resource snapshot of a single customer: tenants, users, licenses, agents, and backup status joined.",
 		Long: `Join every locally synced table for one tenant into a single card: tenant
 record, child tenants, users, offering items, usage records, OAuth clients,
-agent fleet (online/total, last check-in), and 7-day task pass/fail with the
-all-time last successful backup.
+agent fleet (online/total, and the last-seen time when Acronis reports one),
+and 7-day task pass/fail with the all-time last successful backup. Users,
+clients, agents and tasks in the tenant's units are included, so the last
+successful backup may be a unit's; use 'coverage' to judge protection.
 
 Use this for the cross-resource snapshot of one customer (agents + usage +
 users + backup status joined). Do NOT use it for the raw tenant record
@@ -196,7 +200,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 			if err := validateDataSourceStrategy(flags, "local"); err != nil {
 				return err
 			}
-			db, err := openNovelDB(cmd, dbPath, "task-manager", "clients", "usages", "users", "offering_items")
+			db, err := openNovelDB(cmd, dbPath, "agent-manager", "task-manager", "clients", "usages", "users", "offering_items")
 			if err != nil {
 				return err
 			}
@@ -211,7 +215,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 			if wantJSON(flags, cmd) {
 				return encodeJSON(cmd, flags, card)
 			}
-			fmt.Fprintf(cmd.OutOrStdout(), "Tenant:        %s (%s)\n", card.Name, card.TenantID)
+			fmt.Fprintf(cmd.OutOrStdout(), "Tenant:        %s (%s)\n", cliutil.ScrubTerminal(card.Name), card.TenantID)
 			fmt.Fprintf(cmd.OutOrStdout(), "Kind/Enabled:  %s / %t\n", card.Kind, card.Enabled)
 			if card.ParentID != "" {
 				fmt.Fprintf(cmd.OutOrStdout(), "Parent:        %s\n", card.ParentID)

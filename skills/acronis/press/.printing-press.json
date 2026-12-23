@@ -48,7 +48,7 @@
     {
       "name": "Offline / stale-agent finder",
       "command": "agents stale",
-      "description": "List backup agents that haven't checked in within a threshold, across every tenant, sorted by customer."
+      "description": "List backup agents that are offline, or that were last seen before a threshold, across every tenant, sorted by customer."
     },
     {
       "name": "Usage-to-billing reconciliation",
@@ -115,7 +115,7 @@
     {
       "name": "Offline / stale-agent finder",
       "command": "agents stale",
-      "description": "List backup agents that haven't checked in within a threshold, across every tenant, sorted by customer."
+      "description": "List backup agents that are offline, or that were last seen before a threshold, across every tenant, sorted by customer."
     },
     {
       "name": "Usage-to-billing reconciliation",

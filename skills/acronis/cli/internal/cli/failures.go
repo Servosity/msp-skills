@@ -160,7 +160,7 @@ Reads the local store; run 'acronis-cli sync' first.`,
 					occurred = "(unknown)"
 				}
 				fmt.Fprintf(cmd.OutOrStdout(), "%-20s %-24s %-22s %-14s %-10s %s\n",
-					occurred, truncate(tenant, 24), truncate(r.Type, 22), truncate(r.ResultCode, 14), r.State, r.TaskID)
+					occurred, truncate(tenant, 24), truncate(r.Type, 22), truncate(r.ResultCode, 14), cliutil.ScrubTerminal(r.State), r.TaskID)
 			}
 			return nil
 		},

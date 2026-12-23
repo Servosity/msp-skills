@@ -90,7 +90,7 @@ func parseTime(s string) (time.Time, bool) {
 // openNovelDB opens the local store for a novel read command, resolving the
 // default DB path when dbPath is empty (the pm_load.go pattern). The caller is
 // responsible for `defer db.Close()`. needs names the synced resources the
-// command reads beyond tenants and agents; each must have finished cleanly in
+// command reads beyond tenants, agents ("agent-manager") included; each must have finished cleanly in
 // the last full sync (issue #783).
 func openNovelDB(cmd *cobra.Command, dbPath string, needs ...string) (*store.Store, error) {
 	if dbPath == "" {

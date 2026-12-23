@@ -15,8 +15,9 @@ UUIDs locally only after complete enumeration. Remote search sends text and tena
 Serialize complete syncs and rollup readers for a database. Rebuild unfiltered
 snapshots, persist incomplete status before writes, and refuse certification after
 failed, denied, malformed, capped or dropped data. Never hide typed projection
-failures. Old mirrors require a new complete sync. Do not infer UUIDs from names
-when the Agent API returns a legacy numeric tenant ID.
+failures. Old mirrors require a new complete sync. The Agent API
+returns a numeric tenant ID only; map it through tasks and usages (acronisAgents),
+and never infer UUIDs from names.
 
 Login resolves standard regional API URLs consistently and validates the datacenter
 as a single DNS label before constructing either token or API URLs. Preserve
