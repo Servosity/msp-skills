@@ -4,6 +4,18 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.28] - 2026-12-24
+
+### Fixed
+- **Sync no longer fails, or gets stuck, when a ticket or action is created while it runs** (#795, thanks @Xenith-B). Halo lists the newest rows first, so a row created mid-sync lands on a page that was already read. Since 0.2.27 that sync failed with `contradictory_pagination` and exit code 1, and every later sync failed after one request without storing anything new. The sync now completes with every row that existed when it started, and the next sync brings in the new ones.
+- A database that 0.2.27 left stuck recovers on the next plain `sync`. It does not need `--full`.
+- If the total Halo reports falls while the list is being read, a row was deleted and another may have moved to a page that was already read. The same can happen when a row changes its place, for example because an action's date was edited. Sync then reads the list once more before it reports success. If that read ends the same way, or `--max-pages` leaves no room for it, the sync fails with exit code 1 and the next one starts at page one.
+
+### Changed
+- An interrupted walk that 0.2.27 saved starts again at page one, once. Walks that this version saves resume at their page as before.
+- Sync writes a `sync_warning` event with `reason: list_changed_during_sync` to its event stream when it reads a list again. The sync can still succeed.
+- A `--full` sync removes cached rows that Halo no longer returns from a few lists, such as `addressbook` and `lookup`, but never tickets or actions. It now skips that step when the list grew while it was read. The next `--full` sync during which the list does not change does it.
+
 ## [0.2.27] - 2026-12-17
 
 ### Security

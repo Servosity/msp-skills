@@ -194,8 +194,8 @@
      "min_count": 1
     },
     {
-     "file": "cli/internal/cli/halo_cursor_window.go",
-     "contains": "window.Expected = max(window.Expected, n)",
+     "file": "cli/internal/cli/halo_short_walk.go",
+     "contains": "total = max(total, reported)",
      "min_count": 1
     },
     {
@@ -326,6 +326,155 @@
     {
      "file": "cli/internal/cli/halo_sync_integrity_test.go",
      "contains": "TestHaloArchiveMigrationNamesTargetedSync",
+     "min_count": 1
+    }
+   ]
+  },
+  {
+   "id": "halo-short-walk-restarts",
+   "class": "positional-paging-over-a-live-list",
+   "summary": "A list that grows while it is read completes with the rows it held at the start; a list that shrinks is read again from page one, never resumed past its last page (issue #795)",
+   "why": "Halo returns /Tickets and /Actions newest first, numbers pages by position and sends no has_more (the reporter checked the raw API on a live tenant). A row created during the walk raises record_count but lands on a page that was already read. 0.2.27 compared the rows read with the largest total, so the walk ended one row short, failed with contradictory_pagination and saved the empty page after the last one. Every later sync read that one page and failed, and new rows stopped arriving. New rows only push the others down, so none is skipped: the walk is complete once it reaches the end with as many distinct rows as the first total. The new rows belong to the next sync, whose window opens when this walk started. A deletion pulls rows up and can move one onto a page already read. It shows as a total that falls, and then a count proves nothing, so the list is read again once with nothing covered. All of this holds only while the other rows keep their places: with N new rows at the top, the row at position p must be the row read at position p-N. Any other row there means a row changed its place, so the walk needs as many distinct rows as the last total. Counting the repeats is not enough: a page of nothing but repeats hides one. A page with no new row then ends the walk (without that stop, a server that alternates two pages is read forever). Do not replace this with a catch-up that keeps rows and stops when a count matches: review found a false success in every variant, because kept rows that were deleted make up for missing ones.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "window.observePage(data, len(items))",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "goto readList",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "window.endedShort(outcome, retryPage)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "moreByReportedTotal = window.moreRows()",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if window.onlyRepeats() && nextCursor == \"\" && !explicitMore {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "retryPage = len(items) == 0 && !isJSONResponse(data)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "window.checkPlace(key)",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if outcome.complete && window.grew() > 0 {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "cursor = window.startOver().checkpoint(\"\")",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "totalCount-rereadRows-window.grew() > cachedCount",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk.go",
+     "contains": "if total > window.Rows {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk.go",
+     "contains": "window.Dropped = window.Dropped || total < window.LastTotal",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "} else if w.Pages > 0 && w.Rows == 0 {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloWalkCompletesWhenRowsAreAdded(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloWalkRereadsWhenRowsAreDeleted(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloDeletionAfterTheLastRowNeedsNoReread(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloPageCountIsNotAListTotal(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloStuckCheckpointRecoversWithoutFull(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloUnreachableTotalStopsAndRetriesFromPageOne(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloResumedWalkRereadsAfterDeletion(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloWalkRereadsWhenRowsChangePlace(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloAlternatingPagesStop(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloNonJSONPageKeepsItsPlace(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloEmptiedListIsNotStuck(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk.go",
+     "contains": "if seen != (place < window.pageStart) || (seen && before != place) {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloResumedWalkRereadsWhenARowChangedPlace(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloWalkWithHasMoreSurvivesABurst(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloRepeatedRowsInAStaticListComplete(",
      "min_count": 1
     }
    ]
