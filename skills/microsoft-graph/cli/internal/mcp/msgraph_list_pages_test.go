@@ -98,3 +98,57 @@ func TestMCPListToolsReadEveryPage(t *testing.T) {
 		}
 	}
 }
+
+// microsoft-graph handfix (top-is-a-limit), #799, MCP twin: top is how many
+// items a tool returns, in one request, and the result says more exist.
+func TestMCPTopStopsTheRead(t *testing.T) {
+	resetMCPPathEnv(t)
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "application/json")
+		q := r.URL.Query()
+		top, _ := strconv.Atoi(q.Get("$top"))
+		page := map[string]any{}
+		value := []map[string]any{}
+		for i := range top {
+			value = append(value, map[string]any{"id": fmt.Sprintf("item-%d", i)})
+		}
+		page["value"] = value
+		if !strings.HasSuffix(r.URL.Path, "/numberAssignments") {
+			page["@odata.nextLink"] = "http://" + r.Host + r.URL.Path + "?" + q.Encode()
+		}
+		_ = json.NewEncoder(w).Encode(page)
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("MICROSOFT_GRAPH_BASE_URL", srv.URL+"/v1.0")
+	t.Setenv("MICROSOFT_GRAPH_TOKEN", "mcpTopLimitToken-55c0")
+
+	s := server.NewMCPServer("microsoft-graph", "test")
+	RegisterTools(s)
+	tested := 0
+	for name, tool := range s.ListTools() {
+		if _, ok := tool.Tool.InputSchema.Properties["top"]; !ok {
+			continue
+		}
+		tested++
+		requests = 0
+		args := map[string]any{"top": float64(3)}
+		if _, ok := tool.Tool.InputSchema.Properties["id"]; ok {
+			args["id"] = "x1"
+		}
+		var req mcplib.CallToolRequest
+		req.Params.Name, req.Params.Arguments = name, args
+		res, err := tool.Handler(context.Background(), req)
+		if err != nil || res == nil || len(res.Content) == 0 {
+			t.Fatalf("%s: %v %v", name, err, res)
+		}
+		out := res.Content[0].(mcplib.TextContent).Text
+		if strings.Count(out, `"item-`) != 3 || !strings.Contains(out, `"more_available":true`) || requests != 1 {
+			t.Errorf("%s top 3: %d requests, want 1 with 3 items and more_available:\n%.400s", name, requests, out)
+		}
+	}
+	if tested != 12 {
+		t.Errorf("%d tools take top, want 12", tested)
+	}
+}

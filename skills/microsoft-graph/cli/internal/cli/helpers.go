@@ -4273,6 +4273,8 @@ type DataProvenance struct {
 	Reason       string     `json:"reason,omitempty"`        // why local was used: "user_requested", "api_unreachable", "no_search_endpoint"
 	ResourceType string     `json:"resource_type,omitempty"` // which resource type was queried
 	Freshness    any        `json:"freshness,omitempty"`     // optional machine-owned freshness metadata for covered command paths
+
+	MoreAvailable bool `json:"more_available,omitempty"` // microsoft-graph handfix (top-is-a-limit): --top stopped the read before the collection's end
 }
 
 // printProvenance writes a one-line provenance message to stderr for TTY users.
@@ -4351,6 +4353,9 @@ func wrapWithProvenance(data json.RawMessage, prov DataProvenance) (json.RawMess
 	}
 	if prov.Freshness != nil {
 		meta["freshness"] = prov.Freshness
+	}
+	if prov.MoreAvailable { // microsoft-graph handfix (top-is-a-limit)
+		meta["more_available"] = true
 	}
 	if results, existing, ok := splitResultsMetaEnvelope(data); ok {
 		if !json.Valid(results) {

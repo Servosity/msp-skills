@@ -110,7 +110,7 @@ func newDevicesListCmd(flags *rootFlags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&flagFilter, "filter", "", "OData filter, e.g. 'operatingSystem eq 'Windows''")
-	cmd.Flags().IntVar(&flagTop, "top", 0, "Max devices per page (OData $top)")
+	cmd.Flags().IntVar(&flagTop, "top", 0, "Stop after this many devices; without it every page is read (OData $top)")
 	cmd.Flags().IntVar(&flagSkip, "skip", 0, "Skip the first N results (OData $skip)")
 	cmd.Flags().StringVar(&flagOrderby, "orderby", "", "Sort expression, e.g. 'displayName'")
 	cmd.Flags().StringVar(&flagSelect, "properties", "", "Comma-separated Graph properties to request (OData $select)")

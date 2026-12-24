@@ -110,7 +110,7 @@ func newUsersListCmd(flags *rootFlags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&flagFilter, "filter", "", "OData filter, e.g. 'accountEnabled eq true' or 'userType eq 'Guest''")
-	cmd.Flags().IntVar(&flagTop, "top", 0, "Max users per page (OData $top, max 999)")
+	cmd.Flags().IntVar(&flagTop, "top", 0, "Stop after this many users; without it every page is read (OData $top)")
 	cmd.Flags().IntVar(&flagSkip, "skip", 0, "Skip the first N results (OData $skip)")
 	cmd.Flags().StringVar(&flagOrderby, "orderby", "", "Sort expression, e.g. 'displayName'")
 	cmd.Flags().StringVar(&flagSelect, "properties", "", "Comma-separated Graph properties to request over the wire (OData $select)")

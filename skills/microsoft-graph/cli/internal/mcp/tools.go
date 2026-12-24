@@ -58,7 +58,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("devices_list",
 			mcplib.WithDescription("List Entra-registered devices. Optional: filter, top, skip (plus 2 more). Returns array of Device."),
 			mcplib.WithString("filter", mcplib.Description("OData filter, e.g. 'operatingSystem eq 'Windows''")),
-			mcplib.WithNumber("top", mcplib.Description("Max devices per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many devices; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("orderby", mcplib.Description("Sort expression, e.g. 'displayName'")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
@@ -96,7 +96,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("directory-roles_members",
 			mcplib.WithDescription("List the members assigned to a directory role. Required: id. Optional: top, properties. Returns array of DirectoryObject."),
 			mcplib.WithString("id", mcplib.Required(), mcplib.Description("Directory role object id (e.g. 23f3b4b4-8a29-4420-8052-e4950273bbda)")),
-			mcplib.WithNumber("top", mcplib.Description("Max members per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many members; without it every page is read (OData $top)")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
 			mcplib.WithSchemaAdditionalProperties(false),
 			mcplib.WithReadOnlyHintAnnotation(true),
@@ -121,7 +121,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("groups_list",
 			mcplib.WithDescription("List groups in the tenant. Optional: filter, top, skip (plus 2 more). Returns array of Group."),
 			mcplib.WithString("filter", mcplib.Description("OData filter, e.g. 'securityEnabled eq true'")),
-			mcplib.WithNumber("top", mcplib.Description("Max groups per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many groups; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("orderby", mcplib.Description("Sort expression, e.g. 'displayName'")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
@@ -136,7 +136,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("groups_members",
 			mcplib.WithDescription("List a group's members. Required: id. Optional: top, skip, properties. Returns array of DirectoryObject."),
 			mcplib.WithString("id", mcplib.Required(), mcplib.Description("Group object id (e.g. 02bd9fd6-8f93-4758-87c3-1fb73740a315)")),
-			mcplib.WithNumber("top", mcplib.Description("Max members per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many members; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
 			mcplib.WithSchemaAdditionalProperties(false),
@@ -150,7 +150,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("groups_owners",
 			mcplib.WithDescription("List a group's owners. Required: id. Optional: top, properties. Returns array of DirectoryObject."),
 			mcplib.WithString("id", mcplib.Required(), mcplib.Description("Group object id (e.g. 02bd9fd6-8f93-4758-87c3-1fb73740a315)")),
-			mcplib.WithNumber("top", mcplib.Description("Max owners per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many owners; without it every page is read (OData $top)")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
 			mcplib.WithSchemaAdditionalProperties(false),
 			mcplib.WithReadOnlyHintAnnotation(true),
@@ -198,7 +198,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("managed-devices_list",
 			mcplib.WithDescription("List Intune-managed devices (requires an Intune license). Optional: filter, top, skip (plus 2 more). Returns array of ManagedDevice."),
 			mcplib.WithString("filter", mcplib.Description("OData filter, e.g. 'complianceState eq 'noncompliant''")),
-			mcplib.WithNumber("top", mcplib.Description("Max devices per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many devices; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("orderby", mcplib.Description("Sort expression, e.g. 'lastSyncDateTime desc'")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
@@ -224,7 +224,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("phone-numbers_list",
 			mcplib.WithDescription("List the tenant's Teams telephone numbers with type, activation and assignment (needs TeamsTelephoneNumber.Read.All). Optional: filter, top, skip. Returns array of NumberAssignment."),
 			mcplib.WithString("filter", mcplib.Description("OData filter on any field but id and city, e.g.")),
-			mcplib.WithNumber("top", mcplib.Description("Max numbers per page (OData $top; Graph default 500, max 1000)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many numbers; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N numbers (OData $skip)")),
 			mcplib.WithSchemaAdditionalProperties(false),
 			mcplib.WithReadOnlyHintAnnotation(true),
@@ -249,7 +249,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("security_alerts",
 			mcplib.WithDescription("List security alerts (alerts_v2). Optional: filter, top, skip (plus 1 more). Returns array of Alert."),
 			mcplib.WithString("filter", mcplib.Description("OData filter on severity, status, serviceSource, createdDateTime, etc.")),
-			mcplib.WithNumber("top", mcplib.Description("Max alerts per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many alerts; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
 			mcplib.WithSchemaAdditionalProperties(false),
@@ -275,7 +275,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("security_incidents",
 			mcplib.WithDescription("List security incidents. Optional: filter, top, skip (plus 1 more). Returns array of Incident."),
 			mcplib.WithString("filter", mcplib.Description("OData filter on severity, status, createdDateTime, etc.")),
-			mcplib.WithNumber("top", mcplib.Description("Max incidents per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many incidents; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
 			mcplib.WithSchemaAdditionalProperties(false),
@@ -301,7 +301,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("teams-users_list",
 			mcplib.WithDescription("List Teams user configurations: numbers, voice enablement and effective policy assignments (needs TeamsUserConfiguration.Read.All). Optional: filter, top, orderby (plus 1 more). Returns array of TeamsUserConfiguration."),
 			mcplib.WithString("filter", mcplib.Description("OData filter, e.g. 'isEnterpriseVoiceEnabled eq true'")),
-			mcplib.WithNumber("top", mcplib.Description("Max users per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many users; without it every page is read (OData $top)")),
 			mcplib.WithString("orderby", mcplib.Description("Sort expression, e.g. 'userPrincipalName'")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated properties to request (OData $select)")),
 			mcplib.WithSchemaAdditionalProperties(false),
@@ -338,7 +338,7 @@ func RegisterTools(s *server.MCPServer) {
 		mcplib.NewTool("users_list",
 			mcplib.WithDescription("List users in the tenant. Optional: filter, top, skip (plus 2 more). Returns array of User."),
 			mcplib.WithString("filter", mcplib.Description("OData filter, e.g. 'accountEnabled eq true' or 'userType eq 'Guest''")),
-			mcplib.WithNumber("top", mcplib.Description("Max users per page (OData $top, max 999)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many users; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("orderby", mcplib.Description("Sort expression, e.g. 'displayName'")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request over the wire (OData $select)")),
@@ -365,7 +365,7 @@ func RegisterTools(s *server.MCPServer) {
 			mcplib.WithDescription("List a user's mail messages. Required: id. Optional: filter, top, skip (plus 2 more). Returns array of Message."),
 			mcplib.WithString("id", mcplib.Required(), mcplib.Description("User object id or userPrincipalName (e.g. 5c802b19-3600-83f1-1767-7b9edc7f38ab)")),
 			mcplib.WithString("filter", mcplib.Description("OData filter, e.g. 'isRead eq false'")),
-			mcplib.WithNumber("top", mcplib.Description("Max messages per page (OData $top)")),
+			mcplib.WithNumber("top", mcplib.Description("Stop after this many messages; without it every page is read (OData $top)")),
 			mcplib.WithNumber("skip", mcplib.Description("Skip the first N results (OData $skip)")),
 			mcplib.WithString("orderby", mcplib.Description("Sort expression, e.g. 'receivedDateTime desc'")),
 			mcplib.WithString("properties", mcplib.Description("Comma-separated Graph properties to request (OData $select)")),
@@ -629,14 +629,14 @@ func makeAPIHandler(method, pathTemplate string, readOnly bool, binaryResponse b
 		case "GET":
 			if len(headers) > 0 {
 				if readOnly {
-					data, err = cli.GetCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page)
+					data, _, err = cli.ListCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page, top-is-a-limit)
 				} else {
 					data, err = c.GetMutatingWithHeaders(ctx, path, params, headers)
 				}
 				break
 			}
 			if readOnly {
-				data, err = cli.GetCollection(ctx, c, path, params, nil) // microsoft-graph handfix (list-reads-every-page)
+				data, _, err = cli.ListCollection(ctx, c, path, params, nil) // microsoft-graph handfix (list-reads-every-page, top-is-a-limit)
 			} else {
 				data, err = c.GetMutating(ctx, path, params)
 			}

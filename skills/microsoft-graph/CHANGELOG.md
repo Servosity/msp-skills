@@ -4,6 +4,13 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.14] - 2026-12-23
+
+### Fixed
+- **`--top` is now a limit, so `users messages <user> --top 3` returns three messages in one request.** `--top` only set the page size, and the command went on to read the whole mailbox that many at a time: on a mailbox of 6,000 messages it looked hung, and the `users_messages` MCP tool ran into its client's timeout. The 12 list commands that take `--top` and their MCP tools now stop at that many items. When more exist the answer says so: `meta.more_available` in CLI JSON, `more_available` in MCP results, a note on stderr for tables and CSV. Without `--top`, every list still reads the whole collection. `security alerts` and `security incidents` are included: Microsoft Graph sends no next-page link there when a limit is set, so a limit above one page used to come back short or be refused. A script that used `--top` only to set the page size should drop it (reported by @stefanbasch, [#799](https://github.com/Servosity/msp-skills/issues/799)).
+- **A partial list no longer lands in the local store.** A list read with `--filter`, `--skip` or `--properties` was stored, and a later `--data-source local` read answered with it as if it were every record. Now only a read of the whole list is stored, so a read that `--top` stopped is not stored either.
+- **`sync`, `pull` and `export` now read every security alert and incident.** `sync` stored the first 100 alerts and called it complete, `pull` stored at most 999, and both were refused on incidents. Microsoft Graph sends no next-page link on these two lists when a page size is set, so none is sent now. Run `sync` or `pull` again to fill in what was missed.
+
 ## [0.2.13] - 2026-12-17
 
 ### Security

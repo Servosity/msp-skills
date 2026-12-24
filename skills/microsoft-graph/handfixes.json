@@ -937,7 +937,7 @@
   {
    "id": "list-reads-every-page",
    "class": "incomplete-read",
-   "summary": "Every live read of a Graph collection goes through GetCollection: the list commands (the generated resolveRead in data_source.go), export, tail and every MCP endpoint tool. It follows every @odata.nextLink through the configured host, reads the $skip-paged numberAssignments collection in $skip windows, and returns the whole collection as one page, or fails; a response that is not a paged collection is returned as sent.",
+   "summary": "Every live read of a Graph collection goes through GetCollection: the list commands (the generated resolveRead in data_source.go), export, tail and every MCP endpoint tool. It follows every @odata.nextLink through the configured host, reads the $skip-paged numberAssignments collection in $skip windows, and returns the whole collection as one page, or fails; a response that is not a paged collection is returned as sent. On /security/alerts_v2 and /security/incidents a whole read (also pull and sync) sends no $top, because Graph drops @odata.nextLink there when it is sent.",
    "why": "Second publish pass review budget, class incomplete-read-as-complete (P1): the MCP phone-numbers_list tool read Graph's default page of 500 numbers (https://learn.microsoft.com/en-us/graph/api/teamsadministration-telephonenumbermanagementroot-list-numberassignments) and reported it as the tenant, and every other generated list command and MCP list tool dropped @odata.nextLink the same way (users list read 100 users of any tenant). One reader for every list path replaces the per-command fix. TestEveryListCommandReadsEveryPage (14 of 15 commands) and TestMCPListToolsReadEveryPage (all 15 tools) fail on the old wiring. A reprint of data_source.go, tools.go, export.go or tail.go restores the single-page read.",
    "status": "active",
    "spec_encode_followup": "press: follow @odata.nextLink (and $skip windows) to the end in generated list commands and MCP endpoint tools",
@@ -949,18 +949,18 @@
     },
     {
      "file": "cli/internal/cli/data_source.go",
-     "contains": "data, err := GetCollection(ctx, c, path, params, headers)",
+     "contains": "data, more, err := ListCollection(ctx, c, path, params, headers)",
      "code_only": true,
      "min_count": 3
     },
     {
      "file": "cli/internal/mcp/tools.go",
-     "contains": "data, err = cli.GetCollection(ctx, c, path, params, nil)",
+     "contains": "data, _, err = cli.ListCollection(ctx, c, path, params, nil)",
      "code_only": true
     },
     {
      "file": "cli/internal/mcp/tools.go",
-     "contains": "data, err = cli.GetCollection(ctx, c, path, params, headers)",
+     "contains": "data, _, err = cli.ListCollection(ctx, c, path, params, headers)",
      "code_only": true
     },
     {
@@ -985,6 +985,191 @@
     {
      "file": "cli/internal/mcp/msgraph_list_pages_test.go",
      "contains": "func TestMCPListToolsReadEveryPage(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_teams_pages.go",
+     "contains": "params = wholeReadParams(path, params)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/pull.go",
+     "contains": "curParams := wholeReadParams(path, params)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestWholeSecurityReadsReachTheEnd(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestListRefusesALinkAlreadyFollowed(t *testing.T) {"
+    }
+   ]
+  },
+  {
+   "id": "top-is-a-limit",
+   "class": "unbounded-read",
+   "summary": "--top on a list command, and top on an MCP list tool, is how many items to return: the read stops there and reports meta.more_available (more_available in the MCP result) when the collection holds more. Without it every page is still read. export and tail keep GetCollection, whose $top is a page size. A read --top stopped, or one with --filter, --skip or --properties, is not written to the local store, so a later local read never answers with it as the whole collection. A limited read asks for one item past the limit, so a full page never passes for the whole collection, and reads /security/alerts_v2 and /security/incidents in $skip windows, because Graph drops @odata.nextLink there when $top is sent; incidents pages are at most 50. --dry-run shows the first request the read would send. Repeated $skip pages are told apart by record id, which is asked for, and taken out again, when --properties leaves it out.",
+   "why": "#799: list-reads-every-page made $top only the page size, so `users messages <upn> --top 3` walked a 6,096-message mailbox three at a time (2,032 requests) and looked hung, and the MCP tool ran into its client's timeout. The generated help said 'per page'. ListCollection stops at the limit and says more exist, so a limited read is still never presented as the whole collection. TestTopStopsTheRead (every list command with --top) and TestMCPTopStopsTheRead fail on the old wiring. A reprint of data_source.go, helpers.go or tools.go restores the unbounded read or drops the marker. The security paging facts were observed on a production tenant in https://github.com/microsoftgraph/microsoft-graph-docs-contrib/pull/10070.",
+   "status": "active",
+   "spec_encode_followup": "press: a declared limit parameter bounds a list read that follows @odata.nextLink",
+   "asserts": [
+    {
+     "file": "cli/internal/cli/msgraph_teams_pages.go",
+     "contains": "func ListCollection(",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "DataProvenance{Source: \"live\", MoreAvailable: more}",
+     "code_only": true,
+     "min_count": 3
+    },
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "if !more && params[\"$filter\"] == \"\" && params[\"$skip\"] == \"\" && params[\"$select\"] == \"\" {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/helpers.go",
+     "contains": "meta[\"more_available\"] = true",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopStopsTheRead(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/mcp/msgraph_list_pages_test.go",
+     "contains": "func TestMCPTopStopsTheRead(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopDoesNotSeedTheLocalStore(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopRefusesARepeatedSkipPage(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_teams_pages.go",
+     "contains": "var limitedPageMax = map[string]int{\"/security/incidents\": 50}",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/msgraph_teams_pages.go",
+     "contains": "var topDropsNextLink = map[string]bool{",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "noteMoreAvailable(flags, hintWriter, more)",
+     "code_only": true,
+     "min_count": 3
+    },
+    {
+     "file": "cli/internal/cli/devices_list.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/directory-roles_members.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/groups_list.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/groups_members.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/groups_owners.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/managed-devices_list.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/phone-numbers_list.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/security_alerts.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/security_incidents.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/teams-users_list.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/users_list.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/users_messages.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/tools.go",
+     "contains": "; without it every page is read (OData $top)",
+     "code_only": true,
+     "min_count": 12
+    },
+    {
+     "file": "press/tools-manifest.json",
+     "contains": "; without it every page is read (OData $top)",
+     "min_count": 12
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopCountsLinkedPagesInASkipWindow(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopNotesMoreOnStderr(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_teams_pages.go",
+     "contains": "if first != \"\" && first == prevFirst {",
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopReadsProjectedRowsThatLookAlike(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopFollowsAnEmptyLastPage(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopDryRunShowsTheRealRequest(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopRefusesARepeatedProjectedPage(t *testing.T) {"
+    },
+    {
+     "file": "cli/internal/cli/msgraph_list_pages_test.go",
+     "contains": "func TestTopRefusesARepeatedWindowBehindAnEmptyPage(t *testing.T) {"
     }
    ]
   },
