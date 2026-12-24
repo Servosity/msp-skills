@@ -46,7 +46,7 @@ Big install base, but an honest heads-up: these are the **remote / enterprise** 
 
 ### Fastest for Claude Desktop - one-click `.mcpb`
 
-[**Download Dell, Lenovo and Apple MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/warranty-v0.1.6/warranty-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Dell, Lenovo and Apple release on the [releases page](https://github.com/servosity/msp-skills/releases?q=warranty).)
+[**Download Dell, Lenovo and Apple MCP (.mcpb)**](https://github.com/servosity/msp-skills/releases/download/warranty-v0.1.7/warranty-mcp.mcpb) - then open **Claude Desktop > Settings > Extensions** and select the file. One click, no JSON, no shell. (Browse every Dell, Lenovo and Apple release on the [releases page](https://github.com/servosity/msp-skills/releases?q=warranty).)
 
 Prefer the Claude Code plugin? Add the marketplace once, then install - works immediately, no directory listing required:
 
@@ -59,7 +59,7 @@ Prefer the Claude Code plugin? Add the marketplace once, then install - works im
 
 Copy this into **Claude Code**, **Codex CLI**, or **Claude Cowork**:
 
-> Install the Dell, Lenovo and Apple Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.ps1 | iex`. Then authenticate per the README and run `warranty-cli --help` to explore.
+> Install the Dell, Lenovo and Apple Skill and MCP server from Servosity/msp-skills in this agent workspace. If this workspace uses a POSIX shell (macOS, Linux, WSL, or Bash), run `bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.7/skills/warranty/install.sh)`. If it uses Windows PowerShell, run `iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.7/skills/warranty/install.ps1 | iex`. Then authenticate per the README and run `warranty-cli --help` to explore.
 
 The same prompt works in any agent that can run shell.
 
@@ -68,13 +68,13 @@ The same prompt works in any agent that can run shell.
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.7/skills/warranty/install.ps1 | iex
 ```
 
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.7/skills/warranty/install.sh)
 ```
 
 The installer drops both `warranty-cli` (the CLI) and `warranty-mcp` (the MCP server) into your user bin path. Claude Code, Codex, and Cowork discover the Skill via `SKILL.md` in this directory.
@@ -92,13 +92,13 @@ The installer always fetches the current release - re-run it to upgrade:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.7/skills/warranty/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.6/skills/warranty/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/Servosity/msp-skills/warranty-v0.1.7/skills/warranty/install.ps1 | iex
 ```
 
 Claude Desktop `.mcpb` users: download the latest `.mcpb` (top of this section) and re-select it in **Settings > Extensions**. Claude Code plugin users: `/plugin update warranty@msp-skills`.
