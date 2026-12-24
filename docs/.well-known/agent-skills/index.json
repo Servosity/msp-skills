@@ -202,7 +202,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to find offline or silent ConnectWise RMM (Asio) agents across clients, rank clients by patch compliance, build the patch-week reboot queue, find which machine a user is logged on to, prepare one client's health card, run a script on endpoints with a preview first, or see why a script run failed. Syncs companies, sites, endpoints and tickets into a local SQLite mirror so cross-client questions answer in one command. Trigger phrases: `which endpoints are offline in ConnectWise RMM`, `patch compliance for a client in Asio`, `run a script on an endpoint with ConnectWise RMM`, `which machine is a user logged on to in ConnectWise RMM`, `list ConnectWise RMM companies`, `use connectwise-rmm`, `run connectwise-rmm`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-rmm/SKILL.md",
-      "digest": "sha256:3494c7c0ed181583071b54210b266db8cf6df2d3f44ed461a8a35a790a4e1d27"
+      "digest": "sha256:e3ea96dae4203896a73ff7956177bab9461e654b3f563cfddd148d01e58f9501"
     },
     {
       "name": "cork",

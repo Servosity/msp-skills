@@ -1108,7 +1108,7 @@ Governance: The skill drives the connectwise-manage-cli and connectwise-manage-m
 
 Page: [ConnectWise RMM](https://msp-skills.compoundingteams.com/skills/connectwise-rmm.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.10/skills/connectwise-rmm/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.11/skills/connectwise-rmm/install.sh)
 
 Ask your AI "which agents went offline overnight?" or "which clients are behind on patches?" and get one answer across every company. The ConnectWise RMM (Asio) partner API returns per-endpoint rows keyed by IDs and never rolls them up per client. This skill syncs companies, sites and endpoints into a local SQLite mirror, joins live availability and cached patch summaries to it, and previews script runs before anything is scheduled.
 

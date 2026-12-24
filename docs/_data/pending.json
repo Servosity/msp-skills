@@ -196,9 +196,9 @@
     "released_hash": "sha256:a4cab238da468fa7a227e45ceb503c1c5c86fc8c9ea509ebac7f9b7dd2e55873"
   },
   "connectwise-rmm": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.11",
-    "latest_tag": "connectwise-rmm-v0.1.10",
+    "latest_tag": "connectwise-rmm-v0.1.11",
     "current_hash": "sha256:335835851972048637770e8d4d401a6109309007ef991d5d4526aeb3d4fb01de",
     "released_hash": "sha256:335835851972048637770e8d4d401a6109309007ef991d5d4526aeb3d4fb01de"
   },

@@ -604,7 +604,7 @@
       "vendor": "ConnectWise",
       "vendor_trademark_owner": "ConnectWise, LLC",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.10/skills/connectwise-rmm/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/connectwise-rmm-v0.1.11/skills/connectwise-rmm/install.sh)",
       "install_mcp_doc": "skills/connectwise-rmm/mcp-install.md",
       "description": "66 ConnectWise RMM (Asio) partner API operations, plus a local fleet database, patch-compliance rollups, and script runs you can preview, schedule and watch in one command.",
       "verification": "awaiting",
