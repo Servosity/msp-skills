@@ -453,7 +453,7 @@
       "name": "hubspot",
       "source": "./skills/hubspot",
       "description": "Every Sales Hub feature, plus offline cross-object queries and retained property-change history.",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "category": "crm",
       "tags": [
         "hubspot",
@@ -498,7 +498,7 @@
       "name": "immybot",
       "source": "./skills/immybot",
       "description": "Every ImmyBot endpoint typed, plus a local mirror that joins what the web UI keeps per tenant.",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "category": "rmm",
       "tags": [
         "immybot",
@@ -591,7 +591,7 @@
       "name": "maxio",
       "source": "./skills/maxio",
       "description": "Open, local revenue-intelligence CLI for Maxio Advanced Billing \u2014 MRR waterfalls, retention, and per-client history computed offline from a SQLite mirror, so the trended history survives even though the live API returns only point-in-time figures.",
-      "version": "0.1.14",
+      "version": "0.1.15",
       "category": "billing",
       "tags": [
         "maxio",
@@ -670,7 +670,7 @@
       "name": "nerdio",
       "source": "./skills/nerdio",
       "description": "The first non-PowerShell client for the Nerdio Manager for MSP API - cross-account AVD fleet audits, async-job plumbing, and offline search no other Nerdio tool has.",
-      "version": "0.1.17",
+      "version": "0.1.18",
       "category": "rmm",
       "tags": [
         "nerdio",
@@ -789,7 +789,7 @@
       "name": "quickbooks",
       "source": "./skills/quickbooks",
       "description": "Every QuickBooks Online entity, plus an offline SQLite mirror, AR/AP aging and close checks.",
-      "version": "0.1.21",
+      "version": "0.1.22",
       "category": "billing",
       "tags": [
         "quickbooks",
@@ -835,7 +835,7 @@
       "name": "riverside-fm",
       "source": "./skills/riverside-fm",
       "description": "The first programmatic way to download every transcript, audio track, and video from your own Riverside.com account \u2014 no Business plan or API key required.",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "category": "marketing",
       "tags": [
         "riverside-fm",
@@ -926,7 +926,7 @@
       "name": "servosity",
       "source": "./skills/servosity",
       "description": "The first MSP-fleet CLI for backup. Every Servosity API endpoint as a typed command, plus a local mirror that lets you ask questions the dashboard can't \u2014 across your whole book of clients.",
-      "version": "0.6.19",
+      "version": "0.6.20",
       "category": "backup-dr",
       "tags": [
         "servosity",
@@ -971,7 +971,7 @@
       "name": "superops",
       "source": "./skills/superops",
       "description": "Every SuperOps PSA+RMM entity in your terminal, plus a local SQLite mirror that answers cross-entity questions the web UI can't.",
-      "version": "0.1.20",
+      "version": "0.1.21",
       "category": "psa",
       "tags": [
         "superops",
@@ -1093,7 +1093,7 @@
       "name": "zammad",
       "source": "./skills/zammad",
       "description": "Every Zammad ticket, article, and Knowledge Base operation as one agent-native CLI  -  plus a team-management layer (agent load, customer health, aging backlog, escalation triage, churn risk, feedback mining) the Zammad API can't answer in a single call.",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "category": "psa",
       "tags": [
         "zammad",
@@ -1591,7 +1591,7 @@
       "name": "cloudally",
       "source": "./skills/cloudally",
       "description": "See every CloudAlly customer's backup status, tasks and billing, and run backups and recovery jobs, from one CLI and MCP server.",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "category": "backup-dr",
       "tags": [
         "cloudally",
