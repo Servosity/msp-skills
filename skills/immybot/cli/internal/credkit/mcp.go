@@ -190,7 +190,9 @@ func (f *frameWriter) emit(frame, msg []byte) error {
 			return errMCPClosed
 		}
 	}
+	stdoutUnit.Lock()
 	_, err := f.w.Write(frame)
+	stdoutUnit.Unlock()
 	if err != nil {
 		mcpLost.Store(true)
 	}

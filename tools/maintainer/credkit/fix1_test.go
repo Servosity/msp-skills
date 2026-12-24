@@ -448,6 +448,86 @@ func TestFix1DLostStdoutFailsTheCommand(t *testing.T) {
 	}
 }
 
+// A reader that is slow but still reading gets the whole answer: only one that
+// takes nothing for exitWait is given up on (a large answer was cut off after
+// exitWait in all, #799's review).
+func TestExitWaitsForASlowReader(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe, "-test.run=^$")
+	cmd.Env = append(os.Environ(), childModeEnv+"=slow-reader")
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	stop := time.AfterFunc(60*time.Second, func() { _ = cmd.Process.Kill() })
+	defer stop.Stop()
+	n, buf, start := 0, make([]byte, 1<<10), time.Now()
+	for {
+		k, err := out.Read(buf)
+		n += k
+		if err != nil {
+			break
+		}
+		if n < 40<<10 { // 16 KB take longer than exitWait, 40 KB three times that
+			time.Sleep(80 * time.Millisecond)
+		}
+	}
+	took := time.Since(start)
+	want := 12000 * len("ordinary words of an answer\n")
+	if err := cmd.Wait(); err != nil || n != want {
+		t.Errorf("a slow reader got %d of %d bytes in %v: %v", n, want, took, err)
+	}
+	if took < 2*time.Second {
+		t.Errorf("the reader took %v, too fast to prove anything", took)
+	}
+}
+
+// An MCP answer is never written into the middle of a unit the pump is
+// passing on: both go to the original stdout, the unit in pieces.
+func TestMCPFrameIsNotSplicedIntoStdout(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe, "-test.run=^$")
+	cmd.Env = append(os.Environ(), childModeEnv+"=frames-and-text")
+	r, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	stop := time.AfterFunc(60*time.Second, func() { _ = cmd.Process.Kill() })
+	defer stop.Stop()
+	var all []byte
+	for buf := make([]byte, 4<<10); ; time.Sleep(6 * time.Millisecond) { // slower than the writers: the pipe fills
+		n, err := r.Read(buf)
+		all = append(all, buf[:n]...)
+		if err != nil {
+			break
+		}
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	line := strings.Repeat("ordinary words ", 1400)
+	if n := strings.Count(string(all), line); n != 40 {
+		t.Errorf("%d of 40 lines arrived whole", n)
+	}
+	for i := range 200 {
+		if frame := fmt.Sprintf("{\"jsonrpc\":\"2.0\",\"id\":%d,\"result\":{}}\n", i); !strings.Contains(string(all), frame) {
+			t.Errorf("answer %d did not arrive whole", i)
+		}
+	}
+}
+
 // Exit does not cut off output still being checked, however long the check
 // takes. It gives up on a reader that takes nothing, which is lost output, and
 // on a stream a child keeps open, which is not.
@@ -476,6 +556,52 @@ func TestFix1DExitWaitsForACheckInProgress(t *testing.T) {
 	drainPumps([]*pump{open})
 	if open.lostOutput() {
 		t.Error("a stream a child kept open lost output")
+	}
+	// The child goes on printing: its lines get through at once, no write is
+	// waiting on a reader, so they do not hold Exit.
+	chatty := &pump{done: make(chan struct{})}
+	quit := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-quit:
+				return
+			case <-time.After(20 * time.Millisecond):
+				chatty.taken.Add(1)
+			}
+		}
+	}()
+	// Alone, and next to a stream whose reader takes nothing.
+	full := &pump{done: make(chan struct{})}
+	full.writing.Store(true)
+	time.AfterFunc(8*time.Second, func() { close(chatty.done); close(full.done) })
+	for _, pumps := range [][]*pump{{chatty}, {full, chatty}} {
+		start = time.Now()
+		drainPumps(pumps)
+		if d := time.Since(start); d > 3*time.Second {
+			t.Errorf("a child that kept printing held Exit for %v (%d streams)", d, len(pumps))
+		}
+	}
+	close(quit)
+	// A unit that waits its turn on stdout has not reached the reader.
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	defer w.Close()
+	queued := &pump{fd: 1, out: w, done: make(chan struct{})}
+	stdoutUnit.Lock()
+	wrote := make(chan struct{})
+	go func() { queued.write([]byte("the answer")); close(wrote) }()
+	time.Sleep(100 * time.Millisecond)
+	if !queued.lostOutput() {
+		t.Error("a unit behind a blocked MCP answer counts as delivered")
+	}
+	stdoutUnit.Unlock()
+	<-wrote
+	if queued.lostOutput() {
+		t.Error("a unit that got its turn counts as lost")
 	}
 }
 

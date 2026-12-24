@@ -59,9 +59,20 @@ type pump struct {
 	// said so (the stream refused them, or a withheld unit's notice was
 	// dropped too).
 	lost     atomic.Bool
-	writing  atomic.Bool // inside a write to the original stream
-	checking atomic.Bool // inside the check of a unit
+	writing  atomic.Bool  // inside a write to the original stream
+	checking atomic.Bool  // inside the check of a unit
+	taken    atomic.Int64 // pieces of output the reader took
 }
+
+// writePiece is the most one write passes on. A write to a full pipe returns
+// when the reader has made room for all of it, so small pieces let Exit see a
+// slow reader taking a large unit (drainPumps).
+const writePiece = 1 << 10
+
+// stdoutUnit is held for as long as one unit takes to reach the original
+// stdout: by its pump, which writes a unit in pieces, and by an MCP frame,
+// which goes to the same stream past the pump (frameWriter.emit).
+var stdoutUnit sync.Mutex
 
 // pumpReadHook, when set (by a test), runs after each chunk is read and queued.
 var pumpReadHook func()
@@ -209,8 +220,18 @@ func (p *pump) write(out []byte) {
 		p.lost.Store(true)
 		return
 	}
-	p.writing.Store(true)
-	_, err := p.out.Write(out)
+	p.writing.Store(true) // from here on, or a unit still waiting its turn would count as delivered
+	if p.fd == 1 {
+		stdoutUnit.Lock()
+		defer stdoutUnit.Unlock()
+	}
+	var err error
+	for len(out) > 0 && err == nil {
+		n := min(len(out), writePiece)
+		_, err = p.out.Write(out[:n])
+		out = out[n:]
+		p.taken.Add(1)
+	}
 	p.writing.Store(false)
 	if err != nil {
 		// ponytail: a closed reader (| head) no longer ends the program
@@ -265,18 +286,27 @@ func Exit(code int) {
 
 // drainPumps waits for the pumps to pass on what they have. It waits as long
 // as a check is running, since that output is on its way and a program that
-// left then would lose it, and exitWait for anything else: a reader that takes
-// nothing, or a child that kept the stream open and may never close it.
+// left then would lose it, as long as a write that waits on its reader moves
+// on, and exitWait for anything else: a reader that takes nothing, or a child
+// that kept the stream open, prints now and then and may never close it.
 func drainPumps(pumps []*pump) {
 	t := time.NewTicker(exitPoll)
 	defer t.Stop()
 	var idle time.Duration
+	last := make([]int64, len(pumps))
 	for _, p := range pumps {
 		for waiting := true; waiting; {
 			select {
 			case <-p.done:
 				waiting = false
 			case <-t.C:
+				for i, q := range pumps {
+					taken := q.taken.Load()
+					if taken != last[i] && q.writing.Load() { // this write waits on a reader that takes some
+						idle = 0
+					}
+					last[i] = taken
+				}
 				if slices.ContainsFunc(pumps, func(q *pump) bool { return q.checking.Load() }) {
 					idle = 0
 				} else if idle += exitPoll; idle >= exitWait {

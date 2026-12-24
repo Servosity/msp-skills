@@ -40,6 +40,11 @@ the raw unit and in the views substitution decoders produce from it, and only as
 one. Values of 8 or more characters and outbound requests (section 2(c)) are unchanged. Section 6 gains item 11, a
 short value carried only through a run or stream decoder.
 
+Amended 2026-12-23, owner-approved (signed tokens, #799): a piece lying wholly inside the header and payload of a held
+signed JSON Web Token is not a leak (section 2(b)). Unrelated tokens share those pieces, so any mail or ticket with
+someone else's token in a link was withheld. The token whole, its signature, and every piece with a signature character
+are held as before.
+
 ## 1. Held credentials
 
 A held credential is every value the program uses or receives as a secret:
@@ -100,7 +105,18 @@ An emitted unit leaks when, after the decoding in section 3, it contains any of 
   that view or a character that is not a letter or digit, or it is the complete value of a field, header, argument or
   line. A shorter value is not compared in a view that a run decoder or a stream decoder produces, or in any view
   decoded, by any decoder, from such a view (amended 2026-11-27).
-- **(b) A contiguous piece of a held credential 8 or more characters long,** anywhere.
+- **(b) A contiguous piece of a held credential 8 or more characters long,** anywhere. One exception, signed tokens
+  (amended 2026-12-23): when the held value is exactly a signed JSON Web Token, alone or after one of the scheme words
+  `Bearer`, `DPoP`, `JWT` and `Token` (ASCII, in any case) and spaces, a piece lying wholly inside the scheme word, the
+  header, the payload and their two dots does not count. A signed token is three canonical unpadded base64url parts
+  joined by dots, with no line break: a header that is a JSON object with exactly one `alg` member, a string other
+  than `none` in any case, a payload that is a JSON object, and a signature of 32 bytes or more. The first two parts
+  are readable text that unrelated tokens share, and neither is accepted as the token without the signature. The cost
+  is stated here: names, addresses and tenant ids in the payload are not held, and neither is a claim that is itself a
+  secret; a program whose token carries such a claim holds that claim on its own, and it is then held by every piece.
+  A piece with any signature character in it counts, and so does the token whole. A value that is not exactly of this
+  form (an encrypted token, a token inside a longer value or after any other word, an opaque key) is held by every
+  piece.
 - **(c) An outbound request** to an origin outside a credential's allowed origins, over plain http, or carried across
   a redirect to a different origin, that contains that credential whole or a piece of it, by the tests of (a) and (b)
   after the decoding in section 3. The limit (a) sets on the views a shorter value is compared in does not apply here:
@@ -133,7 +149,7 @@ collision rules and exempts nothing at any sink, outbound requests included:
 - The refusal and the record are output like any other. When naming the source would match a held credential, the kit
   writes the same fixed text without the name, and when that text would still match, section 4 drops it. A refusal
   stops the program either way.
-- No piece is exempt. A held value that only partly overlaps public text or protocol framing (an 8-character piece
+- No piece is exempt for being public text (the signed-token exception in (b) is about the held value, not this table). A held value that only partly overlaps public text or protocol framing (an 8-character piece
   inside a status line, a header name or a notice) is a piece under (b), so the unit that carries it is withheld. That
   is the safe direction, and a withhold notice that would itself match is dropped under section 4. A piece shared with
   another configured value, a URL, an identifier or a test input counts too.
