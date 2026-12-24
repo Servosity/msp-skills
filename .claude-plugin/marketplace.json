@@ -12,7 +12,7 @@
       "name": "abnormal",
       "source": "./skills/abnormal",
       "description": "The full Abnormal Security REST API as an agent-native CLI \u2014 with a local threat store, ranked SOC triage, and one-shot reporting no SOAR pack offers.",
-      "version": "0.1.14",
+      "version": "0.1.15",
       "category": "security",
       "tags": [
         "abnormal",
@@ -58,7 +58,7 @@
       "name": "afi",
       "source": "./skills/afi",
       "description": "The first CLI for Afi SaaS backup \u2014 full public-API coverage plus the fleet-wide coverage, staleness, and offboarding answers the rate-limited API can't serve live.",
-      "version": "0.1.14",
+      "version": "0.1.15",
       "category": "backup-dr",
       "tags": [
         "afi",
@@ -73,7 +73,7 @@
       "name": "appdirect",
       "source": "./skills/appdirect",
       "description": "Every documented AppDirect marketplace operation in one binary, plus offline sync and billing-reconciliation joins.",
-      "version": "0.1.16",
+      "version": "0.1.17",
       "category": "billing",
       "tags": [
         "appdirect",
@@ -103,7 +103,7 @@
       "name": "autotask",
       "source": "./skills/autotask",
       "description": "Every Autotask entity at the command line, plus a local SQLite mirror that answers ticket-aging, workload, unbilled-time, and account-360 questions no other Autotask tool can.",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "category": "psa",
       "tags": [
         "autotask",
@@ -118,7 +118,7 @@
       "name": "auvik",
       "source": "./skills/auvik",
       "description": "Every Auvik endpoint as a command, plus the cross-client answers the Auvik UI and API cannot give you.",
-      "version": "0.2.15",
+      "version": "0.2.16",
       "category": "rmm",
       "tags": [
         "auvik",
@@ -179,7 +179,7 @@
       "name": "betterstack",
       "source": "./skills/betterstack",
       "description": "Every Better Stack Uptime feature, plus an offline SQLite mirror and cross-resource fleet analytics \u2014 what's down and who's paged, coverage gaps, MTTA/MTTR, flapping, on-call gaps, and status-page drift \u2014 that the API alone can't answer.",
-      "version": "0.1.13",
+      "version": "0.1.14",
       "category": "monitoring",
       "tags": [
         "betterstack",
@@ -1293,7 +1293,7 @@
       "name": "bitdefender",
       "source": "./skills/bitdefender",
       "description": "140 GravityZone API methods, plus fleet health, billing and incident views across child companies.",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "category": "security",
       "tags": [
         "bitdefender",
@@ -1324,7 +1324,7 @@
       "name": "backup-radar",
       "source": "./skills/backup-radar",
       "description": "Every Backup Radar v3 and v2 endpoint plus a local store that finds the backups nobody is watching.",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "category": "backup-dr",
       "tags": [
         "backup-radar",
@@ -1388,7 +1388,7 @@
       "name": "blackpoint",
       "source": "./skills/blackpoint",
       "description": "CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin, plus a cross-tenant fleet view of open detections, stale agents and coverage gaps.",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "category": "security",
       "tags": [
         "blackpoint",
@@ -1434,7 +1434,7 @@
       "name": "apple-business",
       "source": "./skills/apple-business",
       "description": "Every Apple Business API call, plus offline fleet answers: unassigned devices, AppleCare expiry and Activation Lock.",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "category": "mdm",
       "tags": [
         "apple-business",
