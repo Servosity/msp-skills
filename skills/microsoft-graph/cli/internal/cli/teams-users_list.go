@@ -107,7 +107,7 @@ func newTeamsUsersListCmd(flags *rootFlags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&flagFilter, "filter", "", "OData filter, e.g. 'isEnterpriseVoiceEnabled eq true'")
-	cmd.Flags().IntVar(&flagTop, "top", 0, "Max users per page (OData $top)")
+	cmd.Flags().IntVar(&flagTop, "top", 0, "Stop after this many users; without it every page is read (OData $top)")
 	cmd.Flags().StringVar(&flagOrderby, "orderby", "", "Sort expression, e.g. 'userPrincipalName'")
 	cmd.Flags().StringVar(&flagSelect, "properties", "", "Comma-separated properties to request (OData $select)")
 

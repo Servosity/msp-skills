@@ -118,7 +118,7 @@ func newDirectoryRolesMembersCmd(flags *rootFlags) *cobra.Command {
 			return printOutputWithFlagsMeta(cmd.OutOrStdout(), formatData, flags, map[string]any{"source": "live"}, map[string]bool{"id": true, "displayName": true, "userPrincipalName": true})
 		},
 	}
-	cmd.Flags().IntVar(&flagTop, "top", 0, "Max members per page (OData $top)")
+	cmd.Flags().IntVar(&flagTop, "top", 0, "Stop after this many members; without it every page is read (OData $top)")
 	cmd.Flags().StringVar(&flagSelect, "properties", "", "Comma-separated Graph properties to request (OData $select)")
 
 	return cmd

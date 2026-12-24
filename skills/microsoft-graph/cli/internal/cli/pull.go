@@ -223,7 +223,8 @@ func graphReadPages(ctx context.Context, c *client.Client, path string, params, 
 	const maxPages = 100000
 	var all []json.RawMessage
 	curPath := path
-	curParams := params
+	curParams := wholeReadParams(path, params)
+	followed := map[string]bool{}
 	for page := 1; page <= maxPages; page++ {
 		data, err := rd.get(ctx, c, curPath, curParams, headers)
 		if err != nil {
@@ -259,6 +260,10 @@ func graphReadPages(ctx context.Context, c *client.Client, path string, params, 
 			}
 			return all, nil
 		}
+		if followed[next] {
+			return nil, fmt.Errorf("%s: page %d's @odata.nextLink names a page already read; the collection was not read to its end", path, rd.pageNumber(page))
+		}
+		followed[next] = true
 		u, err := url.Parse(next)
 		if err != nil {
 			return nil, fmt.Errorf("%s: page %d carries a nextLink that does not parse: %w", path, rd.pageNumber(page), err)

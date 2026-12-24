@@ -209,7 +209,7 @@ func resolveReadWithStrategyResponsePathAndJSONGuard(ctx context.Context, c *cli
 		return data, attachFreshness(prov, flags), err
 	}
 	if strategy == "live" {
-		data, err := GetCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page)
+		data, more, err := ListCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page, top-is-a-limit)
 		if err != nil {
 			return nil, DataProvenance{}, err
 		}
@@ -222,7 +222,8 @@ func resolveReadWithStrategyResponsePathAndJSONGuard(ctx context.Context, c *cli
 			}
 		}
 		data = applyResponsePath(data, responsePath)
-		return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
+		noteMoreAvailable(flags, hintWriter, more)
+		return data, attachFreshness(DataProvenance{Source: "live", MoreAvailable: more}, flags), nil
 	}
 	switch flags.dataSource {
 	case "local":
@@ -230,7 +231,7 @@ func resolveReadWithStrategyResponsePathAndJSONGuard(ctx context.Context, c *cli
 		return data, attachFreshness(prov, flags), err
 
 	case "live":
-		data, err := GetCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page)
+		data, more, err := ListCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page, top-is-a-limit)
 		if err != nil {
 			return nil, DataProvenance{}, err
 		}
@@ -243,10 +244,11 @@ func resolveReadWithStrategyResponsePathAndJSONGuard(ctx context.Context, c *cli
 			}
 		}
 		data = applyResponsePath(data, responsePath)
-		return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
+		noteMoreAvailable(flags, hintWriter, more)
+		return data, attachFreshness(DataProvenance{Source: "live", MoreAvailable: more}, flags), nil
 
 	default: // "auto"
-		data, err := GetCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page)
+		data, more, err := ListCollection(ctx, c, path, params, headers) // microsoft-graph handfix (list-reads-every-page, top-is-a-limit)
 		if err == nil {
 			if isDryRunResponse(c.IsDryRun(), data) {
 				return data, attachFreshness(DataProvenance{Source: "dry-run"}, flags), nil
@@ -257,8 +259,14 @@ func resolveReadWithStrategyResponsePathAndJSONGuard(ctx context.Context, c *cli
 				}
 			}
 			data = applyResponsePath(data, responsePath)
-			writeThroughCache(ctx, resourceType, data)
-			return data, attachFreshness(DataProvenance{Source: "live"}, flags), nil
+			// microsoft-graph handfix (top-is-a-limit): a read --top stopped is
+			// not stored, or a later local read would answer with it as the
+			// whole collection. The same for a read of some records or fields.
+			if !more && params["$filter"] == "" && params["$skip"] == "" && params["$select"] == "" {
+				writeThroughCache(ctx, resourceType, data)
+			}
+			noteMoreAvailable(flags, hintWriter, more)
+			return data, attachFreshness(DataProvenance{Source: "live", MoreAvailable: more}, flags), nil
 		}
 		if !isNetworkError(err) {
 			// HTTP 4xx/5xx errors propagate — not a fallback case

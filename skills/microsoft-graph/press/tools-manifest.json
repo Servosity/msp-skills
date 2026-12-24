@@ -63,7 +63,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max devices per page (OData $top)"
+          "description": "Stop after this many devices; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -143,7 +143,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max members per page (OData $top)"
+          "description": "Stop after this many members; without it every page is read (OData $top)"
         },
         {
           "name": "properties",
@@ -194,7 +194,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max groups per page (OData $top)"
+          "description": "Stop after this many groups; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -237,7 +237,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max members per page (OData $top)"
+          "description": "Stop after this many members; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -273,7 +273,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max owners per page (OData $top)"
+          "description": "Stop after this many owners; without it every page is read (OData $top)"
         },
         {
           "name": "properties",
@@ -361,7 +361,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max devices per page (OData $top)"
+          "description": "Stop after this many devices; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -419,7 +419,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max numbers per page (OData $top; Graph default 500, max 1000)"
+          "description": "Stop after this many numbers; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -470,7 +470,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max alerts per page (OData $top)"
+          "description": "Stop after this many alerts; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -528,7 +528,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max incidents per page (OData $top)"
+          "description": "Stop after this many incidents; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -586,7 +586,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max users per page (OData $top)"
+          "description": "Stop after this many users; without it every page is read (OData $top)"
         },
         {
           "name": "orderby",
@@ -659,7 +659,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max users per page (OData $top, max 999)"
+          "description": "Stop after this many users; without it every page is read (OData $top)"
         },
         {
           "name": "skip",
@@ -724,7 +724,7 @@
           "wire_name": "$top",
           "type": "int",
           "location": "query",
-          "description": "Max messages per page (OData $top)"
+          "description": "Stop after this many messages; without it every page is read (OData $top)"
         },
         {
           "name": "skip",

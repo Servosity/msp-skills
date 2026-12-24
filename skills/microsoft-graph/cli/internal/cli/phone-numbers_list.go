@@ -103,7 +103,7 @@ func newPhoneNumbersListCmd(flags *rootFlags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&flagFilter, "filter", "", "OData filter on any field but id and city, e.g.")
-	cmd.Flags().IntVar(&flagTop, "top", 0, "Max numbers per page (OData $top; Graph default 500, max 1000)")
+	cmd.Flags().IntVar(&flagTop, "top", 0, "Stop after this many numbers; without it every page is read (OData $top)")
 	cmd.Flags().IntVar(&flagSkip, "skip", 0, "Skip the first N numbers (OData $skip)")
 
 	return cmd
