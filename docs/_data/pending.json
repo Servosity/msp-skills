@@ -763,9 +763,9 @@
     "released_hash": "sha256:430dd475e23aa263dec7ea26743e6ee69e484ac822ea4d292caa7c3822624d89"
   },
   "xero": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.16",
-    "latest_tag": "xero-v0.1.15",
+    "latest_tag": "xero-v0.1.16",
     "current_hash": "sha256:7b7bf0e205607fda07cb8b83297c6ce149f99676cb8215189b565223556ea4ac",
     "released_hash": "sha256:7b7bf0e205607fda07cb8b83297c6ce149f99676cb8215189b565223556ea4ac"
   },
@@ -777,9 +777,9 @@
     "released_hash": "sha256:d188dce1826b11e7439587a6781dbc7a95f556609174c666538264d19fbaa1a1"
   },
   "zoom-phone": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.8",
-    "latest_tag": "zoom-phone-v0.1.7",
+    "latest_tag": "zoom-phone-v0.1.8",
     "current_hash": "sha256:4401039de492ec983be4d19b8fb7ac3ee32a684c9c803a0eece4506021f8101c",
     "released_hash": "sha256:4401039de492ec983be4d19b8fb7ac3ee32a684c9c803a0eece4506021f8101c"
   }

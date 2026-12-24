@@ -4013,7 +4013,7 @@ Governance: The skill reads pages, posts, media, categories, tags, users, and se
 
 Page: [Xero](https://msp-skills.compoundingteams.com/skills/xero.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.15/skills/xero/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/xero-v0.1.16/skills/xero/install.sh)
 
 Ask in plain English who owes you and how overdue, which authorised invoices still have no payment applied, and whether the general ledger ties to outstanding invoices at close - for a Xero organisation, in one call. Xero plus your AI agent reads a local mirror of the org, so the aging, reconciliation, and tie-out questions the web reports make you export and pivot become one instant, offline answer.
 
@@ -4092,7 +4092,7 @@ Governance: Read commands (agent-load, customer-health, escalate, churn-risk, fe
 
 Page: [Zoom Phone](https://msp-skills.compoundingteams.com/skills/zoom-phone.md)
 Verification: Awaiting live verification
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.7/skills/zoom-phone/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/zoom-phone-v0.1.8/skills/zoom-phone/install.sh)
 
 Ask which client users have no verified 911 address, where the main number really rings after hours, or what a departing employee still holds, and get the answer from every client Zoom Phone account at once. The CLI mirrors each account locally for the audits, reads live data for routing and missed calls, and a change made through the MCP server runs only with confirm: true; in the CLI a change is sent at once, and --dry-run is the opt-in preview.
 

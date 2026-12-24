@@ -769,7 +769,7 @@
       "type": "skill-md",
       "description": "Every Xero Accounting read plus a local SQLite ledger - aging, reconciliation, and GL tie-out that no other Xero tool computes offline. Trigger phrases: `xero aging report`, `who owes us money in xero`, `reconcile xero payments`, `tie out the general ledger`, `what changed in xero since`, `use xero`, `run xero-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/xero/SKILL.md",
-      "digest": "sha256:38277e57c895f8c93d4be8edd7fb08b3b373cb32ae63c4c889da40f26d45d5f0"
+      "digest": "sha256:4ab5117807ecf9c4025a7c623ec97ecc322ffc0138c425c22026cde492752b3c"
     },
     {
       "name": "zammad",
@@ -783,7 +783,7 @@
       "type": "skill-md",
       "description": "Every Zoom Phone admin operation plus E911, routing and footprint audits, across every client account. Trigger phrases: `audit zoom phone e911`, `what does this zoom phone user have`, `which call queues is this user in`, `where does this zoom phone number ring`, `zoom phone missed calls callback list`, `offboard a zoom phone user`, `zoom phone unassigned numbers`, `offline zoom desk phones`, `broken zoom phone call routing`, `run a zoom phone audit across all client accounts`, `use zoom-phone`, `run zoom-phone`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zoom-phone/SKILL.md",
-      "digest": "sha256:50826cd578909f32f3f010c1189e19efeb4011b382d815fff2ad7e4663d651f0"
+      "digest": "sha256:3718a976dd7357ebf762ab32d184af84f066505d44dea7eb204eebd29f0669f9"
     }
   ]
 }
