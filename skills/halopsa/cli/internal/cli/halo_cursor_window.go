@@ -33,8 +33,9 @@ type haloCursorWindow struct {
 	Expected       int       `json:"expected"`
 	Declared       int       `json:"declared"`
 	Overlap        bool      `json:"overlap,omitempty"`
-	LastTotal      int       `json:"last_total,omitempty"`
-	Dropped        bool      `json:"dropped,omitempty"` // the reported total fell during this walk
+	Rows           int       `json:"rows,omitempty"`       // rows read, repeats included: the position in the list
+	LastTotal      int       `json:"last_total,omitempty"` // the size of the list on the last page read
+	Dropped        bool      `json:"dropped,omitempty"`    // the list shrank during this walk
 	distinct       map[[2]string]struct{}
 	pending        map[string][]string
 }
@@ -225,7 +226,6 @@ func (window *haloCursorWindow) restore(db *store.Store, resource string) error 
 
 func (window *haloCursorWindow) observeDeclaredCount(data json.RawMessage) {
 	n := declaredTotalCount(data)
-	window.Expected = max(window.Expected, n)
 	if window.Declared == -1 {
 		window.Declared = n
 	} else if window.Declared != n {
@@ -281,6 +281,10 @@ func resumeHaloCursor(raw, since string) haloCursorWindow {
 		w = haloCursorWindow{Since: since}.restart()
 	} else if w.StartedAt.IsZero() {
 		w = w.restart()
+	} else if w.Pages > 0 && w.Rows == 0 {
+		// 0.2.27 saved no position in the list, and could save a page past its
+		// end that never has rows (issue #795).
+		w = w.startOver()
 	}
 	w.distinct = make(map[[2]string]struct{})
 	w.pending = make(map[string][]string)

@@ -52,9 +52,9 @@ func TestHaloPruningRequiresCompleteEnumeration(t *testing.T) {
 		{"empty contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[],"record_count":3}`, `{"items":[{"id":1}],"record_count":3}`, `{"items":[],"record_count":3}`}, "", 0, 2, 2, false},
 		{"total missing from terminal page", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`, `{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`}, "", 0, 2, 2, false},
 		{"explicit end contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3,"has_more":false}`}, "", 0, 1, 2, false},
-		// The catch-up finds the row that was added. A count does not prove that
-		// cached row 99 is gone, so it stays.
-		{"catch-up does not prune", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":2}`, `{"items":[],"record_count":2}`, `{"items":[{"id":2},{"id":1}],"record_count":2}`}, "", 0, 3, 3, true},
+		// A row was created after its page was read. Row 99 could be a cached copy
+		// of it, so it stays.
+		{"a list that grew does not prune", "dashboard-links", []string{`{"items":[{"id":2}],"record_count":2}`, `{"items":[{"id":2},{"id":1}],"record_count":3}`}, "", 0, 3, 3, true},
 		{"overlap with complete coverage", "dashboard-links", []string{`{"items":[{"id":1},{"id":2}],"record_count":3}`, `{"items":[{"id":2},{"id":3}],"record_count":3}`}, "", 0, 4, 3, true},
 		{"late nested total", "dashboard-links", []string{`{"items":[{"id":1}],"has_more":true}`, `{"items":[{"id":2}],"has_more":false,"meta":{"total":3}}`}, "", 0, 2, 3, false},
 		{"mixed shapes without total", "dashboard-links", []string{`{"items":[{"id":1},4,"bad",null,["invalid"]]}`}, "", 0, 1, 2, false},
@@ -291,11 +291,9 @@ func TestHaloStrictSyncDistinctStorageCoverage(t *testing.T) {
 			}
 			mu.Lock()
 			defer mu.Unlock()
-			// One walk and one catch-up fail, then the repaired list is read once.
+			// The list ends short twice, then the repaired list is read once. The
+			// capped run has read page one before.
 			want := []string{"1", "2", "1", "2", "1", "2"}
-			if capped {
-				want = append([]string{"1", "2"}, want...)
-			}
 			if !reflect.DeepEqual(pages, want) {
 				t.Fatalf("requests=%v", pages)
 			}

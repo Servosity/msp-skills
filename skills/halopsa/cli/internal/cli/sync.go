@@ -736,9 +736,9 @@ func syncResource(ctx context.Context, c interface {
 	outcome := partitionOutcome{}
 	var seenIDs []string
 
-	// Hand-wired (handfixes.json halo-short-walk-restarts): see haloShortWalk.
-	short := newHaloShortWalk(&window)
-	retryFromStart := false
+	// Hand-wired (handfixes.json halo-short-walk-restarts): see
+	// halo_short_walk.go for how a changing list is read.
+	explicitEnd, reread, retryFromStart, rereadRows, requests := false, false, false, 0, 0
 readList:
 	for {
 		params := map[string]string{}
@@ -825,12 +825,10 @@ readList:
 		// and endpoint-independent, so trust it when present and fall back to
 		// the length heuristic when it is absent.
 		priorExpected := window.Expected
-		if total, ok := envelopeReportedTotal(data); ok {
-			window.Expected = max(window.Expected, total)
-		}
+		requests++
+		window.observePage(data, len(items))
 		window.observeDeclaredCount(data)
-		short.observePage(&window, data, len(items))
-		if window.Expected > priorExpected && !short.catchingUp {
+		if window.Expected > priorExpected {
 			// A retry of this page may omit a total that it already announced.
 			// Keep the stronger bound against the prefix previously committed.
 			var prefix haloCursorWindow
@@ -845,7 +843,7 @@ readList:
 			}
 			retryCheckpoint = next
 		}
-		moreByReportedTotal := len(window.distinct) < window.Expected
+		moreByReportedTotal := window.moreRows()
 		explicitMore, explicitEndKnown := pageExplicitHasMore(data, responsePathForResource(resource, path)...)
 
 		if sortEffective && maxPages > 0 {
@@ -866,7 +864,7 @@ readList:
 			}
 		}
 
-		if (len(items) == 0 && (moreByReportedTotal || (explicitMore && nextCursor == ""))) || (short.catchingUp && window.Dropped) {
+		if len(items) == 0 && (window.short() || (explicitMore && nextCursor == "")) {
 			outcome.reason = "contradictory_pagination"
 			break
 		}
@@ -1014,20 +1012,11 @@ readList:
 		}
 
 		totalCount += stored
-		short.rows += fetchedThisPage
 		atomic.AddInt64(&progressCount, int64(stored))
 		window.Overlap = window.Overlap || len(window.distinct)-distinctBeforePage < stored
-		moreByReportedTotal = len(window.distinct) < window.Expected
 		pageLooksFull := fetchedThisPage >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
-		if short.catchingUp && !moreByReportedTotal {
-			// This run read as many rows as the list holds. A count cannot prove
-			// that a cached row is gone, so prune still skips.
-			outcome.complete, outcome.countProven = true, true
-			break
-		}
-		noNewIDsOrContinuation := fetchedThisPage > 0 && len(window.distinct) == distinctBeforePage && nextCursor == "" && !explicitMore && short.knownRowsEndWalk(window.Expected)
-		if moreByReportedTotal && ((explicitEndKnown && !explicitMore) || noNewIDsOrContinuation) {
-			short.explicitEnd = explicitEndKnown && !explicitMore
+		explicitEnd = explicitEndKnown && !explicitMore
+		if explicitEnd && len(window.distinct) < window.Expected {
 			outcome.reason = "contradictory_pagination"
 			break
 		}
@@ -1096,11 +1085,6 @@ readList:
 		// the template pinned maxPages=1 by user intent, and emitting one
 		// warning per paginated resource would mask real sync_anomaly /
 		// sync_error output in the same stream.
-		if maxPages > 0 && short.catchingUp && short.requests >= maxPages {
-			// A catch-up has no page to resume at. The next run starts over.
-			outcome.reason = "max_pages_cap"
-			break
-		}
 		if maxPages > 0 && pagesFetched >= maxPages {
 			truncatedByCap := resourceSupportsPagination(resource) && hasMore
 			// Hand-wired: gate on pageLooksFull, not the bare page-length
@@ -1212,29 +1196,28 @@ readList:
 		}
 
 		// Save cursor after each page for resumability
-		if !short.catchingUp {
-			retryCheckpoint, err = window.savePage(db, resource, scopeKey, retryCheckpoint, nextCursor, totalCount)
-			if err != nil {
-				return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
-			}
+		retryCheckpoint, err = window.savePage(db, resource, scopeKey, retryCheckpoint, nextCursor, totalCount)
+		if err != nil {
+			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
 		}
 
 		existingCount = totalCount
 		cursor = nextCursor
 	}
 
-	if resourceSupportsPagination(resource) && short.endedShort(outcome, &window) {
-		checkpoint, restarted, err := short.restart(db, &window, resource, scopeKey, retryCheckpoint, totalCount, maxPages)
-		if err != nil {
-			return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
-		}
-		if restarted {
+	if resourceSupportsPagination(resource) && window.endedShort(outcome, explicitEnd) {
+		if !reread && (maxPages == 0 || requests < maxPages) {
+			checkpoint, err := window.saveStartOver(db, resource, scopeKey, retryCheckpoint, totalCount)
+			if err != nil {
+				return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
+			}
 			if humanFriendly {
 				fmt.Fprintf(os.Stderr, "\n  %s: the list changed while it was being read; reading it again from page one.\n", resource)
 			} else {
 				fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"list_changed_during_sync","message":"the list changed while it was being read; reading it again from page one"}`+"\n", resource)
 			}
-			retryCheckpoint, existingCount, pagesFetched = checkpoint, totalCount, short.requests
+			reread, rereadRows = true, totalCount
+			retryCheckpoint, existingCount, pagesFetched = checkpoint, totalCount, requests
 			cursor, lastNextCursor, previousPageItems, previousPageItemsSet = "", "", nil, false
 			outcome = partitionOutcome{}
 			goto readList
@@ -1242,6 +1225,11 @@ readList:
 		retryFromStart = true
 		outcome.complete = false
 		outcome.reason = "contradictory_pagination"
+	}
+	if outcome.complete && window.grew() > 0 {
+		// Rows were created after their page was read. A cached copy of one is
+		// not a deleted row, so prune skips.
+		outcome.countProven = true
 	}
 	if outcome.complete && len(window.distinct) < window.Expected {
 		outcome.complete = false
@@ -1353,8 +1341,9 @@ readList:
 	// key collision is visible instead of silent. Only a shrink is reported: on
 	// an incremental run the cache legitimately holds more rows than this pass
 	// fetched.
-	// Rows read again after a restart are expected repeats, not a collision.
-	if totalCount-short.written > cachedCount {
+	// Rows that moved to a later page, or that a second walk read again, are
+	// expected repeats and not a collision.
+	if totalCount-rereadRows-window.grew() > cachedCount {
 		if humanFriendly {
 			fmt.Fprintf(os.Stderr, "\nwarning: %s upserted %d rows but the cache holds %d; ids are likely not unique for this resource.\n", resource, totalCount, cachedCount)
 		} else {
@@ -1402,8 +1391,7 @@ readList:
 	} else {
 		cursor := retryCheckpoint
 		if retryFromStart {
-			retry := window.startOver()
-			cursor = retry.checkpoint("")
+			cursor = window.startOver().checkpoint("")
 		}
 		if !watermark.IsZero() || outcome.reason == "max_pages_cap" {
 			cursor = ""
@@ -1425,7 +1413,7 @@ readList:
 		if !humanFriendly {
 			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"%s","total":%d}`+"\n", resource, reason, cachedCount)
 		}
-		if (len(window.distinct) < window.Expected || window.Dropped) && (window.Overlap || reason == "contradictory_pagination") {
+		if window.short() && (window.Overlap || reason == "contradictory_pagination") {
 			err := fmt.Errorf("%s sync incomplete (%s): covered %d distinct records of %d", resource, reason, len(window.distinct), window.Expected)
 			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}

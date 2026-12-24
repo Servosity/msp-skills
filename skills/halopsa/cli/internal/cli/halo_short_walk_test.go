@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -95,11 +96,16 @@ func syncHaloActions(db *store.Store, api *haloLiveList, maxPages int) (syncResu
 	return r, events.String()
 }
 
-// missingHaloActions lists the rows the server still has and the cache lacks.
-func missingHaloActions(t *testing.T, db *store.Store, api *haloLiveList) []int {
+// missingHaloActions lists the rows of a walk's first page request that the
+// server still has and the cache lacks. A row created later belongs to the next
+// sync.
+func missingHaloActions(t *testing.T, db *store.Store, api *haloLiveList, atStart []int) []int {
 	t.Helper()
 	var missing []int
 	for _, id := range api.rows {
+		if !slices.Contains(atStart, id) {
+			continue
+		}
 		var n int
 		if err := db.DB().QueryRow(`SELECT count(*) FROM resources WHERE resource_type='actions'
 			AND json_extract(data,'$.ticket_id')=? AND json_extract(data,'$.id')=?`, id/10+1, id%10+1).Scan(&n); err != nil {
@@ -112,146 +118,149 @@ func missingHaloActions(t *testing.T, db *store.Store, api *haloLiveList) []int 
 	return missing
 }
 
-func requireHaloWalkComplete(t *testing.T, db *store.Store, api *haloLiveList, r syncResult, events string) {
+// syncHaloToEnd runs a plain sync that must succeed with every row that existed
+// at its start.
+func syncHaloToEnd(t *testing.T, db *store.Store, api *haloLiveList, maxPages int) string {
 	t.Helper()
+	atStart := slices.Clone(api.rows)
+	r, events := syncHaloActions(db, api, maxPages)
 	if r.Err != nil || r.Warn != nil {
 		t.Fatalf("result=%+v pages=%v events=%s", r, api.pages, events)
 	}
-	if missing := missingHaloActions(t, db, api); len(missing) != 0 {
+	if missing := missingHaloActions(t, db, api, atStart); len(missing) != 0 {
 		t.Fatalf("rows %v were never stored; pages=%v", missing, api.pages)
 	}
 	cursor, watermark, _, err := db.GetSyncState("actions")
 	if err != nil || cursor != "" || watermark.IsZero() {
 		t.Fatalf("cursor=%q watermark=%v err=%v", cursor, watermark, err)
 	}
+	return events
 }
 
-func TestHaloShortWalkCatchesUpOnRowsAddedMidWalk(t *testing.T) {
+func requireHaloRetryFromPageOne(t *testing.T, db *store.Store) {
+	t.Helper()
+	w, ok := readHaloCursor(db.GetSyncCursor("actions"))
+	if !ok || w.Token != "" || w.Pages != 0 || w.Expected != 0 || w.Rows != 0 || w.Dropped || w.StartedAt.IsZero() {
+		t.Fatalf("checkpoint=%+v", w)
+	}
+}
+
+// at returns a change that runs ahead of the given request.
+func at(request int, change func(l *haloLiveList)) func(*haloLiveList, int, int) {
+	return func(l *haloLiveList, n, _ int) {
+		if n == request {
+			change(l)
+		}
+	}
+}
+
+func insertHaloRows(from, n int) func(l *haloLiveList) {
+	return func(l *haloLiveList) {
+		for id := from; id < from+n; id++ {
+			l.insert(id)
+		}
+	}
+}
+
+// Rows created during the walk do not fail it, and cost no extra request.
+func TestHaloWalkCompletesWhenRowsAreAdded(t *testing.T) {
 	for _, tc := range []struct {
-		name     string
-		rows     int
-		before   func(l *haloLiveList, request, page int)
-		requests int
+		name   string
+		rows   int
+		before func(l *haloLiveList, request, page int)
+		pages  string
 	}{
-		// Page 4 is empty: the walk ends past the last page.
-		{"one row", 250, func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.insert(2000)
-			}
-		}, 5},
+		{"one row", 250, at(2, insertHaloRows(2000, 1)), "[1 2 3]"},
 		// Page 3 exists only because of the new row, and repeats a known one.
-		{"one row after a full last page", 200, func(l *haloLiveList, request, _ int) {
-			if request == 3 {
-				l.insert(2000)
-			}
-		}, 4},
-		// Every page of the walk moves, and so does the catch-up.
-		{"a row before every request", 250, func(l *haloLiveList, request, _ int) { l.insert(2000 + request) }, 5},
-		// More than one page arrives between two requests, so a middle page
-		// repeats rows that were already read.
-		{"a burst wider than a page", 250, func(l *haloLiveList, request, _ int) {
-			if request == 3 {
-				for id := 2000; id < 2150; id++ {
-					l.insert(id)
-				}
-			}
-		}, 0},
+		{"one row after a full last page", 200, at(3, insertHaloRows(2000, 1)), "[1 2 3]"},
+		{"a row before every request", 250, func(l *haloLiveList, request, _ int) { l.insert(2000 + request) }, "[1 2 3]"},
+		// Page 3 repeats page 2 in part and page 1 in part: nothing on it is new.
+		{"a burst wider than a page", 250, at(3, insertHaloRows(2000, 140)), "[1 2 3 4]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, api := newSyncHintTestStore(t), newHaloLiveList(tc.rows)
 			api.before = tc.before
-			r, events := syncHaloActions(db, api, 0)
-			requireHaloWalkComplete(t, db, api, r, events)
-			if tc.requests != 0 && len(api.pages) != tc.requests {
-				t.Fatalf("pages=%v, want %d requests", api.pages, tc.requests)
+			events := syncHaloToEnd(t, db, api, 0)
+			if got := fmt.Sprint(api.pages); got != tc.pages {
+				t.Fatalf("pages=%s, want %s", got, tc.pages)
 			}
-			if strings.Contains(events, "upserted_exceeds_stored_rows") {
-				t.Fatalf("reread rows were reported as an id collision: %s", events)
+			if strings.Contains(events, "upserted_exceeds_stored_rows") || strings.Contains(events, "list_changed_during_sync") {
+				t.Fatalf("a list that grew was reported as a problem: %s", events)
 			}
-			// The next run starts over at page one.
+			// The next sync brings in the new rows.
 			api.before = nil
-			r, events = syncHaloActions(db, api, 0)
-			requireHaloWalkComplete(t, db, api, r, events)
-			if api.pages[0] != 1 {
-				t.Fatalf("next run pages=%v", api.pages)
+			syncHaloToEnd(t, db, api, 0)
+			if n, err := db.Count("actions"); err != nil || n != len(api.rows) {
+				t.Fatalf("stored %d of %d rows, err=%v", n, len(api.rows), err)
 			}
 		})
 	}
 }
 
-func TestHaloShortWalkRereadsAfterRowsAreDeleted(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		before func(l *haloLiveList, request, page int)
-		answer func(page int, body map[string]any)
-	}{
-		// Row 400 moves up into page 1 after page 1 was read.
-		{"a row already read", func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.remove(500)
-			}
-		}, nil},
-		{"a row not read yet", func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.remove(5)
-			}
-		}, nil},
-		// The new row would make up the count for the skipped one.
-		{"then a row is added", func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.remove(500)
-			}
-			if request == 4 {
-				l.insert(2000)
-				l.insert(2001)
-			}
-		}, nil},
-		{"during the catch-up", func(l *haloLiveList, request, page int) {
-			if request == 2 {
-				l.insert(2000)
-			}
-			if request > 3 && page == 1 && len(l.rows) == 501 {
-				l.remove(499)
-			}
-		}, nil},
-		// Only the empty page after the last one shows the lower total.
-		{"seen only on the empty page", func(l *haloLiveList, request, _ int) {
-			if request == 6 {
-				l.remove(500)
-			}
-			if request == 7 {
-				l.insert(2000)
-			}
-		}, nil},
-		// The lower total falls on the one page that reports no total.
-		{"on a page without a total", func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.remove(500)
-			}
-			if request == 3 {
-				l.insert(2000)
-			}
-		}, func(page int, body map[string]any) {
-			if page == 2 {
+// A deletion moves later rows up, onto a page that may have been read.
+func TestHaloWalkRereadsWhenRowsAreDeleted(t *testing.T) {
+	remove := func(id int) func(l *haloLiveList) { return func(l *haloLiveList) { l.remove(id) } }
+	both := func(a, b func(*haloLiveList, int, int)) func(*haloLiveList, int, int) {
+		return func(l *haloLiveList, n, page int) { a(l, n, page); b(l, n, page) }
+	}
+	appendRow := func(l *haloLiveList) { l.rows = append(l.rows, 2000) }
+	noTotalOn := func(page int) func(int, map[string]any) {
+		return func(n int, body map[string]any) {
+			if n == page {
 				delete(body, "record_count")
 			}
-		}},
-		// A row at the end of the list makes up the count in the same walk.
-		{"then a row is added at the end", func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.remove(500)
-			}
-			if request == 3 {
-				l.rows = append(l.rows, 2000)
-			}
-		}, nil},
+		}
+	}
+	for _, tc := range []struct {
+		name   string
+		rows   int
+		before func(l *haloLiveList, request, page int)
+		answer func(page int, body map[string]any)
+		pages  string
+	}{
+		{"a row already read", 250, at(2, remove(250)), nil, "[1 2 3 1 2 3]"},
+		{"a row not read yet", 250, at(2, remove(5)), nil, "[1 2 3 1 2 3]"},
+		{"then rows are added", 250, both(at(2, remove(250)), at(3, insertHaloRows(2000, 2))), nil, "[1 2 3 1 2 3]"},
+		// A row at the end of the list makes up the count.
+		{"then a row is added at the end", 250, both(at(2, remove(250)), at(3, appendRow)), nil, "[1 2 3 1 2 3]"},
+		// Row 1 moves to page 3 after page 3 was read, and page 4 is empty.
+		{"before an empty last page", 301, both(at(4, remove(301)), at(5, insertHaloRows(2000, 1))), nil, "[1 2 3 4 1 2 3 4]"},
+		{"before an empty last page without a total", 301, both(at(4, remove(301)), at(5, insertHaloRows(2000, 1))), noTotalOn(4), "[1 2 3 4 1 2 3 4]"},
+		// Same, but a row added in the middle of the list made up the count.
+		{"before an empty last page after a row was added below", 300, both(at(2, func(l *haloLiveList) { l.rows = slices.Insert(l.rows, 150, 2000) }), at(4, remove(300))), noTotalOn(4), "[1 2 3 4 1 2 3 4]"},
+		{"on a page without a total", 250, both(at(2, remove(250)), at(3, insertHaloRows(2000, 1))), noTotalOn(2), "[1 2 3 1 2 3]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			db, api := newSyncHintTestStore(t), newHaloLiveList(500)
+			db, api := newSyncHintTestStore(t), newHaloLiveList(tc.rows)
 			api.before, api.answer = tc.before, tc.answer
-			r, events := syncHaloActions(db, api, 0)
-			requireHaloWalkComplete(t, db, api, r, events)
+			events := syncHaloToEnd(t, db, api, 0)
+			if got := fmt.Sprint(api.pages); got != tc.pages {
+				t.Fatalf("pages=%s, want %s", got, tc.pages)
+			}
+			if !strings.Contains(events, "list_changed_during_sync") {
+				t.Fatalf("events=%s", events)
+			}
 		})
+	}
+}
+
+// Nothing can have moved once the last row was read.
+func TestHaloDeletionAfterTheLastRowNeedsNoReread(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(200)
+	api.before = at(3, func(l *haloLiveList) { l.remove(200) })
+	syncHaloToEnd(t, db, api, 4)
+	if got := fmt.Sprint(api.pages); got != "[1 2 3]" {
+		t.Fatalf("pages=%s", got)
+	}
+}
+
+// Some endpoints report the rows on the page instead of the list's total.
+func TestHaloPageCountIsNotAListTotal(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
+	api.answer = func(_ int, body map[string]any) { body["record_count"] = len(body["actions"].([]map[string]int)) }
+	syncHaloToEnd(t, db, api, 0)
+	if got := fmt.Sprint(api.pages); got != "[1 2 3]" {
+		t.Fatalf("pages=%s", got)
 	}
 }
 
@@ -261,79 +270,51 @@ func TestHaloStuckCheckpointRecoversWithoutFull(t *testing.T) {
 	if r, events := syncHaloActions(db, api, 2); r.Err != nil || r.Warn != nil {
 		t.Fatalf("%+v %s", r, events)
 	}
-	raw := db.GetSyncCursor("actions")
-	w, ok := readHaloCursor(raw)
+	w, ok := readHaloCursor(db.GetSyncCursor("actions"))
 	if !ok || w.Token != "3" || w.Count != 200 {
 		t.Fatalf("checkpoint=%+v", w)
 	}
-	w.Token, w.Expected = "9", 251
+	w.Token, w.Expected, w.Rows, w.LastTotal = "9", 251, 0, 0 // as 0.2.27 wrote it
 	if _, err := db.DB().Exec("UPDATE sync_state SET last_cursor=? WHERE resource_type='actions'", w.checkpoint(w.Token)); err != nil {
 		t.Fatal(err)
 	}
-	api.insert(2000)
-	r, events := syncHaloActions(db, api, 0)
-	requireHaloWalkComplete(t, db, api, r, events)
-	if got := fmt.Sprint(api.pages); got != "[9 1 2 3]" {
+	syncHaloToEnd(t, db, api, 0)
+	if got := fmt.Sprint(api.pages); got != "[1 2 3]" {
 		t.Fatalf("pages=%s", got)
 	}
 }
 
 func TestHaloUnreachableTotalStopsAndRetriesFromPageOne(t *testing.T) {
 	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
-	r, events := syncHaloActions(db, api, 0)
-	requireHaloWalkComplete(t, db, api, r, events)
+	syncHaloToEnd(t, db, api, 0)
 	old := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 	if _, err := db.DB().Exec("UPDATE sync_state SET last_synced_at=? WHERE resource_type='actions'", old.Format(time.RFC3339)); err != nil {
 		t.Fatal(err)
 	}
 	api.extra = 1
-	for run := range 2 {
-		r, events = syncHaloActions(db, api, 0)
-		if r.Err == nil || !r.IntegrityFailure || !strings.Contains(events, `"reason":"contradictory_pagination"`) {
-			t.Fatalf("run %d: %+v events=%s", run, r, events)
+	for _, tc := range []struct {
+		maxPages int
+		pages    string
+	}{
+		{0, "[1 2 3 4 1 2 3 4]"},
+		{4, "[1 2 3 4]"}, // the cap leaves no request for a second walk
+	} {
+		r, events := syncHaloActions(db, api, tc.maxPages)
+		if r.Err == nil || !r.IntegrityFailure || !strings.Contains(events, `"reason":"contradictory_pagination"`) || fmt.Sprint(api.pages) != tc.pages {
+			t.Fatalf("cap %d: %+v pages=%v events=%s", tc.maxPages, r, api.pages, events)
 		}
-		// One walk and one catch-up, each ending on an empty fourth page.
-		if got := fmt.Sprint(api.pages); got != "[1 2 3 4 1 2 3 4]" {
-			t.Fatalf("run %d pages=%s", run, got)
+		requireHaloRetryFromPageOne(t, db)
+		if _, watermark, count, err := db.GetSyncState("actions"); err != nil || !watermark.Equal(old) || count != 250 {
+			t.Fatalf("watermark=%v count=%d err=%v", watermark, count, err)
 		}
-		cursor, watermark, count, err := db.GetSyncState("actions")
-		w, ok := readHaloCursor(cursor)
-		if err != nil || !ok || w.Token != "" || w.Pages != 0 || w.Expected != 0 || !watermark.Equal(old) || count != 250 {
-			t.Fatalf("run %d checkpoint=%+v watermark=%v count=%d err=%v", run, w, watermark, count, err)
-		}
+	}
+	// The cap counts both walks, and a capped second walk resumes as usual.
+	if r, events := syncHaloActions(db, api, 6); r.Err != nil || r.Warn != nil || fmt.Sprint(api.pages) != "[1 2 3 4 1 2]" || !strings.Contains(events, "max_pages_cap_hit") {
+		t.Fatalf("%+v pages=%v events=%s", r, api.pages, events)
 	}
 	// Once the total is right again, a plain sync recovers.
 	api.extra = 0
-	r, events = syncHaloActions(db, api, 0)
-	requireHaloWalkComplete(t, db, api, r, events)
-}
-
-func TestHaloShortWalkKeepsPageCapAndPin(t *testing.T) {
-	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
-	api.extra = 1
-	r, _ := syncHaloActions(db, api, 4)
-	if r.Err == nil || fmt.Sprint(api.pages) != "[1 2 3 4]" {
-		t.Fatalf("capped: %+v pages=%v", r, api.pages)
-	}
-	if w, ok := readHaloCursor(db.GetSyncCursor("actions")); !ok || w.Token != "" || w.Pages != 0 {
-		t.Fatalf("capped checkpoint=%+v", w)
-	}
-	// The cap counts every request of the run, the catch-up included.
-	db, api = newSyncHintTestStore(t), newHaloLiveList(250)
-	api.extra = 1
-	r, _ = syncHaloActions(db, api, 6)
-	if r.Err != nil || r.Warn != nil || fmt.Sprint(api.pages) != "[1 2 3 4 1 2]" || db.GetSyncCursor("actions") != "" {
-		t.Fatalf("capped catch-up: %+v pages=%v", r, api.pages)
-	}
-	if _, watermark, _, err := db.GetSyncState("actions"); err != nil || !watermark.IsZero() {
-		t.Fatalf("capped catch-up watermark=%v err=%v", watermark, err)
-	}
-	db, api = newSyncHintTestStore(t), newHaloLiveList(250)
-	pin := &syncUserParams{flatGlobal: map[string]string{"page_no": "9"}}
-	r = syncResource(context.Background(), api, db, "actions", "", false, 0, false, false, pin, nil)
-	if r.Err == nil || fmt.Sprint(api.pages) != "[9]" {
-		t.Fatalf("pinned: %+v pages=%v", r, api.pages)
-	}
+	syncHaloToEnd(t, db, api, 0)
 }
 
 // An interrupted walk with pages left continues at its saved page.
@@ -342,112 +323,64 @@ func TestHaloInterruptedWalkStillResumes(t *testing.T) {
 	if r, events := syncHaloActions(db, api, 2); r.Err != nil || r.Warn != nil {
 		t.Fatalf("%+v %s", r, events)
 	}
+	// Rows created during the pause belong to the next walk.
+	atStart := slices.Clone(api.rows)
+	insertHaloRows(2000, 140)(api)
 	r, events := syncHaloActions(db, api, 0)
-	requireHaloWalkComplete(t, db, api, r, events)
-	if got := fmt.Sprint(api.pages); got != "[3 4 5]" {
-		t.Fatalf("resumed pages=%s", got)
+	if missing := missingHaloActions(t, db, api, atStart); r.Err != nil || r.Warn != nil || len(missing) != 0 || fmt.Sprint(api.pages) != "[3 4 5 6]" {
+		t.Fatalf("%+v pages=%v missing=%v events=%s", r, api.pages, missing, events)
 	}
 }
 
-// Rows kept for a catch-up never outlive the run. Rows deleted before the next
-// run would otherwise make up the count for rows that run did not read.
-func TestHaloInterruptedCatchUpStartsOver(t *testing.T) {
+// Rows deleted during the pause moved others onto the pages already read. The
+// drop is remembered even if rows added later make up the count.
+func TestHaloResumedWalkRereadsAfterDeletion(t *testing.T) {
 	for _, tc := range []struct {
-		name            string
-		rows, fail, cap int
-		first           func(l *haloLiveList, request, page int)
-		between         func(l *haloLiveList)
-		second          func(l *haloLiveList, request, page int)
+		name  string
+		first func(l *haloLiveList, request, page int)
+		pause func(l *haloLiveList)
 	}{
-		{"connection lost", 250, 5, 0, func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.insert(2000)
-			}
-		}, func(l *haloLiveList) {
-			l.remove(250)
-			for id := 3000; id < 3150; id++ {
-				l.insert(id)
-			}
-		}, func(l *haloLiveList, request, _ int) {
-			if request == 2 {
-				l.remove(3149)
-			}
-		}},
-		{"page cap", 200, 0, 4, func(l *haloLiveList, request, _ int) {
-			if request == 3 {
-				for id := 2000; id < 2150; id++ {
-					l.insert(id)
-				}
-			}
-		}, func(l *haloLiveList) {
-			for id := 100; id < 160; id++ {
-				l.remove(id)
-			}
-			for id := 4000; id < 4050; id++ {
-				l.insert(id)
-			}
-		}, nil},
+		{"during the pause", nil, func(l *haloLiveList) { l.remove(450) }},
+		{"before the pause", at(2, func(l *haloLiveList) { l.remove(450) }), func(l *haloLiveList) { l.rows = append(l.rows, 2000) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			db, api := newSyncHintTestStore(t), newHaloLiveList(tc.rows)
-			api.before, api.fail = tc.first, tc.fail
-			if r, events := syncHaloActions(db, api, tc.cap); (r.Err != nil) != (tc.fail > 0) || api.pages[len(api.pages)-1] != 1 {
-				t.Fatalf("first run did not stop in its catch-up: %+v pages=%v events=%s", r, api.pages, events)
+			db, api := newSyncHintTestStore(t), newHaloLiveList(450)
+			api.before = tc.first
+			if r, events := syncHaloActions(db, api, 2); r.Err != nil || r.Warn != nil {
+				t.Fatalf("%+v %s", r, events)
 			}
-			tc.between(api)
-			api.before, api.fail = tc.second, 0
-			r, events := syncHaloActions(db, api, 0)
-			requireHaloWalkComplete(t, db, api, r, events)
-			if api.pages[0] != 1 {
-				t.Fatalf("second run pages=%v", api.pages)
+			tc.pause(api)
+			api.before = nil
+			syncHaloToEnd(t, db, api, 0)
+			if got := fmt.Sprint(api.pages); got != "[3 4 5 1 2 3 4 5]" {
+				t.Fatalf("pages=%s", got)
 			}
 		})
 	}
 }
 
-// A walk that resumes after rows were deleted has skipped the rows that moved.
-func TestHaloResumedWalkRereadsAfterTotalFell(t *testing.T) {
-	db, api := newSyncHintTestStore(t), newHaloLiveList(450)
-	if r, events := syncHaloActions(db, api, 2); r.Err != nil || r.Warn != nil {
-		t.Fatalf("%+v %s", r, events)
-	}
-	api.remove(450)
-	api.before = func(l *haloLiveList, request, _ int) {
-		if request == 2 {
-			l.rows = append(l.rows, 2000)
-		}
-	}
-	r, events := syncHaloActions(db, api, 0)
-	requireHaloWalkComplete(t, db, api, r, events)
-}
-
-// A server that marks the end only on the empty page got stuck the same way.
-func TestHaloShortWalkWithHasMore(t *testing.T) {
+// A server that marks the end of the list got stuck the same way.
+func TestHaloWalkWithHasMoreCompletesWhenRowsAreAdded(t *testing.T) {
 	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
-	api.answer = func(page int, body map[string]any) { body["has_more"] = len(body["actions"].([]map[string]int)) > 0 }
-	api.before = func(l *haloLiveList, request, _ int) {
-		if request == 2 {
-			l.insert(2000)
+	api.answer = func(page int, body map[string]any) { body["has_more"] = page < 3 }
+	api.before = at(2, insertHaloRows(2000, 1))
+	syncHaloToEnd(t, db, api, 0)
+	// The marked end does not hide a deletion, whether or not a row added at
+	// the end of the list makes up the count.
+	for _, change := range []func(l *haloLiveList){func(*haloLiveList) {}, func(l *haloLiveList) { l.rows = append(l.rows, 2001) }} {
+		db, api = newSyncHintTestStore(t), newHaloLiveList(250)
+		api.answer = func(page int, body map[string]any) { body["has_more"] = page < 3 }
+		api.before = func(l *haloLiveList, request, _ int) {
+			if request == 2 {
+				l.remove(250)
+			}
+			if request == 3 {
+				change(l)
+			}
 		}
-	}
-	r, events := syncHaloActions(db, api, 0)
-	requireHaloWalkComplete(t, db, api, r, events)
-}
-
-// Page one reports a row more than the other pages, so the total falls in every
-// walk. The run gives up after its restarts and does not claim success.
-func TestHaloRestartsAreBounded(t *testing.T) {
-	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
-	api.answer = func(page int, body map[string]any) {
-		if page == 1 {
-			body["record_count"] = 251
+		syncHaloToEnd(t, db, api, 0)
+		if got := fmt.Sprint(api.pages); got != "[1 2 3 1 2 3]" {
+			t.Fatalf("pages=%s", got)
 		}
-	}
-	r, events := syncHaloActions(db, api, 0)
-	if r.Err == nil || !r.IntegrityFailure || len(api.pages) != 4*(maxHaloWalkRestarts+1) {
-		t.Fatalf("%+v pages=%v events=%s", r, api.pages, events)
-	}
-	if w, ok := readHaloCursor(db.GetSyncCursor("actions")); !ok || w.Pages != 0 || w.Expected != 0 || w.Dropped {
-		t.Fatalf("checkpoint=%+v", w)
 	}
 }
