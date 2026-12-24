@@ -738,7 +738,7 @@ func syncResource(ctx context.Context, c interface {
 
 	// Hand-wired (handfixes.json halo-short-walk-restarts): see
 	// halo_short_walk.go for how a changing list is read.
-	explicitEnd, reread, retryFromStart, rereadRows, requests := false, false, false, 0, 0
+	retryPage, reread, retryFromStart, rereadRows, requests := false, false, false, 0, 0
 readList:
 	for {
 		params := map[string]string{}
@@ -826,7 +826,10 @@ readList:
 		// the length heuristic when it is absent.
 		priorExpected := window.Expected
 		requests++
-		window.observePage(data, len(items))
+		retryPage = len(items) == 0 && !isJSONResponse(data)
+		if !retryPage {
+			window.observePage(data, len(items))
+		}
 		window.observeDeclaredCount(data)
 		if window.Expected > priorExpected {
 			// A retry of this page may omit a total that it already announced.
@@ -1015,9 +1018,14 @@ readList:
 		atomic.AddInt64(&progressCount, int64(stored))
 		window.Overlap = window.Overlap || len(window.distinct)-distinctBeforePage < stored
 		pageLooksFull := fetchedThisPage >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
-		explicitEnd = explicitEndKnown && !explicitMore
-		if explicitEnd && len(window.distinct) < window.Expected {
+		window.checkRepeats()
+		retryPage = explicitEndKnown && !explicitMore
+		if retryPage && len(window.distinct) < window.required() {
 			outcome.reason = "contradictory_pagination"
+			break
+		}
+		if window.onlyRepeats() && nextCursor == "" && !explicitMore {
+			outcome.complete = true // unless the walk is short, which is settled below
 			break
 		}
 		// Page-int paginator fallback: when the API paginates by integer
@@ -1205,7 +1213,7 @@ readList:
 		cursor = nextCursor
 	}
 
-	if resourceSupportsPagination(resource) && window.endedShort(outcome, explicitEnd) {
+	if resourceSupportsPagination(resource) && window.endedShort(outcome, retryPage) {
 		if !reread && (maxPages == 0 || requests < maxPages) {
 			checkpoint, err := window.saveStartOver(db, resource, scopeKey, retryCheckpoint, totalCount)
 			if err != nil {
@@ -1231,7 +1239,7 @@ readList:
 		// not a deleted row, so prune skips.
 		outcome.countProven = true
 	}
-	if outcome.complete && len(window.distinct) < window.Expected {
+	if outcome.complete && window.short() {
 		outcome.complete = false
 		outcome.reason = "contradictory_pagination"
 	}
@@ -1414,7 +1422,10 @@ readList:
 			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"%s","total":%d}`+"\n", resource, reason, cachedCount)
 		}
 		if window.short() && (window.Overlap || reason == "contradictory_pagination") {
-			err := fmt.Errorf("%s sync incomplete (%s): covered %d distinct records of %d", resource, reason, len(window.distinct), window.Expected)
+			err := fmt.Errorf("%s sync incomplete (%s): covered %d distinct records of %d", resource, reason, len(window.distinct), window.required())
+			if window.Dropped {
+				err = fmt.Errorf("%w; the list shrank while it was being read", err)
+			}
 			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
 		return syncResult{Resource: resource, Count: totalCount, Warn: fmt.Errorf("%s sync incomplete (%s); %d rows stored", resource, reason, totalCount), Duration: time.Since(started)}

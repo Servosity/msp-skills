@@ -36,6 +36,9 @@ type haloCursorWindow struct {
 	Rows           int       `json:"rows,omitempty"`       // rows read, repeats included: the position in the list
 	LastTotal      int       `json:"last_total,omitempty"` // the size of the list on the last page read
 	Dropped        bool      `json:"dropped,omitempty"`    // the list shrank during this walk
+	Moved          bool      `json:"moved,omitempty"`      // new rows at the top do not explain every repeat
+	pageStart      int       // distinct rows before the current page
+	scattered      bool      // the current page repeats a row after a new one
 	distinct       map[[2]string]struct{}
 	pending        map[string][]string
 }
@@ -195,6 +198,8 @@ func (window *haloCursorWindow) observe(resource string, ids []string) {
 		if _, ok := window.distinct[key]; !ok {
 			window.distinct[key] = struct{}{}
 			window.pending[resource] = append(window.pending[resource], id)
+		} else if len(window.distinct) > window.pageStart {
+			window.scattered = true
 		}
 	}
 }

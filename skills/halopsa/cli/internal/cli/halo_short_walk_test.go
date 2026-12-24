@@ -23,9 +23,10 @@ type haloLiveList struct {
 	rows  []int
 	pages []int
 	extra int // rows the total counts but no page returns
-	// answer edits a response before it is sent; fail makes a request fail.
+	// answer edits a response before it is sent; html replaces one with a page
+	// that is not JSON.
 	answer func(page int, body map[string]any)
-	fail   int
+	html   int
 	// before runs ahead of each request with its number (from 1) and page.
 	before func(l *haloLiveList, request, page int)
 }
@@ -68,8 +69,8 @@ func (l *haloLiveList) Get(_ context.Context, _ string, params map[string]string
 	if l.before != nil {
 		l.before(l, len(l.pages), page)
 	}
-	if l.fail == len(l.pages) {
-		return nil, fmt.Errorf("connection reset")
+	if l.html == len(l.pages) {
+		return json.RawMessage("<html>try again</html>"), nil
 	}
 	from := min((page-1)*size, len(l.rows))
 	to := min(from+size, len(l.rows))
@@ -339,9 +340,12 @@ func TestHaloResumedWalkRereadsAfterDeletion(t *testing.T) {
 		name  string
 		first func(l *haloLiveList, request, page int)
 		pause func(l *haloLiveList)
+		later func(l *haloLiveList, request, page int)
 	}{
-		{"during the pause", nil, func(l *haloLiveList) { l.remove(450) }},
-		{"before the pause", at(2, func(l *haloLiveList) { l.remove(450) }), func(l *haloLiveList) { l.rows = append(l.rows, 2000) }},
+		{"during the pause", nil, func(l *haloLiveList) { l.remove(450) },
+			at(2, func(l *haloLiveList) { l.rows = append(l.rows, 2000) })},
+		{"before the pause", at(2, func(l *haloLiveList) { l.remove(450) }),
+			func(l *haloLiveList) { l.rows = append(l.rows, 2000) }, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, api := newSyncHintTestStore(t), newHaloLiveList(450)
@@ -350,7 +354,7 @@ func TestHaloResumedWalkRereadsAfterDeletion(t *testing.T) {
 				t.Fatalf("%+v %s", r, events)
 			}
 			tc.pause(api)
-			api.before = nil
+			api.before = tc.later
 			syncHaloToEnd(t, db, api, 0)
 			if got := fmt.Sprint(api.pages); got != "[3 4 5 1 2 3 4 5]" {
 				t.Fatalf("pages=%s", got)
@@ -383,4 +387,102 @@ func TestHaloWalkWithHasMoreCompletesWhenRowsAreAdded(t *testing.T) {
 			t.Fatalf("pages=%s", got)
 		}
 	}
+}
+
+// Only new rows at the top explain rows that are read twice. When a row changes
+// its place instead, a row added elsewhere can make up the count, so every row
+// that the total counts must be read.
+func TestHaloWalkRereadsWhenRowsChangePlace(t *testing.T) {
+	move := func(id, to int) func(l *haloLiveList) {
+		return func(l *haloLiveList) {
+			l.remove(id)
+			l.rows = slices.Insert(l.rows, to, id)
+		}
+	}
+	appendRow := func(l *haloLiveList) { l.rows = append(l.rows, 2000) }
+	then := func(a, b func(*haloLiveList)) func(*haloLiveList) { return func(l *haloLiveList) { a(l); b(l) } }
+	both := func(a, b func(*haloLiveList, int, int)) func(*haloLiveList, int, int) {
+		return func(l *haloLiveList, n, page int) { a(l, n, page); b(l, n, page) }
+	}
+	for _, tc := range []struct {
+		name   string
+		before func(l *haloLiveList, request, page int)
+		answer func(page int, body map[string]any)
+	}{
+		{"down the list, then a row is added", both(at(2, move(250, 230)), at(3, appendRow)), nil},
+		{"down the list as a row is added", at(2, then(move(250, 230), appendRow)), nil},
+		{"onto the next page as a row is added", at(2, then(move(250, 150), appendRow)), nil},
+		{"to the top, then a row is added", both(at(2, move(5, 0)), at(3, appendRow)), nil},
+		{"to the top after a burst", at(2, then(insertHaloRows(2000, 101), move(5, 0))), nil},
+		{"a new row leaves on a page without a total", both(at(2, insertHaloRows(2000, 101)),
+			both(at(3, func(l *haloLiveList) { l.remove(2000) }), at(4, insertHaloRows(3000, 1)))),
+			func(page int, body map[string]any) {
+				if page == 3 {
+					delete(body, "record_count")
+				}
+			}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db, api := newSyncHintTestStore(t), newHaloLiveList(250)
+			api.before, api.answer = tc.before, tc.answer
+			if events := syncHaloToEnd(t, db, api, 0); !strings.Contains(events, "list_changed_during_sync") {
+				t.Fatalf("pages=%v events=%s", api.pages, events)
+			}
+		})
+	}
+}
+
+// A list whose new rows come last still completes in one walk.
+func TestHaloWalkOldestFirstCompletesWhenRowsAreAdded(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
+	api.before = at(2, func(l *haloLiveList) { l.rows = append(l.rows, 2000) })
+	syncHaloToEnd(t, db, api, 0)
+	if got := fmt.Sprint(api.pages); got != "[1 2 3]" {
+		t.Fatalf("pages=%s", got)
+	}
+}
+
+// A server that alternates between two full pages never repeats one in a row.
+func TestHaloAlternatingPagesStop(t *testing.T) {
+	for _, tc := range []struct {
+		total int
+		ok    bool
+	}{{250, false}, {200, true}} {
+		db, api := newSyncHintTestStore(t), newHaloLiveList(200)
+		full := map[int]any{}
+		api.answer = func(page int, body map[string]any) {
+			if page <= 2 {
+				full[page] = body["actions"]
+			}
+			body["actions"], body["record_count"] = full[2-page%2], tc.total
+		}
+		if r, _ := syncHaloActions(db, api, 0); (r.Err == nil && r.Warn == nil) != tc.ok || len(api.pages) > 6 {
+			t.Fatalf("total %d: %+v pages=%v", tc.total, r, api.pages)
+		}
+	}
+}
+
+// A page that is not JSON says nothing about the list. The next run retries it.
+func TestHaloNonJSONPageKeepsItsPlace(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(450)
+	api.html = 3
+	if r, _ := syncHaloActions(db, api, 0); r.Err == nil || fmt.Sprint(api.pages) != "[1 2 3]" {
+		t.Fatalf("%+v pages=%v", r, api.pages)
+	}
+	api.html = 0
+	syncHaloToEnd(t, db, api, 0)
+	if got := fmt.Sprint(api.pages); got != "[3 4 5]" {
+		t.Fatalf("pages=%s", got)
+	}
+}
+
+// Page one decides the size of the list, whatever an unfinished run was told.
+func TestHaloEmptiedListIsNotStuck(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(0)
+	api.extra = 5
+	if r, _ := syncHaloActions(db, api, 0); r.Err == nil {
+		t.Fatalf("%+v", r)
+	}
+	api.extra = 0
+	syncHaloToEnd(t, db, api, 0)
 }
