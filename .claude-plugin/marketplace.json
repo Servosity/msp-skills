@@ -438,7 +438,7 @@
       "name": "halopsa",
       "source": "./skills/halopsa",
       "description": "Every HaloPSA, HaloITSM and HaloCRM feature, plus a local SQLite store and cross-entity views the API can't return.",
-      "version": "0.2.27",
+      "version": "0.2.28",
       "category": "psa",
       "tags": [
         "halopsa",
