@@ -14,7 +14,7 @@ All notable changes to this skill are documented here. Format follows
 ### Changed
 - An interrupted walk that 0.2.27 saved starts again at page one, once. Walks that this version saves resume at their page as before.
 - Sync writes a `sync_warning` event with `reason: list_changed_during_sync` to its event stream when it reads a list again. The sync can still succeed.
-- A `--full` sync of a list that grew while it was read keeps cached rows that Halo no longer returns. The next `--full` sync of an unchanged list removes them.
+- A `--full` sync removes cached rows that Halo no longer returns from a few lists, such as `addressbook` and `lookup`, but never tickets or actions. It now skips that step when the list grew while it was read. The next `--full` sync during which the list does not change does it.
 
 ## [0.2.27] - 2026-12-17
 
