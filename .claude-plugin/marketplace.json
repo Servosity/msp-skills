@@ -43,7 +43,7 @@
       "name": "action1",
       "source": "./skills/action1",
       "description": "Every Action1 endpoint, plus the fleet-wide patch and vulnerability views the org-siloed API cannot give you.",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "category": "rmm",
       "tags": [
         "action1",
@@ -133,7 +133,7 @@
       "name": "avanan",
       "source": "./skills/avanan",
       "description": "Every Avanan email security API call, plus an offline mirror for cross-tenant questions.",
-      "version": "0.1.19",
+      "version": "0.1.20",
       "category": "security",
       "tags": [
         "avanan",
@@ -148,7 +148,7 @@
       "name": "aws-billing",
       "source": "./skills/aws-billing",
       "description": "Get a non-expert from zero to a Slack-delivered, plain-English, waste-flagged AWS bill breakdown \u2014 and cache it so you don't pay per Cost Explorer call.",
-      "version": "0.1.13",
+      "version": "0.1.14",
       "category": "billing",
       "tags": [
         "aws-billing",
@@ -606,7 +606,7 @@
       "name": "microsoft-graph",
       "source": "./skills/microsoft-graph",
       "description": "The maintained single-binary successor to the retiring mgc \u2014 every MSP-relevant Microsoft Graph surface, plus an offline store that finds wasted licenses, privileged-access risks, and stale devices no single API call can.",
-      "version": "0.2.14",
+      "version": "0.2.15",
       "category": "security",
       "tags": [
         "microsoft-graph",

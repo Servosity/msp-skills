@@ -68,8 +68,8 @@
       "tagline": "Patch every client's endpoints and triage CVEs fleet-wide from your terminal.",
       "cli_hash": "sha256:af8714bb0f0e13a34c8dbb92a59806175df4ada0e7726f2ca74849210664c93f",
       "template_version": 3,
-      "version": "0.1.18",
-      "cli_hash_at_release": "sha256:43944d8671def10ff7b5472547ed04e5dff438db96639e67c7447840fe101715",
+      "version": "0.1.19",
+      "cli_hash_at_release": "sha256:f0f2b151911119d136f4a8dda960418bfdcbefa751cfaf335600eb0788fc02cc",
       "has_video": true,
       "live_verified": {
         "status": "live-verified",
@@ -242,8 +242,8 @@
       "tagline": "Triage today's phishing across every Avanan tenant, tell one campaign from forty problems, and prove what actually happened to a quarantined message.",
       "cli_hash": "sha256:5b2464f06ee3be9bcbbfc580ec544ca3e4ad857b7b36aa2b99ccc3bdf9142199",
       "template_version": 3,
-      "version": "0.1.19",
-      "cli_hash_at_release": "sha256:2300b7bfa57a49d49d6695b3726ad483d8aeba6ee5355a08903438492a3ba9ae",
+      "version": "0.1.20",
+      "cli_hash_at_release": "sha256:ecf1dfcc9594dde50e7b0f5ee98868a1f4f8c0038ebe8fb10a6c4fd776329285",
       "has_video": true,
       "install_auth_hint": "Then set your Avanan API credentials: `export AVANAN_APP_ID=<your application id>` and `export AVANAN_CLIENT_SECRET=<your client secret>` (Avanan portal > Settings > API Keys), run `avanan-cli auth login --region <us|eu|ca|ap|uk|uae|in> --save`, and run `avanan-cli doctor` to confirm it works",
       "live_verified": {
@@ -270,8 +270,8 @@
       "display_name": "AWS",
       "cli_hash": "sha256:320dbeb3bde21a2ae26eb4e75bb967243b2555c1abcf92da539b12a91fb6b959",
       "template_version": 3,
-      "version": "0.1.13",
-      "cli_hash_at_release": "sha256:eeecb4f5075f9fdc47ae7ad4a3b31d47e7d31c94e354e8abb49d0d315315fc56",
+      "version": "0.1.14",
+      "cli_hash_at_release": "sha256:ed9f7e67457b1e605c0d3ef4e55a108a129470bcacef0671660956c794114e50",
       "has_video": true,
       "live_verified": {
         "status": "live-verified",
@@ -1565,8 +1565,8 @@
       "tagline": "Find wasted M365 licenses, audit global admins, and triage Defender alerts by asking.",
       "cli_hash": "sha256:ce050813ad399cf9c1d4d1a5d50bdef87dbbc8cb8940851d72eb09aa7ee9052e",
       "template_version": 3,
-      "version": "0.2.14",
-      "cli_hash_at_release": "sha256:f412af17c4b8834b9e341a0ba50b4a8d787f62f7bbe0b726530f8ec557767d9b",
+      "version": "0.2.15",
+      "cli_hash_at_release": "sha256:a9dbe869218d155938b0178b4c3748cfc198fe5a3f43317a11afa9745937a0d4",
       "has_video": true,
       "live_verified": {
         "status": "awaiting",
