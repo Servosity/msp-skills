@@ -964,7 +964,7 @@
       "skill_path": "skills/halopsa",
       "cli_binary": "halopsa-cli",
       "mcp_binary": "halopsa-mcp",
-      "version": "0.2.27",
+      "version": "0.2.28",
       "printing_press_version": "4.35.6",
       "license": "Apache-2.0",
       "vendor": "HaloPSA",
