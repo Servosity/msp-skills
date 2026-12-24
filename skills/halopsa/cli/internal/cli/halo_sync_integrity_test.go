@@ -47,8 +47,10 @@ func TestHaloPruningRequiresCompleteEnumeration(t *testing.T) {
 		limit, stored, cached int
 		complete              bool
 	}{
-		{"empty contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[],"record_count":3}`}, "", 0, 1, 2, false},
-		{"total missing from terminal page", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`}, "", 0, 1, 2, false},
+		// A list that ends short is read once more from page one (issue #795),
+		// so its one row is written twice. It is still incomplete.
+		{"empty contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[],"record_count":3}`, `{"items":[{"id":1}],"record_count":3}`, `{"items":[],"record_count":3}`}, "", 0, 2, 2, false},
+		{"total missing from terminal page", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`, `{"items":[{"id":1}],"record_count":3}`, `{"items":[]}`}, "", 0, 2, 2, false},
 		{"explicit end contradicts total", "dashboard-links", []string{`{"items":[{"id":1}],"record_count":3,"has_more":false}`}, "", 0, 1, 2, false},
 		{"overlap with complete coverage", "dashboard-links", []string{`{"items":[{"id":1},{"id":2}],"record_count":3}`, `{"items":[{"id":2},{"id":3}],"record_count":3}`}, "", 0, 4, 3, true},
 		{"late nested total", "dashboard-links", []string{`{"items":[{"id":1}],"has_more":true}`, `{"items":[{"id":2}],"has_more":false,"meta":{"total":3}}`}, "", 0, 2, 3, false},
@@ -234,7 +236,7 @@ func TestHaloStrictSyncDistinctStorageCoverage(t *testing.T) {
 					t.Fatalf("summary=%s err=%v events=%.1200s", out.Bytes(), err, events.Bytes())
 				}
 			}
-			state := func(complete bool, count int) string {
+			state := func(complete bool, count, wantProofPages int) string {
 				t.Helper()
 				db, err := store.Open(path)
 				if err != nil {
@@ -257,34 +259,41 @@ func TestHaloStrictSyncDistinctStorageCoverage(t *testing.T) {
 					t.Fatalf("cache=%d want=%d err=%v", actual, count, err)
 				}
 				var proofPages int
-				if err := db.DB().QueryRow("SELECT count(*) FROM halo_sync_coverage WHERE resource=?", resource).Scan(&proofPages); err != nil || (complete && proofPages != 0) || (!complete && proofPages != 1) {
+				if err := db.DB().QueryRow("SELECT count(*) FROM halo_sync_coverage WHERE resource=?", resource).Scan(&proofPages); err != nil || proofPages != wantProofPages {
 					t.Fatalf("proof pages=%d complete=%v err=%v", proofPages, complete, err)
 				}
 				return cursor
 			}
 			if capped {
 				run(false, "--full", "--max-pages", "1")
-				before := state(false, 3)
-				run(true)
-				if after := state(false, 3); before == "" || after != before {
-					t.Fatalf("retry checkpoint changed: %q -> %q", before, after)
+				if cursor := state(false, 3, 1); resumeHaloCursor(cursor, "").Token != "2" {
+					t.Fatalf("expected page two resume, got %q", cursor)
 				}
+				run(true)
 			} else {
 				run(true, "--full")
-				if cursor := state(false, 3); resumeHaloCursor(cursor, "").Token != "2" {
-					t.Fatalf("expected page two retry, got %q", cursor)
-				}
+			}
+			// Page two repeated a known row and the list ended short. A row can
+			// have moved to page one, so the retry starts there with no coverage
+			// (issue #795). Retrying page two alone is how 0.2.27 got stuck.
+			if w, ok := readHaloCursor(state(false, 3, 0)); !ok || w.Token != "" || w.Pages != 0 {
+				t.Fatalf("expected page one retry, got %+v", w)
 			}
 			mu.Lock()
 			repair = true
 			mu.Unlock()
 			run(false)
-			if cursor := state(true, 4); cursor != "" {
+			if cursor := state(true, 4, 0); cursor != "" {
 				t.Fatalf("completed cursor=%q", cursor)
 			}
 			mu.Lock()
 			defer mu.Unlock()
-			if !reflect.DeepEqual(pages, []string{"1", "2", "2"}) {
+			// One walk and one catch-up fail, then the repaired list is read once.
+			want := []string{"1", "2", "1", "2", "1", "2"}
+			if capped {
+				want = append([]string{"1", "2"}, want...)
+			}
+			if !reflect.DeepEqual(pages, want) {
 				t.Fatalf("requests=%v", pages)
 			}
 		})

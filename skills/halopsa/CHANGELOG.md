@@ -4,6 +4,17 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.28] - 2026-12-23
+
+### Fixed
+- **Sync no longer gets stuck when a ticket or action is created while it runs** (#795, thanks @Xenith-B). Halo lists the newest rows first, so a row created mid-sync landed on a page that was already read. Since 0.2.27 that sync failed with `contradictory_pagination` and exit code 1, and every later sync failed after one request without storing anything new. Sync now goes back to page one in the same run and usually needs one more page.
+- A database that 0.2.27 left stuck recovers on the next plain `sync`. It does not need `--full`.
+- If a row is deleted while the list is being read, sync reads the list again from the start, so a row that moved between pages is not missed.
+- A list that never reaches the total Halo reports still fails with exit code 1 after a limited number of tries. The next sync then starts at page one.
+
+### Changed
+- Sync writes a `sync_warning` event with `reason: list_changed_during_sync` to stderr when it goes back to page one. The sync can still succeed.
+
 ## [0.2.27] - 2026-12-17
 
 ### Security
