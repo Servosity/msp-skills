@@ -33,6 +33,8 @@ type haloCursorWindow struct {
 	Expected       int       `json:"expected"`
 	Declared       int       `json:"declared"`
 	Overlap        bool      `json:"overlap,omitempty"`
+	LastTotal      int       `json:"last_total,omitempty"`
+	Dropped        bool      `json:"dropped,omitempty"` // the reported total fell during this walk
 	distinct       map[[2]string]struct{}
 	pending        map[string][]string
 }

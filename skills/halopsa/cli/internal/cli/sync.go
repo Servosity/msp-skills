@@ -736,35 +736,10 @@ func syncResource(ctx context.Context, c interface {
 	outcome := partitionOutcome{}
 	var seenIDs []string
 
-	// Hand-wired (handfixes.json halo-short-walk-restarts): a list that ends
-	// before its reported total goes back to page one instead of saving a
-	// position past the last page. See haloShortWalk.
-	short := haloShortWalk{resumed: window.Pages > 0}
+	// Hand-wired (handfixes.json halo-short-walk-restarts): see haloShortWalk.
+	short := newHaloShortWalk(&window)
 	retryFromStart := false
-	restartShortWalk := func() (bool, error) {
-		if !resourceSupportsPagination(resource) || userPinnedCursor {
-			return false, nil
-		}
-		retryFromStart = true
-		if maxPages > 0 && pagesFetched+1 >= maxPages {
-			return false, nil
-		}
-		next, checkpoint, ok, err := short.restart(db, &window, resource, scopeKey, retryCheckpoint, pageSize.initialCursor, totalCount)
-		if !ok || err != nil {
-			return false, err
-		}
-		pagesFetched++
-		cursor, retryCheckpoint, existingCount = next, checkpoint, totalCount
-		previousPageItems, previousPageItemsSet, lastNextCursor = nil, false, ""
-		retryFromStart = false
-		if humanFriendly {
-			fmt.Fprintf(os.Stderr, "\n  %s: the list changed while it was being read; reading again from page one.\n", resource)
-		} else {
-			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"list_changed_during_sync","message":"the list changed while it was being read; reading again from page one"}`+"\n", resource)
-		}
-		return true, nil
-	}
-
+readList:
 	for {
 		params := map[string]string{}
 
@@ -854,8 +829,8 @@ func syncResource(ctx context.Context, c interface {
 			window.Expected = max(window.Expected, total)
 		}
 		window.observeDeclaredCount(data)
-		short.observe(data, len(items))
-		if window.Expected > priorExpected {
+		short.observePage(&window, data, len(items))
+		if window.Expected > priorExpected && !short.catchingUp {
 			// A retry of this page may omit a total that it already announced.
 			// Keep the stronger bound against the prefix previously committed.
 			var prefix haloCursorWindow
@@ -891,17 +866,7 @@ func syncResource(ctx context.Context, c interface {
 			}
 		}
 
-		if (len(items) == 0 && moreByReportedTotal && !explicitEndKnown) || (short.catchingUp && short.dropped) {
-			if restarted, err := restartShortWalk(); err != nil {
-				return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
-			} else if restarted {
-				continue
-			}
-			// Out of restarts. After a deletion the kept rows prove nothing.
-			outcome.reason = "contradictory_pagination"
-			break
-		}
-		if len(items) == 0 && (moreByReportedTotal || (explicitMore && nextCursor == "")) {
+		if (len(items) == 0 && (moreByReportedTotal || (explicitMore && nextCursor == ""))) || (short.catchingUp && window.Dropped) {
 			outcome.reason = "contradictory_pagination"
 			break
 		}
@@ -909,13 +874,6 @@ func syncResource(ctx context.Context, c interface {
 		inferredContinuation := pageSize.cursorParam != "" && (pageSize.cursorType == "page" || pageSize.cursorType == "offset") &&
 			len(items) >= pageSize.limit && pageAllowsPageIntFallback(data)
 		if (hasMore || moreByReportedTotal || inferredContinuation) && previousPageItemsSet && syncPageItemsEqual(previousPageItems, items) && syncPaginationPageIsStuck(pageSize.cursorType, cursor, nextCursor) {
-			if moreByReportedTotal && !explicitEndKnown {
-				if restarted, err := restartShortWalk(); err != nil {
-					return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
-				} else if restarted {
-					continue
-				}
-			}
 			outcome.reason = "stuck_page"
 			if moreByReportedTotal {
 				window.Overlap = true
@@ -1062,20 +1020,14 @@ func syncResource(ctx context.Context, c interface {
 		moreByReportedTotal = len(window.distinct) < window.Expected
 		pageLooksFull := fetchedThisPage >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
 		if short.catchingUp && !moreByReportedTotal {
-			// Everything the total counts was read in this run. A count cannot
-			// prove that a cached row is gone, so prune still skips.
+			// This run read as many rows as the list holds. A count cannot prove
+			// that a cached row is gone, so prune still skips.
 			outcome.complete, outcome.countProven = true, true
 			break
 		}
-		noNewIDsOrContinuation := fetchedThisPage > 0 && len(window.distinct) == distinctBeforePage && nextCursor == "" && !explicitMore && short.catchUpEnded(window.Expected)
-		if moreByReportedTotal && !explicitEndKnown && noNewIDsOrContinuation {
-			if restarted, err := restartShortWalk(); err != nil {
-				return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
-			} else if restarted {
-				continue
-			}
-		}
+		noNewIDsOrContinuation := fetchedThisPage > 0 && len(window.distinct) == distinctBeforePage && nextCursor == "" && !explicitMore && short.knownRowsEndWalk(window.Expected)
 		if moreByReportedTotal && ((explicitEndKnown && !explicitMore) || noNewIDsOrContinuation) {
+			short.explicitEnd = explicitEndKnown && !explicitMore
 			outcome.reason = "contradictory_pagination"
 			break
 		}
@@ -1144,6 +1096,11 @@ func syncResource(ctx context.Context, c interface {
 		// the template pinned maxPages=1 by user intent, and emitting one
 		// warning per paginated resource would mask real sync_anomaly /
 		// sync_error output in the same stream.
+		if maxPages > 0 && short.catchingUp && short.requests >= maxPages {
+			// A catch-up has no page to resume at. The next run starts over.
+			outcome.reason = "max_pages_cap"
+			break
+		}
 		if maxPages > 0 && pagesFetched >= maxPages {
 			truncatedByCap := resourceSupportsPagination(resource) && hasMore
 			// Hand-wired: gate on pageLooksFull, not the bare page-length
@@ -1255,15 +1212,37 @@ func syncResource(ctx context.Context, c interface {
 		}
 
 		// Save cursor after each page for resumability
-		retryCheckpoint, err = window.savePage(db, resource, scopeKey, retryCheckpoint, nextCursor, totalCount)
-		if err != nil {
-			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
+		if !short.catchingUp {
+			retryCheckpoint, err = window.savePage(db, resource, scopeKey, retryCheckpoint, nextCursor, totalCount)
+			if err != nil {
+				return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("saving sync progress for %s: %w", resource, err), Duration: time.Since(started)}
+			}
 		}
 
 		existingCount = totalCount
 		cursor = nextCursor
 	}
 
+	if resourceSupportsPagination(resource) && short.endedShort(outcome, &window) {
+		checkpoint, restarted, err := short.restart(db, &window, resource, scopeKey, retryCheckpoint, totalCount, maxPages)
+		if err != nil {
+			return syncResult{Resource: resource, Count: totalCount, Err: err, Duration: time.Since(started)}
+		}
+		if restarted {
+			if humanFriendly {
+				fmt.Fprintf(os.Stderr, "\n  %s: the list changed while it was being read; reading it again from page one.\n", resource)
+			} else {
+				fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"list_changed_during_sync","message":"the list changed while it was being read; reading it again from page one"}`+"\n", resource)
+			}
+			retryCheckpoint, existingCount, pagesFetched = checkpoint, totalCount, short.requests
+			cursor, lastNextCursor, previousPageItems, previousPageItemsSet = "", "", nil, false
+			outcome = partitionOutcome{}
+			goto readList
+		}
+		retryFromStart = true
+		outcome.complete = false
+		outcome.reason = "contradictory_pagination"
+	}
 	if outcome.complete && len(window.distinct) < window.Expected {
 		outcome.complete = false
 		outcome.reason = "contradictory_pagination"
@@ -1446,7 +1425,7 @@ func syncResource(ctx context.Context, c interface {
 		if !humanFriendly {
 			fmt.Fprintf(syncEvents, `{"event":"sync_warning","resource":"%s","reason":"%s","total":%d}`+"\n", resource, reason, cachedCount)
 		}
-		if len(window.distinct) < window.Expected && (window.Overlap || reason == "contradictory_pagination") {
+		if (len(window.distinct) < window.Expected || window.Dropped) && (window.Overlap || reason == "contradictory_pagination") {
 			err := fmt.Errorf("%s sync incomplete (%s): covered %d distinct records of %d", resource, reason, len(window.distinct), window.Expected)
 			return syncResult{Resource: resource, Count: totalCount, Err: err, IntegrityFailure: true, Duration: time.Since(started)}
 		}
