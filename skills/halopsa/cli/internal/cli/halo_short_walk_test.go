@@ -229,7 +229,7 @@ func TestHaloWalkRereadsWhenRowsAreDeleted(t *testing.T) {
 		{"before an empty last page without a total", 301, both(at(4, remove(301)), at(5, insertHaloRows(2000, 1))), noTotalOn(4), "[1 2 3 4 1 2 3 4]"},
 		// Same, but a row added in the middle of the list made up the count.
 		{"before an empty last page after a row was added below", 300, both(at(2, func(l *haloLiveList) { l.rows = slices.Insert(l.rows, 150, 2000) }), at(4, remove(300))), noTotalOn(4), "[1 2 3 4 1 2 3 4]"},
-		{"on a page without a total", 250, both(at(2, remove(250)), at(3, insertHaloRows(2000, 1))), noTotalOn(2), "[1 2 3 1 2 3]"},
+		{"on a page without a total", 250, both(at(2, remove(250)), at(3, insertHaloRows(2000, 1))), noTotalOn(2), "[1 2 3 4 1 2 3]"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, api := newSyncHintTestStore(t), newHaloLiveList(tc.rows)
@@ -389,6 +389,49 @@ func TestHaloWalkWithHasMoreCompletesWhenRowsAreAdded(t *testing.T) {
 	}
 }
 
+// The same holds when the walk was interrupted after the row changed its place.
+func TestHaloResumedWalkRereadsWhenARowChangedPlace(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(350)
+	api.before = at(2, func(l *haloLiveList) {
+		l.remove(5)
+		l.insert(5)
+	})
+	if r, events := syncHaloActions(db, api, 2); r.Err != nil || r.Warn != nil {
+		t.Fatalf("%+v %s", r, events)
+	}
+	api.rows, api.before = append(api.rows, 2000), nil
+	if events := syncHaloToEnd(t, db, api, 0); strings.Contains(events, "upserted_exceeds_stored_rows") {
+		t.Fatalf("rows read twice were reported as colliding ids: %s", events)
+	}
+}
+
+// A marked end after a burst wider than a page left no page to resume at.
+func TestHaloWalkWithHasMoreSurvivesABurst(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(250)
+	api.answer = func(page int, body map[string]any) { body["has_more"] = page*100 < len(api.rows) }
+	api.before = at(2, insertHaloRows(2000, 101))
+	syncHaloToEnd(t, db, api, 0)
+}
+
+// An endpoint can repeat a row on every page and still list every row.
+func TestHaloRepeatedRowsInAStaticListComplete(t *testing.T) {
+	db, api := newSyncHintTestStore(t), newHaloLiveList(500)
+	list := slices.Clone(api.rows)
+	for i := 100; i < len(list); i += 50 {
+		list = slices.Insert(list, i, list[0])
+	}
+	api.answer = func(page int, body map[string]any) {
+		rows := []map[string]int{}
+		for _, id := range list[min((page-1)*50, len(list)):min(page*50, len(list))] {
+			rows = append(rows, map[string]int{"id": id%10 + 1, "ticket_id": id/10 + 1})
+		}
+		body["actions"] = rows
+	}
+	if events := syncHaloToEnd(t, db, api, 0); strings.Contains(events, "list_changed_during_sync") {
+		t.Fatalf("pages=%v events=%s", api.pages, events)
+	}
+}
+
 // Only new rows at the top explain rows that are read twice. When a row changes
 // its place instead, a row added elsewhere can make up the count, so every row
 // that the total counts must be read.
@@ -421,6 +464,7 @@ func TestHaloWalkRereadsWhenRowsChangePlace(t *testing.T) {
 					delete(body, "record_count")
 				}
 			}},
+		{"during a burst wider than a page, then a row is added", both(at(3, then(insertHaloRows(3000, 140), move(5, 0))), at(4, appendRow)), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db, api := newSyncHintTestStore(t), newHaloLiveList(250)

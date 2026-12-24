@@ -827,9 +827,7 @@ readList:
 		priorExpected := window.Expected
 		requests++
 		retryPage = len(items) == 0 && !isJSONResponse(data)
-		if !retryPage {
-			window.observePage(data, len(items))
-		}
+		window.observePage(data, len(items))
 		window.observeDeclaredCount(data)
 		if window.Expected > priorExpected {
 			// A retry of this page may omit a total that it already announced.
@@ -1017,8 +1015,8 @@ readList:
 		totalCount += stored
 		atomic.AddInt64(&progressCount, int64(stored))
 		window.Overlap = window.Overlap || len(window.distinct)-distinctBeforePage < stored
+		moreByReportedTotal = window.moreRows()
 		pageLooksFull := fetchedThisPage >= pageSize.limit || moreByReportedTotal || explicitMore || nextCursor != ""
-		window.checkRepeats()
 		retryPage = explicitEndKnown && !explicitMore
 		if retryPage && len(window.distinct) < window.required() {
 			outcome.reason = "contradictory_pagination"

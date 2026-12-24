@@ -21,25 +21,25 @@ import (
 // The cursor references the exact storage keys covered in its result window.
 // SQLite keeps one delta per page so saving page N never rewrites its prefix.
 type haloCursorWindow struct {
-	StartedAt      time.Time `json:"started_at"`
-	ExplicitSince  bool      `json:"explicit_since,omitempty"`
-	LegacyRows     bool      `json:"legacy_rows,omitempty"`
-	UnfilteredFull bool      `json:"unfiltered_full,omitempty"`
-	Token          string    `json:"token"`
-	Since          string    `json:"since"`
-	Walk           string    `json:"walk"`
-	Pages          int       `json:"pages"`
-	Count          int       `json:"count"`
-	Expected       int       `json:"expected"`
-	Declared       int       `json:"declared"`
-	Overlap        bool      `json:"overlap,omitempty"`
-	Rows           int       `json:"rows,omitempty"`       // rows read, repeats included: the position in the list
-	LastTotal      int       `json:"last_total,omitempty"` // the size of the list on the last page read
-	Dropped        bool      `json:"dropped,omitempty"`    // the list shrank during this walk
-	Moved          bool      `json:"moved,omitempty"`      // new rows at the top do not explain every repeat
-	pageStart      int       // distinct rows before the current page
-	scattered      bool      // the current page repeats a row after a new one
-	distinct       map[[2]string]struct{}
+	StartedAt      time.Time         `json:"started_at"`
+	ExplicitSince  bool              `json:"explicit_since,omitempty"`
+	LegacyRows     bool              `json:"legacy_rows,omitempty"`
+	UnfilteredFull bool              `json:"unfiltered_full,omitempty"`
+	Token          string            `json:"token"`
+	Since          string            `json:"since"`
+	Walk           string            `json:"walk"`
+	Pages          int               `json:"pages"`
+	Count          int               `json:"count"`
+	Expected       int               `json:"expected"`
+	Declared       int               `json:"declared"`
+	Overlap        bool              `json:"overlap,omitempty"`
+	Rows           int               `json:"rows,omitempty"`       // rows read, repeats included: the position in the list
+	LastTotal      int               `json:"last_total,omitempty"` // the size of the list on the last page read
+	Dropped        bool              `json:"dropped,omitempty"`    // the list shrank during this walk
+	Moved          bool              `json:"moved,omitempty"`      // new rows at the top do not explain every repeat
+	pageStart      int               // distinct rows before the current page
+	position       int               // the list position of the next row observed
+	distinct       map[[2]string]int // in the order they were read, from 0
 	pending        map[string][]string
 }
 
@@ -195,11 +195,10 @@ func (e *haloLegacyScopeError) recovery(flags *rootFlags, db string) string {
 func (window *haloCursorWindow) observe(resource string, ids []string) {
 	for _, id := range ids {
 		key := [2]string{resource, id}
+		window.checkPlace(key)
 		if _, ok := window.distinct[key]; !ok {
-			window.distinct[key] = struct{}{}
+			window.distinct[key] = len(window.distinct)
 			window.pending[resource] = append(window.pending[resource], id)
-		} else if len(window.distinct) > window.pageStart {
-			window.scattered = true
 		}
 	}
 }
@@ -215,7 +214,7 @@ func (window *haloCursorWindow) restore(db *store.Store, resource string) error 
 		}
 		for resource, ids := range keys {
 			for _, id := range ids {
-				window.distinct[[2]string{resource, id}] = struct{}{}
+				window.distinct[[2]string{resource, id}] = len(window.distinct)
 			}
 		}
 		return nil
@@ -291,7 +290,7 @@ func resumeHaloCursor(raw, since string) haloCursorWindow {
 		// end that never has rows (issue #795).
 		w = w.startOver()
 	}
-	w.distinct = make(map[[2]string]struct{})
+	w.distinct = make(map[[2]string]int)
 	w.pending = make(map[string][]string)
 	return w
 }

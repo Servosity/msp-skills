@@ -334,7 +334,7 @@
    "id": "halo-short-walk-restarts",
    "class": "positional-paging-over-a-live-list",
    "summary": "A list that grows while it is read completes with the rows it held at the start; a list that shrinks is read again from page one, never resumed past its last page (issue #795)",
-   "why": "Halo returns /Tickets and /Actions newest first, numbers pages by position and sends no has_more (the reporter checked the raw API on a live tenant). A row created during the walk raises record_count but lands on a page that was already read. 0.2.27 compared the rows read with the largest total, so the walk ended one row short, failed with contradictory_pagination and saved the empty page after the last one. Every later sync read that one page and failed, and new rows stopped arriving. New rows only push the others down, so none is skipped: the walk is complete once it reaches the end with as many distinct rows as the first total. The new rows belong to the next sync, whose window opens when this walk started. A deletion pulls rows up and can move one onto a page already read. It shows as a total that falls, and then a count proves nothing, so the list is read again once with nothing covered. New rows explain only repeats that start a page and number as many as the total grew by. Any other repeat means a row changed its place, so the walk needs as many distinct rows as the last total, and a page of nothing but such repeats ends it (without that stop, a server that alternates two pages is read forever). Do not replace this with a catch-up that keeps rows and stops when a count matches: review found a false success in every variant, because kept rows that were deleted make up for missing ones.",
+   "why": "Halo returns /Tickets and /Actions newest first, numbers pages by position and sends no has_more (the reporter checked the raw API on a live tenant). A row created during the walk raises record_count but lands on a page that was already read. 0.2.27 compared the rows read with the largest total, so the walk ended one row short, failed with contradictory_pagination and saved the empty page after the last one. Every later sync read that one page and failed, and new rows stopped arriving. New rows only push the others down, so none is skipped: the walk is complete once it reaches the end with as many distinct rows as the first total. The new rows belong to the next sync, whose window opens when this walk started. A deletion pulls rows up and can move one onto a page already read. It shows as a total that falls, and then a count proves nothing, so the list is read again once with nothing covered. All of this holds only while the other rows keep their places: with N new rows at the top, the row at position p must be the row read at position p-N. Any other row there means a row changed its place, so the walk needs as many distinct rows as the last total. Counting the repeats is not enough: a page of nothing but repeats hides one. A page with no new row then ends the walk (without that stop, a server that alternates two pages is read forever). Do not replace this with a catch-up that keeps rows and stops when a count matches: review found a false success in every variant, because kept rows that were deleted make up for missing ones.",
    "status": "active",
    "asserts": [
     {
@@ -354,7 +354,7 @@
     },
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "window.checkRepeats()",
+     "contains": "moreByReportedTotal = window.moreRows()",
      "min_count": 1
     },
     {
@@ -369,7 +369,7 @@
     },
     {
      "file": "cli/internal/cli/halo_cursor_window.go",
-     "contains": "window.scattered = true",
+     "contains": "window.checkPlace(key)",
      "min_count": 1
     },
     {
@@ -455,6 +455,26 @@
     {
      "file": "cli/internal/cli/halo_short_walk_test.go",
      "contains": "func TestHaloEmptiedListIsNotStuck(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk.go",
+     "contains": "if seen != (place < window.pageStart) || (seen && before != place) {",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloResumedWalkRereadsWhenARowChangedPlace(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloWalkWithHasMoreSurvivesABurst(",
+     "min_count": 1
+    },
+    {
+     "file": "cli/internal/cli/halo_short_walk_test.go",
+     "contains": "func TestHaloRepeatedRowsInAStaticListComplete(",
      "min_count": 1
     }
    ]

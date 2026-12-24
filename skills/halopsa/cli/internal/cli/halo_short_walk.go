@@ -18,15 +18,15 @@ import (
 // started. So such a walk has read everything once it reaches the end of the
 // list with as many distinct rows as the list held at the start.
 //
-// That holds only while new rows at the top explain every repeat: the repeats
-// are then the first rows of a page, one for each row the total grew by. If they
-// are anything else, a row changed its place, and the walk must read as many
+// That holds only while every other row keeps its place: with N new rows at the
+// top, the row at position p is the row that was read at position p-N. If it is
+// any other row, a row changed its place, and the walk must read as many
 // distinct rows as the list holds at the end.
 //
 // One pair of changes leaves no trace in the pages and is not seen: between the
-// same two requests, a row is deleted from the pages already read, or moves up
-// into them, and another row is added below. Rows are added below only when they
-// are backdated.
+// same two requests, a row leaves the pages already read, or moves up into them,
+// and a row is added below. One new row that is then backdated does both. Rows
+// are added below only when they are backdated.
 //
 // A deletion pulls rows up, and one can move onto a page that was already read.
 // That shows as a total that falls. New rows can make up the count of such a
@@ -41,7 +41,7 @@ func (window *haloCursorWindow) observePage(data json.RawMessage, rows int) {
 	if window.Expected == 0 || (window.Rows == 0 && ok) {
 		window.Expected = total
 	}
-	window.pageStart, window.scattered = len(window.distinct), false
+	window.pageStart, window.position = len(window.distinct), window.Rows
 	// A page with rows lies inside the list, so a total that ends before this
 	// page is not the size of the list. Some endpoints report the page's count.
 	if total > window.Rows {
@@ -51,14 +51,21 @@ func (window *haloCursorWindow) observePage(data json.RawMessage, rows int) {
 	window.Rows += rows
 }
 
-// checkRepeats runs after a page's rows were observed.
-func (window *haloCursorWindow) checkRepeats() {
-	explained := max(window.pageStart, window.Rows-window.grew())
-	window.Moved = window.Moved || window.scattered || len(window.distinct) != explained
+// checkPlace compares the next row of a page with the row that belongs there.
+func (window *haloCursorWindow) checkPlace(key [2]string) {
+	place := window.position - window.grew()
+	window.position++
+	before, seen := window.distinct[key]
+	if seen != (place < window.pageStart) || (seen && before != place) {
+		window.Moved = true
+	}
 }
 
-// moreRows reports that the list continues after the rows read so far.
-func (window *haloCursorWindow) moreRows() bool { return window.Rows < window.LastTotal }
+// moreRows reports that the list continues after the rows read so far. Repeats
+// that new rows do not explain take up places, so rows can follow the last one.
+func (window *haloCursorWindow) moreRows() bool {
+	return window.Rows < window.LastTotal || (window.Moved && !window.Dropped && len(window.distinct) < window.required())
+}
 
 // onlyRepeats reports a page without a new row that ends the walk: the whole
 // list was covered, or new rows do not explain the repeats.
@@ -85,19 +92,19 @@ func (window *haloCursorWindow) grew() int {
 }
 
 // endedShort reports a walk that ended without its proof and must start over.
-// Three ends keep their own rule, and the next run retries that page: an empty
-// first page, a page that is not JSON, and an explicit has_more=false on a page
-// with rows. The last two give way once the total has fallen.
+// An empty first page keeps its own rule. So do a page that is not JSON and an
+// explicit has_more=false on a page with rows: the next run retries that page,
+// unless the list changed in a way that no later page can make up for.
 func (window *haloCursorWindow) endedShort(outcome partitionOutcome, retryPage bool) bool {
 	ended := outcome.complete || outcome.reason == "contradictory_pagination" || outcome.reason == "stuck_page"
-	return ended && window.short() && (!retryPage || window.Dropped) && window.Rows > 0
+	return ended && window.short() && (!retryPage || window.Dropped || window.Moved) && window.Rows > 0
 }
 
 // startOver is the same request window with nothing read and no known total.
 func (window haloCursorWindow) startOver() haloCursorWindow {
 	w := window.restart()
 	w.Expected = 0
-	w.distinct = make(map[[2]string]struct{})
+	w.distinct = make(map[[2]string]int)
 	w.pending = make(map[string][]string)
 	return w
 }
