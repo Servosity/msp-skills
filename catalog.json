@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23",
+  "generated_at": "2026-12-24",
   "skills": [
     {
       "name": "msp-skills-concierge",
@@ -1294,13 +1294,13 @@
       "skill_path": "skills/microsoft-graph",
       "cli_binary": "microsoft-graph-cli",
       "mcp_binary": "microsoft-graph-mcp",
-      "version": "0.2.13",
+      "version": "0.2.14",
       "printing_press_version": "4.34.2",
       "license": "Apache-2.0",
       "vendor": "Microsoft Graph",
       "vendor_trademark_owner": "Microsoft Corporation",
       "first_party": false,
-      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.13/skills/microsoft-graph/install.sh)",
+      "install_skill_one_liner": "bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/microsoft-graph-v0.2.14/skills/microsoft-graph/install.sh)",
       "install_mcp_doc": "skills/microsoft-graph/mcp-install.md",
       "description": "The maintained single-binary successor to the retiring mgc \u2014 every MSP-relevant Microsoft Graph surface, plus an offline store that finds wasted licenses, privileged-access risks, and stale devices no single API call can.",
       "verification": "awaiting",
