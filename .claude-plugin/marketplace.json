@@ -1078,7 +1078,7 @@
       "name": "xero",
       "source": "./skills/xero",
       "description": "Every Xero Accounting read plus a local SQLite ledger \u2014 aging, reconciliation, and GL tie-out that no other Xero tool computes offline.",
-      "version": "0.1.15",
+      "version": "0.1.16",
       "category": "billing",
       "tags": [
         "xero",
@@ -1248,7 +1248,7 @@
       "name": "watchguard",
       "source": "./skills/watchguard",
       "description": "WatchGuard Cloud's Firebox, Endpoint Security, ThreatSync, AuthPoint, NDR and MSP account APIs in one CLI and MCP server.",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "category": "security",
       "tags": [
         "watchguard",
@@ -1622,7 +1622,7 @@
       "name": "zoom-phone",
       "source": "./skills/zoom-phone",
       "description": "Every Zoom Phone admin operation plus E911, routing and footprint audits, across every client account.",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "category": "telephony",
       "tags": [
         "zoom-phone",
@@ -1701,7 +1701,7 @@
       "name": "windows-server",
       "source": "./skills/windows-server",
       "description": "Agentless Windows Server health checks over WinRM: one verdict per server, a diffable inventory, and no arbitrary PowerShell.",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "category": "monitoring",
       "tags": [
         "windows-server",

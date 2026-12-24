@@ -2645,8 +2645,8 @@
       "has_video": true,
       "cli_hash": "sha256:20b87e3236ad48cc489392756afff1a1a6d410bc2a2a5ca86201b6aa75b31eed",
       "template_version": 3,
-      "version": "0.1.10",
-      "cli_hash_at_release": "sha256:f8b021fec1c391636c9d7a198847c9ba156b239140b0f9ead178907f81287199",
+      "version": "0.1.11",
+      "cli_hash_at_release": "sha256:f610dffebc658c0241e5810d475f0277c1a9b686b21600c3dc64805166e2988f",
       "live_verified": {
         "status": "awaiting",
         "date": null,
@@ -2668,8 +2668,8 @@
       "has_video": true,
       "cli_hash": "sha256:7b4b0bfd4fb413d42c265d42147502fca4c1d16fad1f1c04e9685422a08e0803",
       "template_version": 3,
-      "version": "0.1.5",
-      "cli_hash_at_release": "sha256:07b97b79ff419e66a6a4f1c7883a40de9200a88480620a802f53588151353159",
+      "version": "0.1.6",
+      "cli_hash_at_release": "sha256:35f4388e5681e8bce2cf35a2af1fb3ac1564fb7d424e685b221e5900c546a623",
       "live_verified": {
         "status": "awaiting",
         "date": null,
@@ -2717,8 +2717,8 @@
       "tagline": "Answer AR/AP aging, reconciliation, and GL tie-out for a Xero org from the terminal - offline, in one call.",
       "cli_hash": "sha256:a05ee08b697de2a8e48cecb81b60785e3589d4c5c9c74048996339de1b397442",
       "template_version": 3,
-      "version": "0.1.15",
-      "cli_hash_at_release": "sha256:5bfe3e0a5b8ba3653bcbf97f8369aa5f2965db226754f5eca98a7714fbf4c0aa",
+      "version": "0.1.16",
+      "cli_hash_at_release": "sha256:7b7bf0e205607fda07cb8b83297c6ce149f99676cb8215189b565223556ea4ac",
       "has_video": true,
       "live_verified": {
         "status": "awaiting",
@@ -2771,8 +2771,8 @@
       "has_video": true,
       "cli_hash": "sha256:c5f0bbbfe5c335cbffc60c0ecc0a3819b63ef4948ce1f689c76d93fef17a9934",
       "template_version": 3,
-      "version": "0.1.7",
-      "cli_hash_at_release": "sha256:a89cba21ae9ed6e0d4be9da682ef622c6759d4dc402dae8628c08ecb0791a319",
+      "version": "0.1.8",
+      "cli_hash_at_release": "sha256:4401039de492ec983be4d19b8fb7ac3ee32a684c9c803a0eece4506021f8101c",
       "live_verified": {
         "status": "awaiting",
         "date": null,
