@@ -10,7 +10,9 @@ package credkit
 // sources is bound to both sources' origins.
 
 import (
+	"bytes"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -195,6 +197,7 @@ func allowedLocked(source Source) ([]string, bool) {
 
 var (
 	schemeRE = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9._-]*)\s+(\S.*)$`)
+	jwtRE    = regexp.MustCompile(`^(?:(?i:bearer|dpop|jwt|token) +)?([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$`)
 	paramRE  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
 )
 
@@ -360,6 +363,80 @@ func decodeBasic(s string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// jwtPublic is the length of the start of the held value v that is the public
+// part of a signed JSON Web Token (contract 2(b), signed tokens): the header,
+// the payload and their two dots, with a named scheme in front ("Bearer ").
+// It is 0 when v is not exactly such a token, and v is then held whole.
+// The two parts are plain base64url JSON that any two tokens share stretches
+// of ({"typ":"JWT","alg": or ":"https://), and neither authenticates anything
+// without the signature: a piece wholly inside them is not a piece of a
+// secret, and holding it withheld every mail with an unrelated token in a
+// link (#799). Any piece with a signature character stays held, so the token
+// whole, its signature and every encoding of either are withheld as before.
+func jwtPublic(v string) int {
+	// ASCII only: the caller counts characters, and this returns bytes. (?i)
+	// alone would let the Kelvin sign stand for a k.
+	if !isASCIIBytes([]byte(v)) {
+		return 0
+	}
+	m := jwtRE.FindStringSubmatchIndex(v)
+	if m == nil {
+		return 0
+	}
+	// Strict, and the pattern has no line break: only the one spelling the
+	// contract names decodes (Go's decoder skips line breaks and stray bits).
+	part := func(n int) []byte {
+		b, err := base64.RawURLEncoding.Strict().DecodeString(v[m[2*n]:m[2*n+1]])
+		if err != nil {
+			return nil
+		}
+		return b
+	}
+	alg := soleString(part(1), "alg")
+	if alg == "" || strings.EqualFold(alg, "none") || !jsonObject(part(2)) {
+		return 0
+	}
+	// 32 bytes is the shortest signature a JWS algorithm makes (HS256).
+	if len(part(3)) < 32 {
+		return 0
+	}
+	return m[6] // where the signature starts
+}
+
+// jsonObject reports whether b is one JSON object (RFC 8259, so UTF-8). No
+// value is converted: a number out of float64's range is still JSON.
+func jsonObject(b []byte) bool {
+	return utf8.Valid(b) && json.Valid(b) && bytes.HasPrefix(bytes.TrimLeft(b, " \t\r\n"), []byte("{"))
+}
+
+// soleString is the value of the JSON object b's member key, or "" when b is
+// not an object, the value is not a string, or the object has not exactly one
+// member of that name, however each name is escaped.
+func soleString(b []byte, key string) string {
+	if !jsonObject(b) {
+		return ""
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	_, _ = dec.Token() // the {
+	var val json.RawMessage
+	n := 0
+	for dec.More() {
+		name, _ := dec.Token()
+		var v json.RawMessage
+		if dec.Decode(&v) != nil {
+			return ""
+		}
+		if name == key {
+			val, n = v, n+1
+		}
+	}
+	var s string
+	if n != 1 || json.Unmarshal(val, &s) != nil {
+		return ""
+	}
+	return s
 }
 
 // markUnknown records that a credential source could not be read, so its

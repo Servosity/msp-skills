@@ -42,6 +42,30 @@ func TestMain(m *testing.M) {
 		Start(Declarations{})
 		fmt.Println("the answer")
 		Exit(0)
+	case "frames-and-text":
+		// MCP answers while a library prints long lines to stdout.
+		Start(Declarations{})
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			for range 40 {
+				fmt.Println(strings.Repeat("ordinary words ", 1400))
+				time.Sleep(12 * time.Millisecond)
+			}
+		}()
+		out := MCPOut()
+		for i := range 200 {
+			fmt.Fprintf(out, "{\"jsonrpc\":\"2.0\",\"id\":%d,\"result\":{}}\n", i)
+			time.Sleep(2 * time.Millisecond)
+		}
+		<-done
+		Exit(0)
+	case "slow-reader":
+		// More than a pipe holds, to a reader that takes it in small bites.
+		exitWait = time.Second
+		Start(Declarations{})
+		fmt.Print(strings.Repeat("ordinary words of an answer\n", 12000))
+		Exit(0)
 	case "fix1-print-3":
 		Start(Declarations{})
 		fmt.Println("the answer")

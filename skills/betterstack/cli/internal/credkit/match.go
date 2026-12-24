@@ -171,6 +171,12 @@ func buildMatcher(vals []string, userCut map[string]bool, anywhere, whole bool) 
 		if userCut[v] {
 			keepRaw, keepNorm = userKeep(v, rs, cs)
 		}
+		if public := jwtPublic(v); public > 0 { // ASCII: written and normalized offsets agree
+			prevRaw, prevNorm := keepRaw, keepNorm
+			secret := func(i int) bool { return i+pieceLen > public }
+			keepRaw = func(i int) bool { return prevRaw(i) && secret(i) }
+			keepNorm = func(i int) bool { return prevNorm(i) && secret(i) }
+		}
 		if long && whole {
 			pats[string(n)], pats[rot13s(string(n))] = false, false
 		} else if long {

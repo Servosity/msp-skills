@@ -41,6 +41,9 @@ func newRecordingHost(t *testing.T, h http.HandlerFunc) *recordingHost {
 		rh.mu.Unlock()
 		h(w, r)
 	}))
+	// The kernel can hand this server the port of an earlier test's DSM, which
+	// this process still remembers as verified; a new host starts unverified.
+	verifiedAddresses.Delete(CanonicalAddress(rh.srv.URL))
 	t.Cleanup(rh.srv.Close)
 	return rh
 }
