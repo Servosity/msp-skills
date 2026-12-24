@@ -78,13 +78,13 @@ Works in any of these agents - pick yours:
 **macOS / Linux:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.5/skills/windows-server/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.6/skills/windows-server/install.sh)
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.5/skills/windows-server/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/windows-server-v0.1.6/skills/windows-server/install.ps1 | iex
 ```
 
 After install, authenticate once with your Windows Server credentials, then verify with `windows-server-cli --version`.

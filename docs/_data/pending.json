@@ -742,16 +742,16 @@
     "released_hash": "sha256:416015ab1b7cd2d127cd71680949bbb2c5ea54d23c324826b37b9953620d2297"
   },
   "watchguard": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.11",
-    "latest_tag": "watchguard-v0.1.10",
+    "latest_tag": "watchguard-v0.1.11",
     "current_hash": "sha256:f610dffebc658c0241e5810d475f0277c1a9b686b21600c3dc64805166e2988f",
     "released_hash": "sha256:f610dffebc658c0241e5810d475f0277c1a9b686b21600c3dc64805166e2988f"
   },
   "windows-server": {
-    "state": "version-pending",
+    "state": "up-to-date",
     "version": "0.1.6",
-    "latest_tag": "windows-server-v0.1.5",
+    "latest_tag": "windows-server-v0.1.6",
     "current_hash": "sha256:35f4388e5681e8bce2cf35a2af1fb3ac1564fb7d424e685b221e5900c546a623",
     "released_hash": "sha256:35f4388e5681e8bce2cf35a2af1fb3ac1564fb7d424e685b221e5900c546a623"
   },

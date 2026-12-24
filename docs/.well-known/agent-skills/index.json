@@ -748,14 +748,14 @@
       "type": "skill-md",
       "description": "Use when the user asks which WatchGuard Cloud customer needs attention first, which Fireboxes are offline or behind on firmware, which endpoints are unprotected, isolated or waiting on a reboot across customers, which ThreatSync incidents are untouched, who is exposed to a CVE, whether license allocations match the Fireboxes that report in, or to wait for a Firebox deployment to finish; also to run any WatchGuard Cloud API call (Firebox, FireCloud, Endpoint Security, ThreatSync, NDR, AuthPoint, accounts, operators, allocations). Trigger phrases: `which fireboxes are offline`, `which customers have unprotected endpoints`, `who is exposed to this CVE`, `threatsync incident queue`, `fireboxes behind on firmware`, `wait for the firebox deployment`, `watchguard license allocation`, `use watchguard`, `run watchguard-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/watchguard/SKILL.md",
-      "digest": "sha256:d0db83ed474edede6cf348cdacb27e68a1bf56b47ef0a0360bd95ff299b2dff4"
+      "digest": "sha256:533870e708a26820ecdc0a555bc02fd64cc666f03a8c7d4442e46e595888f95c"
     },
     {
       "name": "windows-server",
       "type": "skill-md",
       "description": "Agentless Windows Server health checks over WinRM: one verdict per server, a diffable inventory, and no arbitrary PowerShell. Trigger phrases: `is the file server healthy`, `why is this service stopped on the server`, `who added a local admin on the server`, `what changed on our windows servers this week`, `check expiring certificates on the server`, `use windows-server`, `run windows-server`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/windows-server/SKILL.md",
-      "digest": "sha256:dd36407efc353b57c28e75c391e353cce977efafed3861744d789140a45a5564"
+      "digest": "sha256:7dd6eb98cb625d33ed6629b6c65a71b406f894b197ac6001d9773f8f9f49a439"
     },
     {
       "name": "wordpress",
