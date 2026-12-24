@@ -6,7 +6,7 @@
       "type": "skill-md",
       "description": "The full Abnormal Security REST API as an agent-ready CLI - with a local threat store, ranked SOC triage, and one-shot reporting no SOAR pack offers. Trigger phrases: `triage abnormal threats`, `remediate a phishing campaign in abnormal`, `abnormal email threat report`, `check account takeover risk for an employee`, `vendor email compromise check`, `use abnormal security`, `run abnormal-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/abnormal/SKILL.md",
-      "digest": "sha256:0d890b78aa8c3f86fd485a5397e99216a9234d60d188e9800659bec8dd818fc9"
+      "digest": "sha256:342a03c7e36249768da003f4a621c1da63fd6819e98d327212f6805cf5d8c941"
     },
     {
       "name": "acronis",
@@ -20,28 +20,28 @@
       "type": "skill-md",
       "description": "Every Action1 endpoint, plus the fleet-wide patch and vulnerability views the org-siloed API cannot give you. Trigger phrases: `action1 patch posture`, `which endpoints are missing patches`, `triage action1 vulnerabilities`, `find stale action1 agents`, `action1 fleet view across organizations`, `use action1`, `run action1-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/action1/SKILL.md",
-      "digest": "sha256:d739e0516c25afa45e33690b56104eecfff0d0cc133cb49e929fc372c148a4f4"
+      "digest": "sha256:6096217abd7ba59264023c891665f22a8a70fc57d7357b4da2fbfd15c5ff5b5a"
     },
     {
       "name": "afi",
       "type": "skill-md",
       "description": "The first CLI for Afi SaaS backup - full public-API coverage plus the fleet-wide coverage, staleness, and offboarding answers the rate-limited API can't serve live. Trigger phrases: `check afi backup coverage`, `which mailboxes aren't backed up in afi`, `afi fleet health`, `offboard a user from afi backup`, `afi backup stale check`, `use afi`, `run afi-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/afi/SKILL.md",
-      "digest": "sha256:e5d35618ec93e39a4b2bc26b89078b8cb6278484e13df8c42fb0f1d5d7bc0a93"
+      "digest": "sha256:98773fde455f355aaab701446aa740086b657be9c357ba6015b71b60e4603f9c"
     },
     {
       "name": "appdirect",
       "type": "skill-md",
       "description": "Every documented AppDirect marketplace operation in one binary, plus offline sync and billing-reconciliation joins. Trigger phrases: `reconcile appdirect billing`, `which appdirect payments failed this week`, `what changed in appdirect subscriptions`, `show my appdirect pipeline`, `appdirect company 360`, `use appdirect`, `run appdirect-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/appdirect/SKILL.md",
-      "digest": "sha256:66005c3adcee9491519d0267249378561fc112415ce8b566798f26c1e5af5f1b"
+      "digest": "sha256:533e3790f958464f7334a0fa8cf2575c5ca860ee6dee58878bc9db12964c2bec"
     },
     {
       "name": "apple-business",
       "type": "skill-md",
       "description": "Every Apple Business API call, plus offline fleet answers: unassigned devices, AppleCare expiry and Activation Lock. Trigger phrases: `which MDM is this serial assigned to`, `find Apple devices not assigned to an MDM`, `AppleCare expiring for this customer`, `assign these serials to Jamf in Apple Business`, `Apple Business audit log`, `use apple-business`, `run apple-business-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/apple-business/SKILL.md",
-      "digest": "sha256:612f6d41d895d7844b91e6bd948f3c5ca0ea1cd5c944f9cb22c3518cd4e5687a"
+      "digest": "sha256:3d6c5103c332b444287c1dd82577db549458741136c4348876c6f09717a7004e"
     },
     {
       "name": "atera",
@@ -55,28 +55,28 @@
       "type": "skill-md",
       "description": "Every Autotask entity at the command line, plus a local SQLite mirror that answers ticket-aging, workload, unbilled-time, and account-360 questions no other Autotask tool can. Trigger phrases: `list autotask tickets`, `autotask company 360`, `who is overloaded in autotask`, `unbilled time in autotask`, `autotask ticket aging`, `use autotask`, `run autotask-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/autotask/SKILL.md",
-      "digest": "sha256:8aee844785ef28a89d46d502102efe081006f40623f5b848c04ffccaa1a8f3ba"
+      "digest": "sha256:037753cc510b9c9186d60a551bb08bdb67661e90fea5f2e90afa8dfb27e2afd1"
     },
     {
       "name": "auvik",
       "type": "skill-md",
       "description": "Every Auvik endpoint as a command, plus the cross-client answers the Auvik UI and API cannot give you. Trigger phrases: `what is end of life across my clients`, `which devices have no config backup`, `what devices disappeared from auvik`, `reconcile auvik billable device counts`, `why can't auvik see this device`, `which client is generating the most alerts`, `use auvik`, `run auvik`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/auvik/SKILL.md",
-      "digest": "sha256:eedfb293bffd62faf855bbabe931acd6459383ce91dc612cf32007bd0df1ebca"
+      "digest": "sha256:51cd6085294a6fea3b0e39b947e75104d57dcfccc85ce955fe4508fc72acf5b6"
     },
     {
       "name": "avanan",
       "type": "skill-md",
       "description": "Every Avanan email security API call, plus an offline mirror for cross-tenant questions. Trigger phrases: `check avanan for phishing`, `what did harmony email catch today`, `quarantine this email`, `restore that quarantined message`, `is this domain allowlisted in avanan`, `show me our avanan tenants`, `which avanan tenant is over its seat count`, `use avanan`, `run avanan`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/avanan/SKILL.md",
-      "digest": "sha256:6b7b4f1347c849a7cfa52cee5eb3cef8625475a9c1a0dd2c630d5a8aef6a3525"
+      "digest": "sha256:64c048b4e7dce14c96ef2ec234a86688351ddb1c54809f3a12b0a5d09be1a617"
     },
     {
       "name": "aws-billing",
       "type": "skill-md",
       "description": "Get a non-expert from zero to a Slack-delivered, plain-English, waste-flagged AWS bill breakdown, and cache it so you don't pay per Cost Explorer call. Trigger phrases: `what's my aws bill`, `break down my aws costs`, `why did my aws bill go up`, `find aws waste`, `which account is driving my aws spend`, `post my aws bill to slack`, `set up aws billing access`, `use aws-billing`, `run aws-billing-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/aws-billing/SKILL.md",
-      "digest": "sha256:94530bafb8b0839293fc33bc8090453a358e2caa7355e370bc6e629958b933fd"
+      "digest": "sha256:ca6440dc61e8e7ebeeea8dd2bc15097968a77becc6628c21263c88c7b1fe1336"
     },
     {
       "name": "axcient",
@@ -90,35 +90,35 @@
       "type": "skill-md",
       "description": "Every Backup Radar v3 and v2 endpoint plus a local store that finds the backups nobody is watching. Trigger phrases: `which backups is nobody watching`, `morning backup check`, `backup compliance for a client`, `retire stale backups`, `backup radar failures today`, `use backup-radar`, `run backup-radar`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/backup-radar/SKILL.md",
-      "digest": "sha256:13e5e0ee93a261db06c5893eb5d573227afeb19f88c0e4aea9797dc0efbb5dc8"
+      "digest": "sha256:54647b8a83aca5f4e7a8959a874f4dec4de5a77e59362e138a1df970490a1bac"
     },
     {
       "name": "betterstack",
       "type": "skill-md",
       "description": "Every Better Stack Uptime feature, plus an offline SQLite mirror and cross-resource fleet analytics - what's down and who's paged, coverage gaps, MTTA/MTTR, flapping, on-call gaps, and status-page drift - that the API alone can't answer. Trigger phrases: `which monitors are down`, `find unprotected monitors`, `incident MTTR report`, `who is on call`, `noisy monitors`, `use betterstack`, `run betterstack-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/betterstack/SKILL.md",
-      "digest": "sha256:3353ea4482b87120d3e5e264096d2f6f4a469056c0df3539a0578b7aaa7736be"
+      "digest": "sha256:e3849b5241a88e3873809abb6037d8b67d355ad3809ba482fbc30c1f5198a527"
     },
     {
       "name": "bitdefender",
       "type": "skill-md",
       "description": "Use when the user asks about Bitdefender GravityZone across every customer: which child companies have unmanaged, outdated or unscanned endpoints, what changed since the last check, the open EDR/XDR incident queue, malware quarantined at several clients, which company a machine is in, RMM devices with no agent, or monthly seat usage for billing. Covers 140 GravityZone Public API methods as commands. Trigger phrases: `which customers have unprotected endpoints`, `gravityzone monthly usage for billing`, `open bitdefender incidents across all clients`, `find a machine across all gravityzone customers`, `same malware quarantined at several clients`, `use bitdefender gravityzone`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/bitdefender/SKILL.md",
-      "digest": "sha256:21f5ee58ed201045638225012833c586eafebaa4da7b7ad77e00d06a92f396a9"
+      "digest": "sha256:91b7cb7c7d367e24233d4459a90956091d717ea4d4eacea4177d3d5f07478a73"
     },
     {
       "name": "blackpoint",
       "type": "skill-md",
       "description": "CompassOne from the terminal: tenants, detections, assets, vulnerabilities, posture, reports and Cloud Response admin, plus a cross-tenant fleet view of open detections, stale agents and coverage gaps. Trigger phrases: `open blackpoint detections`, `compassone stale agents`, `which customers have open detections`, `blackpoint posture score`, `use blackpoint`, `run blackpoint-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blackpoint/SKILL.md",
-      "digest": "sha256:6758f51ddadff25665f3bb681ce9cb88aa424a1778ef73885018304752bdfc52"
+      "digest": "sha256:bee84a5fd5f3229c7fdbdce1bfc316a22c4b6487f640f61777d338c7c53c5b4a"
     },
     {
       "name": "blumira",
       "type": "skill-md",
       "description": "Every Blumira finding, detection, and agent across your direct org and every MSP sub-account - in one offline-searchable store with cross-account triage and over-time trends no single API call can answer. Trigger phrases: `blumira findings`, `triage blumira across accounts`, `what changed in blumira since yesterday`, `blumira detection coverage`, `blumira domain controller exposure`, `blumira MTTR report`, `use blumira`, `run blumira`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/blumira/SKILL.md",
-      "digest": "sha256:f8c056ea27b581d5317a88e95249c7d63aef85dd6345bfab7dd2fbc8622df2fa"
+      "digest": "sha256:b5db5899fca18b908b606397b1654af473739f3690148a7a051c6e4457b7d82d"
     },
     {
       "name": "cipp",
@@ -139,28 +139,28 @@
       "type": "skill-md",
       "description": "Use when the user asks about Cisco Meraki across one or many client organizations: what is offline or alerting right now, failed MX WAN uplinks, license, subscription and end-of-support renewals, who changed the Dashboard config, which org owns a MAC, IP or serial, admins without two-factor or a departed tech's access, or any Meraki Dashboard API operation. Trigger phrases: `which meraki devices are offline`, `meraki license expirations across clients`, `find this mac in meraki`, `who changed the meraki config`, `did a change take this site down`, `meraki admins without 2fa`, `use cisco-meraki`, `run cisco-meraki`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-meraki/SKILL.md",
-      "digest": "sha256:84fc7170d2d7cab6de49bc78ca929cf10d1c97e2e7acd7e775c4df35bb727a66"
+      "digest": "sha256:da8ea882da65fdb5f8588471b8368ff659c31b3ff682484ed4f43f6c13ca5ce9"
     },
     {
       "name": "cisco-umbrella",
       "type": "skill-md",
       "description": "Every Cisco Umbrella v2 API call, plus MSP child-org switching, domain verdicts, list diffs, and fleet health. Trigger phrases: `is this domain blocked in umbrella`, `umbrella fleet health across customers`, `add a domain to the umbrella blocklist`, `umbrella roaming computers offline`, `use cisco umbrella`, `run cisco-umbrella-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cisco-umbrella/SKILL.md",
-      "digest": "sha256:c2834079e13b2f7bfa45ff48b5a4b90ec17f1b00947fee18d77c6e000997a7dd"
+      "digest": "sha256:955a52556f33333302030b26ad78308fe30dec2ad5e0c9e46b9d574f18d913dc"
     },
     {
       "name": "cloudally",
       "type": "skill-md",
       "description": "Use when the user asks about CloudAlly backups of Microsoft 365 or Google Workspace: restores many mailboxes to one past backup date, builds and downloads year-end mailbox archives, lists a mailbox's past backups (which CloudAlly's documented API cannot), and finds stale or failing backups across every partner customer; also partner, reseller and customer accounts, backup tasks, users and billing through the Management API v2. Trigger phrases: `restore all mailboxes to a date in CloudAlly`, `batch restore CloudAlly mailboxes`, `download every mailbox as of December 31`, `year-end mailbox archive from CloudAlly`, `list a CloudAlly mailbox's past backups`, `which CloudAlly backups are failing`, `check CloudAlly restore progress`, `CloudAlly backup status for all customers`, `list CloudAlly backup tasks`, `run a CloudAlly backup now`, `CloudAlly billing`, `use cloudally`, `run cloudally-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/cloudally/SKILL.md",
-      "digest": "sha256:a47f3210bd54b9f56f53059e93bea01b7301493e249e50e21ff2b3fefd3e8946"
+      "digest": "sha256:1a19ae2c6971076a4ea628265a5fdac23cd87d6fb2e7244b3f891fc0ca9ee1e2"
     },
     {
       "name": "comet-backup",
       "type": "skill-md",
       "description": "Fleet-wide backup health, failure triage and usage reports for every tenant on your Comet Server, plus the admin API calls an MSP uses day to day. Trigger phrases: `which comet backups failed last night`, `comet backup health across all tenants`, `comet storage usage per customer`, `find offline comet devices`, `re-run failed comet backups`, `use comet-backup`, `run comet-backup`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/comet-backup/SKILL.md",
-      "digest": "sha256:a09825b994edb48e488295f13db85bc7f06c46cf0b7e0a74b36e84ab73acd9e0"
+      "digest": "sha256:0adbc3637c5ab64f6f6edf82d9450b8275324c4022a763b31caf6fc14375bcf7"
     },
     {
       "name": "connect-tool",
@@ -174,21 +174,21 @@
       "type": "skill-md",
       "description": "Use when the user asks to rank ConnectSecure (formerly CyberCNS) vulnerabilities across every client, find which clients and assets a CVE hits, prep a client QBR risk pack, find assets with stale or unauthenticated scans or silent agents, audit expired or self-approved vulnerability suppressions, review Active Directory password hygiene across clients, or run any ConnectSecure V4 API operation. Trigger phrases: `which clients have critical vulnerabilities`, `connectsecure exposure across all clients`, `are we affected by this CVE`, `prep the QBR risk numbers`, `find stale or unauthenticated scans`, `audit vulnerability suppressions`, `check AD password hygiene across clients`, `use connectsecure`, `run connectsecure`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectsecure/SKILL.md",
-      "digest": "sha256:1e863b158f4b2814c1c827cb28d9a816e93d7152875107a41579d60bc2aa36c1"
+      "digest": "sha256:5e67fc3482204a47725a9ba0d72010f9187a7a57c7a91cc00b60dcd828d713d7"
     },
     {
       "name": "connectwise-automate",
       "type": "skill-md",
       "description": "Every ConnectWise Automate endpoint plus a local SQLite mirror that answers cross-client fleet questions the per-server web UI can't. Trigger phrases: `automate fleet health`, `which automate agents are offline`, `automate patch compliance by client`, `triage automate alerts`, `connectwise automate computers`, `use connectwise-automate`, `run connectwise-automate`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-automate/SKILL.md",
-      "digest": "sha256:0c0267c310b1341c4c2f5aae085257c0b0eef5acc058db920dbb354bba17ab4b"
+      "digest": "sha256:a88d0db715ff8b2c4cde85ca3041728293d29dd83ec440f61a74d6000a31e953"
     },
     {
       "name": "connectwise-control",
       "type": "skill-md",
       "description": "Manage ConnectWise Control (ScreenConnect) sessions, users and the audit log from one CLI. Trigger phrases: `list connectwise control sessions`, `screenconnect session detail`, `stale screenconnect agents`, `connectwise control user access review`, `connectwise control audit log`, `use connectwise control`, `run connectwise-control-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/connectwise-control/SKILL.md",
-      "digest": "sha256:3e288b3486689556976914a74fb638e773ff2af0d31e0bac765b230029dc8d12"
+      "digest": "sha256:1f5856f52d8e8d9011cd23e9ef49e5982bc81ff3448e7220c3ef7a94ca2e73f3"
     },
     {
       "name": "connectwise-manage",
@@ -328,7 +328,7 @@
       "type": "skill-md",
       "description": "Every HaloPSA, HaloITSM and HaloCRM feature, plus a local SQLite store and cross-entity views the API can't return. Trigger phrases: `triage my Halo queue`, `check SLA breaches in HaloPSA`, `who is overloaded in Halo`, `client card for Acme in Halo`, `Halo contract burn-down`, `what changed in Halo since this morning`, `find time gaps in my Halo timesheet`, `use halopsa`, `run halopsa`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/halopsa/SKILL.md",
-      "digest": "sha256:9dce39cead78163c1c09449ff95d0fdb4568ac3af6677a114fcdeadd3a0a2ea9"
+      "digest": "sha256:db29191dca5aaf7468012bbb03efb3dea1ca890b889652f8519ff7429245617d"
     },
     {
       "name": "hook-security",
@@ -342,7 +342,7 @@
       "type": "skill-md",
       "description": "Every Sales Hub feature, plus offline cross-object queries and retained property-change history. Trigger phrases: `find meetings ever scheduled`, `monthly meeting outcome report`, `hubspot stale leads`, `who do I call today hubspot`, `engagements timeline for this contact`, `use hubspot-cli`, `run hubspot`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/hubspot/SKILL.md",
-      "digest": "sha256:ca9a950148af94ca280a3e6f1a7ee94667255acda59157a0e74042707d7ac49b"
+      "digest": "sha256:6590219835ad29fd2f7ec53274e857aae03db01ee44f834ee2468de3c8facda3"
     },
     {
       "name": "hudu",
@@ -363,7 +363,7 @@
       "type": "skill-md",
       "description": "Every ImmyBot endpoint typed, plus a local SQLite mirror that answers the cross-tenant questions the web UI cannot. Trigger phrases: `what failed in last night's maintenance window`, `which tenants are still on an old version of chrome`, `why didn't this computer get the deployment`, `what changed in the fleet since yesterday`, `which computers does this script reach`, `which machines are stuck onboarding`, `use immybot`, `run immybot`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/immybot/SKILL.md",
-      "digest": "sha256:f0ea9c1048fbc1c3bb30a988341fc3844b7c2477da750f018da577f0e52dbb1e"
+      "digest": "sha256:8fb18e6d63907b6217ac94d779c5a806cee7ff905cbec815a9cb6339f4b1ae8e"
     },
     {
       "name": "itglue",
@@ -433,14 +433,14 @@
       "type": "skill-md",
       "description": "Open, local revenue-intelligence CLI for Maxio Advanced Billing - MRR waterfalls, retention, and per-client history computed offline from a SQLite mirror, so the trended history survives even though the live API returns only point-in-time figures. Trigger phrases: `what's our MRR`, `show the MRR waterfall`, `recurring revenue for this customer`, `net revenue retention this year`, `what revenue needs attention`, `use maxio`, `run maxio`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/maxio/SKILL.md",
-      "digest": "sha256:53764d4591961dbfd1947bc0cbfc950af72c284311c7ef74789f0d9041ecb930"
+      "digest": "sha256:fe58c6b77bb42ab85d72e05cf4fda265358ad497bfbc71607940a528588fdda0"
     },
     {
       "name": "microsoft-graph",
       "type": "skill-md",
       "description": "The maintained single-binary successor to the retiring mgc - every MSP-relevant Microsoft Graph surface, plus an offline store that finds wasted licenses, privileged-access risks, over-privileged third-party app consents, and stale devices no single API call can. Trigger phrases: `find unused microsoft 365 licenses`, `who has global admin in this tenant`, `audit third-party app consent`, `which apps can read our mail`, `triage microsoft defender alerts`, `list non-compliant intune devices`, `microsoft graph tenant snapshot`, `list teams phone numbers`, `download my teams meeting transcript`, `use microsoft-graph`, `run microsoft-graph`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/microsoft-graph/SKILL.md",
-      "digest": "sha256:bb4906a9a17e80f853c989896d5dda5dbaf01837a4d86a054370b0c04141d256"
+      "digest": "sha256:dc104c7df7eb05598ec1be55d4f78c01bb66005f394239fa11bcb0c831e03c89"
     },
     {
       "name": "mimecast",
@@ -475,7 +475,7 @@
       "type": "skill-md",
       "description": "The first non-PowerShell client for the Nerdio Manager for MSP API - cross-account AVD fleet audits, async-job plumbing, and offline search no other Nerdio tool has. Trigger phrases: `list nerdio accounts`, `audit autoscale across customers`, `which AVD hosts are running`, `nerdio billing rollup`, `wait for nerdio job`, `use nerdio`, `run nerdio-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/nerdio/SKILL.md",
-      "digest": "sha256:edab650946556d8724a2a0e4e4eb968e5fe2f18a8e46bbdf2821272089529de7"
+      "digest": "sha256:c4d669a42a4021fda8b303ccc6bd9104fd4cf85555f6394f6f9f7d32609d13af"
     },
     {
       "name": "netsapiens",
@@ -552,7 +552,7 @@
       "type": "skill-md",
       "description": "Every QuickBooks Online entity, plus an offline SQLite mirror, AR/AP aging and close checks. Trigger phrases: `who owes us money`, `ar aging`, `what do we owe`, `overdue invoices in quickbooks`, `sync quickbooks`, `quickbooks cash position`, `use quickbooks`, `run quickbooks`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/quickbooks/SKILL.md",
-      "digest": "sha256:2b92e75fb7feb1ee5940cebc401613774fcf4365797368473f5e7997f07e13dd"
+      "digest": "sha256:e280b87db9d7bcf0574ea4e85e9dbb5cff0de9346f0b676ae7d36337129fb64c"
     },
     {
       "name": "quotewerks",
@@ -580,7 +580,7 @@
       "type": "skill-md",
       "description": "Use when the user asks to download, back up, export, or search their own Riverside.com (Riverside.fm) podcast or video account: bulk-export a studio's transcripts, audio, and video; grab a single recording; convert a transcript to VTT/SRT/Markdown; compute per-speaker talktime; or harvest Magic Clips with fresh URLs. Works on Pro/Live/Webinar accounts with no Business-plan API key. Trigger phrases: `download my riverside transcripts`, `back up my riverside studio`, `bulk export riverside studio`, `search riverside transcripts`, `convert riverside transcript to vtt`, `harvest magic clips`, `use riverside-fm`, `run riverside-fm`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/riverside-fm/SKILL.md",
-      "digest": "sha256:ae2c85142dd04e820c244050b63439eff613b173940cae7cda7d6eae33d9f5e3"
+      "digest": "sha256:dbcbab4be7add5b441de475885411f6cb65772ccfb9a9dae7c2bd7ca64345a52"
     },
     {
       "name": "rocketcyber",
@@ -629,7 +629,7 @@
       "type": "skill-md",
       "description": "Use when the user asks where their attention is needed across Servosity clients, which backups went stale, what changed since yesterday, to build QBR backup reports, draft stale-backup follow-up emails, watch restore queues during a DR event, reconcile the Servosity bill against client invoicing, find unprovisioned agents, audit retention tiers against a required minimum, or group this month's backup failures by root cause. Wraps the Servosity partner API plus a local fleet mirror with snapshot history. Trigger phrases: `what needs my attention on servosity`, `fleet stale backups`, `show me the QBR backup report for`, `triage servosity issues`, `drift since yesterday on servosity`, `watch restore queue`, `reconcile servosity bill`, `servosity retention audit`, `cluster servosity backup failures`, `Servosity + ChatGPT`, `Servosity + Claude`, `use servosity`, `run servosity-cli`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/servosity/SKILL.md",
-      "digest": "sha256:6802ff7e07e4c53e1c5ff22d73c443ab3a9069bba066da99170b379a90ea16de"
+      "digest": "sha256:2a6a7ba530cf9808304e4f6710ebdca3ee01a23a401391ec95c28deca33f7c0d"
     },
     {
       "name": "sherweb",
@@ -664,7 +664,7 @@
       "type": "skill-md",
       "description": "Every SuperOps PSA+RMM entity in your terminal, plus a local SQLite mirror that answers cross-entity questions the web UI can't. Trigger phrases: `list superops tickets`, `which tickets are breaching sla`, `show unbilled worklog in superops`, `assets missing patches with open tickets`, `client 360 in superops`, `use superops`, `run superops`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/superops/SKILL.md",
-      "digest": "sha256:6e90d436f9cad614886d2d02f34e9a73d265625353f0a37fbfa9a7e1a5e9e8be"
+      "digest": "sha256:0bad84e15e5af7d12f97c68bcb139822751f2af881e7ed98708ebc050a512490"
     },
     {
       "name": "syncro",
@@ -776,7 +776,7 @@
       "type": "skill-md",
       "description": "Every Zammad ticket, article, and Knowledge Base operation as one CLI and MCP server - plus a team-management layer (agent load, customer health, aging backlog, escalation triage, churn risk, feedback mining) the Zammad API can't answer in a single call. Trigger phrases: `who is overloaded in support`, `which customers are at risk`, `what tickets are open too long`, `who should we escalate`, `what feedback are we getting`, `search zammad tickets`, `use zammad`, `run zammad`.",
       "url": "https://raw.githubusercontent.com/servosity/msp-skills/main/skills/zammad/SKILL.md",
-      "digest": "sha256:b2247931d9979788a97d0fa12d14e5be7424fdebc9cbe3f8e7b7eb3acae3d1ba"
+      "digest": "sha256:614cf2f8c165a5d9023d5b4d41ce66926dbd04e4a6bf2460d66cfa5b16f8ec8c"
     },
     {
       "name": "zoom-phone",
