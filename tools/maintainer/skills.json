@@ -1565,8 +1565,8 @@
       "tagline": "Find wasted M365 licenses, audit global admins, and triage Defender alerts by asking.",
       "cli_hash": "sha256:ce050813ad399cf9c1d4d1a5d50bdef87dbbc8cb8940851d72eb09aa7ee9052e",
       "template_version": 3,
-      "version": "0.2.13",
-      "cli_hash_at_release": "sha256:512cd4f7afb811c1ae45a3bf04cf1d6010cd9f586a46cacbb7ba7fc4d0429c80",
+      "version": "0.2.14",
+      "cli_hash_at_release": "sha256:f412af17c4b8834b9e341a0ba50b4a8d787f62f7bbe0b726530f8ec557767d9b",
       "has_video": true,
       "live_verified": {
         "status": "awaiting",
