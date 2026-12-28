@@ -4,6 +4,20 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.29] - unreleased
+
+### Fixed
+- **`lookup` stores every row again** (#803, thanks @Xenith-B). Halo numbers these rows inside a list, and some are number 0. Since 0.2.27 a row numbered 0 was stored under its name, or dropped when the name was empty, and the sync failed with exit code 1. `asset-type-info`, `workflowstep` and `actions` had the same fault.
+- **`integration-error` syncs its rows** (#803). Halo returns them in an array named `errors`, which sync took for error details and skipped. 0.2.26 and earlier stored each page as one record and reported success. 0.2.27 and 0.2.28 failed.
+- **A database upgraded from 0.2.26 no longer holds some rows twice.** In any list, 0.2.27 and 0.2.28 stored a row with `id: 0` and a name again, beside the copy from 0.2.26. The first command that opens the database for writing, such as `sync`, keeps the newer copy.
+- **`halopsa_read` no longer says a list has ended when Halo has more pages** (#795, thanks @Xenith-B). `has_more` is now `true` until the last page, and `next_page_no` gives the page to ask for next. A `next_cursor` still comes first: it returns the rest of the current page. When the request does not set `pageinate=true`, a `paging_note` says that Halo can cut the list short.
+
+### Changed
+- The database schema is now version 15. 0.2.28 and earlier refuse to open a database that this version has opened for writing. Keep a copy if you may need to go back.
+
+### Known issue
+- `timesheet-event` still fails, and a sync that includes it exits 1. Every row Halo returns has `id: 0`, so a different key is needed. The other lists in the same run are saved.
+
 ## [0.2.28] - 2026-12-24
 
 ### Fixed

@@ -54,7 +54,8 @@ func IsUUID(s string) bool {
 
 // StoreSchemaVersion is the on-disk schema version this binary understands.
 // It is stamped into SQLite's PRAGMA user_version on fresh databases and
-// checked on every open. Learn-enabled CLIs advance to v14
+// checked on every open. v15 is hand-wired (#803): it re-keys rows whose own id
+// is 0. Learn-enabled CLIs advance to v14
 // to record which surface wrote each learning_playbooks row, on top of v13's
 // checkpoint scope beside each resource, v12's
 // parent-key storage-id migration, v11's trigram resources_fts rebuild
@@ -62,7 +63,7 @@ func IsUUID(s string) bool {
 // plus the latest-sync-attempt completion marker, the v8 learning_playbooks
 // table, and the v6 canonical learn-loop tables (including the v3
 // resources_fts rowid rehash and v4 resources_fts content extraction).
-const StoreSchemaVersion = 14
+const StoreSchemaVersion = 15
 
 // resourcesFTSContentSchemaVersion pins the schema bump that rewrote
 // resources_fts content from raw JSON to searchable leaf values. Keep this
@@ -14026,6 +14027,12 @@ func (s *Store) migrate(ctx context.Context) error {
 		if err := s.migrateParentKeyStorageIDs(ctx, conn); err != nil {
 			return fmt.Errorf("migrating parent-key storage ids: %w", err)
 		}
+		// Hand-wired (handfixes.json: halo-zero-ids-and-error-list).
+		if current < 15 {
+			if err := s.migrateZeroIDKeys(ctx, conn); err != nil {
+				return fmt.Errorf("re-keying rows with id 0: %w", err)
+			}
+		}
 		// Stamp the schema version. On a fresh DB this writes the current
 		// StoreSchemaVersion; on an already-stamped DB this is a no-op
 		// write of the same value.
@@ -14374,8 +14381,12 @@ func (s *Store) migratePurgeLegacyRound2Keys(ctx context.Context, conn *sql.Conn
 	// timesheet is included even though it was rekeyed in 0.2.8: parentKeyDay
 	// now truncates its date component, so any row a 0.2.8/0.2.9 sync stored
 	// under a full-timestamp key is unreachable under the new one.
-	resources := []string{"team-tree", "timesheet-forecasting", "integration-runbook-variable-group", "timesheet"}
+	return purgeResourceTypes(ctx, conn, "team-tree", "timesheet-forecasting", "integration-runbook-variable-group", "timesheet")
+}
 
+// purgeResourceTypes deletes the cached rows, index entries and sync state of
+// the named resources, so the next sync fetches them in full.
+func purgeResourceTypes(ctx context.Context, conn *sql.Conn, resources ...string) error {
 	for _, table := range []string{"resources", "sync_state", "resources_fts"} {
 		exists, err := tableExists(ctx, conn, table)
 		if err != nil {
@@ -23571,9 +23582,10 @@ func ExtractResourceID(resourceType string, obj map[string]any) string {
 	// refuses a zero id, which stored none of them; the literal 0 is kept only
 	// when every parent column is present, so the storage key stays the one
 	// the shipped connector wrote and a row missing its natural key still fails
-	// extraction visibly.
+	// extraction visibly. The other resources in the map number their rows
+	// within a parent, where 0 is an ordinary number (#803).
 	if zeroIDParentKeyedResources[resourceType] {
-		if v, ok := lookupRawFieldValue(obj, "id"); ok && strings.TrimSpace(ResourceIDString(v)) == "0" && parentKeyComplete(resourceType, obj) {
+		if v, ok := lookupRawFieldValue(obj, zeroIDField(resourceType)); ok && strings.TrimSpace(ResourceIDString(v)) == "0" && parentKeyComplete(resourceType, obj) {
 			return "0"
 		}
 	}
@@ -24268,11 +24280,26 @@ func resourceStorageID(resourceType, id string, obj map[string]any) string {
 // looking date-shaped, so a future parent column carrying an opaque id that
 // happens to start with a date-like prefix cannot be silently truncated into
 // a collision.
-// zeroIDParentKeyedResources are the parent-keyed resources whose rows all
-// carry "id": 0 (see ExtractResourceID). Hand-wired.
+// zeroIDParentKeyedResources are the parent-keyed resources where an id of 0
+// is a usable half of the key (see ExtractResourceID). The two timesheet
+// resources carry 0 on every row; the others number their rows within a parent
+// and can start at 0. Refusing that 0 keyed the row on its name, or lost it when
+// the name was empty (#803). Hand-wired.
 var zeroIDParentKeyedResources = map[string]bool{
 	"timesheet":             true,
 	"timesheet-forecasting": true,
+	"actions":               true,
+	"asset-type-info":       true,
+	"lookup":                true,
+	"workflowstep":          true,
+}
+
+// zeroIDField names the field that holds resourceType's own id. Hand-wired.
+func zeroIDField(resourceType string) string {
+	if field := resourceIDFieldOverrides[resourceType]; field != "" {
+		return field
+	}
+	return "id"
 }
 
 // parentKeyComplete reports whether every parent column of resourceType is

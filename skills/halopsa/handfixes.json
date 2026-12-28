@@ -480,6 +480,88 @@
    ]
   },
   {
+   "id": "halo-zero-ids-and-error-list",
+   "summary": "An id of 0 inside a parent is a usable key for lookup, asset-type-info, workflowstep and actions; cached copies of rows with id 0 are merged once at schema 15; integration-error rows are read from the errors array (issue #803)",
+   "why": "The press refuses a zero id (unusableResourceID) and falls back to the name. Halo numbers these rows within a parent and uses 0, so a row with an empty name was lost and the sync failed, and a row with a name got a second key beside the 0 that 0.2.26 wrote. The key rule and the upgrade have to agree: migrateZeroIDKeys computes keys through ExtractResourceID. The rows are re-keyed and not purged because an incremental sync does not fetch an unchanged row again. integration-error is a list whose rows sit in an array named errors, which the generated extractor treats as error details; the spec declares no response schema, so the key comes from the reporter's live check. Resources without a parent key keep the name fallback on purpose: on a list where every id is 0, keying on 0 would keep one row.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "lookupRawFieldValue(obj, zeroIDField(resourceType))",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "\"lookup\":                true,",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/store.go",
+     "contains": "if err := s.migrateZeroIDKeys(ctx, conn); err != nil {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/halo_zero_ids_test.go",
+     "contains": "func TestZeroIDWithinAParentIsStored(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/halo_zero_ids_test.go",
+     "contains": "func TestUpgradeKeepsOneCopyOfAZeroIDRow(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "\"integration-error\": \"errors\",",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/data_source.go",
+     "contains": "if key, ok := resourceEnvelopeItemsKeys[storedType]; ok {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_integration_error_test.go",
+     "contains": "func TestIntegrationErrorSyncStoresEveryRow(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
+   "id": "halo-mcp-read-reports-more-pages",
+   "summary": "halopsa_read answers has_more from Halo's own record_count and names the next page (issue #795)",
+   "why": "Halo pages by number and sends no has_more or cursor. The generated reader only knows whether rows of the current response are left, so it answered has_more=false on page one of many and a client stopped there. haloReadPage runs before bound.LocalReadPage and changes only responses that carry record_count. The shared bound package stays as generated.",
+   "status": "active",
+   "asserts": [
+    {
+     "file": "cli/internal/mcp/code_orch.go",
+     "contains": "if page, ok := haloReadPage(data, localPageCursor, metadata, haloPaged(path, query)); ok {",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/halo_read_page.go",
+     "contains": "func haloReadPage(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/mcp/halo_read_page_test.go",
+     "contains": "func TestHaloReadFollowsEveryPage(",
+     "min_count": 1,
+     "code_only": true
+    }
+   ]
+  },
+  {
    "id": "halo-mcp-preview-and-cursor-contract",
    "summary": "Preserve the MCP write confirmation and page continuation and admit the publish-profile collection read.",
    "why": "An oversized request preview must still identify the endpoint and the confirmation it needs. Exposing the next remote cursor on a partially presented page skips records. Search results must keep all selected IDs and their parameter types within budget.",
@@ -1852,13 +1934,13 @@
   },
   {
    "id": "fts-content-schema-bump-three-letter-caps",
-   "summary": "Store version 14 retains the version-8 FTS content migration for existing stores. A writable open rebuilds older indexes so three-letter uppercase values become searchable.",
+   "summary": "Store version 15 retains the version-8 FTS content migration for existing stores. A writable open rebuilds older indexes so three-letter uppercase values become searchable.",
    "why": "Issue #464. Deleting the 3-letter ALL-CAPS drop only changes rows written from now on; resources_fts rows already on disk still lack those values. A read-write open of a store stamped below resourcesFTSContentSchemaVersion rebuilds resources_fts through the fixed filter, so the content version must sit above the old binary's stamp (7) and must not exceed StoreSchemaVersion (else the rebuild repeats on every open). The MCP server opens the store read-only, so users run `sync` once after upgrading (CHANGELOG). A reprint does NOT produce these numbers: press 4.35.5 emits StoreSchemaVersion 8 and resourcesFTSContentSchemaVersion 4, plus a v6 trigram rebuild that re-indexes stores stamped below 6. Reconcile this entry on any reprint: keep the reprint's numbers only if a store stamped 8 by this build still gets the fixed content (the trigram rebuild covers that for a stamp below 6), and never let the store version go below 8. halopsa already numbered its own parent-key purge migrations v5 to v7, so this bump to v8 continues that connector-only numbering, and resourcesFTSContentSchemaVersion is set to 8 (not 4+1=5): a store stamped 7 by the old binary passes `current < 5` as false and would never rebuild. Those numbers collide with the press's own v5 to v8 meanings; reconcile the whole halopsa migration chain by hand on a reprint. TestOpen_RebuildsFTSForThreeLetterAllCapsOnOldStore fails if either constant is wrong.",
    "status": "active",
    "asserts": [
     {
      "file": "cli/internal/store/store.go",
-     "contains": "const StoreSchemaVersion = 14",
+     "contains": "const StoreSchemaVersion = 15",
      "min_count": 1,
      "code_only": true
     },

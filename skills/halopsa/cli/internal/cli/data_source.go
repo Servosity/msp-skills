@@ -500,6 +500,13 @@ func writeThroughCache(ctx context.Context, resourceType string, data json.RawMe
 type writeThroughArrayDecoder func(json.RawMessage) ([]json.RawMessage, bool)
 
 func extractWriteThroughListItems(requestedType, storedType string, envelope map[string]json.RawMessage) ([]json.RawMessage, bool) {
+	// Hand-wired (handfixes.json: halo-zero-ids-and-error-list): sync reads the
+	// declared key first, and a live list has to cache the same rows.
+	if key, ok := resourceEnvelopeItemsKeys[storedType]; ok {
+		if items, ok := decodeWriteThroughArray(envelope[key]); ok && writeThroughArrayItemsAreObjects(items) {
+			return items, true
+		}
+	}
 	if items, ok := extractWriteThroughListWrapperItems(envelope, decodeWriteThroughNonEmptyArray); ok {
 		return items, true
 	}

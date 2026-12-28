@@ -5700,6 +5700,7 @@ var resourceEnvelopeItemsKeys = map[string]string{
 	"client-contract":   "contracts",      // ContractHeader_View
 	"clients":           "clients",        // Area_View
 	"config-commit":     "commits",        // ConfigCommit_View
+	"integration-error": "errors",         // spec declares no schema; shape reported in #803
 	"invoice":           "invoices",       // InvoiceHeader_View
 	"invoice-lines":     "invoices",       // InvoiceHeader_View
 	"kbarticle":         "articles",       // KBEntry_View
