@@ -1953,6 +1953,98 @@ def _self_test() -> int:
     expect(not rx.match("tools/maintainer/security_suppressions.json") and not rx.match("skills/x/README.md"),
            "the gate-logic pattern does not fire on a data file or a skill")
 
+    # verify_all.sh's own two functions, cut from the script between its marks
+    # and run by bash on throwaway folders: what is tested is what ships.
+    print("verify_all.sh temp folders (cleanup and sweep_stale, run as written):")
+    import shutil
+    import time
+    sh_text = (HERE / "verify_all.sh").read_text(encoding="utf-8")
+    block = sh_text.partition("# >>> temp folders")[2].partition("# <<< temp folders")[0].partition("\n")[2]
+    expect("cleanup() {" in block and "sweep_stale() {" in block,
+           "verify_all.sh still marks cleanup and sweep_stale for this test")
+    with tempfile.TemporaryDirectory() as tmp:
+        tmpd = Path(tmp).resolve()  # as lsof names it (on macOS /var is a link to /private/var)
+        sh_env = {k: v for k, v in os.environ.items() if k != "VERIFY_LINUX_VOLUME"}  # never a real volume
+
+        def folder(name: str, kind: str, hours_old: float = 0) -> Path:
+            """A run's temp folder: `inner` holds the logs, `outer` only the checkout."""
+            w = tmpd / name
+            for f in {"inner": ("logs/acme/build.log", "records/acme.tsv", "records.tsv", "scope.json",
+                                "base/README.md", "repo/README.md", "seed.git/HEAD", "win/acme/go.mod"),
+                      "outer": ("index", "refs.txt", "tree/README.md")}[kind]:
+                (w / f).parent.mkdir(parents=True, exist_ok=True)
+                (w / f).write_text("x\n", encoding="utf-8")
+            if hours_old:
+                t = time.time() - hours_old * 3600
+                for p in [w, *w.rglob("*")]:
+                    os.utime(p, (t, t))
+            return w
+
+        def run_sh(call: str, work: Path | str, keep: int = 0, lsof: str | None = None) -> str:
+            # `lsof`, when given, is a shell function in the real one's place, so
+            # the result does not depend on what this machine has open.
+            script = ("set -uo pipefail\n" + (f"lsof() {{ {lsof}\n}}\n" if lsof is not None else "")
+                      + block + "\n" + call + "\n")
+            p = subprocess.run(["bash", "-c", script], env={**sh_env, "WORK": str(work), "keep": str(keep)},
+                               capture_output=True, text=True)
+            return p.stdout + p.stderr
+
+        def left(w: Path) -> list[str] | None:
+            return sorted(p.name for p in w.iterdir()) if w.exists() else None
+
+        w = folder("verify_all.keeps1", "inner")
+        out = run_sh("cleanup", w, keep=1)
+        expect(left(w) == ["logs", "records", "records.tsv"] and (w / "logs/acme/build.log").is_file() and str(w) in out,
+               "--keep-logs keeps the logs and records, removes every checkout beside them, and prints the folder")
+        w = folder("verify_all.keeps2", "outer")
+        run_sh("cleanup", w, keep=1)
+        expect(left(w) is None, "--keep-logs removes the outer run's folder whole (the checkout, no log)")
+        w = folder("verify_all.nokeep", "inner")
+        run_sh("cleanup", w, keep=0)
+        expect(left(w) is None, "without --keep-logs the whole folder goes")
+
+        me = folder("verify_all.thisrn", "outer", hours_old=30)
+        killed = folder("verify_all.oldrun", "outer", hours_old=25)
+        old_logs = folder("verify_all.oldlog", "inner", hours_old=25)
+        young = folder("verify_all.newrun", "outer", hours_old=23)
+        in_cwd = folder("verify_all.oldcwd", "outer", hours_old=25)
+        in_use = folder("verify_all.oldfil", "inner", hours_old=25)
+        writing = folder("verify_all.oldwrt", "inner", hours_old=25)
+        (writing / "records/acme.tsv").write_text("a check just finished\n", encoding="utf-8")
+        not_ours = folder("other_tool.oldrun", "outer", hours_old=25)
+        not_mktemp = folder("verify_all.oldrun.bak", "outer", hours_old=25)
+        (tmpd / "verify_all.oldlnk").symlink_to(not_ours)
+        # (this run's own folder is named with a doubled slash, as macOS's TMPDIR makes it)
+        out = run_sh("sweep_stale", f"{tmpd}//{me.name}",
+                     lsof=f'echo "p$$"; echo fcwd; echo "n{in_cwd}/tree"; echo f3; echo "n{in_use}"')
+        expect(not killed.exists() and not old_logs.exists() and str(killed) in out,
+               "a folder nothing wrote to for a day (a killed run, kept logs) is removed, and the run says so")
+        expect(young.exists(), "a folder written to 23 hours ago stays")
+        expect(in_cwd.exists() and in_use.exists(),
+               "a day-old folder stays while a process has it open or is working inside it")
+        expect(writing.exists(), "a day-old folder stays when a file two levels down was just written")
+        expect(me.exists(), "a run never removes its own folder")
+        expect(not_ours.exists() and not_mktemp.exists() and (not_ours / "tree/README.md").is_file(),
+               "only folders named as mktemp names them are touched, and a link is never followed")
+        blind = folder("verify_all.oldrn2", "outer", hours_old=25)
+        run_sh("sweep_stale", me, lsof="true")
+        expect(blind.exists(), "an lsof that cannot see this very shell vouches for nothing: nothing is removed")
+        run_sh("sweep_stale", me, lsof='echo "p$$"')
+        expect(not blind.exists(), "the same folder goes once lsof can see this shell and nothing has it open")
+        if shutil.which("lsof"):
+            live = folder("verify_all.livern", "outer", hours_old=25)
+            holder = subprocess.Popen(["sleep", "120"], cwd=live / "tree")
+            try:
+                run_sh("sweep_stale", me)
+                expect(live.exists(), "the real lsof: a day-old folder stays while a live process works inside it")
+            finally:
+                holder.kill()
+                holder.wait()
+            run_sh("sweep_stale", me)
+            expect(not live.exists(), "the real lsof: the same folder goes once that process has ended")
+        else:
+            print("  note: no lsof on this machine, so the two cases that use the real one did not run")
+
     if failures:
         print(f"\nFAIL: verify_scope self-test - {len(failures)} case(s)")
         return 1
