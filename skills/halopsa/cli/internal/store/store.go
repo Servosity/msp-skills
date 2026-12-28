@@ -14381,12 +14381,8 @@ func (s *Store) migratePurgeLegacyRound2Keys(ctx context.Context, conn *sql.Conn
 	// timesheet is included even though it was rekeyed in 0.2.8: parentKeyDay
 	// now truncates its date component, so any row a 0.2.8/0.2.9 sync stored
 	// under a full-timestamp key is unreachable under the new one.
-	return purgeResourceTypes(ctx, conn, "team-tree", "timesheet-forecasting", "integration-runbook-variable-group", "timesheet")
-}
+	resources := []string{"team-tree", "timesheet-forecasting", "integration-runbook-variable-group", "timesheet"}
 
-// purgeResourceTypes deletes the cached rows, index entries and sync state of
-// the named resources, so the next sync fetches them in full.
-func purgeResourceTypes(ctx context.Context, conn *sql.Conn, resources ...string) error {
 	for _, table := range []string{"resources", "sync_state", "resources_fts"} {
 		exists, err := tableExists(ctx, conn, table)
 		if err != nil {
@@ -23585,7 +23581,7 @@ func ExtractResourceID(resourceType string, obj map[string]any) string {
 	// extraction visibly. The other resources in the map number their rows
 	// within a parent, where 0 is an ordinary number (#803).
 	if zeroIDParentKeyedResources[resourceType] {
-		if v, ok := lookupRawFieldValue(obj, zeroIDField(resourceType)); ok && strings.TrimSpace(ResourceIDString(v)) == "0" && parentKeyComplete(resourceType, obj) {
+		if ownIDIsZero(resourceType, obj) && parentKeyComplete(resourceType, obj) {
 			return "0"
 		}
 	}
@@ -24294,12 +24290,15 @@ var zeroIDParentKeyedResources = map[string]bool{
 	"workflowstep":          true,
 }
 
-// zeroIDField names the field that holds resourceType's own id. Hand-wired.
-func zeroIDField(resourceType string) string {
-	if field := resourceIDFieldOverrides[resourceType]; field != "" {
-		return field
+// ownIDIsZero reports whether the field that holds the row's own id is 0.
+// Hand-wired.
+func ownIDIsZero(resourceType string, obj map[string]any) bool {
+	field := resourceIDFieldOverrides[resourceType]
+	if field == "" {
+		field = "id"
 	}
-	return "id"
+	v, ok := lookupRawFieldValue(obj, field)
+	return ok && strings.TrimSpace(ResourceIDString(v)) == "0"
 }
 
 // parentKeyComplete reports whether every parent column of resourceType is

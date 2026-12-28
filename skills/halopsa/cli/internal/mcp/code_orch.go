@@ -19879,7 +19879,7 @@ func codeOrchInvoke(ctx context.Context, req mcplib.CallToolRequest, executeTool
 	} else if !gated && codeOrchUnpagedReadGET(ep, method) {
 		// A resolved gated call is not paged. The next page would refetch,
 		// and that refetch would repeat the write.
-		if page, ok := haloReadPage(data, localPageCursor, metadata, haloPaged(path, query)); ok {
+		if page, ok := haloReadPage(ep, path, query, data, localPageCursor, metadata); ok {
 			return mcplib.NewToolResultText(page), nil
 		}
 		return mcplib.NewToolResultText(bound.LocalReadPage(data, localPageCursor, metadata)), nil

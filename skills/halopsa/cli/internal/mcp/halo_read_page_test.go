@@ -16,26 +16,42 @@ import (
 	"halopsa-pp-cli/internal/mcp/bound"
 )
 
-// haloListServer answers /Tickets the way Halo does: pages by number, reports
-// record_count, sends no has_more, and ignores the page without pageinate=true.
-func haloListServer(t *testing.T, total int, pad int, sidecar bool) {
+// haloServer answers a list the way Halo does: it pages by number, reports
+// record_count, sends no has_more, and returns a short default page unless the
+// request has both pageinate=true and page_no.
+type haloServer struct {
+	key     string // name of the array with the rows
+	total   int
+	pad     int  // characters in each row
+	fixed   int  // rows per page whatever page_size asks for, as /Asset does
+	sidecar int  // rows of a second array
+	silent  bool // leaves page_no and page_size out of the answer
+}
+
+func (h haloServer) start(t *testing.T) {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		page, _ := strconv.Atoi(q.Get("page_no"))
 		size, _ := strconv.Atoi(q.Get("page_size"))
-		count := total
-		if q.Get("pageinate") != "true" {
-			page, size = 1, 50
-			count = min(total, 50)
+		width, count := size, h.total
+		if h.fixed > 0 {
+			width = h.fixed
+		}
+		if q.Get("pageinate") != "true" || page == 0 {
+			page, width = 1, 50
+			count = min(h.total, 50)
 		}
 		rows := []map[string]any{}
-		for i := (page-1)*size + 1; i <= min(page*size, total); i++ {
-			rows = append(rows, map[string]any{"id": i, "summary": fmt.Sprintf("%0*d", pad, i)})
+		for i := (page-1)*width + 1; i <= min(page*width, h.total); i++ {
+			rows = append(rows, map[string]any{"id": i, "summary": fmt.Sprintf("%0*d", h.pad, i)})
 		}
-		body := map[string]any{"page_no": page, "page_size": size, "record_count": count, "tickets": rows}
-		if sidecar {
-			body["columns"] = []map[string]any{{"id": 1}}
+		body := map[string]any{"record_count": count, h.key: rows}
+		if !h.silent {
+			body["page_no"], body["page_size"] = page, size
+		}
+		if h.sidecar > 0 {
+			body["columns"] = make([]struct{}, h.sidecar)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(body)
@@ -48,10 +64,10 @@ func haloListServer(t *testing.T, total int, pad int, sidecar bool) {
 	t.Setenv("HALOPSA_DOMAIN", "example.test")
 }
 
-func readHaloTickets(t *testing.T, params map[string]any) map[string]any {
+func readHalo(t *testing.T, endpoint string, params map[string]any) map[string]any {
 	t.Helper()
 	req := mcplib.CallToolRequest{}
-	req.Params.Arguments = map[string]any{"endpoint_id": "tickets.list", "params": params}
+	req.Params.Arguments = map[string]any{"endpoint_id": endpoint, "params": params}
 	res, err := handleCodeOrchRead(context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -67,25 +83,40 @@ func readHaloTickets(t *testing.T, params map[string]any) map[string]any {
 	return out
 }
 
+// A client that follows only what the answers say must see every row once.
 func TestHaloReadFollowsEveryPage(t *testing.T) {
-	// The wide rows do not fit one answer, so each Halo page is also cut into
-	// several answers that continue with next_cursor.
-	for _, tc := range []struct{ total, size, pad int }{{7, 3, 1}, {6, 3, 1}, {1, 3, 1}, {25, 10, 9000}} {
-		t.Run(fmt.Sprintf("%d_by_%d_pad_%d", tc.total, tc.size, tc.pad), func(t *testing.T) {
-			haloListServer(t, tc.total, tc.pad, false)
+	for name, tc := range map[string]struct {
+		endpoint string
+		server   haloServer
+		size     int
+	}{
+		"short last page":            {"tickets.list", haloServer{key: "tickets", total: 7}, 3},
+		"full last page":             {"tickets.list", haloServer{key: "tickets", total: 6}, 3},
+		"one page":                   {"tickets.list", haloServer{key: "tickets", total: 1}, 3},
+		"page cut into answers":      {"tickets.list", haloServer{key: "tickets", total: 25, pad: 9000}, 10},
+		"second array":               {"tickets.list", haloServer{key: "tickets", total: 7, sidecar: 2}, 3},
+		"second array, page cut":     {"tickets.list", haloServer{key: "tickets", total: 25, pad: 9000, sidecar: 40}, 10},
+		"fewer rows than page_size":  {"asset.list", haloServer{key: "assets", total: 144, fixed: 50}, 100},
+		"fixed rows, exact multiple": {"asset.list", haloServer{key: "assets", total: 150, fixed: 50}, 100},
+		"fixed rows, second array":   {"asset.list", haloServer{key: "assets", total: 144, fixed: 50, sidecar: 90}, 100},
+		"no page_no in the answer":   {"actions.list", haloServer{key: "actions", total: 7, silent: true}, 3},
+		"rows in errors":             {"integration-error.list", haloServer{key: "errors", total: 7}, 3},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.server.start(t)
 			params := map[string]any{"pageinate": true, "page_no": 1, "page_size": tc.size}
 			var got []int
 			for calls := 0; ; calls++ {
 				if calls > 100 {
 					t.Fatal("the walk does not end")
 				}
-				out := readHaloTickets(t, params)
-				for _, row := range out["tickets"].([]any) {
+				out := readHalo(t, tc.endpoint, params)
+				for _, row := range out[tc.server.key].([]any) {
 					got = append(got, int(row.(map[string]any)["id"].(float64)))
 				}
 				cursor, next := out["next_cursor"], out["next_page_no"]
-				if (cursor != nil && next != nil) || out["has_more"] != (cursor != nil || next != nil) {
-					t.Fatalf("has_more=%v next_cursor=%v next_page_no=%v", out["has_more"], cursor, next)
+				if (cursor != nil && next != nil) || out["has_more"] != (cursor != nil || next != nil) || (out["note"] != nil) != (cursor != nil) {
+					t.Fatalf("has_more=%v next_cursor=%v next_page_no=%v note=%v", out["has_more"], cursor, next, out["note"])
 				}
 				delete(params, bound.LocalPageCursorParam)
 				if cursor != nil {
@@ -97,8 +128,8 @@ func TestHaloReadFollowsEveryPage(t *testing.T) {
 				}
 				params["page_no"] = int(next.(float64))
 			}
-			if len(got) != tc.total {
-				t.Fatalf("read %d rows, want %d: %v", len(got), tc.total, got)
+			if len(got) != tc.server.total {
+				t.Fatalf("read %d rows, want %d: %v", len(got), tc.server.total, got)
 			}
 			for i, id := range got {
 				if id != i+1 {
@@ -109,51 +140,63 @@ func TestHaloReadFollowsEveryPage(t *testing.T) {
 	}
 }
 
-func TestHaloReadWithSidecarArrayReportsMore(t *testing.T) {
-	haloListServer(t, 7, 1, true)
-	params := map[string]any{"pageinate": true, "page_no": 2, "page_size": 3}
-	if out := readHaloTickets(t, params); out["has_more"] != true || out["next_page_no"] != 3.0 {
-		t.Fatalf("page 2 of 3: %v", out)
-	}
-	params["page_no"] = 3
-	if out := readHaloTickets(t, params); out["has_more"] != false || out["next_page_no"] != nil {
-		t.Fatalf("last page: %v", out)
-	}
-}
-
-// Without pageinate=true Halo returns one short page and reports its length as
+// Without both parameters Halo returns one short page and reports its length as
 // the total, so the answer cannot say whether more rows exist.
 func TestHaloReadWithoutPagingSaysTheListMayBeShort(t *testing.T) {
-	haloListServer(t, 120, 1, false)
-	out := readHaloTickets(t, map[string]any{"page_no": 1, "page_size": 3})
-	if out["paging_note"] != haloUnpagedNote || out["next_page_no"] != nil || len(out["tickets"].([]any)) == 0 {
-		t.Fatalf("%v", out)
+	haloServer{key: "tickets", total: 120}.start(t)
+	for _, params := range []map[string]any{
+		{}, {"page_no": 1, "page_size": 3}, {"pageinate": true, "page_size": 100}, {"pageinate": true, "page_no": 0},
+	} {
+		out := readHalo(t, "tickets.list", params)
+		if out["paging_note"] != haloUnpagedNote || out["next_page_no"] != nil || len(out["tickets"].([]any)) != 50 {
+			t.Errorf("%v: note=%v next=%v", params, out["paging_note"], out["next_page_no"])
+		}
+	}
+	if out := readHalo(t, "tickets.list", map[string]any{"pageinate": true, "page_no": 1, "page_size": 100}); out["paging_note"] != nil {
+		t.Errorf("a paged answer carries the note")
 	}
 }
 
-func TestHaloReadPageLeavesOtherResponsesAlone(t *testing.T) {
+func TestHaloReadPageShapes(t *testing.T) {
+	paged := map[string]string{"pageinate": "true", "page_no": "1"}
+	render := func(data string, metadata any) (string, bool) {
+		return haloReadPage(&codeOrchEndpoint{ID: "tickets.list"}, "/Tickets", paged, json.RawMessage(data), "", metadata)
+	}
 	for _, data := range []string{
 		`[{"id":1}]`, `{"id":1,"name":"x"}`, `{"record_count":0,"tickets":[]}`,
-		`{"record_count":9,"page_no":1,"page_size":1,"has_more":false,"tickets":[{"id":1}]}`,
+		`{"record_count":9,"has_more":false,"tickets":[{"id":1}]}`,
 		`{"record_count":"9","tickets":[{"id":1}]}`, `not json`,
 	} {
-		if text, ok := haloReadPage(json.RawMessage(data), "", nil, true); ok {
+		if text, ok := render(data, nil); ok {
 			t.Errorf("%s was rewritten: %s", data, text)
 		}
 	}
-	// Halo returned fewer rows than asked for; a page past the end is the end.
-	if text, _ := haloReadPage(json.RawMessage(`{"record_count":9,"page_no":1,"page_size":500,"tickets":[{"id":1},{"id":2}]}`), "", nil, true); !json.Valid([]byte(text)) {
-		t.Errorf("short page: %q", text)
+
+	type answer struct {
+		HasMore *bool  `json:"has_more"`
+		Next    int    `json:"next_page_no"`
+		Note    string `json:"note"`
 	}
-	if text, ok := haloReadPage(json.RawMessage(`{"record_count":9,"page_no":4,"page_size":3,"tickets":[]}`), "", nil, true); ok {
-		t.Errorf("page past the end: %s", text)
+	// Two unknown arrays: only page_size can tell whether more pages follow.
+	var out answer
+	text, _ := render(`{"record_count":9,"page_size":3,"a":[{"id":1}],"b":[{"id":1}]}`, nil)
+	if err := json.Unmarshal([]byte(text), &out); err != nil || out.HasMore == nil || !*out.HasMore || out.Next != 2 {
+		t.Errorf("unknown arrays: %s", text)
 	}
-	var out struct {
-		Data map[string]any `json:"data"`
-		Meta map[string]any `json:"meta"`
+	// A note of Halo's own stays.
+	out = answer{}
+	text, _ = render(`{"record_count":1,"note":"halo","tickets":[{"id":1}],"b":[]}`, nil)
+	if err := json.Unmarshal([]byte(text), &out); err != nil || out.HasMore == nil || *out.HasMore || out.Note != "halo" {
+		t.Errorf("vendor note: %s", text)
 	}
-	text, ok := haloReadPage(json.RawMessage(`{"record_count":9,"page_no":1,"page_size":2,"tickets":[{"id":1},{"id":2}]}`), "", map[string]any{"tenant": "demo"}, true)
-	if err := json.Unmarshal([]byte(text), &out); !ok || err != nil || out.Data["has_more"] != true || out.Data["next_page_no"] != 2.0 || out.Meta["tenant"] != "demo" {
-		t.Errorf("with metadata: %s", text)
+	for _, sidecar := range []string{"", `,"b":[{}]`} {
+		var wrapped struct {
+			Data answer         `json:"data"`
+			Meta map[string]any `json:"meta"`
+		}
+		text, _ = render(`{"record_count":9,"tickets":[{"id":1},{"id":2}]`+sidecar+`}`, map[string]any{"tenant": "demo"})
+		if err := json.Unmarshal([]byte(text), &wrapped); err != nil || wrapped.Data.HasMore == nil || !*wrapped.Data.HasMore || wrapped.Data.Next != 2 || wrapped.Meta["tenant"] != "demo" {
+			t.Errorf("with metadata: %s", text)
+		}
 	}
 }

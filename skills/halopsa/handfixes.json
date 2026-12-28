@@ -487,7 +487,7 @@
    "asserts": [
     {
      "file": "cli/internal/store/store.go",
-     "contains": "lookupRawFieldValue(obj, zeroIDField(resourceType))",
+     "contains": "if ownIDIsZero(resourceType, obj) && parentKeyComplete(resourceType, obj) {",
      "min_count": 1,
      "code_only": true
     },
@@ -538,12 +538,12 @@
   {
    "id": "halo-mcp-read-reports-more-pages",
    "summary": "halopsa_read answers has_more from Halo's own record_count and names the next page (issue #795)",
-   "why": "Halo pages by number and sends no has_more or cursor. The generated reader only knows whether rows of the current response are left, so it answered has_more=false on page one of many and a client stopped there. haloReadPage runs before bound.LocalReadPage and changes only responses that carry record_count. The shared bound package stays as generated.",
+   "why": "Halo pages by number and sends no has_more or cursor. The generated reader only knows whether rows of the current response are left, so it answered has_more=false on page one of many and a client stopped there. haloReadPage changes only responses that carry record_count. It counts the rows of the page and not page_size, because /Asset returns 50 rows whatever page_size asks for, and it needs both pageinate=true and page_no, as sync does. The shared bound package stays as generated.",
    "status": "active",
    "asserts": [
     {
      "file": "cli/internal/mcp/code_orch.go",
-     "contains": "if page, ok := haloReadPage(data, localPageCursor, metadata, haloPaged(path, query)); ok {",
+     "contains": "if page, ok := haloReadPage(ep, path, query, data, localPageCursor, metadata); ok {",
      "min_count": 1,
      "code_only": true
     },
