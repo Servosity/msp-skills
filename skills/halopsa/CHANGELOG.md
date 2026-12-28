@@ -4,7 +4,7 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.2.29] - unreleased
+## [0.2.29] - 2026-12-28
 
 ### Fixed
 - **`lookup` stores every row again** (#803, thanks @Xenith-B). Halo numbers these rows inside a list, and some are number 0. Since 0.2.27 a row numbered 0 was stored under its name, or dropped when the name was empty, and the sync failed with exit code 1. `asset-type-info`, `workflowstep` and `actions` had the same fault.
