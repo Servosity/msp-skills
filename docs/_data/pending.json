@@ -322,11 +322,11 @@
     "released_hash": "sha256:9df0a28b76efd962e177207defc54e7c63fbae1faab366e7dfc588307d7616da"
   },
   "halopsa": {
-    "state": "up-to-date",
-    "version": "0.2.28",
+    "state": "version-pending",
+    "version": "0.2.29",
     "latest_tag": "halopsa-v0.2.28",
-    "current_hash": "sha256:d8cb119d6697dd29a526ed7565cad432a436b6e3e7b54a2265ecb36373e58955",
-    "released_hash": "sha256:d8cb119d6697dd29a526ed7565cad432a436b6e3e7b54a2265ecb36373e58955"
+    "current_hash": "sha256:1e56256dde7a5d589b00abd17f54c3bf90e700663d910433d9a3cddccc6d1780",
+    "released_hash": "sha256:1e56256dde7a5d589b00abd17f54c3bf90e700663d910433d9a3cddccc6d1780"
   },
   "hook-security": {
     "state": "up-to-date",
