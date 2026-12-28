@@ -3876,7 +3876,6 @@ reviews:
     - "!skills/halopsa/cli/internal/cli/currency*.go"
     - "!skills/halopsa/cli/internal/cli/custom*.go"
     - "!skills/halopsa/cli/internal/cli/dashboard*.go"
-    - "!skills/halopsa/cli/internal/cli/data*.go"
     - "!skills/halopsa/cli/internal/cli/database*.go"
     - "!skills/halopsa/cli/internal/cli/datto*.go"
     - "!skills/halopsa/cli/internal/cli/deliver_download*.go"
