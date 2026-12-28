@@ -61,6 +61,9 @@ func TestUpgradeKeepsOneCopyOfAZeroIDRow(t *testing.T) {
 		// Renamed between two 0.2.28 syncs: the last name wins.
 		{"lookup", "A\x004", `{"lookupid":4,"id":0,"name":"A","value2":"old"}`, older},
 		{"lookup", "B\x004", `{"lookupid":4,"id":0,"name":"B","value2":"new"}`, newer},
+		// Written in the same second: the later one wins.
+		{"lookup", "C\x005", `{"lookupid":5,"id":0,"name":"C","value2":"old"}`, newer},
+		{"lookup", "D\x005", `{"lookupid":5,"id":0,"name":"D","value2":"new"}`, newer},
 		// The name of the row with id 0 is the id of another row.
 		{"site", "0", `{"id":0,"name":"1","v":"zero"}`, newer},
 		{"site", "1", `{"id":1,"name":"Main","v":"one"}`, older},
@@ -97,7 +100,7 @@ func TestUpgradeKeepsOneCopyOfAZeroIDRow(t *testing.T) {
 	s.Close()
 
 	want := []string{
-		"integration-error 42 kept", "lookup 0|1 new", "lookup 0|2 ", "lookup 0|3 new", "lookup 0|4 new", "lookup 5|1 ",
+		"integration-error 42 kept", "lookup 0|1 new", "lookup 0|2 ", "lookup 0|3 new", "lookup 0|4 new", "lookup 0|5 new", "lookup 5|1 ",
 		"site 0 zero", "site 1 one", "status 9 ", "status Solo ", "team 7 ", "team Unassigned new",
 		"timesheet 0|3|2026-12-01 ", "timesheet-event 0 ",
 	}
@@ -129,7 +132,7 @@ func TestUpgradeKeepsOneCopyOfAZeroIDRow(t *testing.T) {
 		if got := list(s, `SELECT resource_type || ' ' || id || ' ' || CASE WHEN json_valid(data) THEN coalesce(json_extract(data, '$.v'), json_extract(data, '$.value2'), '') ELSE '' END FROM resources`); !slices.Equal(got, want) {
 			t.Errorf("open %d: rows\n got %q\nwant %q", open, got, want)
 		}
-		if got := list(s, `SELECT id || ' ' || coalesce(json_extract(data, '$.value2'), '') FROM lookup`); !slices.Equal(got, []string{"0|1 new", "0|2 ", "0|3 new", "0|4 new", "5|1 "}) {
+		if got := list(s, `SELECT id || ' ' || coalesce(json_extract(data, '$.value2'), '') FROM lookup`); !slices.Equal(got, []string{"0|1 new", "0|2 ", "0|3 new", "0|4 new", "0|5 new", "5|1 "}) {
 			t.Errorf("open %d: lookup table %q", open, got)
 		}
 		if got := list(s, `SELECT resource_type || ' ' || id FROM resources_fts`); len(got) != len(want) || slices.Contains(got, "team 0") || !slices.Contains(got, "lookup 0|1") || slices.Contains(got, "lookup A|4") {

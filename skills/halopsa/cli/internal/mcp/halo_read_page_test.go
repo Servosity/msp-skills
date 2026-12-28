@@ -26,6 +26,7 @@ type haloServer struct {
 	fixed   int  // rows per page whatever page_size asks for, as /Asset does
 	sidecar int  // rows of a second array
 	silent  bool // leaves page_no and page_size out of the answer
+	null    bool // answers null and not [] past the last page
 }
 
 func (h haloServer) start(t *testing.T) {
@@ -47,6 +48,9 @@ func (h haloServer) start(t *testing.T) {
 			rows = append(rows, map[string]any{"id": i, "summary": fmt.Sprintf("%0*d", h.pad, i)})
 		}
 		body := map[string]any{"record_count": count, h.key: rows}
+		if h.null && len(rows) == 0 {
+			body[h.key] = nil
+		}
 		if !h.silent {
 			body["page_no"], body["page_size"] = page, size
 		}
@@ -100,6 +104,8 @@ func TestHaloReadFollowsEveryPage(t *testing.T) {
 		"fixed rows, exact multiple": {"asset.list", haloServer{key: "assets", total: 150, fixed: 50}, 100},
 		"fixed rows, second array":   {"asset.list", haloServer{key: "assets", total: 144, fixed: 50, sidecar: 90}, 100},
 		"no page_no in the answer":   {"actions.list", haloServer{key: "actions", total: 7, silent: true}, 3},
+		"second list of a resource":  {"invoice.list-lines", haloServer{key: "invoices", total: 144, fixed: 50, sidecar: 90}, 100},
+		"null past the last page":    {"attachment.list", haloServer{key: "attachments", total: 48, sidecar: 1, null: true}, 5},
 		"rows in errors":             {"integration-error.list", haloServer{key: "errors", total: 7}, 3},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -107,11 +113,12 @@ func TestHaloReadFollowsEveryPage(t *testing.T) {
 			params := map[string]any{"pageinate": true, "page_no": 1, "page_size": tc.size}
 			var got []int
 			for calls := 0; ; calls++ {
-				if calls > 100 {
+				if calls > tc.server.total/2+3 {
 					t.Fatal("the walk does not end")
 				}
 				out := readHalo(t, tc.endpoint, params)
-				for _, row := range out[tc.server.key].([]any) {
+				rows, _ := out[tc.server.key].([]any)
+				for _, row := range rows {
 					got = append(got, int(row.(map[string]any)["id"].(float64)))
 				}
 				cursor, next := out["next_cursor"], out["next_page_no"]

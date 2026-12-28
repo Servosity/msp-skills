@@ -135,7 +135,11 @@ func haloRequestedPage(path string, query map[string]string) int {
 func haloRows(ep *codeOrchEndpoint, body map[string]json.RawMessage) (key string, rows, arrays int) {
 	known := ""
 	if ep != nil {
-		known = cli.HaloListRowsKey(strings.TrimSuffix(ep.ID, ".list"))
+		// invoice.list is the resource invoice, invoice.list-lines is invoice-lines.
+		known = cli.HaloListRowsKey(strings.Replace(ep.ID, ".list", "", 1))
+	}
+	if raw, ok := body[known]; ok && string(raw) == "null" {
+		return known, 0, 1
 	}
 	sole, soleRows := "", 0
 	for name, raw := range body {

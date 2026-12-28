@@ -34,7 +34,7 @@ func (s *Store) migrateZeroIDKeys(ctx context.Context, conn *sql.Conn) error {
 		// another row whose id equals this row's name.
 		var data string
 		var stale bool
-		err := conn.QueryRowContext(ctx, `SELECT taken.data, coalesce(taken.updated_at < row.updated_at, 0)
+		err := conn.QueryRowContext(ctx, `SELECT taken.data, coalesce((taken.updated_at, taken.rowid) < (row.updated_at, row.rowid), 0)
 			FROM resources AS taken JOIN resources AS row ON row.resource_type = taken.resource_type
 			WHERE taken.resource_type = ? AND taken.id = ? AND row.id = ?`,
 			row.resourceType, row.storageID, row.id).Scan(&data, &stale)
