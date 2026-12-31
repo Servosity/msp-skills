@@ -610,7 +610,11 @@ func syncResource(ctx context.Context, c interface {
 		if err != nil {
 			return syncResult{Resource: resource, Err: fmt.Errorf("counting cached %s rows: %w", resource, err), Duration: time.Since(started)}
 		}
-		if storedCount == 0 {
+		// A zero-row event checkpoint is consistent with an empty cache.
+		// Retain a failed first backfill's start or a successful empty
+		// walk's watermark. A formerly populated cache still needs repair.
+		emptyEventWindow := resource == "timesheet-event" && existingCount == 0 && savedWindow.Pages == 0
+		if storedCount == 0 && !emptyEventWindow {
 			lastSynced = time.Time{}
 			if hasSavedWindow && savedWindow.Since != "" && !savedWindow.ExplicitSince && !explicitSince {
 				// An inferred watermark only covers changes to a populated cache.
@@ -636,6 +640,31 @@ func syncResource(ctx context.Context, c interface {
 	if effectiveSince == "" && !lastSynced.IsZero() && !full {
 		// UTC so the zone renders as "Z"; see the --since resolution above.
 		effectiveSince = lastSynced.UTC().Format(time.RFC3339)
+	}
+	// /TimesheetEvent defaults to about a week. Its filter is the event
+	// start, not the time of entry. Overlap the last successful run, even
+	// after a long outage. Explicit dates and saved retries still win below.
+	if resource == "timesheet-event" && sinceTS == "" && !hasSinceOverride {
+		start := started.UTC().AddDate(-1, 0, 0)
+		if !full && !lastSynced.IsZero() {
+			start = lastSynced.UTC().AddDate(0, 0, -30)
+		}
+		if end := overrides["end_date"]; end != "" {
+			// A historical query is anchored to its end, never to today's
+			// watermark. Leave unfamiliar vendor date formats to Halo.
+			until, ok := parseRestSyncTimestamp(end)
+			if !ok {
+				until, _ = time.Parse("2006-01-02T15:04:05", end)
+			}
+			start = time.Time{}
+			if !until.IsZero() {
+				start = until.AddDate(-1, 0, 0)
+			}
+		}
+		effectiveSince = ""
+		if !start.IsZero() {
+			effectiveSince = start.Format(time.RFC3339)
+		}
 	}
 	// Resources whose list endpoint has no usable incremental lower bound
 	// fall back to plain pagination. Sending a synthetic since value would
@@ -946,7 +975,7 @@ readList:
 			if !humanFriendly {
 				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
 			}
-			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("upserting batch for %s: %w", resource, err), Duration: time.Since(started)}
+			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("upserting batch for %s: %w", resource, err), IntegrityFailure: errors.Is(err, store.ErrDuplicateTimesheetEvent), Duration: time.Since(started)}
 		}
 
 		consumedTotal += fetchedThisPage

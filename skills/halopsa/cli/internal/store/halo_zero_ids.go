@@ -21,11 +21,22 @@ func (s *Store) migrateZeroIDKeys(ctx context.Context, conn *sql.Conn) error {
 	if exists, err := tableExists(ctx, conn, "resources"); err != nil || !exists {
 		return err
 	}
+	moves, err := zeroIDMoves(ctx, conn)
+	if err != nil {
+		return err
+	}
+	if err := applyZeroIDMoves(ctx, conn, moves); err != nil {
+		return err
+	}
 	ftsExists, err := tableExists(ctx, conn, "resources_fts")
 	if err != nil {
 		return err
 	}
-	moves, err := zeroIDMoves(ctx, conn)
+	return dropErrorPageRecord(ctx, conn, ftsExists)
+}
+
+func applyZeroIDMoves(ctx context.Context, conn *sql.Conn, moves []parentKeyLegacyRow) error {
+	ftsExists, err := tableExists(ctx, conn, "resources_fts")
 	if err != nil {
 		return err
 	}
@@ -57,7 +68,7 @@ func (s *Store) migrateZeroIDKeys(ctx context.Context, conn *sql.Conn) error {
 			return err
 		}
 	}
-	return dropErrorPageRecord(ctx, conn, ftsExists)
+	return nil
 }
 
 // zeroIDMoves lists the rows with an own id of 0 that are stored under another
@@ -84,6 +95,11 @@ func zeroIDMoves(ctx context.Context, conn *sql.Conn) ([]parentKeyLegacyRow, err
 		var row parentKeyLegacyRow
 		if err := rows.Scan(&row.resourceType, &row.id, &row.data); err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
+		}
+		// Schema 16 moves event keys together, including descriptive
+		// aliases that might occupy another event's destination.
+		if isTimesheetEvent(row.resourceType) {
+			continue
 		}
 		obj, err := DecodeJSONObject(json.RawMessage(row.data))
 		if err != nil || !ownIDIsZero(row.resourceType, obj) {
