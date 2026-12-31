@@ -4,6 +4,18 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
+## [0.2.30] - 2026-12-31
+
+### Fixed
+- **Timesheet events with an ID of 0 now sync** (#803, thanks @Xenith-B). Ticket time uses the ticket and action number, so editing its start time updates the same row. Other events use the agent, start time, event type and break, holiday or shift details. If two rows in a response share a key, sync rolls back the batch and exits 1, even if other lists succeeded.
+- **The first and full syncs of `timesheet-event` now request the past year.** Halo can return only about a week without a start date. Subsequent syncs start 30 days before the last successful sync to catch late entries. For older time, run `halopsa-cli sync --resources timesheet-event --param start_date=2024-01-01` with the date you need.
+
+### Changed
+- The first writable open upgrades the cache to schema 16, updates identifiable event keys and resets automatic event checkpoints. **Back up the database before upgrading** if you may need an older version. Versions through 0.2.29 cannot open the upgraded database.
+
+### Limitations
+- The reported sample contained only ticket time. Moving a break or holiday to another start time can leave the old cached row in place. The separate `timesheet-event-mine` endpoint has no date filter.
+
 ## [0.2.29] - 2026-12-28
 
 ### Fixed
