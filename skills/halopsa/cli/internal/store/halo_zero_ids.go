@@ -21,11 +21,22 @@ func (s *Store) migrateZeroIDKeys(ctx context.Context, conn *sql.Conn) error {
 	if exists, err := tableExists(ctx, conn, "resources"); err != nil || !exists {
 		return err
 	}
+	moves, err := zeroIDMoves(ctx, conn)
+	if err != nil {
+		return err
+	}
+	if err := applyZeroIDMoves(ctx, conn, moves); err != nil {
+		return err
+	}
 	ftsExists, err := tableExists(ctx, conn, "resources_fts")
 	if err != nil {
 		return err
 	}
-	moves, err := zeroIDMoves(ctx, conn)
+	return dropErrorPageRecord(ctx, conn, ftsExists)
+}
+
+func applyZeroIDMoves(ctx context.Context, conn *sql.Conn, moves []parentKeyLegacyRow) error {
+	ftsExists, err := tableExists(ctx, conn, "resources_fts")
 	if err != nil {
 		return err
 	}
@@ -57,7 +68,7 @@ func (s *Store) migrateZeroIDKeys(ctx context.Context, conn *sql.Conn) error {
 			return err
 		}
 	}
-	return dropErrorPageRecord(ctx, conn, ftsExists)
+	return nil
 }
 
 // zeroIDMoves lists the rows with an own id of 0 that are stored under another

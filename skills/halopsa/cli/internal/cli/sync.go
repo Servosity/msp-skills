@@ -637,6 +637,16 @@ func syncResource(ctx context.Context, c interface {
 		// UTC so the zone renders as "Z"; see the --since resolution above.
 		effectiveSince = lastSynced.UTC().Format(time.RFC3339)
 	}
+	// /TimesheetEvent defaults to about a week. Its filter is the event
+	// start, not the time of entry. Overlap the last successful run, even
+	// after a long outage. Explicit dates and saved retries still win below.
+	if resource == "timesheet-event" && sinceTS == "" && !hasSinceOverride {
+		start := started.UTC().AddDate(-1, 0, 0)
+		if !full && !lastSynced.IsZero() {
+			start = lastSynced.UTC().AddDate(0, 0, -30)
+		}
+		effectiveSince = start.Format(time.RFC3339)
+	}
 	// Resources whose list endpoint has no usable incremental lower bound
 	// fall back to plain pagination. Sending a synthetic since value would
 	// reach the API as an unknown query param and (for strict APIs like
@@ -946,7 +956,7 @@ readList:
 			if !humanFriendly {
 				fmt.Fprintln(syncEvents, syncErrorJSON(resource, "", err))
 			}
-			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("upserting batch for %s: %w", resource, err), Duration: time.Since(started)}
+			return syncResult{Resource: resource, Count: totalCount, Err: fmt.Errorf("upserting batch for %s: %w", resource, err), IntegrityFailure: errors.Is(err, store.ErrDuplicateTimesheetEvent), Duration: time.Since(started)}
 		}
 
 		consumedTotal += fetchedThisPage

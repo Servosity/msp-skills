@@ -54,7 +54,8 @@ func IsUUID(s string) bool {
 
 // StoreSchemaVersion is the on-disk schema version this binary understands.
 // It is stamped into SQLite's PRAGMA user_version on fresh databases and
-// checked on every open. v15 is hand-wired (#803): it re-keys rows whose own id
+// checked on every open. v16 re-keys timesheet events and restarts their backfill.
+// v15 is hand-wired (#803): it re-keys rows whose own id
 // is 0. Learn-enabled CLIs advance to v14
 // to record which surface wrote each learning_playbooks row, on top of v13's
 // checkpoint scope beside each resource, v12's
@@ -63,7 +64,7 @@ func IsUUID(s string) bool {
 // plus the latest-sync-attempt completion marker, the v8 learning_playbooks
 // table, and the v6 canonical learn-loop tables (including the v3
 // resources_fts rowid rehash and v4 resources_fts content extraction).
-const StoreSchemaVersion = 15
+const StoreSchemaVersion = 16
 
 // resourcesFTSContentSchemaVersion pins the schema bump that rewrote
 // resources_fts content from raw JSON to searchable leaf values. Keep this
@@ -14033,6 +14034,11 @@ func (s *Store) migrate(ctx context.Context) error {
 				return fmt.Errorf("re-keying rows with id 0: %w", err)
 			}
 		}
+		if current < 16 {
+			if err := s.migrateTimesheetEvents(ctx, conn); err != nil {
+				return fmt.Errorf("re-keying timesheet events: %w", err)
+			}
+		}
 		// Stamp the schema version. On a fresh DB this writes the current
 		// StoreSchemaVersion; on an already-stamped DB this is a no-op
 		// write of the same value.
@@ -23571,6 +23577,9 @@ var resourceParentKeyColumns = map[string][]string{
 // Callers that need to gate best-effort writes can use this to avoid passing
 // non-entity envelopes into the batch path.
 func ExtractResourceID(resourceType string, obj map[string]any) string {
+	if isTimesheetEvent(resourceType) && ownIDIsZero(resourceType, obj) {
+		return timesheetEventID(obj)
+	}
 	// Hand-wired (handfixes.json: parent-scoped-keys-lookup-typeinfo-workflowstep-timesheet,
 	// parent-scoped-keys-round2-teamtree-forecasting-runbookvars): Halo answers
 	// /Timesheet and /Timesheet/forecasting with "id": 0 on every record. Their
@@ -24411,6 +24420,12 @@ func (s *Store) UpsertBatchWithStorageIDs(resourceType string, items []json.RawM
 	}
 	defer tx.Rollback()
 
+	// Both timesheet event lists return one unpaginated array. Reject
+	// ambiguous keys within that response before the transaction commits.
+	var eventKeys map[string]bool
+	if isTimesheetEvent(resourceType) {
+		eventKeys = make(map[string]bool, len(items))
+	}
 	var stored, extractFailures, typedFailures int
 	for i, item := range items {
 		obj, err := DecodeJSONObject(item)
@@ -24438,6 +24453,12 @@ func (s *Store) UpsertBatchWithStorageIDs(resourceType string, items []json.RawM
 			continue
 		}
 		storageID := resourceStorageID(resourceType, id, obj)
+		if eventKeys != nil {
+			if eventKeys[storageID] {
+				return 0, 0, 0, ErrDuplicateTimesheetEvent
+			}
+			eventKeys[storageID] = true
+		}
 		if committedIDs != nil {
 			ids = append(ids, storageID)
 		}
