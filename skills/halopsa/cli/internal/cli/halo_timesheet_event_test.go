@@ -101,7 +101,12 @@ func TestTimesheetEventRetryAndHistoricalEnd(t *testing.T) {
 			t.Fatalf("start=%q want=%q result %+v", list.since, want, r)
 		}
 	}
+	// A first retry can legitimately return no events. Even years later,
+	// the next run must cover the entire interval from that empty result.
+	list.body = "[]"
 	check(false, window.Since)
+	list.body = `[{"id":0,"ticket_id":101,"action_number":2}]`
+	check(false, window.StartedAt.Add(-syncWatermarkOverlap).AddDate(0, 0, -30).Format(time.RFC3339))
 	params.flatGlobal = map[string]string{"end_date": "2021-10-10"}
 	check(true, "2020-10-10T00:00:00Z")
 	check(false, "2020-10-10T00:00:00Z")

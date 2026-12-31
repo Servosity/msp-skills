@@ -487,7 +487,7 @@
    "asserts": [
     {
      "file": "cli/internal/cli/sync.go",
-     "contains": "firstBackfill := resource == \"timesheet-event\" && lastSynced.IsZero()",
+     "contains": "emptyEventWindow := resource == \"timesheet-event\" && existingCount == 0",
      "min_count": 1,
      "code_only": true
     },

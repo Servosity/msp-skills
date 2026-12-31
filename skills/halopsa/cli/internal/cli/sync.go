@@ -610,12 +610,13 @@ func syncResource(ctx context.Context, c interface {
 		if err != nil {
 			return syncResult{Resource: resource, Err: fmt.Errorf("counting cached %s rows: %w", resource, err), Duration: time.Since(started)}
 		}
-		if storedCount == 0 {
-			// A failed first event backfill can have a real lower bound
-			// and no saved rows. A retry must not slide that bound forward.
-			firstBackfill := resource == "timesheet-event" && lastSynced.IsZero() && savedWindow.Pages == 0
+		// A zero-row event checkpoint is consistent with an empty cache.
+		// Retain a failed first backfill's start or a successful empty
+		// walk's watermark. A formerly populated cache still needs repair.
+		emptyEventWindow := resource == "timesheet-event" && existingCount == 0 && savedWindow.Pages == 0
+		if storedCount == 0 && !emptyEventWindow {
 			lastSynced = time.Time{}
-			if hasSavedWindow && savedWindow.Since != "" && !savedWindow.ExplicitSince && !explicitSince && !firstBackfill {
+			if hasSavedWindow && savedWindow.Since != "" && !savedWindow.ExplicitSince && !explicitSince {
 				// An inferred watermark only covers changes to a populated cache.
 				// Rebuild the full history when those rows have disappeared.
 				hasSavedWindow = false
