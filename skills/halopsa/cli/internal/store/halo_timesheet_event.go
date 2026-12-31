@@ -4,6 +4,7 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"strconv"
@@ -64,6 +65,10 @@ func timesheetEventID(obj map[string]any) string {
 	return key + ":" + start
 }
 
+func eventKeyPrefix(id string) bool {
+	return strings.HasPrefix(id, "action:") || strings.HasPrefix(id, "event:")
+}
+
 // The old cache can hold a single event under "0" or a descriptive fallback.
 // Keep recognizable rows (including old history) and their search entries.
 // Preserve the selected scope and explicit retry dates. An automatic window
@@ -86,14 +91,36 @@ func (s *Store) migrateTimesheetEvents(ctx context.Context, conn *sql.Conn) erro
 			continue
 		}
 		row.storageID = timesheetEventID(obj)
-		if row.storageID != "" && row.storageID != row.id {
+		if row.storageID != row.id && (row.storageID != "" || eventKeyPrefix(row.id)) {
 			moves = append(moves, row)
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if err := applyZeroIDMoves(ctx, conn, moves); err != nil {
+	// A descriptive fallback may itself be another row's new key. Move
+	// those aliases out of the way first, even for cycles. The enclosing
+	// migration transaction makes intermediate keys invisible to readers.
+	identified := moves[:0]
+	for _, row := range moves {
+		if eventKeyPrefix(row.id) {
+			alias := row
+			alias.storageID = "legacy:" + rand.Text()
+			if err := applyParentKeyLegacyRow(ctx, conn, alias, true); err != nil {
+				return err
+			}
+			row.id = alias.storageID
+		}
+		// Unknown events keep their data under a non-conflicting alias.
+		if row.storageID != "" {
+			identified = append(identified, row)
+		}
+	}
+	if err := applyZeroIDMoves(ctx, conn, identified); err != nil {
+		return err
+	}
+	// Very old stores have no per-resource checkpoint to invalidate.
+	if ok, err := tableHasColumn(ctx, conn, "sync_state", "resource_type"); err != nil || !ok {
 		return err
 	}
 	_, err = conn.ExecContext(ctx, `UPDATE sync_state SET last_synced_at=NULL,last_attempt_complete=0,

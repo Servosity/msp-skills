@@ -79,3 +79,32 @@ func TestTimesheetEventSync(t *testing.T) {
 	check(true, "", 6, time.Now().UTC().AddDate(-1, 0, 0))
 	check(false, "2024-01-01T00:00:00Z", 6, time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC))
 }
+
+func TestTimesheetEventRetryAndHistoricalEnd(t *testing.T) {
+	const resource = "timesheet-event"
+	db, err := store.Open(filepath.Join(t.TempDir(), "data.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	list := &haloEventList{body: `[{"id":0,"ticket_id":101,"action_number":2}]`}
+	params := &syncUserParams{}
+	scope := haloRequestScope(resource, params, list)
+	window := haloCursorWindow{Since: "2023-01-01T00:00:00Z", StartedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)}.restart()
+	if err := db.SaveHaloSyncCheckpoint(store.HaloSyncCheckpoint{Resource: resource, Scope: scope, Cursor: window.checkpoint(""), Start: &store.HaloSyncState{}}); err != nil {
+		t.Fatal(err)
+	}
+	check := func(full bool, want string) {
+		t.Helper()
+		r := syncResource(context.Background(), list, db, resource, "", full, 0, false, false, params, io.Discard)
+		if r.Err != nil || list.since != want {
+			t.Fatalf("start=%q want=%q result %+v", list.since, want, r)
+		}
+	}
+	check(false, window.Since)
+	params.flatGlobal = map[string]string{"end_date": "2021-10-10"}
+	check(true, "2020-10-10T00:00:00Z")
+	check(false, "2020-10-10T00:00:00Z")
+	params.flatGlobal["start_date"] = "2020-01-01"
+	check(false, "2020-01-01")
+}

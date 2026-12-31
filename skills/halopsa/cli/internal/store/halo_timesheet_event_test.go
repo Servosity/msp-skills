@@ -84,3 +84,45 @@ func TestTimesheetEventUpgrade(t *testing.T) {
 		db.Close()
 	}
 }
+
+func TestTimesheetEventUpgradeOccupiedKeys(t *testing.T) {
+	const resource = "timesheet-event"
+	for _, version := range []int{14, 15} {
+		path := filepath.Join(t.TempDir(), "db")
+		db, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range []struct{ id, raw string }{
+			{"0", `{"id":0,"ticket_id":42,"action_number":1}`},
+			{"action:42:1", `{"id":0,"ticket_id":99,"action_number":1}`},
+			{"action:99:1", `{"id":0,"subject":"unknown"}`},
+		} {
+			if err := db.Upsert(resource, row.id, json.RawMessage(row.raw)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.DB().Exec("PRAGMA user_version=" + strconv.Itoa(version)); err != nil {
+			t.Fatal(err)
+		}
+		db.Close()
+		db, err = Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n, err := db.Count(resource); err != nil || n != 3 {
+			t.Fatalf("expected all three legacy events, got %d, err %v", n, err)
+		}
+		for _, id := range []string{"action:42:1", "action:99:1"} {
+			data, err := db.Get(resource, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			obj, err := DecodeJSONObject(data)
+			if err != nil || timesheetEventID(obj) != id {
+				t.Fatalf("key %s contains %s", id, data)
+			}
+		}
+		db.Close()
+	}
+}

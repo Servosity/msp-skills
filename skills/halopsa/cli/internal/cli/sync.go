@@ -611,8 +611,11 @@ func syncResource(ctx context.Context, c interface {
 			return syncResult{Resource: resource, Err: fmt.Errorf("counting cached %s rows: %w", resource, err), Duration: time.Since(started)}
 		}
 		if storedCount == 0 {
+			// A failed first event backfill can have a real lower bound
+			// and no saved rows. A retry must not slide that bound forward.
+			firstBackfill := resource == "timesheet-event" && lastSynced.IsZero() && savedWindow.Pages == 0
 			lastSynced = time.Time{}
-			if hasSavedWindow && savedWindow.Since != "" && !savedWindow.ExplicitSince && !explicitSince {
+			if hasSavedWindow && savedWindow.Since != "" && !savedWindow.ExplicitSince && !explicitSince && !firstBackfill {
 				// An inferred watermark only covers changes to a populated cache.
 				// Rebuild the full history when those rows have disappeared.
 				hasSavedWindow = false
@@ -645,7 +648,22 @@ func syncResource(ctx context.Context, c interface {
 		if !full && !lastSynced.IsZero() {
 			start = lastSynced.UTC().AddDate(0, 0, -30)
 		}
-		effectiveSince = start.Format(time.RFC3339)
+		if end := overrides["end_date"]; end != "" {
+			// A historical query is anchored to its end, never to today's
+			// watermark. Leave unfamiliar vendor date formats to Halo.
+			until, ok := parseRestSyncTimestamp(end)
+			if !ok {
+				until, _ = time.Parse("2006-01-02T15:04:05", end)
+			}
+			start = time.Time{}
+			if !until.IsZero() {
+				start = until.AddDate(-1, 0, 0)
+			}
+		}
+		effectiveSince = ""
+		if !start.IsZero() {
+			effectiveSince = start.Format(time.RFC3339)
+		}
 	}
 	// Resources whose list endpoint has no usable incremental lower bound
 	// fall back to plain pagination. Sending a synthetic since value would

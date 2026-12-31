@@ -486,6 +486,24 @@
    "status": "active",
    "asserts": [
     {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "firstBackfill := resource == \"timesheet-event\" && lastSynced.IsZero()",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_timesheet_event_test.go",
+     "contains": "func TestTimesheetEventRetryAndHistoricalEnd(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/store/halo_timesheet_event_test.go",
+     "contains": "func TestTimesheetEventUpgradeOccupiedKeys(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
      "file": "cli/internal/store/store.go",
      "contains": "return timesheetEventID(obj)",
      "min_count": 1,

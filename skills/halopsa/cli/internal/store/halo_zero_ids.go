@@ -96,6 +96,11 @@ func zeroIDMoves(ctx context.Context, conn *sql.Conn) ([]parentKeyLegacyRow, err
 		if err := rows.Scan(&row.resourceType, &row.id, &row.data); err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
 		}
+		// Schema 16 moves event keys together, including descriptive
+		// aliases that might occupy another event's destination.
+		if isTimesheetEvent(row.resourceType) {
+			continue
+		}
 		obj, err := DecodeJSONObject(json.RawMessage(row.data))
 		if err != nil || !ownIDIsZero(row.resourceType, obj) {
 			continue
