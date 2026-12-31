@@ -325,8 +325,8 @@
     "state": "version-pending",
     "version": "0.2.30",
     "latest_tag": "halopsa-v0.2.29",
-    "current_hash": "sha256:d6cd5d2cef64e5e774b9e6731043302fcceb7e6654a774ebe4072f37dfc0bc68",
-    "released_hash": "sha256:d6cd5d2cef64e5e774b9e6731043302fcceb7e6654a774ebe4072f37dfc0bc68"
+    "current_hash": "sha256:2a9c4ed8b0e9162f988a7c6cc7d280a16d9792c86d678d81ca3850c4c686e3ed",
+    "released_hash": "sha256:2a9c4ed8b0e9162f988a7c6cc7d280a16d9792c86d678d81ca3850c4c686e3ed"
   },
   "hook-security": {
     "state": "up-to-date",
