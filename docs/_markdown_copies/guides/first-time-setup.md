@@ -49,13 +49,13 @@ In the terminal you just opened, **copy and paste one of these commands** depend
 **Mac:**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.29/skills/halopsa/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.30/skills/halopsa/install.sh)
 ```
 
 **Windows:**
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.29/skills/halopsa/install.ps1 | iex
+iwr -useb https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.30/skills/halopsa/install.ps1 | iex
 ```
 
 ### If you have a Servosity partner token:

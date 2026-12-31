@@ -4,7 +4,7 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.2.30]
+## [0.2.30] - 2026-12-31
 
 ### Fixed
 - **Repeated full syncs no longer rewrite unchanged search entries** (#806, thanks @Xenith-B). The first sync after upgrading may rewrite entries to put searchable fields in a consistent order. Later syncs keep matching entries, update changed text and restore missing entries. Existing database files do not automatically shrink.
