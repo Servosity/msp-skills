@@ -7,6 +7,7 @@ All notable changes to this skill are documented here. Format follows
 ## [0.2.30]
 
 ### Fixed
+- **Repeated full syncs no longer rewrite unchanged search entries** (#806, thanks @Xenith-B). The first sync after upgrading may rewrite entries to put searchable fields in a consistent order. Later syncs keep matching entries, update changed text and restore missing entries. Existing database files do not automatically shrink.
 - **Timesheet events with an ID of 0 now sync** (#803, thanks @Xenith-B). Ticket time uses the ticket and action number, so editing its start time updates the same row. Other events use the agent, start time, event type and break, holiday or shift details. If two rows in a response share a key, sync rolls back the batch and exits 1, even if other lists succeeded.
 - **The first and full syncs of `timesheet-event` now request the past year.** Halo can return only about a week without a start date. Subsequent syncs start 30 days before the last successful sync to catch late entries. For older time, run `halopsa-cli sync --resources timesheet-event --param start_date=2024-01-01` with the date you need.
 

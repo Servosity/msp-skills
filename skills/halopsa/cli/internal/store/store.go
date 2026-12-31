@@ -14860,6 +14860,17 @@ func (s *Store) upsertGenericResourceTx(tx *sql.Tx, resourceType, id string, dat
 	}
 
 	ftsRowid := ftsRowID(resourceType, id)
+	content := searchableResourceContent(data)
+	// Compare the actual index entry after updating the resource. Missing
+	// or stale entries still need repair even when the JSON is unchanged.
+	var indexed bool
+	err = tx.QueryRow(`SELECT EXISTS (
+		SELECT 1 FROM resources_fts WHERE rowid = ? AND id = ? AND resource_type = ? AND content = ?
+	)`, ftsRowid, id, resourceType, content).Scan(&indexed)
+	if err == nil && indexed {
+		return nil
+	}
+
 	// Use explicit rowid for FTS5 compatibility with modernc.org/sqlite.
 	// Standard DELETE WHERE column=? may not work on FTS5 virtual tables.
 	if _, err = tx.Exec(`DELETE FROM resources_fts WHERE rowid = ?`, ftsRowid); err != nil {
@@ -14869,7 +14880,7 @@ func (s *Store) upsertGenericResourceTx(tx *sql.Tx, resourceType, id string, dat
 	if _, err = tx.Exec(
 		`INSERT INTO resources_fts (rowid, id, resource_type, content)
 		 VALUES (?, ?, ?, ?)`,
-		ftsRowid, id, resourceType, searchableResourceContent(data),
+		ftsRowid, id, resourceType, content,
 	); err != nil {
 		// FTS insert failure is non-fatal
 		fmt.Fprintf(os.Stderr, "warning: FTS index update failed: %v\n", err)
@@ -15234,8 +15245,14 @@ func searchableResourceContent(data json.RawMessage) string {
 func collectSearchableStrings(parts *[]string, key string, value any) {
 	switch v := value.(type) {
 	case map[string]any:
-		for childKey, child := range v {
-			collectSearchableStrings(parts, childKey, child)
+		// Object iteration order must not trigger a fresh index write.
+		keys := make([]string, 0, len(v))
+		for childKey := range v {
+			keys = append(keys, childKey)
+		}
+		sort.Strings(keys)
+		for _, childKey := range keys {
+			collectSearchableStrings(parts, childKey, v[childKey])
 		}
 	case []any:
 		for _, child := range v {
