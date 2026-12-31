@@ -60,8 +60,26 @@ func TestTimesheetEventSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkEditedAction := func() {
+		t.Helper()
+		raw, err := db.Get(resource, "action:101:1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var event struct {
+			Start string  `json:"start_date"`
+			Hours float64 `json:"timetaken"`
+		}
+		if err := json.Unmarshal(raw, &event); err != nil {
+			t.Fatal(err)
+		}
+		if event.Start != "2026-10-01T09:00:00" || event.Hours != 2 {
+			t.Fatalf("expected the edited action in the cache, got %s", raw)
+		}
+	}
 	list.body = "[" + edited + `,{"id":0,"ticket_id":102,"action_number":1}]`
 	check(false, "", 6, state.Watermark.AddDate(0, 0, -30))
+	checkEditedAction()
 	state, err = db.ReadHaloSyncState(resource)
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +92,7 @@ func TestTimesheetEventSync(t *testing.T) {
 	if err != nil || after.Complete || !after.Watermark.Equal(state.Watermark) {
 		t.Fatalf("failed sync moved checkpoint: %+v %v", after, err)
 	}
+	checkEditedAction()
 	list.body = "[" + edited + "]"
 	check(false, "", 6, state.Watermark.AddDate(0, 0, -30))
 	check(true, "", 6, time.Now().UTC().AddDate(-1, 0, 0))

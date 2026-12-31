@@ -4,7 +4,7 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.2.30] - 2026-12-31
+## [0.2.30]
 
 ### Fixed
 - **Timesheet events with an ID of 0 now sync** (#803, thanks @Xenith-B). Ticket time uses the ticket and action number, so editing its start time updates the same row. Other events use the agent, start time, event type and break, holiday or shift details. If two rows in a response share a key, sync rolls back the batch and exits 1, even if other lists succeeded.
