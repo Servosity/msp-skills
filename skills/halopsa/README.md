@@ -164,7 +164,7 @@ Outcome-first, with the single command that answers each question:
 | Which KB article should the tech link to? | `halopsa-cli kbarticle suggest --ticket 12345` |
 | First-time hydration of the local SQLite mirror | `halopsa-cli sync --full` |
 
-**Timesheet history.** A first sync or `--full` requests the past year of `timesheet-event`. Later syncs reread the 30 days before the last successful run. To include older events, choose a start date with `halopsa-cli sync --resources timesheet-event --param start_date=2024-01-01`. Check moved breaks and holidays before totaling hours. Their start time is part of the key, so the previous entry can remain cached.
+**Timesheet history.** The first normal `timesheet-event` sync after upgrading from 0.2.30 or earlier requests the past year again. New caches and `--full` also request a year. Sync sends both dates because Halo can ignore a start date alone. Later syncs reread the 30 days before the last successful run. To include older events, choose a start date with `halopsa-cli sync --resources timesheet-event --param start_date=2024-01-01`. Check moved breaks and holidays before totaling hours. Their start time is part of the key, so the previous entry can remain cached.
 
 Full command reference: [guide.md](./guide.md). For the AI-agent operating contract (`--agent`, `--dry-run`, when to confirm before mutating), see [AGENTS.md](./AGENTS.md).
 

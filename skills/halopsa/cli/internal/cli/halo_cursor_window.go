@@ -43,6 +43,11 @@ type haloCursorWindow struct {
 	pending        map[string][]string
 }
 
+// Version only this query. A successful start-only request in 0.2.30
+// could cover just a week. A new scope discards that watermark atomically
+// with saving the first bounded retry, without changing cached rows.
+const haloEventDateScope = "\nquery:timesheet-event-both-dates"
+
 // The hostname is DNS case-insensitive. Path segments and opaque tenant IDs
 // remain case-sensitive. Store a digest of the resolved route to avoid
 // persisting a private base URL and to distinguish two literal base URLs.
@@ -71,7 +76,11 @@ func haloRequestScope(resource string, params *syncUserParams, c any) string {
 		}
 		endpoint = fmt.Sprintf("endpoint:%x\n", sha256.Sum256([]byte(resolved)))
 	}
-	return endpoint + syncCheckpointScope(resource, false, params, vars, syncActivePathContext())
+	scope := endpoint + syncCheckpointScope(resource, false, params, vars, syncActivePathContext())
+	if resource == "timesheet-event" {
+		scope += haloEventDateScope
+	}
+	return scope
 }
 
 // A legacy scope contains no effective route. Even different raw tenant

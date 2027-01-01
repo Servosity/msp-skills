@@ -10,3 +10,9 @@ Only /TimesheetEvent accepts the start date. Request the past year on the
 first or full sync, overlap the prior watermark by 30 days thereafter, and
 respect explicit dates and retry windows. Keep TestTimesheetEventSync,
 TestTimesheetEventKeys and TestTimesheetEventUpgrade with the implementation.
+
+Halo can ignore a lone start_date. Pair it with end_date from the saved
+window start time for every page and retry. Let explicit dates win. Version
+only the timesheet-event query scope so a 0.2.30 checkpoint cannot suppress
+the one-year backfill. Restart interrupted explicit requests at the chosen
+lower bound. Preserve the upgrade and retry tests when regenerating.

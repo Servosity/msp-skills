@@ -586,6 +586,13 @@ func syncResource(ctx context.Context, c interface {
 	userParams.applyTo(resource, overrides, false)
 	sinceOverride, hasSinceOverride := overrides[sinceParam]
 	explicitSince := sinceTS != "" || (sinceParam != "" && hasSinceOverride)
+	// Reissue an interrupted operator-selected window from page one when
+	// upgrading. A cursor for the old start-only response cannot be reused.
+	if resource == "timesheet-event" && !full && !explicitSince && prior.Scope+haloEventDateScope == scopeKey {
+		if old, ok := readHaloCursor(prior.Cursor); ok && old.ExplicitSince && old.Since != "" {
+			sinceTS, explicitSince = old.Since, true
+		}
+	}
 	legacy := legacyHaloScope(prior, scopeKey)
 	ambiguousTenant := haloAmbiguousTenant(prior.Scope, scopeKey)
 	selectedDate := sinceTS
@@ -789,6 +796,11 @@ readList:
 		// Set since filter
 		if effectiveSince != "" {
 			params[sinceParam] = effectiveSince
+			if resource == "timesheet-event" {
+				// Halo can ignore a lone start_date. Keep the upper bound
+				// stable across retries and let explicit overrides win below.
+				params["end_date"] = window.StartedAt.UTC().Format(time.RFC3339)
+			}
 			if sortParam != "" {
 				params[sortParam] = sortValue
 			}
