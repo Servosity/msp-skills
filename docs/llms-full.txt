@@ -1716,7 +1716,7 @@ Governance: The skill reads your Synthesize accounts, services, mappings, integr
 
 Page: [HaloPSA](https://msp-skills.compoundingteams.com/skills/halopsa.md)
 Verification: Live-verified by Servosity (maintainer) (2026-06-05)
-Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.30/skills/halopsa/install.sh)
+Install: bash <(curl -fsSL https://raw.githubusercontent.com/servosity/msp-skills/halopsa-v0.2.31/skills/halopsa/install.sh)
 
 MSPs run HaloPSA as the service desk - tickets, SLAs, contracts, and the queue that never stops. Ask your AI "what's about to breach SLA," "who's overloaded," or "what's the whole story for this client," and get an answer the portal can't compose in one shot: cross-entity rollups across tickets, clients, contracts, time, and assets, joined offline in one query instead of clicking through five tabs. A local SQLite mirror means QBR-time questions don't hit rate limits.
 

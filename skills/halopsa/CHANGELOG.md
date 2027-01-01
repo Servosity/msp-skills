@@ -4,7 +4,7 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semantic versioning](https://semver.org/).
 
-## [0.2.31]
+## [0.2.31] - 2027-01-01
 
 ### Fixed
 - **Timesheet history can extend beyond one week** (#803, thanks @Xenith-B). Sync now sends both dates to Halo. The first normal `timesheet-event` sync after upgrading from 0.2.30 requests the past year again and keeps cached rows. Subsequent runs resume the 30-day overlap. Explicit dates still take priority.
