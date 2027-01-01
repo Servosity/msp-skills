@@ -723,6 +723,12 @@ func syncResource(ctx context.Context, c interface {
 	if full && !(hasSavedWindow && savedWindow.Pages == 0 && savedWindow.Since == effectiveSince) {
 		existingCursor = ""
 	}
+	// A pending manual backfill has its own scope, so the latest-only
+	// preflight may not have cleared its retry. Refresh the end date even
+	// when the operator supplied the same start again.
+	if resource == "timesheet-event" && latestOnly {
+		existingCursor = ""
+	}
 	window := resumeHaloCursor(existingCursor, effectiveSince)
 	window.ExplicitSince = explicitSince && effectiveSince != ""
 	window.LegacyRows = legacy || ambiguousTenant || savedWindow.LegacyRows

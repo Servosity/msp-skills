@@ -216,7 +216,7 @@ func TestTimesheetEventUpgradeExplicitRetry(t *testing.T) {
 
 func TestTimesheetEventUpgradeOverrides(t *testing.T) {
 	const resource = "timesheet-event"
-	for _, tc := range []string{"since", "start_date", "blank", "latest-only"} {
+	for _, tc := range []string{"since", "start_date", "blank", "latest-only", "latest-manual"} {
 		t.Run(tc, func(t *testing.T) {
 			db, err := store.Open(filepath.Join(t.TempDir(), "data.db"))
 			if err != nil {
@@ -227,6 +227,13 @@ func TestTimesheetEventUpgradeOverrides(t *testing.T) {
 			oldScope := syncCheckpointScope(resource, false, params, nil, syncActivePathContext())
 			old := haloCursorWindow{Since: "2019-02-01", ExplicitSince: true, StartedAt: time.Now().UTC()}.restart()
 			state := store.HaloSyncCheckpoint{Resource: resource, Scope: oldScope, Start: &store.HaloSyncState{}, Watermark: time.Now()}
+			if tc == "latest-manual" {
+				params.flatGlobal = map[string]string{"start_date": old.Since}
+				state.Scope = haloRequestScope(resource, params, &haloEventList{}) + ":manual"
+				old.StartedAt = old.StartedAt.AddDate(0, 0, -2)
+				state.Cursor = old.checkpoint("")
+				state.Watermark = time.Time{}
+			}
 			if tc == "latest-only" {
 				state.Cursor = old.checkpoint("")
 			}
@@ -254,6 +261,13 @@ func TestTimesheetEventUpgradeOverrides(t *testing.T) {
 				if list.since != recent {
 					t.Fatalf("ignored explicit start: %q", list.since)
 				}
+			case "latest-manual":
+				run("", true)
+				end, err := time.Parse(time.RFC3339, list.end)
+				if err != nil || time.Since(end).Abs() > time.Minute || list.since != old.Since {
+					t.Fatalf("latest-only reused a stale window: %q through %q", list.since, list.end)
+				}
+				params.flatGlobal = nil
 			case "blank":
 				params.flatGlobal = map[string]string{"start_date": "", "end_date": ""}
 			}

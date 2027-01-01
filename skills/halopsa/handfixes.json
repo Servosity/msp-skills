@@ -643,6 +643,12 @@
      "contains": "func TestTimesheetEventUpgradeOverrides(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if resource == \"timesheet-event\" && latestOnly {",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },
