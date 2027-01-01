@@ -584,13 +584,31 @@ func syncResource(ctx context.Context, c interface {
 	sinceParam := syncResourceSinceParam(resource)
 	overrides := map[string]string{}
 	userParams.applyTo(resource, overrides, false)
+	if resource == "timesheet-event" {
+		// GET drops empty values. Do not let a blank override suppress
+		// either generated bound and silently checkpoint a week of data.
+		for _, key := range []string{"start_date", "end_date"} {
+			if strings.TrimSpace(overrides[key]) == "" {
+				delete(overrides, key)
+			}
+		}
+	}
 	sinceOverride, hasSinceOverride := overrides[sinceParam]
 	explicitSince := sinceTS != "" || (sinceParam != "" && hasSinceOverride)
 	// Reissue an interrupted operator-selected window from page one when
 	// upgrading. A cursor for the old start-only response cannot be reused.
-	if resource == "timesheet-event" && !full && !explicitSince && prior.Scope+haloEventDateScope == scopeKey {
+	if resource == "timesheet-event" && !full && !latestOnly && !explicitSince && prior.Scope+haloEventDateScope == scopeKey {
 		if old, ok := readHaloCursor(prior.Cursor); ok && old.ExplicitSince && old.Since != "" {
 			sinceTS, explicitSince = old.Since, true
+		}
+	}
+	if resource == "timesheet-event" && (prior.Scope != scopeKey || prior.Watermark.IsZero()) {
+		// A manual start before the first successful backfill proves no
+		// coverage of the year. Resume its retries, but keep its watermark
+		// separate from the first automatic walk.
+		manualScope := scopeKey + ":manual"
+		if explicitSince || (!full && !latestOnly && prior.Scope == manualScope && prior.Cursor != "") {
+			scopeKey = manualScope
 		}
 	}
 	legacy := legacyHaloScope(prior, scopeKey)

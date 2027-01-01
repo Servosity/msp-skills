@@ -631,6 +631,18 @@
      "contains": "func TestTimesheetEventUpgradeExplicitRetry(",
      "min_count": 1,
      "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "scopeKey = manualScope",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_timesheet_event_test.go",
+     "contains": "func TestTimesheetEventUpgradeOverrides(",
+     "min_count": 1,
+     "code_only": true
     }
    ]
   },

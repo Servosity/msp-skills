@@ -213,3 +213,55 @@ func TestTimesheetEventUpgradeExplicitRetry(t *testing.T) {
 		t.Fatalf("expected bounded retry from explicit date, got %q through %q: %v", list.since, list.end, r.Err)
 	}
 }
+
+func TestTimesheetEventUpgradeOverrides(t *testing.T) {
+	const resource = "timesheet-event"
+	for _, tc := range []string{"since", "start_date", "blank", "latest-only"} {
+		t.Run(tc, func(t *testing.T) {
+			db, err := store.Open(filepath.Join(t.TempDir(), "data.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			params := &syncUserParams{}
+			oldScope := syncCheckpointScope(resource, false, params, nil, syncActivePathContext())
+			old := haloCursorWindow{Since: "2019-02-01", ExplicitSince: true, StartedAt: time.Now().UTC()}.restart()
+			state := store.HaloSyncCheckpoint{Resource: resource, Scope: oldScope, Start: &store.HaloSyncState{}, Watermark: time.Now()}
+			if tc == "latest-only" {
+				state.Cursor = old.checkpoint("")
+			}
+			if err := db.SaveHaloSyncCheckpoint(state); err != nil {
+				t.Fatal(err)
+			}
+			list := &haloEventList{body: "[]"}
+			run := func(since string, latest bool) {
+				t.Helper()
+				r := syncResource(context.Background(), list, db, resource, since, false, 0, latest, false, params, io.Discard)
+				if r.Err != nil || list.end == "" {
+					t.Fatalf("missing bounded request: %+v end %q", r, list.end)
+				}
+			}
+			recent := time.Now().UTC().AddDate(0, 0, -3).Format(time.RFC3339)
+			switch tc {
+			case "since", "start_date":
+				if tc == "since" {
+					run(recent, false)
+				} else {
+					params.flatGlobal = map[string]string{"start_date": recent}
+					run("", false)
+					params.flatGlobal = nil
+				}
+				if list.since != recent {
+					t.Fatalf("ignored explicit start: %q", list.since)
+				}
+			case "blank":
+				params.flatGlobal = map[string]string{"start_date": "", "end_date": ""}
+			}
+			run("", tc == "latest-only")
+			from, err := time.Parse(time.RFC3339, list.since)
+			if err != nil || from.Sub(time.Now().UTC().AddDate(-1, 0, 0)).Abs() > time.Minute {
+				t.Fatalf("missing year after upgrade: %q", list.since)
+			}
+		})
+	}
+}
