@@ -515,7 +515,7 @@
   {
    "id": "halo-timesheet-event",
    "summary": "Keep zero-id timesheet events distinct and request a bounded history (#803).",
-   "why": "Halo returns the same id on every event. A ticket action can change time. For other events the agent, start and event details distinguish rows. The undated endpoint only returns about a week. Protect the first backfill, retry window, overlap, collision rollback and schema 16 upgrade.",
+   "why": "Halo returns the same id on every event. A ticket action can change time. For other events the agent, start and event details distinguish rows. Halo can ignore start_date without end_date. Version the event query so 0.2.30 checkpoints get a fresh year and preserve explicit retry dates. Protect the first backfill, retry window, overlap, collision rollback and schema 16 upgrade.",
    "status": "active",
    "asserts": [
     {
@@ -599,6 +599,54 @@
     {
      "file": "cli/internal/cli/halo_timesheet_event_test.go",
      "contains": "func TestTimesheetEventSync(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "params[\"end_date\"] = window.StartedAt.UTC().Format(time.RFC3339)",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "prior.Scope+haloEventDateScope == scopeKey",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_cursor_window.go",
+     "contains": "scope += haloEventDateScope",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_timesheet_event_test.go",
+     "contains": "func TestTimesheetEventBackfillAfterUpgrade(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_timesheet_event_test.go",
+     "contains": "func TestTimesheetEventUpgradeExplicitRetry(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "scopeKey = manualScope",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/halo_timesheet_event_test.go",
+     "contains": "func TestTimesheetEventUpgradeOverrides(",
+     "min_count": 1,
+     "code_only": true
+    },
+    {
+     "file": "cli/internal/cli/sync.go",
+     "contains": "if resource == \"timesheet-event\" && latestOnly {",
      "min_count": 1,
      "code_only": true
     }
